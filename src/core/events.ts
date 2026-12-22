@@ -1,19 +1,32 @@
 import type { SurfaceKind } from './physics';
-import type { WeaponId } from '../data/weapons';
+import type { GrenadeEvent } from '../combat/grenades';
+import type { MeleeKind, SwingSide } from '../combat/melee';
+import type { GrenadeId } from '../data/grenades';
+import type { GunId, WeaponId } from '../data/weapons';
 import type { PickupDef } from '../levels/types';
 
 export interface P3 { x: number; y: number; z: number }
 
 /** Tudo que a simulação comunica para render, áudio e interface. */
 export type SimEvent =
-  | { type: 'playerShot'; weapon: WeaponId; dirs: P3[] }
-  | { type: 'impact'; p: P3; n: P3; surface: SurfaceKind; byPlayer: boolean }
+  | GrenadeEvent
+  /** Granada na mão: ao sacar ou ao trocar de tipo. */
+  | { type: 'grenadeDraw'; id: GrenadeId }
+  /** O clarão pegou o jogador; `strength` de 0 a 1. */
+  | { type: 'flashed'; strength: number }
+  | { type: 'enemyStunned'; id: number; seconds: number }
+  | { type: 'playerShot'; weapon: GunId; dirs: P3[] }
+  /** Começo do golpe de faca; o acerto chega depois, como `enemyHit` ou `impact`. */
+  | { type: 'swing'; kind: MeleeKind; side: SwingSide; seconds: number; windup: number }
+  | { type: 'inspect' }
+  | { type: 'impact'; p: P3; n: P3; surface: SurfaceKind; byPlayer: boolean; blade?: boolean }
   | { type: 'dry' }
+  | { type: 'spin' }
   | { type: 'reloadStart'; seconds: number }
   | { type: 'reloadEnd' }
   | { type: 'switch'; weapon: WeaponId }
-  | { type: 'enemyHit'; id: number; p: P3; head: boolean; killed: boolean; armored: boolean }
-  | { type: 'enemyDeath'; id: number; p: P3; dir: P3; bounty: number }
+  | { type: 'enemyHit'; id: number; p: P3; head: boolean; killed: boolean; armored: boolean; blade: boolean }
+  | { type: 'enemyDeath'; id: number; p: P3; dir: P3; bounty: number; stealth: boolean }
   | { type: 'enemyShot'; id: number; from: P3; to: P3; hit: boolean }
   | { type: 'enemySpotted'; id: number; p: P3 }
   | { type: 'enemySpawn'; id: number }
@@ -45,7 +58,10 @@ export interface PlayerInput {
   interact: boolean;
   /** Ações de um toque; a simulação as consome. */
   reload: boolean;
-  slot: 0 | 1 | 2;
+  inspect: boolean;
+  /** Arremesso direto da granada escolhida. */
+  quick: boolean;
+  slot: 0 | 1 | 2 | 3 | 4 | 'next' | 'prev' | 'last';
 }
 
-export const emptyInput = (): PlayerInput => ({ right: 0, forward: 0, yaw: 0, pitch: 0, jump: false, sprint: false, crouch: false, fire: false, aim: false, interact: false, reload: false, slot: 0 });
+export const emptyInput = (): PlayerInput => ({ right: 0, forward: 0, yaw: 0, pitch: 0, jump: false, sprint: false, crouch: false, fire: false, aim: false, interact: false, reload: false, inspect: false, quick: false, slot: 0 });

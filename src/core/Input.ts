@@ -60,7 +60,7 @@ export class Input {
     this.crouchToggle = false;
     const s = this.state;
     s.right = s.forward = 0;
-    s.jump = s.sprint = s.crouch = s.fire = s.aim = s.interact = s.reload = false;
+    s.jump = s.sprint = s.crouch = s.fire = s.aim = s.interact = s.reload = s.inspect = s.quick = false;
     s.slot = 0;
   }
 
@@ -82,6 +82,11 @@ export class Input {
       if (e.code === 'KeyR') this.state.reload = true;
       if (e.code === 'Digit1') this.state.slot = 1;
       if (e.code === 'Digit2') this.state.slot = 2;
+      if (e.code === 'Digit3') this.state.slot = 3;
+      if (e.code === 'Digit4') this.state.slot = 4;
+      if (e.code === 'KeyG') this.state.quick = true;
+      if (e.code === 'KeyQ') this.state.slot = 'last';
+      if (e.code === 'KeyF') this.state.inspect = true;
       if (e.code === 'KeyC') this.crouchToggle = !this.crouchToggle;
     }
     this.keys.add(e.code);
@@ -102,5 +107,5 @@ export class Input {
     if (e.button === 0) this.state.fire = on;
     if (e.button === 2) this.state.aim = on;
   };
-  private readonly wheel = (e: WheelEvent): void => { if (this.active && Math.abs(e.deltaY) > 5) this.state.slot = e.deltaY > 0 ? 2 : 1; };
+  private readonly wheel = (e: WheelEvent): void => { if (this.active && Math.abs(e.deltaY) > 5) this.state.slot = e.deltaY > 0 ? 'next' : 'prev'; };
 }

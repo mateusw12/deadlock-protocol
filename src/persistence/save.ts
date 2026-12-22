@@ -1,8 +1,9 @@
+import { GRENADE_LIST, noGrenades, type GrenadeCounts } from '../data/grenades';
 import { STARTING_WEAPONS, WEAPONS, type WeaponId, type WeaponSlot } from '../data/weapons';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import type { UpgradeLevels } from '../data/stats';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 5;
 const KEY = 'linha-morta:save';
 
 export interface LevelRecord { bestTime: number; bestAccuracy: number }
@@ -14,6 +15,9 @@ export interface SaveData {
   primary: WeaponId | null;
   /** Arma do segundo espaço; a pistola inicial é o padrão. */
   sidearm: WeaponId;
+  melee: WeaponId;
+  /** Granadas compradas e ainda não usadas. */
+  grenades: GrenadeCounts;
   upgrades: UpgradeLevels;
   /** Quantas fases foram concluídas em sequência (a próxima está desbloqueada). */
   completed: number;
@@ -21,7 +25,7 @@ export interface SaveData {
 }
 
 export function newSave(): SaveData {
-  return { version: SAVE_VERSION, credits: 900, weapons: [...STARTING_WEAPONS], primary: null, sidearm: 'pistol', upgrades: {}, completed: 0, records: {} };
+  return { version: SAVE_VERSION, credits: 900, weapons: [...STARTING_WEAPONS], primary: null, sidearm: 'pistol', melee: 'knife', grenades: noGrenades(), upgrades: {}, completed: 0, records: {} };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -50,6 +54,10 @@ export function parseSave(raw: string | null, levelCount: number): SaveData {
   save.primary = owns(data.primary, 'primary');
   // Saves até a v2 não tinham escolha de arma secundária.
   save.sidearm = owns(data.sidearm, 'sidearm') ?? 'pistol';
+  // Saves até a v3 não tinham faca; ela entra em `weapons` com o equipamento inicial.
+  save.melee = owns(data.melee, 'melee') ?? 'knife';
+  // Saves até a v4 não tinham granadas.
+  if (isObj(data.grenades)) for (const g of GRENADE_LIST) save.grenades[g.id] = count(data.grenades[g.id], g.max);
   if (isObj(data.records)) {
     for (const [k, r] of Object.entries(data.records)) if (isObj(r) && typeof r.bestTime === 'number' && typeof r.bestAccuracy === 'number') save.records[Number(k)] = { bestTime: r.bestTime, bestAccuracy: r.bestAccuracy };
   }

@@ -1,8 +1,11 @@
 import type RapierNs from '@dimforge/rapier3d-compat';
 import { applyDamage, type Vitals } from '../combat/damage';
+import { GrenadeBelt, GrenadeHand } from '../combat/grenades';
+import { MeleeState } from '../combat/melee';
 import { WeaponState } from '../combat/weapon';
 import type { P3, PlayerInput, SimEvent } from '../core/events';
 import { collisionGroups, G, mask, newHit, RAPIER, SOLID_MASK, type PhysicsWorld, type SurfaceKind } from '../core/physics';
+import type { GrenadeCounts } from '../data/grenades';
 import type { PlayerStats } from '../data/stats';
 import { WEAPONS, type WeaponId } from '../data/weapons';
 import type { LevelDef } from '../levels/types';
@@ -21,9 +24,12 @@ const REGEN_DELAY = 6;
 const REGEN_TO = 0.4;
 const REGEN_RATE = 9;
 const SWITCH_TIME = 0.42;
+const QUICK_DRAW = 0.16;
+/** Posição da granada na roda, depois das armas. */
+const BELT = 3;
 const MOVE_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.ENEMY);
 
-export interface Loadout { primary: WeaponId | null; sidearm?: WeaponId; stats: PlayerStats }
+export interface Loadout { primary: WeaponId | null; sidearm?: WeaponId; melee?: WeaponId; grenades?: Partial<GrenadeCounts>; stats: PlayerStats }
 
 export class Player implements Vitals {
   /** Pés. */
@@ -42,8 +48,16 @@ export class Player implements Vitals {
   /** 0–1: transição de mira. */
   aim = 0;
   height = STAND;
+  /** Principal, secundária e faca. */
   readonly slots: (WeaponState | null)[];
-  active: 0 | 1;
+  readonly melee: MeleeState;
+  readonly belt: GrenadeBelt;
+  readonly hand = new GrenadeHand();
+  /** Granada na mão; `active` guarda a arma que volta depois. */
+  holding = false;
+  active: number;
+  /** Espaço usado antes do atual (tecla Q). */
+  private previous: number;
   switching = 0;
   shots = 0;
   hits = 0;
@@ -66,8 +80,11 @@ export class Player implements Vitals {
     this.minY = level.bounds.min[1] - 4;
     this.health = loadout.stats.maxHealth;
     this.armor = loadout.stats.startArmor;
-    this.slots = [loadout.primary ? new WeaponState(WEAPONS[loadout.primary], loadout.stats) : null, new WeaponState(WEAPONS[loadout.sidearm ?? 'pistol'], loadout.stats)];
+    this.slots = [loadout.primary ? new WeaponState(WEAPONS[loadout.primary], loadout.stats) : null, new WeaponState(WEAPONS[loadout.sidearm ?? 'pistol'], loadout.stats), new WeaponState(WEAPONS[loadout.melee ?? 'knife'], loadout.stats)];
+    this.melee = new MeleeState((this.slots[2]!.def.melee ?? WEAPONS.knife.melee)!);
+    this.belt = new GrenadeBelt(loadout.grenades);
     this.active = this.slots[0] ? 0 : 1;
+    this.previous = this.slots[0] ? 1 : 2;
     this.body = phys.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(this.pos.x, this.pos.y + STAND / 2, this.pos.z));
     this.collider = phys.world.createCollider(RAPIER.ColliderDesc.capsule(STAND / 2 - RADIUS, RADIUS).setCollisionGroups(collisionGroups(G.PLAYER, 0xffff)), this.body);
     phys.tag(this.collider, { kind: 'player', surface: 'dirt', enemyId: -1, head: false });
@@ -121,7 +138,7 @@ export class Player implements Vitals {
     const f = len > 1 ? input.forward / len : input.forward;
     this.sprinting = input.sprint && f > 0.3 && !this.crouched && this.aim < 0.3 && this.weapon.reloading <= 0 && !input.fire;
     let speed = this.crouched ? CROUCHED : this.sprinting ? SPRINT : WALK;
-    speed *= this.loadout.stats.speedMul * this.weapon.def.mobility * (1 + (AIMING - 1) * this.aim);
+    speed *= this.loadout.stats.speedMul * (this.holding ? 1 : this.weapon.def.mobility) * (1 + (AIMING - 1) * this.aim);
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const wx = (c * r - s * f) * speed;
     const wz = (-s * r - c * f) * speed;
@@ -180,20 +197,61 @@ export class Player implements Vitals {
   private handle(dt: number, input: PlayerInput, emit: (e: SimEvent) => void): void {
     const w = this.weapon;
     if (w.update(dt)) emit({ type: 'reloadEnd' });
-    const canAim = input.aim && this.switching <= 0 && w.reloading <= 0;
+    const canAim = input.aim && !this.holding && !w.def.melee && this.switching <= 0 && w.reloading <= 0;
     this.aim += ((canAim ? 1 : 0) - this.aim) * Math.min(1, dt * (w.def.scope ? 9 : 14));
     if (this.aim < 0.001) this.aim = 0;
     if (this.switching > 0) this.switching = Math.max(0, this.switching - dt);
-    if (input.slot && input.slot - 1 !== this.active && this.slots[input.slot - 1]) {
-      w.cancelReload();
-      this.active = (input.slot - 1) as 0 | 1;
-      this.switching = SWITCH_TIME;
-      this.aim = 0;
-      emit({ type: 'switch', weapon: this.weapon.def.id });
+    const want = this.wanted(input.slot);
+    if (want === BELT) this.raise(input.slot === 4, emit);
+    else if ((want !== this.active || this.holding) && this.slots[want] && this.hand.phase !== 'throw') this.wield(want, emit);
+    if (input.quick && !this.belt.empty) {
+      if (!this.holding) { this.raise(false, emit); this.switching = QUICK_DRAW; }
+      this.hand.hurry();
     }
-    if (input.reload || (w.ammo === 0 && w.cooldown <= 0 && !input.fire)) this.startReload(emit);
+    if (!this.holding && (input.reload || (w.ammo === 0 && w.cooldown <= 0 && !input.fire))) this.startReload(emit);
+    if (input.inspect && !this.holding && this.weapon.def.melee && this.switching <= 0 && !this.melee.busy) emit({ type: 'inspect' });
     input.slot = 0;
-    input.reload = false;
+    input.reload = input.inspect = input.quick = false;
+  }
+
+  /** Empunha a arma do espaço, guardando a granada se houver. */
+  private wield(slot: number, emit: (e: SimEvent) => void): void {
+    this.weapon.holster();
+    this.melee.cancel();
+    this.hand.cancel();
+    this.holding = false;
+    if (slot !== this.active) { this.previous = this.active; this.active = slot; }
+    this.switching = SWITCH_TIME;
+    this.aim = 0;
+    emit({ type: 'switch', weapon: this.weapon.def.id });
+  }
+
+  /** Saca a granada escolhida; com ela já na mão, `next` passa ao próximo tipo. */
+  private raise(next: boolean, emit: (e: SimEvent) => void): void {
+    if (this.belt.empty || this.hand.phase === 'throw') return;
+    if (this.holding) {
+      const was = this.belt.selected;
+      if (next) this.belt.cycle();
+      if (this.belt.selected === was) return;
+    } else { this.weapon.holster(); this.melee.cancel(); this.holding = true; this.aim = 0; }
+    this.hand.cancel();
+    this.switching = SWITCH_TIME * 0.7;
+    emit({ type: 'grenadeDraw', id: this.belt.selected });
+  }
+
+  /** Depois do arremesso, a arma de antes volta sozinha. */
+  stow(emit: (e: SimEvent) => void): void { if (this.holding) this.wield(this.active, emit); }
+
+  /** Espaço pedido pela entrada; a roda pula os vazios e dá a volta. */
+  private wanted(slot: PlayerInput['slot']): number {
+    const at = this.holding ? BELT : this.active;
+    if (slot === 0) return at;
+    if (slot === 'last') return this.holding ? this.active : this.previous;
+    if (typeof slot === 'number') return slot - 1;
+    const n = BELT + 1, d = slot === 'next' ? 1 : n - 1;
+    let i = at;
+    do i = (i + d) % n; while (i === BELT ? this.belt.empty : !this.slots[i]);
+    return i;
   }
 
   private startReload(emit: (e: SimEvent) => void): void {

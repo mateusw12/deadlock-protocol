@@ -1,13 +1,17 @@
+import { GRENADE_LIST, GRENADES, type GrenadeId } from '../../data/grenades';
 import { computeStats, upgradeValue } from '../../data/stats';
 import { UPGRADE_LIST, UPGRADES, type UpgradeId } from '../../data/upgrades';
-import { WEAPON_LIST, WEAPONS, type WeaponId } from '../../data/weapons';
-import { buyUpgrade, buyWeapon, equipWeapon, nextUpgradeCost, upgradeBlocker, weaponBlocker, type ShopResult } from '../../persistence/economy';
+import { WEAPON_LIST, WEAPONS, WEIGHT_LABEL, type WeaponDef, type WeaponId } from '../../data/weapons';
+import { buyGrenade, buyUpgrade, buyWeapon, equipWeapon, grenadeBlocker, nextUpgradeCost, upgradeBlocker, weaponBlocker, type ShopResult } from '../../persistence/economy';
 import { fmt, h } from '../dom';
 import type { Host, ScreenDef } from '../host';
 import { button, coins } from '../parts';
-import { weaponStats } from '../weaponStats';
+import { grenadeStats, weaponStats } from '../weaponStats';
 
-type Pick = { kind: 'weapon'; id: WeaponId } | { kind: 'upgrade'; id: UpgradeId };
+type Pick = { kind: 'weapon'; id: WeaponId } | { kind: 'grenade'; id: GrenadeId } | { kind: 'upgrade'; id: UpgradeId };
+const GROUPS: readonly (readonly [string, (w: WeaponDef) => boolean])[] = [
+  ['Armas leves', (w) => !w.melee && w.weight === 'light'], ['Armas médias', (w) => w.weight === 'medium'], ['Armas pesadas', (w) => w.weight === 'heavy'], ['Facas', (w) => w.melee !== undefined],
+];
 const show = (id: UpgradeId, lv: number): string => { const v = upgradeValue(id, lv); return UPGRADES[id].format === 'percent' ? `${Math.round(v * 100)}%` : fmt(v); };
 
 export function shopScreen(app: Host, back: () => void): ScreenDef {
@@ -26,7 +30,7 @@ export function shopScreen(app: Host, back: () => void): ScreenDef {
     (primary()?.disabled === false ? primary() : rows.get(key(pick)))?.focus();
   };
 
-  const on = (id: WeaponId): boolean => app.save.primary === id || app.save.sidearm === id;
+  const on = (id: WeaponId): boolean => app.save[WEAPONS[id].slot] === id;
 
   const refresh = (): void => {
     const s = app.save;
@@ -36,19 +40,24 @@ export function shopScreen(app: Host, back: () => void): ScreenDef {
       const state = own ? (on(w.id) ? 'Equipada' : 'Comprada') : locked ? `Fase ${w.requiresLevel}` : fmt(w.cost);
       paint(`weapon:${w.id}`, w.name, w.kind, state, own ? 'own' : locked ? 'locked' : s.credits < w.cost ? 'poor' : '');
     }
+    for (const g of GRENADE_LIST) {
+      const n = s.grenades[g.id];
+      paint(`grenade:${g.id}`, g.name, `${g.kind} · ${n} de ${g.max}`, n >= g.max ? 'Cheio' : fmt(g.cost), n >= g.max ? 'own' : s.credits < g.cost ? 'poor' : '');
+    }
     for (const u of UPGRADE_LIST) {
       const lv = s.upgrades[u.id] ?? 0, cost = nextUpgradeCost(s, u.id);
       const blocked = u.requires && (s.upgrades[u.requires.upgrade] ?? 0) < u.requires.level;
       paint(`upgrade:${u.id}`, u.name, `Nível ${lv} de ${u.costs.length}`, cost === null ? 'Máximo' : fmt(cost), cost === null ? 'own' : blocked ? 'locked' : s.credits < cost ? 'poor' : '');
     }
     for (const [k, b] of rows) b.setAttribute('aria-pressed', String(k === key(pick)));
-    if (pick.kind === 'weapon') weapon(pick.id); else upgrade(pick.id);
+    if (pick.kind === 'weapon') weapon(pick.id); else if (pick.kind === 'grenade') grenade(pick.id); else upgrade(pick.id);
   };
-  const paint = (k: string, name: string, sub: string, state: string, cls: string): void => { const b = rows.get(k)!; b.className = `row ${cls}`; b.replaceChildren(h('b', {}, name), h('small', {}, sub), h('span', {}, state)); };
+  /** Só refaz o texto que mudou: trocar os filhos entre apertar e soltar o botão do mouse engole o clique. */
+  const paint = (k: string, name: string, sub: string, state: string, cls: string): void => { const b = rows.get(k)!, now = `${sub}|${state}`; b.className = `row ${cls}`; if (b.dataset.now === now) return; b.dataset.now = now; b.replaceChildren(h('b', {}, name), h('small', {}, sub), h('span', {}, state)); };
 
   const weapon = (id: WeaponId): void => {
     const s = app.save, w = WEAPONS[id], st = computeStats(s.upgrades);
-    const eq = w.slot === 'primary' ? s.primary : s.sidearm;
+    const eq = s[w.slot];
     const ref = eq && eq !== id ? WEAPONS[eq] : null;
     const base = ref ? weaponStats(ref, st) : null;
     info.replaceChildren(h('h2', {}, ref ? `Comparada à ${ref.name}` : 'Atributos'), h('div', { class: 'stats' }, ...weaponStats(w, st).map((r, i) => {
@@ -60,8 +69,16 @@ export function shopScreen(app: Host, back: () => void): ScreenDef {
       ? on(id) ? button('Equipada', () => undefined, { cls: 'btn primary', disabled: true })
         : button('Equipar', () => apply(equipWeapon(app.save, id), `${w.name} equipada`, 'uiClick'), { cls: 'btn primary' })
       : button(`Comprar por ${fmt(w.cost)}`, () => apply(buyWeapon(app.save, id), `${w.name} comprada e equipada`, 'uiBuy'), { cls: 'btn primary', disabled: no !== null });
-    foot.replaceChildren(h('div', {}, h('h2', {}, w.name), h('p', {}, w.description)), h('div', { class: 'deal' }, act, !own && no ? h('small', {}, no) : null));
+    foot.replaceChildren(h('div', {}, h('h2', {}, w.name, h('span', { class: `weight ${w.weight}` }, WEIGHT_LABEL[w.weight])), h('p', {}, w.description)), h('div', { class: 'deal' }, act, !own && no ? h('small', {}, no) : null));
     void app.shopView.showWeapon(id);
+  };
+
+  const grenade = (id: GrenadeId): void => {
+    const g = GRENADES[id], n = app.save.grenades[id], no = grenadeBlocker(app.save, id);
+    info.replaceChildren(h('h2', {}, 'Atributos'), h('div', { class: 'stats' }, ...grenadeStats(g).map((r) => h('div', { class: 'stat' }, h('span', {}, r.label), h('b', {}, r.text), h('div', { class: 'meter' }, h('i', { style: `width:${r.ratio * 100}%` }))))),
+      h('p', { class: 'hint' }, 'Na partida, 4 saca e troca o tipo; G arremessa direto. A que você usar sai do cinto quando a fase for concluída. Se cair ou desistir, ela volta.'));
+    foot.replaceChildren(h('div', {}, h('h2', {}, g.name, h('span', { class: 'weight' }, `${n} de ${g.max}`)), h('p', {}, g.description)), h('div', { class: 'deal' }, button(n >= g.max ? 'Cinto cheio' : `Comprar por ${fmt(g.cost)}`, () => apply(buyGrenade(app.save, id), `${g.name} no cinto`, 'uiBuy'), { cls: 'btn primary', disabled: no !== null }), no ? h('small', {}, no) : null));
+    void app.shopView.showGrenade(id);
   };
 
   const upgrade = (id: UpgradeId): void => {
@@ -79,7 +96,7 @@ export function shopScreen(app: Host, back: () => void): ScreenDef {
     rows.set(key(p), b);
     return b;
   };
-  list.append(h('h2', {}, 'Equipamentos'), ...WEAPON_LIST.map((w) => add({ kind: 'weapon', id: w.id })), h('h2', {}, 'Melhorias'), ...UPGRADE_LIST.map((u) => add({ kind: 'upgrade', id: u.id })));
+  list.append(...GROUPS.flatMap(([title, has]) => [h('h2', {}, title), ...WEAPON_LIST.filter(has).map((w) => add({ kind: 'weapon', id: w.id }))]), h('h2', {}, 'Granadas'), ...GRENADE_LIST.map((g) => add({ kind: 'grenade', id: g.id })), h('h2', {}, 'Melhorias'), ...UPGRADE_LIST.map((u) => add({ kind: 'upgrade', id: u.id })));
   rows.get(key(pick))!.setAttribute('data-first', '');
 
   const mid = h('div', { class: 'plan', 'aria-hidden': 'true' });
@@ -89,6 +106,7 @@ export function shopScreen(app: Host, back: () => void): ScreenDef {
   for (const t of ['pointerup', 'pointercancel']) mid.addEventListener(t, () => { held = false; });
   const el = h('main', { class: 'screen shop' }, h('header', { class: 'bar-top' }, button('Voltar', back, { cls: 'btn quiet' }), h('h1', {}, 'Loja'), purse), list, mid, info, foot);
   refresh();
+  requestAnimationFrame(() => rows.get(key(pick))?.scrollIntoView({ block: 'center' }));
   app.shopView.reduce = app.settings.reduceEffects;
   app.game.stage = (dt) => app.shopView.render(dt, list.offsetWidth, info.offsetWidth, foot.offsetHeight);
   return { el, back, leave: () => { app.game.stage = null; } };

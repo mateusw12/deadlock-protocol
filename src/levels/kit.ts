@@ -1,3 +1,4 @@
+import type { PropId } from '../data/props';
 import type { LevelBuilder } from './builder';
 
 /** Peças compostas reutilizadas pelas fases. */
@@ -151,6 +152,10 @@ export function building(b: LevelBuilder, x0: number, z0: number, x1: number, z1
       const q = base + sign * d;
       b.deco(alongX ? [c, y, q] : [q, y, c], alongX ? [w, hh, t] : [t, hh, w], mat, { tint, unlit });
     };
+    // Cornija, cunhais e tubo de queda.
+    put(L / 2, h - 0.16, 0.16, L + 0.3, 0.3, 0.36, 'concrete', st.trim); put(L / 2, h - 0.42, 0.08, L + 0.16, 0.14, 0.2, 'concrete', st.trim);
+    for (let q = 0; q < Math.floor((h - 1) / 0.52); q++) for (const e of [0, 1]) { const w = q % 2 ? 0.62 : 0.42; put(e ? L - w / 2 + 0.05 : w / 2 - 0.05, 0.78 + q * 0.52, 0.02, w, 0.48, 0.1, 'concrete', st.trim); }
+    put(s * (n > 2 ? 2 : 1), h / 2, 0.12, 0.11, h - 0.4, 0.11, 'metalFlat', 0x5a5f5e);
     for (let fl = 0; fl < floors; fl++) {
       const y = 0.4 + fl * fh + 1.65;
       if (fl > 0) put(L / 2, fl * fh + 0.35, 0.03, L, 0.16, 0.14, 'concrete', st.trim, false);
@@ -169,6 +174,17 @@ export function building(b: LevelBuilder, x0: number, z0: number, x1: number, z1
         put(o, y + 0.79, 0.03, 1.38, 0.1, 0.14, 'flat', st.trim);
         put(o, y - 0.8, 0.07, 1.5, 0.1, 0.26, 'concrete', st.trim);
         put(o, y, 0.05, 0.05, 1.5, 0.06, 'flat', st.trim);
+        put(o, y + 0.2, 0.05, 1.16, 0.04, 0.05, 'flat', st.trim);
+        const v = (i * 7 + fl * 3 + Math.round(Math.abs(x0 + z0))) % 11;
+        if (v % 3 === 0) for (const k of [-1, 1]) put(o + k * 0.42, y, 0.052, 0.3, 1.46, 0.008, 'flat', v % 2 ? 0x8f897b : 0x6f7a7c); else if (v % 3 === 1) put(o, y + 0.45, 0.052, 1.14, 0.56, 0.008, 'flat', 0xa39c8a);
+        if (fl > 0) put(o, y + 0.93, 0.1, 1.62, 0.12, 0.3, 'concrete', st.trim);
+        if (fl > 0 && v % 5 === 2) {
+          // Sacada com gradil e floreira.
+          put(o, y - 0.92, 0.42, 1.9, 0.12, 0.9, 'concrete', st.trim); for (const k of [-1, 1]) { put(o + k * 0.7, y - 1.1, 0.2, 0.12, 0.26, 0.4, 'concrete', st.trim); put(o + k * 0.92, y + 0.02, 0.42, 0.04, 0.04, 0.84, 'metalFlat', 0x23282a); for (const q of [0.12, 0.33, 0.54, 0.75]) put(o + k * 0.92, y - 0.42, q, 0.02, 0.88, 0.02, 'metalFlat', 0x23282a); }
+          put(o, y + 0.02, 0.84, 1.88, 0.05, 0.05, 'metalFlat', 0x23282a); for (let q = 0; q < 13; q++) put(o - 0.9 + q * 0.15, y - 0.42, 0.84, 0.02, 0.88, 0.02, 'metalFlat', 0x23282a);
+          put(o, y - 0.7, 0.66, 1.3, 0.2, 0.24, 'flat', 0x8a4a34); const c = (alongX ? x0 : z0) + o, q = base + sign * 0.66;
+          for (const k of [-0.36, 0.36]) b.prop(BLOOM[v % 3]!, alongX ? c + k : q, y - 0.62, alongX ? q : c + k, v * 30 + k * 200, 0.62);
+        }
         if (fl > 0 && rnd() < 0.18) {
           const c = (alongX ? x0 : z0) + o + 1.0;
           const q = base + sign * 0.22;
@@ -179,17 +195,15 @@ export function building(b: LevelBuilder, x0: number, z0: number, x1: number, z1
   }
 }
 
-/** Árvore urbana sem folhas densas: tronco com galhos (outono) para não depender de alpha pesado. */
-export function bareTree(b: LevelBuilder, x: number, z: number, h = 6): void {
-  b.cyl([x, h * 0.25, z], 0.28, h * 0.5, 'wood', { tint: 0x8a7a68 });
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4 + rnd(0, 0.5);
-    const y = h * (0.42 + i * 0.05);
-    const L = h * rnd(0.2, 0.36);
-    const pitch = rnd(0.6, 1.1);
-    b.deco([x + Math.sin(a) * Math.cos(pitch) * L * 0.5, y + Math.sin(pitch) * L * 0.5, z + Math.cos(a) * Math.cos(pitch) * L * 0.5],
-      [0.09, 0.09, L], 'wood', { ry: a, rx: -pitch, tint: 0x8a7a68, unlit: true });
-  }
+/** Árvore de calçada, com o canteiro em volta do tronco. */
+export function bareTree(b: LevelBuilder, x: number, z: number, h = 6, y = 0): void {
+  for (let i = 0; i < 27; i++) rnd(); // mantém o sorteio do resto da fase
+  const broad = Math.round(Math.abs(x * 3 + z)) % 3 === 0;
+  b.prop(broad ? 'tree_b' : 'tree_a', x, y, z, (x * 47 + z * 31) % 360, broad ? h / 4.4 : h / 4.7);
+  b.clip(x - 0.2, y, z - 0.2, x + 0.2, y + 3, z + 0.2, 'world');
+  for (const k of [-1, 1]) { b.deco([x + k * 0.84, y + 0.06, z], [0.14, 0.14, 1.82], 'concrete', { tint: 0xc9c4b8 }); b.deco([x, y + 0.06, z + k * 0.84], [1.54, 0.14, 0.14], 'concrete', { tint: 0xc9c4b8 }); }
+  b.deco([x, y + 0.04, z], [1.54, 0.08, 1.54], 'soil');
+  for (let i = 0; i < 4; i++) { const a = i * 1.7 + x; b.prop(i % 2 ? 'grass_tuft' : 'fern', x + Math.sin(a) * 0.52, y + 0.07, z + Math.cos(a) * 0.52, i * 97, i % 2 ? 0.8 : 0.45); }
 }
 
 /** Bancada de laboratório ao longo de X. */
@@ -259,15 +273,25 @@ export function mast(b: LevelBuilder, x: number, z: number, h: number, color = 0
   b.light([x, h - 0.4, z], color, intensity, { kind: 'spot', angle: 66, range: h * 2.8 });
 }
 
-/** Floreira de concreto com arbustos. */
+const BLOOM: readonly PropId[] = ['flowers_gazania', 'flowers_yellow', 'flowers_violet'];
+
+/** Canteiro de pedra: borda, terra, flores na frente, folhagem no meio e rochas. */
 export function planter(b: LevelBuilder, x: number, z: number, w: number, d: number, y = 0): void {
-  b.box([x, y + 0.35, z], [w, 0.7, d], 'concrete');
-  b.deco([x, y + 0.71, z], [w - 0.3, 0.04, d - 0.3], 'grass');
   const n = Math.max(1, Math.round(Math.max(w, d) / 1.5));
-  for (let i = 0; i < n; i++) {
-    const o = ((i + 0.5) / n - 0.5) * (Math.max(w, d) - 0.6);
-    b.prop(rnd() < 0.5 ? 'bush_a' : 'bush_c', x + (w >= d ? o : 0), y + 0.68, z + (w >= d ? 0 : o), rnd(0, 360), rnd(0.55, 0.8));
+  for (let i = 0; i < n * 3; i++) rnd(); // mantém o sorteio do resto da fase
+  b.box([x, y + 0.27, z], [w - 0.06, 0.54, d - 0.06], 'stone');
+  for (const k of [-1, 1]) { b.deco([x, y + 0.6, z + k * (d / 2 - 0.16)], [w + 0.08, 0.12, 0.4], 'concrete', { tint: 0xd2cdc0 }); b.deco([x + k * (w / 2 - 0.16), y + 0.6, z], [0.4, 0.12, d - 0.72], 'concrete', { tint: 0xd2cdc0 }); }
+  b.deco([x, y + 0.06, z], [w + 0.12, 0.12, d + 0.12], 'concreteDark'); b.deco([x, y + 0.57, z], [w - 0.7, 0.08, d - 0.7], 'soil');
+  const long = Math.max(w, d), alongX = w >= d, top = y + 0.6, v = Math.round(Math.abs(x + z * 3)), at = (o: number, c: number): [number, number] => (alongX ? [x + o, z + c] : [x + c, z + o]);
+  const put = (id: PropId, o: number, c: number, r: number, s: number, dy = 0): void => { const [px, pz] = at(o, c); b.prop(id, px, top + dy, pz, r, s); };
+  const m = Math.round((long - 1) / 0.72);
+  for (let i = 0; i < m; i++) {
+    const o = ((i + 0.5) / m - 0.5) * (long - 0.9), j = i + v;
+    for (const k of [-1, 1]) put(BLOOM[(Math.floor(j / 3) + (k > 0 ? 1 : 0)) % 3]!, o + ((j * 7) % 5 - 2) * 0.03, k * 0.55, j * 67 + k * 40, 0.85 + ((j * 3) % 4) * 0.07);
+    if (i % 3 === 1) put('fern', o, ((j * 5) % 3 - 1) * 0.1, j * 53, 0.75); else if (i % 3 === 2) put(j % 2 ? 'bush_a' : 'bush_c', o, 0, j * 71, 0.52); else put('shrub_low', o, 0.05, j * 37, 1.1);
+    if (i % 4 === 0) put('grass_tuft', o + 0.3, ((j % 2) - 0.5) * 0.5, j * 91, 0.9);
   }
+  put(v % 2 ? 'rock_a' : 'rock_b', long * 0.27, 0, v * 40, 0.32, -0.08); put('boulder_c', long * 0.27 - 0.75, 0.25, v * 70, 0.5, -0.04); put('rock_c', -long * 0.34, -0.1, v * 25, 0.27, -0.06);
 }
 
 /** Barraca de feira com toldo. */

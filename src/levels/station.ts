@@ -1,4 +1,6 @@
 import { LevelBuilder } from './builder';
+import { stationClutter } from './clutter';
+import { stationDetails } from './details';
 import { reseed, rnd, sandbags, wagon } from './kit';
 import type { LevelDef } from './types';
 import { shopArcade, trainDepot } from './zones';
@@ -93,7 +95,7 @@ export function station(): LevelDef {
   b.enemy('scout', 'a', 39, 0, 8, 90, [], true).enemy('scout', 'a', 39, 0, 10, 90, [], true).enemy('scout', 'a', -46, 0, -11.5, -90, [], true);
   b.enemy('heavy', 'b', -40, 0, -11, -90, [], true).enemy('scout', 'b', -40, 0, 11, -90, [], true).enemy('marksman', 'b', 48, -1.1, -2, 90, [], true).enemy('scout', 'b', 47, -1.1, 2, 90, [], true);
   b.pickup('ammo', 24.5, 0, 21.4).pickup('armor', 34.5, 0, 21.8).pickup('health', 20, 0, -2.6).pickup('ammo', -22, 0, 2.6).pickup('ammo', 39.8, 0, -11.6);
-  shopArcade(b); trainDepot(b);
+  shopArcade(b); trainDepot(b); stationDetails(b); stationClutter(b);
 
   return b.build({
     index: 1, id: 'station', name: 'Estação Lameiro', place: 'Linha 3, desativada · 23h15',

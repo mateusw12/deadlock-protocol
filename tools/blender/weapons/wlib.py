@@ -76,7 +76,7 @@ def ribbon(path, t, closed=False):
 
 class Gun:
     def __init__(self):
-        self.parts = {'body': [], 'mag': [], 'bolt': [], 'lens': []}
+        self.parts = {'body': [], 'mag': [], 'bolt': [], 'lens': [], 'lever': [], 'barrels': [], 'shell': []}   # shell: tinted see-through part of the magazine
         self.node = 'body'
         self.empties = {}
         self.origins = {}      # node -> own origin in mm (default: weapon origin)
@@ -314,7 +314,8 @@ def M(name):
 
 
 DEFAULT = dict(col=(.06, .062, .066), col2=None, rough=.48, metal=1.0, wear=.7, wear_col=(.42, .42, .43), dirt=.6, dirt_col=(.09, .075, .055),
-               grain=.25, grain_scale=2600, scratch=.35, stipple=0, emit=0, bev=.7)
+               grain=.25, grain_scale=2600, scratch=.35, stipple=0, emit=0, bev=.7,
+               fine=0, cloud=1, diamond=0, wood=None, brush=None)
 
 
 def build_mats(decals, size_hint=.002):
@@ -382,9 +383,29 @@ def make_mat(m, d, decals):
     c1 = d['col']; c2 = d['col2'] or tuple(x * 1.45 for x in c1)
     col = mix(ramp(big, .32, .72), c1, c2)
     col = mix(math_('MULTIPLY', ramp(fine, .4, .75), .25), col, tuple(min(1, x * 2.0) for x in c1))
+    grain_h = None
+    if d['wood']:      # (greyscale photo, size in m, grain along v, darkest, lightest): sawn along the barrel axis
+        f, size, turn, lo, hi = d['wood']
+        sp = nd('ShaderNodeSeparateXYZ'); L.new(pos, sp.inputs[0])
+        a_ = math_('DIVIDE', sp.outputs[1], size); b_ = math_('DIVIDE', math_('ADD', sp.outputs[2], math_('MULTIPLY', sp.outputs[0], .8)), size)
+        cb = nd('ShaderNodeCombineXYZ'); L.new(b_ if turn else a_, cb.inputs[0]); L.new(a_ if turn else b_, cb.inputs[1])
+        tx = nd('ShaderNodeTexImage'); tx.image = bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex', f), check_existing=True)
+        tx.image.colorspace_settings.name = 'Non-Color'; L.new(cb.outputs[0], tx.inputs[0])
+        grain_h = ramp(tx.outputs[0], lo, hi)
+        col = mix(grain_h, c1, c2); col = mix(math_('MULTIPLY', ramp(big, .35, .75), .45), col, tuple(x * .45 for x in c1))
+    dia = None
+    if d['diamond']:   # pitch in mm: hand-cut diamond checkering on the side faces
+        sq = nd('ShaderNodeSeparateXYZ'); L.new(pos, sq.inputs[0]); k_ = 1 / (d['diamond'] * MM); zz = math_('MULTIPLY', sq.outputs[2], 1.7)
+        dia = math_('MINIMUM', *[ramp(math_('PINGPONG', math_('MULTIPLY', math_(o, sq.outputs[1], zz), k_), .5), .04, .46) for o in ('ADD', 'SUBTRACT')])
+        col = mix(dia, tuple(x * .30 for x in c1), col)
+    line = None
+    if d['brush']:     # (scale xyz, amount): directional grinding lines
+        mp = nd('ShaderNodeMapping'); mp.inputs['Scale'].default_value = d['brush'][0]; mp.inputs['Rotation'].default_value = d['brush'][2] if len(d['brush']) > 2 else (0, 0, 0)
+        L.new(pos, mp.inputs['Vector']); line = math_('SUBTRACT', noise(1.0, 4, mp.outputs[0], .7), .5)
+        col = mix(math_('MULTIPLY', ramp(line, -.12, .16), .55), tuple(x * .72 for x in c1), c2)
     # printed markings
-    paint = None
-    for im, side, y0, z0, wd, ht, dcol in decals:
+    paint = None; cutin = None
+    for im, side, y0, z0, wd, ht, dcol, *flag in decals:
         sep = nd('ShaderNodeSeparateXYZ'); L.new(pos, sep.inputs[0])
         nsep = nd('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], nsep.inputs[0])
         u = math_('DIVIDE', math_('SUBTRACT', sep.outputs[1], y0 * MM), wd * MM)
@@ -394,18 +415,29 @@ def make_mat(m, d, decals):
         cb = nd('ShaderNodeCombineXYZ'); L.new(u, cb.inputs[0]); L.new(v, cb.inputs[1])
         t = nd('ShaderNodeTexImage', extension='CLIP'); t.image = im; L.new(cb.outputs[0], t.inputs[0])
         k = math_('MULTIPLY', t.outputs[1], math_('GREATER_THAN', math_('MULTIPLY', nsep.outputs[0], side), .85))
+        if flag:       # engraved: sunk into the metal and darkened, not painted
+            col = mix(math_('MULTIPLY', k, .75), col, dcol); cutin = k if cutin is None else math_('MAXIMUM', cutin, k); continue
         k = math_('MULTIPLY', k, ramp(math_('ADD', mid, math_('MULTIPLY', fine, .4)), .42, .62))
         k = math_('MULTIPLY', k, .85)
         col = mix(k, col, dcol); paint = k if paint is None else math_('MAXIMUM', paint, k)
         wear = math_('MULTIPLY', wear, math_('SUBTRACT', 1, math_('MULTIPLY', k, .5)))
     col = mix(cav, col, d['dirt_col'])
+    if d['fine']:      # thinned finish around the bare metal, dust film and small stains
+        halo = math_('MULTIPLY', ramp(math_('ADD', math_('MULTIPLY', edge, 4.0), math_('SUBTRACT', math_('MULTIPLY', mid, 1.3), .85)), .0, .5), .45 * d['fine'])
+        col = mix(halo, col, tuple(a * .6 + b * .4 for a, b in zip(c2, d['wear_col'])))
+        film = noise(75, 6, None, .72); spots = ramp(noise(420, 2), .66, .74)
+        col = mix(math_('MULTIPLY', ramp(film, .52, .80), .30 * d['fine']), col, tuple(x * .8 for x in d['dirt_col']))
+        col = mix(math_('MULTIPLY', spots, .22 * d['fine']), col, tuple(x * .5 for x in c1))
     col = mix(wear, col, d['wear_col'])
     if d['emit']: col = mix(0.0, d['col'], d['col'])
     # roughness / metal
-    r = math_('ADD', d['rough'], math_('MULTIPLY', math_('SUBTRACT', big, .5), .28))
-    r = math_('ADD', r, math_('MULTIPLY', math_('SUBTRACT', mid, .5), .22))
+    r = math_('ADD', d['rough'], math_('MULTIPLY', math_('SUBTRACT', big, .5), .28 * d['cloud']))
+    r = math_('ADD', r, math_('MULTIPLY', math_('SUBTRACT', mid, .5), .22 * d['cloud']))
     r = math_('ADD', r, math_('MULTIPLY', cav, .25))
     r = math_('SUBTRACT', r, math_('MULTIPLY', wear, .12 if d['metal'] > .5 else .04))
+    if d['fine']: r = math_('ADD', r, math_('MULTIPLY', math_('SUBTRACT', film, .5), .42 * d['fine'])); r = math_('ADD', r, math_('MULTIPLY', spots, .10))
+    if line is not None: r = math_('ADD', r, math_('MULTIPLY', line, .5 * d['brush'][1]))
+    if cutin is not None: r = math_('ADD', r, math_('MULTIPLY', cutin, .25))
     r = math_('MINIMUM', math_('MAXIMUM', r, .16), .96)
     met = math_('SUBTRACT', d['metal'], math_('MULTIPLY', cav, .6), True)
     if d['metal'] < .5 and d.get('wear_metal'): met = math_('MAXIMUM', met, math_('MULTIPLY', wear, d['wear_metal']))
@@ -419,8 +451,10 @@ def make_mat(m, d, decals):
         vo = nd('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 850; L.new(pos, vo.inputs['Vector'])
         bump = math_('SUBTRACT', 1, ramp(vo.outputs['Distance'], .15, .62))
         h = math_('ADD', h, math_('MULTIPLY', bump, d['stipple']))
-    if d.get('knurl'):
-        pass
+    if dia is not None: h = math_('ADD', h, math_('MULTIPLY', dia, 2.6))
+    if grain_h is not None: h = math_('ADD', h, math_('MULTIPLY', grain_h, .9))
+    if line is not None: h = math_('ADD', h, math_('MULTIPLY', line, 1.6 * d['brush'][1]))
+    if cutin is not None: h = math_('SUBTRACT', h, math_('MULTIPLY', cutin, 2.2))
     h = math_('SUBTRACT', h, math_('MULTIPLY', wear, .25))
     bp = nd('ShaderNodeBump'); bp.inputs['Strength'].default_value = .55; bp.inputs['Distance'].default_value = .00025
     L.new(h, bp.inputs['Height']); L.new(bv2.outputs[0], bp.inputs['Normal'])
@@ -470,6 +504,9 @@ def cull_hidden(o, rays=72, far=.6):
         c, n = f.calc_center_median(), f.normal
         P = [c] + [c.lerp(v.co, .93) for v in f.verts] + [c.lerp((e.verts[0].co + e.verts[1].co) / 2, .9) for e in f.edges]
         if len(P) > 24: P = P[::len(P) // 24 + 1]
+        for e in f.edges:         # long thin faces: only a part of them may be covered by a band or a ring
+            m = int(e.calc_length() / .012)
+            if m > 2: P += [c.lerp(e.verts[0].co.lerp(e.verts[1].co, (i + .5) / m), .9) for i in range(m)]
         ok = False
         for p in P:
             q = p + n * 2e-5
@@ -540,7 +577,10 @@ def finish(g, gid, out, res=2048, samples=8, max_tris=12000, decals=(), emissive
     """Join, unwrap, bake, reassign the final materials and export."""
     for o in list(bpy.data.objects):
         if o.hide_render and o.name.startswith('p'): bpy.data.objects.remove(o)
-    obs = {n: join(g.parts[n], n) for n in ('body', 'mag', 'bolt') if g.parts[n]}
+    obs = {n: join(g.parts[n], n) for n in ('body', 'mag', 'bolt', 'lever', 'barrels') if g.parts[n]}
+    shell = join(g.parts['shell'], 'shell') if g.parts['shell'] else None
+    if shell:
+        shell.hide_render = True; md = shell.modifiers.new('t', 'TRIANGULATE'); md.keep_custom_normals = True; g._apply(shell)
     lens = join(g.parts['lens'], 'lens') if g.parts['lens'] else None
     if lens:
         lens.hide_render = True
@@ -565,8 +605,7 @@ def finish(g, gid, out, res=2048, samples=8, max_tris=12000, decals=(), emissive
     bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0022, shape_method='AABB')
     bpy.ops.object.mode_set(mode='OBJECT')
     ims_d = []
-    for f, side, y0, z0, wd, ht, dcol in decals:
-        ims_d.append((bpy.data.images.load(f, check_existing=True), side, y0, z0, wd, ht, dcol))
+    for f, *rest in decals: ims_d.append((bpy.data.images.load(f, check_existing=True), *rest))
     build_mats(ims_d)
     mats = {m for o in L for m in o.data.materials if m}
     ims = bake_all(L, mats, res, samples)
@@ -582,6 +621,14 @@ def finish(g, gid, out, res=2048, samples=8, max_tris=12000, decals=(), emissive
         o.data.materials.clear(); o.data.materials.append(gun)
         if any(idx): o.data.materials.append(em)
         for p, k in zip(o.data.polygons, idx): p.material_index = 1 if k else 0
+    if shell:          # becomes a second primitive of the magazine, material `smoke`
+        sm = bpy.data.materials.new('smoke'); sm.use_nodes = True; p = sm.node_tree.nodes['Principled BSDF']
+        p.inputs['Base Color'].default_value = (.20, .16, .11, 1); p.inputs['Alpha'].default_value = .38; p.inputs['Roughness'].default_value = .22; p.inputs['Metallic'].default_value = 0
+        shell.data.materials.clear(); shell.data.materials.append(sm); shell.hide_render = False
+        for u in list(shell.data.uv_layers): shell.data.uv_layers.remove(u)
+        shell.data.uv_layers.new(name='UVMap')
+        for p in shell.data.polygons: p.material_index = 0
+        join([obs['mag'], shell], 'mag')
     if lens:
         gm = bpy.data.materials.new('glass'); gm.use_nodes = True; gm.use_backface_culling = False
         p = gm.node_tree.nodes['Principled BSDF']

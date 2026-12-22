@@ -1,5 +1,6 @@
 import { Vector3, type PerspectiveCamera } from 'three';
 import type { Simulation } from '../core/Simulation';
+import { GRENADE_LIST, GRENADES } from '../data/grenades';
 import type { LevelDef } from '../levels/types';
 import { clock, h } from './dom';
 import { Minimap } from './Minimap';
@@ -14,6 +15,8 @@ export class Hud {
   private readonly dirs: { el: HTMLElement; t: number; x: number; z: number }[] = [];
   private readonly eyes: HTMLElement[] = [];
   private readonly feed: HTMLElement;
+  private readonly slots: HTMLElement[] = [];
+  private readonly nades: HTMLElement;
   private readonly banner: HTMLElement;
   private bannerT = 0;
   private hitT = 0;
@@ -30,6 +33,8 @@ export class Hud {
     for (let i = 0; i < 4; i++) { const el = h('i'); dirs.append(el); this.dirs.push({ el, t: 0, x: 0, z: 0 }); }
     const eyes = h('div', { class: 'eyes' });
     for (let i = 0; i < 8; i++) { const el = h('i'); eyes.append(el); this.eyes.push(el); }
+    for (let i = 0; i < 3; i++) this.slots.push(h('li', {}, h('b', {}, String(i + 1)), mk(`slot${i}`, 'span', '')));
+    this.nades = h('li', { class: 'none' }, h('b', {}, '4'), ...GRENADE_LIST.map((g) => h('i', { class: g.id }, mk(`nade${g.id}`, 'span', ''))));
     this.feed = h('div', { class: 'feed' });
     this.banner = h('div', { class: 'banner', role: 'status' });
     this.waypoint = h('div', { class: 'waypoint' }, h('i'), h('span'));
@@ -37,7 +42,7 @@ export class Hud {
       h('div', { class: 'scope' }, h('i'), h('i')), h('div', { class: 'cross' }, h('i'), h('i'), h('i'), h('i'), h('b')), mk('hitmark', 'div', 'hitmark'), dirs, eyes, this.waypoint,
       h('div', { class: 'goal' }, mk('goalText'), h('div', { class: 'goal-row' }, mk('goalProg', 'b'), mk('time', 'span'))), this.map.el,
       h('div', { class: 'vitals' }, h('div', { class: 'vital hp' }, mk('hp', 'b'), h('span', {}, 'Vida'), h('div', { class: 'bar' }, mk('hpBar', 'div', 'fill'))), h('div', { class: 'vital ar' }, mk('ar', 'b'), h('span', {}, 'Proteção'), h('div', { class: 'bar' }, mk('arBar', 'div', 'fill')))),
-      h('div', { class: 'gun' }, mk('gunName', 'span', 'gun-name'), h('div', { class: 'ammo' }, mk('ammo', 'b'), mk('reserve', 'span')), h('div', { class: 'bar' }, mk('reload', 'div', 'fill'))),
+      h('div', { class: 'gun' }, mk('gunName', 'span', 'gun-name'), h('div', { class: 'ammo' }, mk('ammo', 'b'), mk('reserve', 'span')), h('div', { class: 'bar' }, mk('reload', 'div', 'fill')), h('ol', { class: 'slots' }, ...this.slots, this.nades), h('div', { class: 'nade-tip' }, h('span', {}, 'Esquerdo: longe'), h('span', {}, 'Direito: perto'))),
       h('div', { class: 'prompt' }, h('kbd', {}, 'E'), mk('promptText', 'span', 'prompt-text'), h('div', { class: 'bar' }, mk('promptBar', 'div', 'fill'))), this.feed, this.banner, mk('fps'));
   }
 
@@ -72,8 +77,25 @@ export class Hud {
     this.flag('low', p.health < p.loadout.stats.maxHealth * 0.3);
     this.text('ammo', String(w.ammo));
     this.text('reserve', `/ ${w.reserve}`);
-    this.text('gunName', w.def.name);
-    this.flag('dry', w.ammo <= w.capacity * 0.25);
+    const { belt, holding } = p;
+    // Durante o arremesso o cinto já aponta para a próxima.
+    if (p.hand.phase !== 'throw') this.text('gunName', holding ? GRENADES[belt.selected].name : w.def.name);
+    const blade = holding || w.def.melee !== undefined;
+    this.flag('nade', holding);
+    this.flag('blade', blade);
+    this.flag('dry', !blade && w.ammo <= w.capacity * 0.25);
+    this.slots.forEach((el, i) => {
+      this.text(`slot${i}`, p.slots[i]?.def.name ?? 'Vazio');
+      const cls = i === p.active && !holding ? 'on' : p.slots[i] ? '' : 'none';
+      if (el.className !== cls) el.className = cls;
+    });
+    for (const { id } of GRENADE_LIST) {
+      this.text(`nade${id}`, belt.count[id] ? String(belt.count[id]) : '');
+      const el = this.t[`nade${id}`]!.parentElement!, cls = `${id}${belt.count[id] ? '' : ' out'}${id === belt.selected && belt.count[id] ? ' pick' : ''}`;
+      if (el.className !== cls) el.className = cls;
+    }
+    const cls = holding ? 'on' : belt.empty ? 'none' : '';
+    if (this.nades.className !== cls) this.nades.className = cls;
     this.style('reload', 'transform', `scaleX(${w.reloading > 0 ? (1 - w.reloading / w.reloadTime).toFixed(3) : 0})`);
     const ob = sim.objectives.current;
     this.text('goalText', ob?.label ?? '');
@@ -81,7 +103,7 @@ export class Hud {
     this.text('time', clock(sim.time));
     // Retículo: abertura proporcional à dispersão real.
     const px = (Math.tan((p.spread * Math.PI) / 180) / Math.tan((cam.fov * Math.PI) / 360)) * (window.innerHeight / 2);
-    this.style('cross', '--gap', `${Math.round(Math.max(3, px))}px`, this.el);
+    this.style('cross', '--gap', `${blade ? 7 : Math.round(Math.max(3, px))}px`, this.el);
     this.flag('aiming', p.aim > 0.6);
     this.flag('scoped', w.def.scope && p.aim > 0.8);
     this.flag('running', p.sprinting);

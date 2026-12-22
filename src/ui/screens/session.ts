@@ -19,7 +19,7 @@ export function loadingScreen(app: Host, index: number): LoadingScreen {
   const track = h('div', { class: 'track', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Carregando fase' }, fill);
   const el = h('main', { class: 'screen loading' }, photo(l.id),
     h('div', { class: 'sheet' }, sign(l, 'h1'), h('p', { class: 'brief' }, l.briefing), h('ol', { class: 'steps' }, ...l.objectives.map((o) => h('li', {}, o.label))),
-      h('ul', { class: 'keys', 'aria-label': 'Controles' }, key('WASD', 'mover'), key('Shift', 'correr'), key('Ctrl', 'agachar'), key('Espaço', 'pular'), key('R', 'recarregar'), key('1 2', 'trocar'), key('E', 'interagir'), key('Esc', 'pausar')),
+      h('ul', { class: 'keys', 'aria-label': 'Controles' }, key('WASD', 'mover'), key('Shift', 'correr'), key('Ctrl', 'agachar'), key('Espaço', 'pular'), key('R', 'recarregar'), key('1 2 3', 'trocar'), key('4', 'granada'), key('G', 'arremesso direto'), key('Q', 'última arma'), key('E', 'interagir'), key('Esc', 'pausar')),
       h('div', { class: 'boarding' }, track, what, go)));
   return {
     el, back: () => { app.game.unload(); app.menu(); },

@@ -5,6 +5,9 @@ from math import radians
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.normpath(os.path.join(HERE, '../../../public/assets/models/weapons'))
 
+SIDE = ('pistol', 'revolver', 'autopistol')      # held with arm_l_pistol
+BLADES = ('knife', 'karambit')                   # right hand only
+
 
 def studio(bg=(.055, .06, .068), k=1.0):
     sc = bpy.context.scene
@@ -72,16 +75,19 @@ if __name__ == '__main__' and '--' in sys.argv and os.path.basename(sys.argv[sys
         arms = load('arms.glb')
         r, l, p = by(arms, 'arm_r'), by(arms, 'arm_l'), by(arms, 'arm_l_pistol')
         if gid not in ('arms',):
-            (l if gid in ('pistol', 'revolver') else p).hide_render = True
-            if gid not in ('pistol', 'revolver'): l.location = by(gun, 'hand_l').matrix_world.translation
+            (l if gid in SIDE else p).hide_render = True
+            if gid not in SIDE + BLADES: l.location = by(gun, 'hand_l').matrix_world.translation
     studio()
     for v in views:
         for o in arms:
             if o.type == 'MESH' and gid != 'arms':
-                o.hide_render = not (v.startswith('fp') or v.startswith('arm')) or o == (l if gid in ('pistol', 'revolver') else p)
+                o.hide_render = not (v.startswith('fp') or v.startswith('arm')) or o not in ((r,) if gid in BLADES else (r, p) if gid in SIDE else (r, l))
         f = os.path.join(out, f'{gid}_{v}.png')
-        s = by(gun, 'sight').matrix_world.translation if gun else Vector((0, 0, .1))
-        if v == 'fp': shot(f, v, cam=(-.085, -.33, s.z + .035), look=(-.035, .65, s.z - .16), fov=60)
+        s = by(gun, 'sight').matrix_world.translation if by(gun, 'sight') else Vector((0, 0, .1))
+        if gid in BLADES and v == 'fp': shot(f, v, cam=(-.10, -.34, .19), look=(-.03, .4, .02), fov=54)
+        elif gid in BLADES and v == 'arm_left': shot(f, v, cam=(-.42, .10, .22), look=(0, .06, .03), fov=34)
+        elif gid in BLADES and v == 'arm_right': shot(f, v, cam=(.42, .16, .12), look=(0, .06, .03), fov=34)
+        elif v == 'fp': shot(f, v, cam=(-.085, -.33, s.z + .035), look=(-.035, .65, s.z - .16), fov=60)
         elif v == 'fpads': shot(f, v, cam=(0, s.y - .12, s.z), look=(0, 1, s.z), fov=50)
         elif v.startswith('arm_'): shot(f, v[4:], target=(0, .08, .02), dist=.75)
         else: shot(f, v)

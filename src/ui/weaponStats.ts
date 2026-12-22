@@ -1,3 +1,5 @@
+import { blastDamage, stunSeconds } from '../combat/grenades';
+import type { GrenadeDef } from '../data/grenades';
 import type { PlayerStats } from '../data/stats';
 import type { WeaponDef } from '../data/weapons';
 
@@ -7,16 +9,41 @@ const n1 = (v: number): string => v.toFixed(1).replace('.', ',');
 
 /** Atributos como o jogador os sente, já com as melhorias. */
 export function weaponStats(d: WeaponDef, s: PlayerStats): StatRow[] {
-  const dmg = d.damage * d.pellets, rel = d.reloadTime * s.reloadMul, res = Math.round(d.reserve * s.reserveMul), spread = d.spread * d.aimSpread;
   const row = (label: string, text: string, ratio: number, score: number): StatRow => ({ label, text, ratio: Math.max(0.03, Math.min(1, ratio)), score });
+  const mobility = row('Mobilidade', `${Math.round(d.mobility * 100)}%`, (d.mobility - 0.6) / 0.55, d.mobility);
+  if (d.melee) {
+    const { slash, stab } = d.melee, n2 = (v: number): string => v.toFixed(2).replace('.', ',');
+    return [
+      row('Corte', `${slash.damage}`, slash.damage / 70, slash.damage),
+      row('Corte em sequência', `${slash.chained}`, slash.chained / 70, slash.chained),
+      row('Cortes por minuto', String(d.fireRate), d.fireRate / 220, d.fireRate),
+      row('Alcance do corte', `${n2(slash.reach)} m`, slash.reach / 2, slash.reach),
+      row('Corte pelas costas', `${Math.round(slash.damage * slash.back)}`, (slash.damage * slash.back) / 230, slash.damage * slash.back),
+      row('Estocada', `${stab.damage}`, stab.damage / 70, stab.damage),
+      row('Alcance da estocada', `${n2(stab.reach)} m`, stab.reach / 2, stab.reach),
+      row('Estocada pelas costas', `${Math.round(stab.damage * stab.back)}`, (stab.damage * stab.back) / 230, stab.damage * stab.back),
+      mobility,
+    ];
+  }
+  const dmg = d.damage * d.pellets, rel = d.reloadTime * s.reloadMul, res = Math.round(d.reserve * s.reserveMul), spread = d.spread * d.aimSpread;
   return [
     row('Dano por tiro', d.pellets > 1 ? `${d.damage} × ${d.pellets}` : String(d.damage), dmg / 140, dmg),
-    row('Tiros por minuto', String(d.fireRate), d.fireRate / 950, d.fireRate),
+    row('Tiros por minuto', String(d.fireRate), d.fireRate / 1200, d.fireRate),
     row('Alcance', `${d.range} m`, Math.sqrt(d.range / 90), d.range),
     row('Precisão mirando', `${n1(Math.max(0, 100 - spread * 30))}%`, 1 - spread / 2.6, -spread),
-    row('Carregador', String(d.capacity), Math.sqrt(d.capacity / 90), d.capacity),
+    row('Carregador', String(d.capacity), Math.sqrt(d.capacity / 150), d.capacity),
     row('Reserva', String(res), res / 400, res),
-    row('Recarga', `${n1(rel)} s`, 1 - rel / 5.2, -rel),
-    row('Mobilidade', `${Math.round(d.mobility * 100)}%`, (d.mobility - 0.75) / 0.32, d.mobility),
+    row('Recarga', `${n1(rel)} s`, 1 - rel / 6.5, -rel),
+    mobility,
   ];
+}
+
+/** Granadas usam os mesmos medidores; os números vêm das regras. */
+export function grenadeStats(g: GrenadeDef): StatRow[] {
+  const row = (label: string, text: string, ratio: number): StatRow => ({ label, text, ratio: Math.max(0.03, Math.min(1, ratio)), score: 0 });
+  const own = row('Preço da unidade', String(g.cost), g.cost / 200), max = row('Cabem no cinto', String(g.max), g.max / 2);
+  if (g.id === 'smoke') return [row('Raio da nuvem', `${g.radius} m`, g.radius / 8), row('Duração', `${g.duration} s`, g.duration / 20), row('Abre', 'ao parar', 1), max, own];
+  const fuse = row('Estoura em', `${n1(g.fuse)} s`, g.fuse / 3), reach = row('Alcance', `${g.radius} m`, g.radius / 24);
+  if (g.id === 'flash') return [row('Cegueira', `até ${n1(g.duration)} s`, g.duration / 5), row('Atordoa por', `até ${n1(stunSeconds(1))} s`, stunSeconds(1) / 5), reach, fuse, max, own];
+  return [row('Dano perto', String(Math.round(blastDamage(0))), 1), row('Dano a 4 m', String(Math.round(blastDamage(4))), blastDamage(4) / blastDamage(0)), reach, fuse, max, own];
 }

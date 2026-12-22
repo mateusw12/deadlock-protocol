@@ -10,8 +10,19 @@ CC0 textures from Poly Haven (https://polyhaven.com, licence CC0 1.0), used only
 | Denim Fabric 04 (`denim_fabric_04`) | `denim_fabric_04_disp_1k.jpg` | glove cloth |
 | Fabric Leather 02 (`fabric_leather_02`) | `fabric_leather_02_disp_1k.jpg` | glove palm |
 
+Used as greyscale grain when baking the wooden parts of `battle.glb` and `lever.glb` (also Poly Haven, CC0 1.0; colours are procedural):
+
+| Texture | File used | Used for |
+|---|---|---|
+| Fine Grained Wood (`fine_grained_wood`) | `fine_grained_wood_diff_2k.jpg` | worn stock, grip and handguard of `battle` |
+| Natural Walnut Veneer (`natural_walnut_veneer`) | `natural_walnut_veneer_diff_2k.jpg` | walnut stock, grip and fore-end of `lever` |
+
 ## Rebuild
 1. `python decals.py`
-2. `bash run.sh full pistol carbine smg shotgun marksman`
+2. `bash run.sh full pistol carbine smg shotgun marksman revolver lmg bullpup dmr drum`
+   and `bash batch.sh knife karambit autopistol pdw battle scout lever rotary` (bake, slim and preview renders into `$WPN_SCRATCH`)
 3. `blender -b --factory-startup -t 10 --python arms.py -- full`
 4. `python check.py` (contract check), `blender -b --factory-startup --python preview.py -- carbine l34,side,fp,fpads <out dir>`
+
+`weapons2.py` holds revolver, lmg, bullpup, dmr and drum (executed by `weapons.py`); `weapons3.py` holds autopistol, pdw, battle, scout, lever, rotary, knife and karambit. `WPN_THREADS` limits the CPU threads.
+After baking, textures are re-encoded in place: `python slim.py <file.glb> 82 76 84` (knives `80 74 82 1024`), and for the arms `python slim.py arms.glb 80 76 82 1024`.

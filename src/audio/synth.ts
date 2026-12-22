@@ -1,26 +1,11 @@
 /** Sons originais sintetizados em memória: nada para baixar nem licenciar. */
-export type SoundId = 'pistol' | 'smg' | 'carbine' | 'shotgun' | 'marksman' | 'revolver' | 'bullpup' | 'drum' | 'dmr' | 'lmg' | 'enemyShot' | 'dry' | 'magOut' | 'magIn' | 'bolt' | 'switch' | 'hit' | 'head' | 'kill' | 'hurt' | 'impactHard' | 'impactMetal' | 'impactWood' | 'stepHard' | 'stepMetal' | 'stepWood' | 'stepDirt'
+import type { GunId } from '../data/weapons';
+import { modal, Noise, SVF, TAU, type Gen } from './dsp';
+import { GRENADE_SOUNDS, type GrenadeSoundId } from './grenadeSounds';
+
+export type SoundId = GunId | GrenadeSoundId | 'spinUp' | 'leverCycle' | 'slash' | 'stab' | 'bladeFlesh' | 'bladeWall' | 'bladeDraw' | 'enemyShot' | 'dry' | 'magOut' | 'magIn' | 'bolt' | 'switch' | 'hit' | 'head' | 'kill' | 'hurt' | 'impactHard' | 'impactMetal' | 'impactWood' | 'stepHard' | 'stepMetal' | 'stepWood' | 'stepDirt'
   | 'jump' | 'land' | 'pickup' | 'terminal' | 'beep' | 'gate' | 'objective' | 'win' | 'lose' | 'uiHover' | 'uiClick' | 'uiBuy' | 'uiDeny' | 'alert' | 'whiz' | 'shell' | 'clank';
 
-type Gen = (t: number, i: number) => number;
-const TAU = Math.PI * 2;
-
-class Noise {
-  private s: number;
-  constructor(seed: number) { this.s = seed; }
-  next(): number { this.s = (this.s * 16807) % 2147483647; return (this.s / 1073741823.5) - 1; }
-}
-/** Filtro de estado variável; o corte pode variar no tempo. */
-class SVF {
-  private lo = 0;
-  private bd = 0;
-  run(x: number, fc: number, q: number, sr: number, mode: 'lp' | 'bp' | 'hp'): number {
-    const f = 2 * Math.sin(Math.PI * Math.min(0.24, fc / sr));
-    let hi = 0;
-    for (let k = 0; k < 2; k++) { hi = x - this.lo - q * this.bd; this.bd += f * 0.5 * hi * 1; this.lo += f * 0.5 * this.bd; }
-    return mode === 'lp' ? this.lo : mode === 'bp' ? this.bd : hi;
-  }
-}
 const env = (t: number, a: number, d: number): number => (t < a ? t / a : Math.exp(-(t - a) / d));
 
 function gun(seed: number, o: { body: number; bright: number; tail: number; thump: number; thumpHz: number; crack: number; mech: number }, sr: number): Gen {
@@ -37,21 +22,17 @@ function gun(seed: number, o: { body: number; bright: number; tail: number; thum
     return Math.tanh((crack + body + tail + th + mech) * 1.5) * 0.85;
   };
 }
-/** Ressonadores amortecidos: metal, vidro, cliques. */
-function modal(freqs: readonly number[], decays: readonly number[], gains: readonly number[], noise: number, seed: number, sr: number): Gen {
-  const n = new Noise(seed), f = new SVF();
-  return (t) => {
-    let x = f.run(n.next(), 3800, 0.8, sr, 'lp') * Math.exp(-t / 0.006) * noise;
-    freqs.forEach((hz, i) => { x += Math.sin(TAU * hz * t) * Math.exp(-t / decays[i]!) * gains[i]!; });
-    return x;
-  };
-}
 function step(seed: number, hz: number, q: number, d: number, low: number, sr: number): Gen {
   const n = new Noise(seed), a = new SVF(), b = new SVF();
   return (t) => {
     const heel = env(t, 0.002, d), toe = t > 0.07 ? env(t - 0.07, 0.004, d * 0.7) * 0.5 : 0;
     return a.run(n.next(), hz, q, sr, 'bp') * (heel + toe) * 1.2 + b.run(n.next(), 160, 0.8, sr, 'lp') * heel * low;
   };
+}
+/** Ar cortado: ruído que varre de grave a agudo e volta. */
+function whoosh(seed: number, len: number, lo: number, hi: number, sr: number): Gen {
+  const n = new Noise(seed), f = new SVF();
+  return (t) => { const k = Math.sin(Math.min(1, t / len) * Math.PI); return f.run(n.next(), lo + (hi - lo) * k, 0.45, sr, 'bp') * k * k * 0.9; };
 }
 const seq = (notes: readonly (readonly [number, number])[], d: number, wave: (p: number) => number): Gen => (t) => {
   let x = 0;
@@ -61,6 +42,7 @@ const seq = (notes: readonly (readonly [number, number])[], d: number, wave: (p:
 const soft = (p: number): number => Math.sin(TAU * p) + 0.25 * Math.sin(TAU * 2 * p) + 0.08 * Math.sin(TAU * 3 * p);
 
 const DEFS: Record<SoundId, [number, (sr: number) => Gen]> = {
+  ...GRENADE_SOUNDS,
   pistol: [0.5, (sr) => gun(11, { body: 0.045, bright: 5200, tail: 0.13, thump: 0.8, thumpHz: 130, crack: 0.9, mech: 0.5 }, sr)],
   smg: [0.4, (sr) => gun(23, { body: 0.032, bright: 4200, tail: 0.1, thump: 0.65, thumpHz: 120, crack: 0.6, mech: 0.6 }, sr)],
   carbine: [0.65, (sr) => gun(37, { body: 0.055, bright: 6200, tail: 0.18, thump: 1.0, thumpHz: 105, crack: 1.1, mech: 0.45 }, sr)],
@@ -71,6 +53,20 @@ const DEFS: Record<SoundId, [number, (sr: number) => Gen]> = {
   drum: [0.75, (sr) => gun(83, { body: 0.085, bright: 4000, tail: 0.21, thump: 1.35, thumpHz: 86, crack: 0.8, mech: 0.4 }, sr)],
   dmr: [0.95, (sr) => gun(89, { body: 0.07, bright: 7000, tail: 0.3, thump: 1.3, thumpHz: 88, crack: 1.3, mech: 0.35 }, sr)],
   lmg: [0.6, (sr) => gun(97, { body: 0.062, bright: 4700, tail: 0.18, thump: 1.2, thumpHz: 90, crack: 0.9, mech: 0.75 }, sr)],
+  autopistol: [0.36, (sr) => gun(101, { body: 0.03, bright: 5600, tail: 0.09, thump: 0.6, thumpHz: 138, crack: 0.8, mech: 0.6 }, sr)],
+  pdw: [0.36, (sr) => gun(103, { body: 0.028, bright: 6400, tail: 0.1, thump: 0.5, thumpHz: 128, crack: 0.75, mech: 0.7 }, sr)],
+  battle: [0.8, (sr) => gun(107, { body: 0.07, bright: 5800, tail: 0.24, thump: 1.35, thumpHz: 88, crack: 1.2, mech: 0.5 }, sr)],
+  scout: [0.65, (sr) => gun(109, { body: 0.05, bright: 6800, tail: 0.2, thump: 0.95, thumpHz: 108, crack: 1.15, mech: 0.4 }, sr)],
+  lever: [1.05, (sr) => gun(113, { body: 0.085, bright: 6000, tail: 0.32, thump: 1.5, thumpHz: 82, crack: 1.3, mech: 0 }, sr)],
+  rotary: [0.34, (sr) => gun(127, { body: 0.036, bright: 4400, tail: 0.09, thump: 0.95, thumpHz: 96, crack: 0.6, mech: 0.9 }, sr)],
+  // Motor subindo de giro com o estalo das seis bocas passando.
+  spinUp: [0.9, (sr) => { const n = new Noise(131), f = new SVF(); let ph = 0; return (t) => { const k = Math.min(1, t / 0.6); ph += (60 + 260 * k) / sr; const saw = (ph % 1) * 2 - 1; return (f.run(saw * 0.7 + n.next() * 0.5, 700 + 1500 * k, 0.6, sr, 'lp') * 0.42) * Math.min(1, t * 14) * (t < 0.6 ? 1 : Math.exp(-(t - 0.6) / 0.09)); }; }],
+  leverCycle: [0.42, (sr) => { const a = modal([520, 1350, 2700], [0.024, 0.016, 0.01], [0.3, 0.2, 0.1], 1.4, 137, sr), b = modal([410, 1150, 2350], [0.034, 0.018, 0.012], [0.4, 0.24, 0.12], 1.6, 139, sr); return (t, i) => a(t, i) + (t > 0.17 ? b(t - 0.17, i) : 0); }],
+  slash: [0.24, (sr) => whoosh(141, 0.17, 1500, 3400, sr)],
+  stab: [0.36, (sr) => whoosh(143, 0.26, 700, 2100, sr)],
+  bladeFlesh: [0.26, (sr) => { const n = new Noise(147), a = new SVF(), b = new SVF(); return (t) => a.run(n.next(), 3100 * Math.exp(-t / 0.03) + 380, 0.6, sr, 'lp') * Math.exp(-t / 0.032) * 1.5 + b.run(n.next(), 1500, 0.5, sr, 'bp') * env(Math.max(0, t - 0.03), 0.015, 0.035) * 0.55 + Math.sin(TAU * (120 - 160 * t) * t) * Math.exp(-t / 0.05) * 0.8; }],
+  bladeWall: [0.5, (sr) => { const m = modal([2350, 3720, 5480, 7100], [0.12, 0.08, 0.05, 0.03], [0.2, 0.15, 0.1, 0.06], 0.9, 149, sr), n = new Noise(151), f = new SVF(); return (t, i) => m(t, i) + f.run(n.next(), 4300, 0.3, sr, 'bp') * Math.exp(-t / 0.05) * 0.55; }],
+  bladeDraw: [0.5, (sr) => { const n = new Noise(153), f = new SVF(), m = modal([3100, 4650, 6900], [0.16, 0.1, 0.06], [0.1, 0.07, 0.04], 0, 157, sr); return (t, i) => f.run(n.next(), 2200 + 9000 * t, 0.25, sr, 'bp') * Math.sin(Math.min(1, t / 0.2) * Math.PI) * 0.4 + (t > 0.16 ? m(t - 0.16, i) : 0); }],
   enemyShot: [0.55, (sr) => gun(67, { body: 0.05, bright: 3600, tail: 0.17, thump: 0.8, thumpHz: 110, crack: 0.6, mech: 0.1 }, sr)],
   dry: [0.08, (sr) => modal([2100, 3400], [0.008, 0.005], [0.25, 0.15], 0.8, 3, sr)],
   magOut: [0.2, (sr) => modal([620, 1450, 2300], [0.02, 0.014, 0.01], [0.2, 0.16, 0.1], 1.1, 5, sr)],

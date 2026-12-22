@@ -1,10 +1,27 @@
-import { ACESFilmicToneMapping, HalfFloatType, PCFSoftShadowMap, PerspectiveCamera, SRGBColorSpace, Vector2, Vector4, WebGLRenderer, WebGLRenderTarget, type Camera, type Scene } from 'three';
+import { ACESFilmicToneMapping, DepthTexture, HalfFloatType, PCFSoftShadowMap, PerspectiveCamera, SRGBColorSpace, UnsignedIntType, Vector2, Vector4, WebGLRenderer, WebGLRenderTarget, type Camera, type Fog, type Material, type Mesh, type Object3D, type Scene } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import type { SmokeCloud } from '../combat/grenades';
+import { SmokePass } from '../combat/SmokePass';
+import type { ProbeGrid } from '../levels/LevelView';
 import { QUALITY, type QualityId, type QualityPreset, type Settings } from './settings';
+
+/** O passo de AO redesenha a cena com um material próprio, sem recorte nem transparência: folhas, grades e fumaça ficam de fora para não virarem retângulos escuros. */
+class SolidGTAOPass extends GTAOPass {
+  override render(...args: Parameters<GTAOPass['render']>): void {
+    const hidden: Object3D[] = [];
+    this.scene.traverseVisible((o) => {
+      const m = (o as Mesh).material as Material | Material[] | undefined;
+      if (m && !Array.isArray(m) && (m.alphaTest > 0 || m.transparent)) hidden.push(o);
+    });
+    for (const o of hidden) o.visible = false;
+    super.render(...args);
+    for (const o of hidden) o.visible = true;
+  }
+}
 
 /** Tone mapping, gradação, vinheta, dano e suavização de bordas numa passada só. */
 const FINAL = {
@@ -42,6 +59,7 @@ export class GameRenderer {
   readonly camera = new PerspectiveCamera(75, 1, 0.05, 400);
   private composer: EffectComposer | null = null;
   private ao: GTAOPass | null = null;
+  private smoke: SmokePass | null = null;
   private final: ShaderPass | null = null;
   preset: QualityPreset = QUALITY.medium;
   /** Multiplicador da resolução automática. */
@@ -96,11 +114,15 @@ export class GameRenderer {
     const main = new RenderPass(scene, this.camera);
     c.addPass(main);
     if (this.preset.ao) {
-      this.ao = new GTAOPass(scene, this.camera, size.x, size.y);
+      this.ao = new SolidGTAOPass(scene, this.camera, size.x, size.y);
       this.ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1, scale: 1.1, samples: 12 });
       this.ao.blendIntensity = 0.85;
       c.addPass(this.ao);
     }
+    // A fumaça lê a profundidade em que a cena foi desenhada.
+    for (const rt of [c.renderTarget1, c.renderTarget2]) rt.depthTexture = new DepthTexture(rt.width, rt.height, UnsignedIntType);
+    this.smoke = new SmokePass(this.camera, this.preset, scene.fog as Fog | null, this.ao !== null);
+    c.addPass(this.smoke);
     const vm = new RenderPass(overlay, overlayCam);
     vm.clear = false;
     vm.clearDepth = true;
@@ -114,6 +136,14 @@ export class GameRenderer {
     c.addPass(this.final);
     this.composer = c;
     this.resize();
+  }
+
+  /** Entrega as nuvens do quadro; sem nenhuma, o passe não custa nada. */
+  clouds(list: readonly SmokeCloud[], probes: ProbeGrid): void {
+    const { composer: c, smoke } = this;
+    if (!c || !smoke) return;
+    smoke.sync(list, probes);
+    for (const rt of [c.renderTarget1, c.renderTarget2]) rt.resolveDepthBuffer = smoke.enabled;
   }
 
   grade(hurt: number, low: number, time: number, adapt: number): void {
@@ -147,7 +177,7 @@ export class GameRenderer {
   teardown(): void {
     this.composer?.passes.forEach((p) => p.dispose());
     this.composer?.dispose();
-    this.composer = null; this.ao = null; this.final = null;
+    this.composer = null; this.ao = null; this.smoke = null; this.final = null;
     this.gl.setRenderTarget(null);
     this.gl.setViewport(new Vector4(0, 0, window.innerWidth, window.innerHeight));
   }

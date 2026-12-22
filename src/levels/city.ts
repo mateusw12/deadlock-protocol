@@ -59,7 +59,7 @@ export function city(): LevelDef {
   b.box([-0.8, 1.75, -25.4], [9.5, 2.7, 2.5], 'paintedSteel', { ry: 0.32, tint: 0x9a6a2a }); b.deco([-0.8, 2.25, -25.4], [9.0, 0.95, 2.54], 'windowDark', { ry: 0.32, unlit: true }); b.deco([-0.8, 0.45, -25.4], [8, 0.8, 2.3], 'rubber', { ry: 0.32 });
   // Mobiliário urbano.
   for (const z of [44, 28, 12, -14, -28, -44]) for (const s of [-1, 1]) b.prop('street_lamp_01', s * 6.7, 0.14, z + s * 2, s > 0 ? 90 : -90, 1.25);
-  for (const [x, z] of [[-8.4, 40], [8.2, 30], [-8.4, 24], [-8.2, -16], [-8.4, -36], [8.6, -46]] as const) { bareTree(b, x, z, rnd(5.5, 7.5)); b.deco([x, 0.16, z], [1.2, 0.04, 1.2], 'grass'); }
+  for (const [x, z] of [[-8.4, 40], [8.2, 30], [-8.4, 24], [-8.2, -16], [-8.4, -36], [8.6, -46]] as const) bareTree(b, x, z, rnd(5.5, 7.5), 0.14);
   b.prop('hydrant', 6.9, 0.14, 16, 90).prop('hydrant', -6.9, 0.14, -34, -90).prop('trash_can', -9.3, 0.14, 18.4, 90).prop('trashbag', -9.3, 0.14, 19.3, 0).prop('trashbag', -9, 0.14, 32.6, 50).prop('trash_can_rust', 9.4, 0.14, 34.4, -90);
   b.prop('industrial_pastic_container', -9.4, 0.14, 32, 90, 1.7).prop('industrial_pastic_container', 9.3, 0.14, 35.4, -90, 1.7).prop('utility_box_02', -9.6, 0.14, 5.4, 90).prop('utility_box_01', 9.5, 0.14, 12, -90);
   // Beco oeste (rota alternativa): x -28..-20, z -9..30.

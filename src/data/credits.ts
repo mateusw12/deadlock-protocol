@@ -3,7 +3,7 @@ export interface CreditGroup { title: string; items: { name: string; note: strin
 export const CREDITS: CreditGroup[] = [
   { title: 'Feito para o jogo', items: [
     { name: 'Fases, regras e interface', note: 'Código e mapas próprios', licence: 'Original' },
-    { name: 'Equipamentos, mãos e adversários', note: 'Modelados por script no Blender', licence: 'Original' },
+    { name: 'Equipamentos, granadas, mãos e adversários', note: 'Modelados por script no Blender', licence: 'Original' },
     { name: 'Todos os sons', note: 'Sintetizados no navegador com Web Audio', licence: 'Original' },
     { name: 'Iluminação das fases', note: 'Pré-calculada no Blender Cycles', licence: 'Original' },
   ] },

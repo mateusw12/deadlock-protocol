@@ -1,4 +1,5 @@
 import type { LevelBuilder } from './builder';
+import { conveyor, hColumn } from './details';
 import { bareTree, building, fence, forklift, labBench, mast, pallet, planter, rack, rnd, sandbags, serverRack, stall, truck, wagon } from './kit';
 
 /** Áreas que ampliam cada fase. São chamadas depois do miolo para não mudar o sorteio dele. */
@@ -40,11 +41,10 @@ export function sortingHall(b: LevelBuilder): void {
   for (const [x0, z0, x1, z1] of [[22, -30, 58, -30], [22, 14, 58, 14], [58, -30, 58, 14]] as const) { b.wall(x0, z0, x1, z1, 0, 2.8, 'brick', { t: 0.4 }); b.wall(x0, z0, x1, z1, 2.8, 4.6, 'corrugated', { t: 0.25, gaps: z1 === 14 && z0 === 14 ? [{ a: 6, b: 14, y0: 1.4, y1: 3.4 }, { a: 20, b: 28, y0: 1.4, y1: 3.4 }] : [] }); }
   b.block(22.3, 7.4, -30.3, 58.3, 7.6, 14.3, 'corrugated', { collider: 'none' });
   for (let z = -26; z <= 12; z += 7.6) b.deco([40, 7.1, z], [35.6, 0.4, 0.2], 'paintedSteel', { tint: 0x4b5453 });
-  for (const x of [31, 40, 49]) for (const z of [-20, -7, 6]) { b.box([x, 3.7, z], [0.4, 7.4, 0.4], 'paintedSteel', { tint: 0x5a6360 }); b.deco([x, 0.6, z], [0.48, 1.2, 0.48], 'paintedSteel', { tint: 0xd0a020 }); }
+  for (const x of [31, 40, 49]) for (const z of [-20, -7, 6]) hColumn(b, x, z, 7.3);
   // Esteiras com carga.
   const belt = (x: number, z0: number, z1: number): void => {
-    b.box([x, 0.82, (z0 + z1) / 2], [1.1, 0.16, z1 - z0], 'rubber'); for (const k of [-0.6, 0.6]) b.deco([x + k, 0.86, (z0 + z1) / 2], [0.08, 0.24, z1 - z0], 'paintedSteel', { tint: 0xc79a22 });
-    for (let z = z0 + 0.6; z < z1; z += 2.4) b.box([x, 0.37, z], [0.9, 0.74, 0.12], 'metalFlat', { tint: 0x4a5052 });
+    conveyor(b, x, z0, z1);
     for (let z = z0 + 1; z < z1 - 0.6; z += rnd(0.9, 2)) b.prop(rnd() < 0.75 ? 'cardboard_box_01' : 'plastic_crate_02', x + rnd(-0.15, 0.15), 0.9, z, rnd(-25, 25), rnd(1, 1.35));
   };
   belt(35.5, -22, -3); belt(35.5, 1, 11); belt(44.6, -24, -9); belt(44.6, -4, 10);
@@ -117,24 +117,71 @@ export function trainDepot(b: LevelBuilder): void {
   b.pickup('health', 64, y, -20).pickup('ammo', 118, y, 20).pickup('ammo', 100, 0, -12).pickup('armor', 80, m, 20.4);
 }
 
+/** Embasamento, portas, cornijas, sineira e telhado da torre. */
+function clockTower(b: LevelBuilder): void {
+  const at = (y: number, w: number, h: number, mat: 'concrete' | 'stone' | 'concreteDark' = 'concrete', tint = 0xffffff): void => { b.deco([0, y, 80], [w, h, w], mat, { tint }); };
+  at(1.0, 4.3, 0.34); at(4.3, 4.2, 0.18); at(4.5, 4.5, 0.24); at(4.7, 4.2, 0.16); at(10.5, 4.1, 0.16); at(10.68, 4.4, 0.24); at(14.8, 4.2, 0.2); at(15.02, 4.7, 0.28); at(15.24, 4.4, 0.18);
+  for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+    const p = (u: number, y: number, o: number): [number, number, number] => [dx * o + (dz ? u : 0), y, 80 + dz * o + (dx ? u : 0)], q = (w: number, h: number, t: number): [number, number, number] => (dz ? [w, h, t] : [t, h, w]);
+    // Porta em arco nas faces norte e sul; nichos nas outras.
+    const door = dz !== 0; b.deco(p(0, 2.25, 1.97), q(1.5, 2.7, 0.1), 'concrete', { tint: 0xd2cdc0 }); b.deco(p(0, 2.05, 2.0), q(1.1, 2.3, 0.1), door ? 'wood' : 'concreteDark', { tint: door ? 0x6a4a34 : 0x9a968c }); b.deco(p(0, 3.72, 1.99), q(0.34, 0.4, 0.16), 'concrete', { tint: 0xd2cdc0 });
+    if (door) { b.deco(p(0, 2.05, 2.06), q(0.03, 2.3, 0.02), 'flat', { tint: 0x15120f, unlit: true }); for (const k of [-0.28, 0.28]) for (const y of [1.45, 2.55]) b.deco(p(k, y, 2.06), q(0.36, 0.8, 0.03), 'wood', { tint: 0x7c5840, unlit: true }); b.deco(p(0.1, 2.0, 2.08), q(0.04, 0.16, 0.05), 'metalFlat', { tint: 0xb0904a, unlit: true }); }
+    // Janelas estreitas no fuste.
+    for (const y of [6.3, 8.7]) { b.deco(p(0, y, 1.8), q(0.9, 1.6, 0.12), 'concrete', { tint: 0xd2cdc0 }); b.deco(p(0, y, 1.84), q(0.6, 1.3, 0.1), 'windowDark', { unlit: true }); b.deco(p(0, y, 1.89), q(0.04, 1.3, 0.03), 'flat', { tint: 0xd8d2c4, unlit: true }); b.deco(p(0, y - 0.86, 1.88), q(1.1, 0.12, 0.26), 'concrete', { tint: 0xd2cdc0 }); }
+    for (let i = 0; i < 9; i++) b.deco(p(-1.96 + i * 0.49, 14.62, 1.98), q(0.2, 0.2, 0.24), 'concrete', { tint: 0xd2cdc0, unlit: true });
+    // Venezianas da sineira.
+    b.deco(p(0, 16.6, 1.44), q(1.7, 1.9, 0.08), 'concreteDark', { tint: 0x5a5852 }); for (let i = 0; i < 8; i++) b.deco(p(0, 15.8 + i * 0.22, 1.5), q(1.6, 0.05, 0.14), 'wood', { tint: 0x6f5e4c, unlit: true });
+  }
+  at(16.5, 2.9, 2.4, 'stone'); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.deco([sx * 1.4, 16.5, 80 + sz * 1.4], [0.36, 2.4, 0.36], 'concrete'); at(17.8, 3.4, 0.24);
+  for (let i = 0; i < 10; i++) b.deco([0, 18.05 + i * 0.26, 80], [3.2 - i * 0.3, 0.27, 3.2 - i * 0.3], 'paintedSteel', { tint: 0x4a6a60 });
+  b.cyl([0, 21.3, 80], 0.1, 1.6, 'metalFlat', { tint: 0x2c2f31, collider: 'none' }); b.cyl([0, 20.8, 80], 0.34, 0.3, 'metalFlat', { tint: 0xb0904a, collider: 'none' });
+}
+
+/** Praça: faixas de pedra no piso, café, ornamentos e pedras. */
+function squareDetails(b: LevelBuilder): void {
+  const T = 0xb9ab94, D = 0x8d8a82;
+  for (const x of [-20, -11, 11, 20]) b.deco([x, 0.103, 82], [0.6, 0.012, 47.6], 'concreteWorn', { tint: T, castShadow: false }); for (const z of [64.4, 70.2, 89.8, 95.6]) b.deco([-1, 0.106, z], [62, 0.012, 0.6], 'concreteWorn', { tint: T, castShadow: false });
+  b.cyl([0, 0.105, 80], 16.4, 0.016, 'concreteWorn', { collider: 'none', tint: D, castShadow: false }); b.cyl([0, 0.11, 80], 15.2, 0.018, 'pavers', { collider: 'none', tint: 0xc9b8a4, castShadow: false }); b.cyl([0, 0.115, 80], 11.6, 0.02, 'concreteWorn', { collider: 'none', tint: T, castShadow: false });
+  // Canaletas e tampas.
+  for (const x of [-31.6, 22]) { b.deco([x, 0.103, 82], [0.36, 0.012, 46], 'concreteDark', { castShadow: false }); for (let i = 0; i < 22; i++) b.deco([x, 0.11, 60 + i * 2.05], [0.24, 0.01, 1.7], 'metalFlat', { tint: 0x3a3f41, unlit: true, castShadow: false }); }
+  for (const [x, z] of [[-4.6, 66.4], [17.4, 92.8], [-17.6, 98], [6.6, 59.4], [-29.4, 69.6], [2, 53]] as const) b.prop('manhole', x, z < 58 ? -0.06 : 0.04, z, x * 9);
+  // Café na calçada da arcada.
+  for (const [x, z] of [[-29.4, 88.6], [-29.2, 92.4], [-26.2, 90.2], [-29.2, 97], [-26.4, 98.6]] as const) {
+    b.prop('cafe_table', x, 0.1, z, x * 20); for (const a of [20, 150, 265]) { const r = ((a + z * 11) * Math.PI) / 180; b.prop('cafe_chair', x + Math.sin(r) * 0.72, 0.1, z + Math.cos(r) * 0.72, a + z * 11 + 180); }
+    b.cyl([x, 1.45, z], 0.05, 2.7, 'metalFlat', { collider: 'none', tint: 0x8a8d8c, unlit: true }); const c = z > 91 && z < 96 ? 0x2f5f63 : 0xa8432c;
+    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; b.deco([x + Math.sin(a) * 0.62, 2.56, z + Math.cos(a) * 0.62], [1.02, 0.02, 1.3], 'flat', { ry: a, rx: 0.32, tint: i % 2 ? 0xe2dac6 : c, unlit: true }); }
+  }
+  // Vasos, jardineiras e trepadeiras de floreira.
+  for (let z = 61.2; z < 103; z += 8.8) b.prop('potted_plant_02', -32.2, 0.1, z, z * 40, 1.15);
+  for (const [x, z, r] of [[-5.4, 75.4, 0], [5.4, 75.4, 0], [-5.4, 84.6, 0], [5.4, 84.6, 0], [22.6, 63, 90], [22.6, 85.6, 90], [22.6, 94, 90]] as const) { b.prop('planter_box_02', x, 0.1, z, r, 1.15); for (const k of [-0.34, 0.34]) b.prop(x < 0 ? 'flowers_gazania' : x > 20 ? 'flowers_violet' : 'flowers_yellow', x + (r ? 0 : k), 0.48, z + (r ? k : 0), k * 300 + x * 20, 0.72); }
+  // Jardim de pedras em volta das árvores do lado oeste.
+  for (const [x, z] of [[-26, 66], [-26, 94]] as const) { const S = z > 80 ? -1 : 1; b.prop('boulder_b', x + 1.9, 0.02, z - 1.2 * S, z * 7, 0.62); b.prop('rock_a', x + 2.4, 0.02, z + 0.6 * S, 40, 0.38); b.prop('boulder_c', x + 1.2, 0.08, z + 1.7 * S, 110, 0.9); b.prop('rock_c', x - 1.6, 0.04, z + 1.2 * S, 200, 0.3); for (let i = 0; i < 6; i++) { const a = i * 1.05 + z; b.prop('grass_tuft', x + 1.6 + Math.sin(a) * 0.9, 0.1, z + Math.cos(a) * 1.4, i * 61, 0.8); } }
+  // Escombros junto às barricadas.
+  for (const [x, z, k] of [[-6.6, 58.6, 0.34], [7.4, 58.3, 0.28], [-19.4, 88.6, 0.3], [21.6, 75.8, 0.26], [-4.8, 61.4, 0.2]] as const) { b.prop('rock_b', x, 0.06, z, x * 30, k); b.prop('boulder_c', x + 0.8, 0.08, z + 0.35, x * 50, k * 1.4); b.prop('rock_c', x - 0.6, 0.06, z + 0.5, z * 30, k * 0.6); }
+}
+
 /** Avenida do Relógio: praça da torre ao sul (x -38..38, z 50..106). */
 export function clockSquare(b: LevelBuilder): void {
   b.floor(-60, 62, 60, 122, 'asphalt'); b.block(-38, 0, 58, 38, 0.1, 106, 'pavers');
   building(b, -44, 40, -24.6, 53.6, 3, { mat: 'brickPale', trim: 0xd9d2c0, shops: true }, 's'); building(b, 24.6, 40, 44, 53.6, 4, { mat: 'plasterRose', trim: 0xe2d6c6, shops: true }, 's');
-  building(b, -54, 53.6, -38, 78, 4, { mat: 'plaster', trim: 0xbfb8aa, shops: false }, 'e'); building(b, -54, 78, -38, 108, 5, { mat: 'plasterBlue', trim: 0xe3e6e4, shops: false }, 'e');
+  building(b, -54, 53.6, -38, 78, 4, { mat: 'plasterOchre', trim: 0xe0d8c6, shops: false }, 'e'); building(b, -54, 78, -38, 108, 5, { mat: 'plasterBlue', trim: 0xe3e6e4, shops: false }, 'e');
   building(b, 38, 53.6, 54, 80, 5, { mat: 'brick', trim: 0xd8d2c4, shops: false }, 'w'); building(b, 38, 80, 54, 108, 4, { mat: 'plasterOchre', trim: 0xe6dcc6, shops: false }, 'w');
   building(b, -38, 106.4, -9, 120, 4, { mat: 'concrete', trim: 0x9da2a0, shops: true }, 'n'); building(b, -9, 106.4, 13, 122, 6, { mat: 'brickPale', trim: 0xd9d2c0, shops: true }, 'n'); building(b, 13, 106.4, 38, 120, 4, { mat: 'plasterRose', trim: 0xe2d6c6, shops: true }, 'n');
   // Torre do relógio.
   for (const [s, h] of [[9, 0.28], [7.4, 0.56], [5.8, 0.84]] as const) b.box([0, h / 2 + 0.1, 80], [s, h, s], 'concrete');
-  b.box([0, 7.9, 80], [3.6, 14, 3.6], 'brickPale'); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.deco([sx * 1.75, 7.9, 80 + sz * 1.75], [0.5, 14.1, 0.5], 'concrete');
-  for (const h of [4.4, 10.6, 14.9]) b.deco([0, h, 80], [4.4, 0.4, 4.4], 'concrete'); b.deco([0, 15.9, 80], [3, 1.8, 3], 'concreteDark'); b.deco([0, 17.6, 80], [1.8, 1.8, 1.8], 'concreteDark'); b.cyl([0, 19.6, 80], 0.16, 2.4, 'metalFlat', { tint: 0x2c2f31, collider: 'none' });
+  b.box([0, 7.9, 80], [3.6, 14, 3.6], 'brickPale'); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.deco([sx * 1.75, 7.9, 80 + sz * 1.75], [0.5, 14.1, 0.5], 'stone'); b.box([0, 2.55, 80], [3.9, 3.4, 3.9], 'stone');
+  clockTower(b);
   for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
     const at = (o: number): [number, number, number] => [dx * o, 12.7, 80 + dz * o];
-    b.cyl(at(1.86), 2.7, 0.14, 'flat', { collider: 'none', rx: dz ? Math.PI / 2 : 0, rz: dx ? Math.PI / 2 : 0, tint: 0xe8e4d4 });
-    b.deco([dx * 1.96 + (dz ? 0.26 : 0), 12.95, 80 + dz * 1.96 + (dx ? 0.26 : 0)], dz ? [0.62, 0.1, 0.04] : [0.04, 0.1, 0.62], 'flat', { tint: 0x1c1f20, unlit: true }); b.deco([dx * 1.96, 13.15, 80 + dz * 1.96], dz ? [0.08, 0.95, 0.04] : [0.04, 0.95, 0.08], 'flat', { tint: 0x1c1f20, unlit: true });
+    b.cyl(at(1.84), 3.1, 0.14, 'metalFlat', { collider: 'none', rx: dz ? Math.PI / 2 : 0, rz: dx ? Math.PI / 2 : 0, tint: 0x4a4238 }); b.cyl(at(1.88), 2.76, 0.14, 'flat', { collider: 'none', rx: dz ? Math.PI / 2 : 0, rz: dx ? Math.PI / 2 : 0, tint: 0xe8e4d4 });
+    const mark = (a: number, rad: number, len: number, t: number, o = 1.955): void => {
+      const u = Math.sin(a) * rad, w = Math.cos(a) * rad, sgn = dz || -dx;
+      b.deco([dx * o + (dz ? u * sgn : 0), 12.7 + w, 80 + dz * o + (dx ? u * sgn : 0)], dz ? [t, len, 0.02] : [0.02, len, t], 'flat', { tint: 0x1c1f20, unlit: true, castShadow: false, ...(dz ? { rz: -a * sgn } : { rx: a * sgn }) });
+    };
+    for (let i = 0; i < 12; i++) mark((i * Math.PI) / 6, 1.14, i % 3 ? 0.2 : 0.32, i % 3 ? 0.05 : 0.09); mark(Math.PI / 2, 0.32, 0.7, 0.1, 1.965); mark(0.02, 0.45, 1.02, 0.07, 1.975);
   }
   // Arcada oeste: caminho coberto.
-  b.block(-37.9, 4.2, 58, -32.6, 4.6, 104, 'concrete'); for (let z = 59; z <= 103; z += 4.4) { b.box([-33, 2.15, z], [0.7, 4.1, 0.7], 'plaster'); b.deco([-33, 0.35, z], [0.86, 0.5, 0.86], 'concrete'); } b.deco([-32.7, 4.9, 81], [0.2, 0.7, 46], 'concrete');
+  b.block(-37.9, 4.2, 58, -32.6, 4.6, 104, 'concrete'); for (let z = 59; z <= 103; z += 4.4) { b.box([-33, 2.15, z], [0.7, 4.1, 0.7], 'stone'); b.deco([-33, 0.35, z], [0.9, 0.5, 0.9], 'concrete'); b.deco([-33, 3.86, z], [0.86, 0.16, 0.86], 'concrete'); b.deco([-33, 4.06, z], [1.0, 0.24, 1.0], 'concrete'); } b.deco([-32.7, 4.9, 81], [0.2, 0.7, 46], 'concrete');
   for (const z of [64, 77, 90, 100]) b.light([-35.4, 3.9, z], 0xffe2b8, 40, { kind: 'spot', angle: 70, range: 8 });
   // Mercado coberto a leste.
   b.block(23, 4.6, 63, 37.9, 4.8, 95, 'corrugated'); for (let z = 64; z <= 94; z += 6) for (const x of [23.4, 30.4]) b.box([x, 2.35, z], [0.3, 4.5, 0.3], 'paintedSteel', { tint: 0x35504c });
@@ -143,8 +190,8 @@ export function clockSquare(b: LevelBuilder): void {
   for (const z of [70, 80, 90]) b.light([30.4, 4.3, z], 0xffe2b8, 90, { kind: 'spot', angle: 72, range: 10 });
   // Jardins, bancos e barricadas.
   for (const [x, z, w, d] of [[-14, 68, 9, 2.4], [14, 68, 9, 2.4], [-14, 92, 9, 2.4], [14, 92, 9, 2.4], [-22, 80, 2.4, 9], [16.5, 80, 2.4, 7]] as const) planter(b, x, z, w, d, 0.1);
-  for (const [x, z] of [[-14, 72.6], [14, 73], [-14, 87], [13.6, 87], [-26, 66], [-26, 94]] as const) { b.deco([x, 0.12, z], [1.6, 0.06, 1.6], 'grass'); bareTree(b, x, z, rnd(6, 8)); }
-  for (const [x, z, a] of [[-8, 72, true], [8, 72, true], [-8, 88.4, true], [8, 88.4, true]] as const) { b.box([x, 0.55, z], a ? [2.4, 0.1, 0.6] : [0.6, 0.1, 2.4], 'wood'); for (const k of [-0.9, 0.9]) b.box([x + k, 0.3, z], [0.12, 0.4, 0.5], 'concrete'); }
+  for (const [x, z] of [[-14, 72.6], [14, 73], [-14, 87], [13.6, 87], [-26, 66], [-26, 94]] as const) bareTree(b, x, z, rnd(6, 8), 0.1);
+  for (const [x, z, r] of [[-8, 72, 0], [8, 72, 0], [-8, 88.4, 180], [8, 88.4, 180], [-19.4, 78, 90], [-19.4, 82, 90], [-28.6, 86, -90], [-28.6, 73, -90]] as const) b.prop('bench', x, 0.1, z, r);
   sandbags(b, -3, 62, 3.7, true); sandbags(b, 4.4, 63, 3.1, true); sandbags(b, -18, 86.6, 3.1, false); sandbags(b, 20.6, 74, 3.1, false);
   for (const [x, z, r] of [[-7.4, 57, 5], [-5.6, 56.8, -4], [6, 56.4, 8], [9.4, 97.4, 0], [-9.6, 97, 5]] as const) b.prop('concrete_road_barrier_02', x, z < 58 ? 0 : 0.1, z, r);
   for (const [x, z, r] of [[-20, 56, 86], [19, 56, 94], [-24, 101, 80], [25, 101, 98]] as const) b.prop('covered_car', x, z < 58 ? 0 : 0.1, z, r, 1.03);
@@ -153,6 +200,7 @@ export function clockSquare(b: LevelBuilder): void {
   b.box([-20, 1.4, 62.4], [3, 2.6, 2.4], 'paintedSteel', { tint: 0x2f5f63 }); b.deco([-20, 2.85, 62.4], [3.5, 0.3, 2.9], 'paintedSteel', { tint: 0xb9b6a8 }); b.prop('shutter_window', -20, 0.6, 63.75, 0);
   b.prop('trash_can', -30.8, 0.1, 71, 90).prop('trashbag', -30.8, 0.1, 72, 0).prop('hydrant', 11, 0.1, 60, 0).prop('utility_box_02', -36.8, 0.1, 84, 90).prop('industrial_pastic_container', 36.8, 0.1, 97, -90, 1.8).prop('ammo_crate', -36, 0.1, 60, 10).prop('trashbag', 31, 0.1, 96.6, 0);
   b.enemy('scout', 'praca', -5, 0.1, 70, 180, [[-7, 66], [6, 66]]).enemy('scout', 'praca', -30, 0.1, 74, 180, [[-35, 62], [-35, 88]]).enemy('scout', 'praca', 30.6, 0.1, 74, 180, [[30.6, 65], [30.6, 88]]).enemy('heavy', 'praca', 9, 0.1, 76, 180, [[9, 70], [9, 85]]).enemy('scout', 'praca', -11, 0.1, 80, 180, [[-11, 74], [-10, 86]]);
+  squareDetails(b);
   b.pickup('ammo', -35.6, 0.1, 101).pickup('health', 35.6, 0.1, 64.6).pickup('ammo', 17, 0, 54.6);
 }
 
@@ -197,11 +245,11 @@ export function containmentWing(b: LevelBuilder): void {
   b.wall(32.2, -7, 68, -7, 0, H, W, { t: 0.2, gaps: [{ a: 1.4, b: 3.4, y1: 2.6 }, { a: 16, b: 20, y1: 2.8 }, { a: 30, b: 32, y1: 2.6 }] });
   for (const s of [-1, 1]) {
     const x0 = s < 0 ? 38.6 : 55.6, x1 = s < 0 ? 44.6 : 61.6, front = s < 0 ? x1 : x0;
-    for (let i = 0; i < 4; i++) b.wall(x0, -9.4 - i * 6, x1, -9.4 - i * 6, 0, H, 'paintedSteel', { t: 0.24, tint: 0x9fb0b6, gaps: i === 0 || i === 3 ? [] : [{ a: 2.2, b: 3.8, y1: 2.3 }] });
-    b.wall(s < 0 ? x0 : x1, -27.4, s < 0 ? x0 : x1, -9.4, 0, H, 'paintedSteel', { t: 0.24, tint: 0x9fb0b6, gaps: [{ a: 14, b: 15.8, y1: 2.3 }] });
+    for (let i = 0; i < 4; i++) b.wall(x0, -9.4 - i * 6, x1, -9.4 - i * 6, 0, H, 'labSteel', { t: 0.24, gaps: i === 0 || i === 3 ? [] : [{ a: 2.2, b: 3.8, y1: 2.3 }] });
+    b.wall(s < 0 ? x0 : x1, -27.4, s < 0 ? x0 : x1, -9.4, 0, H, 'labSteel', { t: 0.24, gaps: [{ a: 14, b: 15.8, y1: 2.3 }] });
     for (let i = 0; i < 3; i++) {
       const z = -12.4 - i * 6;
-      b.wall(front, z - 3, front, z + 3, 0, H, 'paintedSteel', { t: 0.24, tint: 0x9fb0b6, gaps: [{ a: 0.4, b: 3.4, y0: 0.8, y1: 2.8 }, { a: 4, b: 5.6, y1: 2.4 }] });
+      b.wall(front, z - 3, front, z + 3, 0, H, 'labSteel', { t: 0.24, gaps: [{ a: 0.4, b: 3.4, y0: 0.8, y1: 2.8 }, { a: 4, b: 5.6, y1: 2.4 }] });
       b.deco([front, 1.8, z - 1.1], [0.05, 2, 3], 'glass', { unlit: true, castShadow: false }); b.deco([front - s * 0.16, 3.2, z], [0.06, 0.12, 2.4], i === 1 ? 'glowRed' : 'glowCyan', { unlit: true, castShadow: false });
       const cx = (x0 + x1) / 2 + s * 1.4;
       b.cyl([cx, 0.15, z - 1.4], 1.7, 0.3, 'metalFlat', { tint: 0x5d676b }); b.cyl([cx, 1.6, z - 1.4], 1.4, 2.6, 'glass', { collider: 'world', unlit: true, castShadow: false }); b.cyl([cx, 1.6, z - 1.4], 0.5, 2.2, i === 1 ? 'glowRed' : 'glowCyan', { collider: 'none', unlit: true, castShadow: false, tint: i === 1 ? 0xa03020 : 0x3f9fb8 }); b.cyl([cx, 3, z - 1.4], 1.7, 0.3, 'metalFlat', { tint: 0x5d676b, collider: 'none' });

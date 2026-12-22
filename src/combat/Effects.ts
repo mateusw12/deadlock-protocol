@@ -4,7 +4,7 @@ import type { SurfaceKind } from '../core/physics';
 import type { QualityPreset } from '../core/settings';
 import type { LevelEnv } from '../levels/types';
 
-const m4 = new Matrix4(), q = new Quaternion(), p = new Vector3(), s = new Vector3(), z = new Vector3(0, 0, 1), n = new Vector3(), up = new Vector3(0, 1, 0);
+const m4 = new Matrix4(), q = new Quaternion(), q2 = new Quaternion(), p = new Vector3(), s = new Vector3(), z = new Vector3(0, 0, 1), n = new Vector3(), up = new Vector3(0, 1, 0);
 const ZERO = new Matrix4().makeScale(0, 0, 0);
 
 function canvasTex(size: number, draw: (c: CanvasRenderingContext2D, s: number) => void): CanvasTexture {
@@ -19,7 +19,7 @@ const radial = (stops: readonly (readonly [number, string])[]): CanvasTexture =>
   c.fillStyle = g; c.fillRect(0, 0, w, w);
 });
 
-export interface FxTextures { blob: Texture; flash: Texture; hole: Texture; puff: Texture }
+export interface FxTextures { blob: Texture; flash: Texture; hole: Texture; puff: Texture; scratch: Texture }
 export function makeFxTextures(): FxTextures {
   return {
     blob: radial([[0, 'rgba(0,0,0,.95)'], [0.35, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]),
@@ -48,6 +48,18 @@ export function makeFxTextures(): FxTextures {
       c.fillStyle = g; c.beginPath(); c.arc(0, 0, w * 0.13, 0, 7); c.fill();
       c.strokeStyle = 'rgba(15,14,13,.55)'; c.lineWidth = 1.5;
       for (let i = 0; i < 6; i++) { const a = i * 1.13; c.beginPath(); c.moveTo(Math.cos(a) * w * 0.1, Math.sin(a) * w * 0.1); c.lineTo(Math.cos(a + 0.12) * w * (0.2 + (i % 3) * 0.07), Math.sin(a + 0.12) * w * (0.2 + (i % 3) * 0.07)); c.stroke(); }
+    }),
+    scratch: canvasTex(128, (c, w) => {
+      c.lineCap = 'round';
+      for (const [dy, len, k] of [[0, 0.44, 1], [-0.045, 0.3, 0.6], [0.05, 0.22, 0.45]] as const) {
+        const y = w * (0.5 + dy);
+        const g = c.createLinearGradient(w * (0.5 - len), 0, w * (0.5 + len), 0);
+        g.addColorStop(0, 'rgba(18,17,16,0)'); g.addColorStop(0.3, `rgba(18,17,16,${0.9 * k})`); g.addColorStop(0.75, `rgba(18,17,16,${0.8 * k})`); g.addColorStop(1, 'rgba(18,17,16,0)');
+        c.strokeStyle = g; c.lineWidth = w * 0.03 * k;
+        c.beginPath(); c.moveTo(w * (0.5 - len), y + w * 0.02); c.quadraticCurveTo(w * 0.5, y - w * 0.03, w * (0.5 + len), y + w * 0.01); c.stroke();
+        c.strokeStyle = `rgba(205,200,190,${0.4 * k})`; c.lineWidth = w * 0.01;
+        c.beginPath(); c.moveTo(w * (0.55 - len), y + w * 0.035); c.quadraticCurveTo(w * 0.5, y - w * 0.012, w * (0.45 + len), y + w * 0.025); c.stroke();
+      }
     }),
     puff: canvasTex(128, (c, w) => {
       for (let i = 0; i < 26; i++) {
@@ -123,6 +135,8 @@ export class Effects {
   private readonly sparks: ParticlePool;
   private readonly decals: InstancedMesh;
   private decalI = 0;
+  private readonly scratches: InstancedMesh;
+  private scratchI = 0;
   private readonly tracers: InstancedMesh;
   private readonly tr: { a: Vector3; b: Vector3; t: number; d: number; on: boolean }[] = [];
   private trI = 0;
@@ -139,10 +153,11 @@ export class Effects {
     this.smoke = new ParticlePool(Math.max(40, Math.round(N * 0.45)), tex.puff, false, false);
     this.sparks = new ParticlePool(Math.max(40, Math.round(N * 0.55)), tex.blob, true, true);
     this.decals = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: tex.hole, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, color: 0x9a9a9a }), quality.decals);
+    this.scratches = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: tex.scratch, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 16);
     this.tracers = new InstancedMesh(new CylinderGeometry(0.5, 0.5, 1, 5, 1, true), new MeshBasicMaterial({ color: 0xffcf8a, transparent: true, opacity: 0.75, blending: AdditiveBlending, depthWrite: false }), 24);
     this.shells = new InstancedMesh(new CylinderGeometry(0.0045, 0.0045, 0.022, 6), new MeshStandardMaterial({ color: 0xc9a04a, metalness: 0.9, roughness: 0.35, emissive: 0x3a2a0c }), 20);
-    for (const im of [this.decals, this.tracers, this.shells]) { im.frustumCulled = false; for (let i = 0; i < im.count; i++) im.setMatrixAt(i, ZERO); scene.add(im); }
-    this.decals.renderOrder = 2;
+    for (const im of [this.decals, this.scratches, this.tracers, this.shells]) { im.frustumCulled = false; for (let i = 0; i < im.count; i++) im.setMatrixAt(i, ZERO); scene.add(im); }
+    this.decals.renderOrder = this.scratches.renderOrder = 2;
     for (let i = 0; i < 24; i++) this.tr.push({ a: new Vector3(), b: new Vector3(), t: 0, d: 0, on: false });
     for (let i = 0; i < 20; i++) this.sh.push({ p: new Vector3(), v: new Vector3(), r: 0, w: 0, t: 0, floor: 0 });
     scene.add(this.smoke.mesh, this.sparks.mesh);
@@ -169,8 +184,9 @@ export class Effects {
     this.scene.add(this.ambient);
   }
 
-  impact(at: P3, nm: P3, surface: SurfaceKind): void {
-    const k = this.fxScale;
+  /** `blade`: risco e fagulhas de faca no lugar do buraco de bala. */
+  impact(at: P3, nm: P3, surface: SurfaceKind, blade = false): void {
+    const k = this.fxScale * (blade ? 0.5 : 1);
     c1.set(DUST[surface]);
     for (let i = 0; i < 4 * k; i++) this.smoke.emit(at, nm.x * (0.5 + Math.random()) + (Math.random() - 0.5) * 0.7, nm.y * 0.8 + Math.random() * 0.6, nm.z * (0.5 + Math.random()) + (Math.random() - 0.5) * 0.7, 0.45 + Math.random() * 0.5, 0.06, 0.38, 0.4, 2.5, c1);
     c1.setHex(surface === 'metal' ? 0xffc070 : 0xd8a060);
@@ -178,6 +194,13 @@ export class Effects {
     n.set(nm.x, nm.y, nm.z);
     p.set(at.x, at.y, at.z).addScaledVector(n, 0.004);
     q.setFromUnitVectors(z, n);
+    if (blade) {
+      q.multiply(q2.setFromAxisAngle(z, (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.5)));
+      this.scratches.setMatrixAt(this.scratchI, m4.compose(p, q, s.set(0.2 + Math.random() * 0.08, 0.14, 1)));
+      this.scratchI = (this.scratchI + 1) % this.scratches.count;
+      this.scratches.instanceMatrix.needsUpdate = true;
+      return;
+    }
     this.decals.setMatrixAt(this.decalI, m4.compose(p, q, s.setScalar(0.09 + Math.random() * 0.05)));
     this.decalI = (this.decalI + 1) % this.decals.count;
     this.decals.instanceMatrix.needsUpdate = true;
@@ -246,7 +269,7 @@ export class Effects {
 
   dispose(): void {
     this.smoke.dispose(); this.sparks.dispose();
-    for (const im of [this.decals, this.tracers, this.shells]) { im.geometry.dispose(); (im.material as MeshBasicMaterial).dispose(); im.dispose(); }
+    for (const im of [this.decals, this.scratches, this.tracers, this.shells]) { im.geometry.dispose(); (im.material as MeshBasicMaterial).dispose(); im.dispose(); }
     if (this.ambient) { this.ambient.geometry.dispose(); (this.ambient.material as ShaderMaterial).dispose(); }
   }
 }

@@ -1,3 +1,4 @@
+import { GRENADE_LIST, GRENADES, noGrenades, type GrenadeCounts, type GrenadeId } from '../data/grenades';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import { WEAPONS, type WeaponId } from '../data/weapons';
 import type { SaveData } from './save';
@@ -17,12 +18,26 @@ export function buyWeapon(s: SaveData, id: WeaponId): ShopResult {
   const no = weaponBlocker(s, id);
   if (no) return fail(no);
   const w = WEAPONS[id];
-  return { ok: true, save: { ...s, credits: s.credits - w.cost, weapons: [...s.weapons, id], ...(w.slot === 'primary' ? { primary: id } : { sidearm: id }) } };
+  return { ok: true, save: { ...s, credits: s.credits - w.cost, weapons: [...s.weapons, id], [w.slot]: id } };
 }
 
 export function equipWeapon(s: SaveData, id: WeaponId): ShopResult {
   if (!s.weapons.includes(id)) return fail('Compre antes de equipar');
-  return { ok: true, save: { ...s, ...(WEAPONS[id].slot === 'primary' ? { primary: id } : { sidearm: id }) } };
+  return { ok: true, save: { ...s, [WEAPONS[id].slot]: id } };
+}
+
+export function grenadeBlocker(s: SaveData, id: GrenadeId): string | null {
+  const g = GRENADES[id];
+  if (s.grenades[id] >= g.max) return g.max > 1 ? `Cabem só ${g.max} no cinto` : 'Cabe só uma no cinto';
+  if (s.completed < g.requiresLevel) return `Conclua a fase ${g.requiresLevel}`;
+  if (s.credits < g.cost) return `Faltam ${g.cost - s.credits} créditos`;
+  return null;
+}
+
+export function buyGrenade(s: SaveData, id: GrenadeId): ShopResult {
+  const no = grenadeBlocker(s, id);
+  if (no) return fail(no);
+  return { ok: true, save: { ...s, credits: s.credits - GRENADES[id].cost, grenades: { ...s.grenades, [id]: s.grenades[id] + 1 } } };
 }
 
 /** Preço do próximo nível, ou null no máximo. */
@@ -44,7 +59,7 @@ export function buyUpgrade(s: SaveData, id: UpgradeId): ShopResult {
   return { ok: true, save: { ...s, credits: s.credits - cost, upgrades: { ...s.upgrades, [id]: (s.upgrades[id] ?? 0) + 1 } } };
 }
 
-export interface LevelOutcome { level: number; objectives: number; bounty: number; levelReward: number; time: number; accuracy: number }
+export interface LevelOutcome { level: number; objectives: number; bounty: number; levelReward: number; time: number; accuracy: number; /** Granadas gastas na fase. */ grenades?: GrenadeCounts }
 export interface RewardBreakdown { objectives: number; bounty: number; completion: number; total: number; firstTime: boolean }
 
 /** Repetir uma fase concluída rende metade. */
@@ -57,6 +72,13 @@ export function rewardFor(s: SaveData, o: LevelOutcome): RewardBreakdown {
   return { objectives, bounty, completion, total: objectives + bounty + completion, firstTime };
 }
 
+function spend(have: GrenadeCounts, used: GrenadeCounts = noGrenades()): GrenadeCounts {
+  const left = noGrenades();
+  for (const { id } of GRENADE_LIST) left[id] = Math.max(0, have[id] - used[id]);
+  return left;
+}
+
+/** Só a fase concluída gasta as granadas: quem cai ou desiste volta com as que tinha, como acontece com os créditos. */
 export function completeLevel(s: SaveData, o: LevelOutcome, levelCount: number): SaveData {
   if (o.level > s.completed) return s;
   const r = rewardFor(s, o);
@@ -64,6 +86,7 @@ export function completeLevel(s: SaveData, o: LevelOutcome, levelCount: number):
   return {
     ...s,
     credits: s.credits + r.total,
+    grenades: spend(s.grenades, o.grenades),
     completed: Math.min(levelCount, Math.max(s.completed, o.level + 1)),
     records: { ...s.records, [o.level]: { bestTime: Math.min(old?.bestTime ?? Infinity, o.time), bestAccuracy: Math.max(old?.bestAccuracy ?? 0, o.accuracy) } },
   };

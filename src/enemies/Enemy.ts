@@ -1,5 +1,6 @@
 import type RapierNs from '@dimforge/rapier3d-compat';
 import type { Vitals } from '../combat/damage';
+import type { GrenadeSystem, LiveGrenade } from '../combat/grenades';
 import type { P3, SimEvent } from '../core/events';
 import { ENEMY_SHOT_MASK, newHit, SIGHT_MASK, SOLID_MASK, type PhysicsWorld } from '../core/physics';
 import type { Rng } from '../core/rng';
@@ -18,6 +19,7 @@ export interface AIContext {
   rng: Rng;
   target: TargetView;
   others: readonly Enemy[];
+  grenades: GrenadeSystem;
   level: LevelDef;
   time: number;
   emit: (e: SimEvent) => void;
@@ -28,6 +30,9 @@ export interface AIContext {
 
 const THINK_NEAR = 0.12;
 const THINK_FAR = 0.35;
+/** Distância em que percebe alguém fora do campo de visão: de pé e agachado. */
+const SENSE = 2.2;
+const SENSE_CROUCHED = 0.9;
 const hit = newHit();
 
 export class Enemy implements Vitals {
@@ -47,6 +52,9 @@ export class Enemy implements Vitals {
   firing = 0;
   readonly lastSeen: P3 = { x: 0, y: 0, z: 0 };
   seesPlayer = false;
+  /** Segundos restantes atordoado pelo clarão e fugindo de uma granada. */
+  stunned = 0;
+  fleeing = 0;
   private lostFor = 99;
   private reactIn = 0;
   private stateTime = 0;
@@ -84,6 +92,38 @@ export class Enemy implements Vitals {
   get alive(): boolean { return this.state !== 'dead'; }
   get eyeY(): number { return this.pos.y + this.def.headY - 0.06 - (this.crouched ? 0.45 : 0); }
 
+  get body3(): { pos: P3; height: number } { return { pos: this.pos, height: this.def.height - (this.crouched ? 0.45 : 0) }; }
+
+  /** Clarão nos olhos: larga o que fazia e depois procura. */
+  stun(seconds: number): void {
+    if (!this.alive) return;
+    this.stunned = Math.max(this.stunned, seconds);
+    this.fleeing = this.firing = this.burstLeft = 0;
+    this.seesPlayer = false;
+    this.awareness = Math.max(this.awareness, 0.6);
+    this.set('alert');
+    this.path.length = 0;
+  }
+
+  /** Corre para o ponto mais longe da granada, de preferência atrás de algo. */
+  private flee(g: LiveGrenade, ctx: AIContext): void {
+    const away = Math.atan2(this.pos.z - g.pos.z, this.pos.x - g.pos.x);
+    let best = -1, top = 0;
+    for (const turn of [0, 0.7, -0.7, 1.4, -1.4]) {
+      const n = ctx.nav.nearest(this.pos.x + Math.cos(away + turn) * 6, this.pos.y, this.pos.z + Math.sin(away + turn) * 6, 2);
+      if (n < 0) continue;
+      const q = ctx.nav.point(n), hidden = !ctx.phys.clear(g.pos.x, g.pos.y + 0.1, g.pos.z, q[0], q[1] + 1, q[2], SIGHT_MASK);
+      const score = Math.hypot(q[0] - g.pos.x, q[2] - g.pos.z) + (hidden ? 3 : 0);
+      if (score > top) { top = score; best = n; }
+    }
+    this.fleeing = g.fuse + 0.5;
+    this.burstLeft = 0;
+    this.crouched = false;
+    if (this.awareness < 0.6) { this.awareness = 0.6; Object.assign(this.lastSeen, g.pos); }
+    if (this.state !== 'attack' && this.state !== 'chase') this.set('alert');
+    if (best >= 0) { const q = ctx.nav.point(best); this.go({ x: q[0], y: q[1], z: q[2] }, ctx); }
+  }
+
   private set(state: AIState): void {
     if (this.state === state || this.state === 'dead') return;
     this.state = state;
@@ -117,6 +157,14 @@ export class Enemy implements Vitals {
     if (!this.alive) return;
     this.stateTime += dt;
     this.firing = Math.max(0, this.firing - dt);
+    if (this.stunned > 0) {
+      this.stunned = Math.max(0, this.stunned - dt);
+      this.path.length = 0;
+      this.walk(dt, ctx);
+      this.sync();
+      return;
+    }
+    this.fleeing = Math.max(0, this.fleeing - dt);
     this.thinkIn -= dt;
     if (this.thinkIn <= 0) {
       const d = Math.hypot(ctx.target.pos.x - this.pos.x, ctx.target.pos.z - this.pos.z);
@@ -124,9 +172,11 @@ export class Enemy implements Vitals {
       this.thinkIn += step;
       if (this.thinkIn < 0) this.thinkIn = 0;
       this.perceive(step, d, ctx);
-      this.decide(step, d, ctx);
+      const g = this.fleeing > 0 ? null : ctx.grenades.threat({ x: this.pos.x, y: this.eyeY, z: this.pos.z });
+      if (g) this.flee(g, ctx);
+      if (this.fleeing <= 0) this.decide(step, d, ctx);
     }
-    if (this.state === 'attack') this.shoot(dt, ctx);
+    if (this.state === 'attack' && this.fleeing <= 0) this.shoot(dt, ctx);
     this.walk(dt, ctx);
     this.sync();
   }
@@ -140,9 +190,10 @@ export class Enemy implements Vitals {
       const to = Math.atan2(-(t.pos.x - this.pos.x), -(t.pos.z - this.pos.z));
       let a = to - this.yaw;
       a = Math.atan2(Math.sin(a), Math.cos(a));
-      if (Math.abs(a) < half || d < 2.2) {
+      if (Math.abs(a) < half || d < (t.crouched ? SENSE_CROUCHED : SENSE)) {
         const e = this.eyeY;
-        this.seesPlayer = ctx.phys.clear(this.pos.x, e, this.pos.z, t.pos.x, t.eyeY, t.pos.z, SIGHT_MASK) || ctx.phys.clear(this.pos.x, e, this.pos.z, t.pos.x, t.pos.y + 0.75, t.pos.z, SIGHT_MASK);
+        this.seesPlayer = (ctx.phys.clear(this.pos.x, e, this.pos.z, t.pos.x, t.eyeY, t.pos.z, SIGHT_MASK) || ctx.phys.clear(this.pos.x, e, this.pos.z, t.pos.x, t.pos.y + 0.75, t.pos.z, SIGHT_MASK))
+          && !ctx.grenades.blocksSight({ x: this.pos.x, y: e, z: this.pos.z }, { x: t.pos.x, y: t.eyeY, z: t.pos.z });
       }
     }
     if (this.seesPlayer) {
@@ -310,8 +361,9 @@ export class Enemy implements Vitals {
 
   private walk(dt: number, ctx: AIContext): void {
     const wp = this.path[this.pathI];
+    const flee = this.fleeing > 0;
     const run = this.state === 'chase' || (this.state === 'attack' && !this.crouched);
-    const max = this.state === 'attack' ? this.def.runSpeed * 0.62 : run ? this.def.runSpeed : this.state === 'search' ? this.def.walkSpeed * 1.4 : this.def.walkSpeed;
+    const max = flee ? this.def.runSpeed * 1.1 : this.state === 'attack' ? this.def.runSpeed * 0.62 : run ? this.def.runSpeed : this.state === 'search' ? this.def.walkSpeed * 1.4 : this.def.walkSpeed;
     let dx = 0, dz = 0, want = 0;
     if (wp) {
       dx = wp.x - this.pos.x; dz = wp.z - this.pos.z;
@@ -321,14 +373,16 @@ export class Enemy implements Vitals {
     this.speed += (want - this.speed) * Math.min(1, dt * 8);
     // Rotação: encara o jogador em combate, senão a direção do passo.
     let face = this.yaw;
-    if (this.state === 'attack' || this.state === 'alert' || (this.def.holdsPosition && this.state === 'chase')) face = Math.atan2(-(this.lastSeen.x - this.pos.x), -(this.lastSeen.z - this.pos.z));
+    if (this.stunned > 0) face = this.yaw;
+    else if (flee && want > 0) face = Math.atan2(-dx, -dz);
+    else if (this.state === 'attack' || this.state === 'alert' || (this.def.holdsPosition && this.state === 'chase')) face = Math.atan2(-(this.lastSeen.x - this.pos.x), -(this.lastSeen.z - this.pos.z));
     else if (want > 0) face = Math.atan2(-dx, -dz);
     else if (this.state === 'search') face = this.yaw + Math.sin(this.stateTime * 1.4) * 0.03;
     let a = face - this.yaw;
     a = Math.atan2(Math.sin(a), Math.cos(a));
     this.yaw += a * Math.min(1, dt * (this.state === 'attack' ? 9 : 6));
     const flat = Math.hypot(this.lastSeen.x - this.pos.x, this.lastSeen.z - this.pos.z);
-    const pitch = this.state === 'attack' ? Math.atan2(this.lastSeen.y + 1.2 - (this.eyeY - 0.17), Math.max(1, flat)) : 0;
+    const pitch = this.stunned > 0 ? -0.55 : this.state === 'attack' && !flee ? Math.atan2(this.lastSeen.y + 1.2 - (this.eyeY - 0.17), Math.max(1, flat)) : 0;
     this.aimPitch += (pitch - this.aimPitch) * Math.min(1, dt * 8);
 
     if (want > 0 && wp) {

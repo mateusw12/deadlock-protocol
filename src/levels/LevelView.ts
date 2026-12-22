@@ -6,9 +6,9 @@ import {
 import type { AssetManager } from '../assets/AssetManager';
 import { AmbientCube, dynamicMaterial, isStandard, lightUniforms, litMaterial, propMaterial } from '../assets/shading';
 import type { QualityPreset } from '../core/settings';
-import { MATERIALS, type MaterialId } from '../data/materials';
+import { MATERIALS, wearOf, type MaterialId } from '../data/materials';
 import { propInfo, type PropId } from '../data/props';
-import { appendSolid, emptyMesh, type MeshData } from './geometry';
+import { appendSolid, emptyMesh, floorHeights, type MeshData } from './geometry';
 import { packLightmap, type LightmapLayout } from './lightmap';
 import type { LevelDef } from './types';
 
@@ -60,6 +60,7 @@ export class LevelView {
   private readonly pickups: Group[] = [];
   private readonly marker = new Group();
   private readonly shafts: ShaderMaterial[] = [];
+  private readonly probed: BufferGeometry[] = [];
   private env: Texture | null = null;
   private sinceBucket = 99;
   private frame = 0;
@@ -101,7 +102,7 @@ export class LevelView {
     });
     this.ambientForProps();
     this.buildLights();
-    this.buildDynamic();
+    await this.buildDynamic();
     this.buildShafts();
     scene.updateMatrixWorld(true);
   }
@@ -119,7 +120,7 @@ export class LevelView {
     }
     if (d.emissive) { m.emissive.set(d.tint); m.emissiveIntensity = d.emissive; }
     if (d.transparent) { m.transparent = true; m.opacity = d.transparent; m.depthWrite = false; m.side = DoubleSide; }
-    if (lit) { m.userData.lit = true; litMaterial(m); }
+    if (lit) { m.userData.lit = true; litMaterial(m, wearOf(d), this.quality.normalMaps); } else if (!d.emissive && !d.transparent) { m.userData.probed = true; propMaterial(m); }
     this.owned.push(m);
     return m;
   }
@@ -127,6 +128,7 @@ export class LevelView {
   private async buildSolids(): Promise<void> {
     const { solids } = this.level;
     const lm = this.layout;
+    const floors = floorHeights(solids);
     const groups = new Map<string, { mat: MaterialId; lit: boolean; data: MeshData }>();
     solids.forEach((s, i) => {
       if (!s.visible) return;
@@ -134,7 +136,7 @@ export class LevelView {
       const key = `${s.mat}|${s.unlit}|${big ? 'g' : `${Math.floor(s.p[0] / CHUNK)},${Math.floor(s.p[2] / CHUNK)}`}`;
       let g = groups.get(key);
       if (!g) groups.set(key, (g = { mat: s.mat, lit: !s.unlit, data: emptyMesh() }));
-      appendSolid(g.data, s, i, lm);
+      appendSolid(g.data, s, i, lm, floors);
     });
     if (this.level.env.sun) this.buildShadowCasters();
     const mats = new Map<string, Promise<MeshStandardMaterial>>();
@@ -146,11 +148,12 @@ export class LevelView {
       geo.setAttribute('position', new Float32BufferAttribute(g.data.pos, 3));
       geo.setAttribute('normal', new Float32BufferAttribute(g.data.nor, 3));
       geo.setAttribute('uv', new Float32BufferAttribute(g.data.uv, 2));
-      if (g.lit) geo.setAttribute('uv1', new Float32BufferAttribute(g.data.uv1, 2));
+      if (g.lit) { geo.setAttribute('uv1', new Float32BufferAttribute(g.data.uv1, 2)); geo.setAttribute('wear', new Float32BufferAttribute(g.data.wear, 4)); }
       geo.setAttribute('color', new Float32BufferAttribute(g.data.col, 3));
       geo.setIndex(g.data.pos.length / 3 > 65535 ? new BufferAttribute(new Uint32Array(g.data.idx), 1) : new BufferAttribute(new Uint16Array(g.data.idx), 1));
-      const mesh = new Mesh(geo, await mp);
-      mesh.receiveShadow = g.lit;
+      const mat = await mp, mesh = new Mesh(geo, mat);
+      mesh.receiveShadow = g.lit || mat.userData.probed === true;
+      if (mat.userData.probed) this.probed.push(geo);
       mesh.matrixAutoUpdate = false;
       this.owned.push(geo);
       this.scene.add(mesh);
@@ -203,7 +206,7 @@ export class LevelView {
           if (!m.isMesh || !isStandard(m.material as MeshStandardMaterial)) return;
           const geo = m.geometry.clone().applyMatrix4(m.matrixWorld);
           for (const n of ['aUp', 'aSide', 'aDown']) geo.setAttribute(n, new InstancedBufferAttribute(new Float32Array(list.length * 3), 3));
-          const mat = propMaterial((m.material as MeshStandardMaterial).clone());
+          const mat = propMaterial((m.material as MeshStandardMaterial).clone(), (m.material as MeshStandardMaterial).name === 'cards');
           if (!this.quality.normalMaps) mat.normalMap = null;
           if (mat.transparent || mat.alphaTest > 0 || id === 'chainlink' || id.startsWith('bush')) { mat.transparent = false; mat.alphaTest = 0.4; mat.side = DoubleSide; }
           const im = new InstancedMesh(geo, mat, list.length);
@@ -226,6 +229,17 @@ export class LevelView {
 
   private ambientForProps(): void {
     const cube = Array.from({ length: 6 }, () => new Vector3());
+    // Sólidos fora do atlas: uma amostra por face, logo à frente dela.
+    for (const geo of this.probed) {
+      const p = geo.getAttribute('position').array, n = geo.getAttribute('normal').array, out = [0, 1, 2].map(() => new Float32Array(p.length));
+      for (let i = 0; i < p.length; i += 3) {
+        if (i % 12 === 0) this.probes.sample(p[i]! + n[i]! * 0.6, p[i + 1]! + n[i + 1]! * 0.6, p[i + 2]! + n[i + 2]! * 0.6, cube);
+        cube[2]!.toArray(out[0]!, i); cube[3]!.toArray(out[2]!, i);
+        for (let c = 0; c < 3; c++) { const k = (['x', 'y', 'z'] as const)[c]!, wx = Math.abs(n[i]!), wz = Math.abs(n[i + 2]!), w = wx + wz; out[1]![i + c] = w > 0.01 ? (cube[n[i]! > 0 ? 0 : 1]![k] * wx + cube[n[i + 2]! > 0 ? 4 : 5]![k] * wz) / w : cube[0]![k]; }
+      }
+      (['aUp', 'aSide', 'aDown'] as const).forEach((a, k) => geo.setAttribute(a, new BufferAttribute(out[k]!, 3)));
+    }
+    this.probed.length = 0;
     for (const b of this.batches) {
       const n = b.pos.length;
       b.amb = [new Float32Array(n * 3), new Float32Array(n * 3), new Float32Array(n * 3)];
@@ -272,8 +286,9 @@ export class LevelView {
     return dynamicMaterial(m, c);
   }
 
-  private buildDynamic(): void {
+  private async buildDynamic(): Promise<void> {
     const { level, scene } = this;
+    const [skin, relief] = level.gates.length ? await Promise.all([this.assets.texture('textures/worn_shutter_diff.webp', { srgb: true }), this.quality.normalMaps ? this.assets.texture('textures/worn_shutter_nor.webp') : null]) : [null, null];
     const box = (parent: Object3D, m: MeshStandardMaterial, sx: number, sy: number, sz: number, x: number, y: number, z: number, rx = 0): Mesh => {
       const g = new BoxGeometry(sx, sy, sz);
       this.owned.push(g);
@@ -283,11 +298,15 @@ export class LevelView {
       return o;
     };
     level.gates.forEach((g) => {
-      const m = this.dynamic(new MeshStandardMaterial({ color: g.tint, roughness: 0.55, metalness: 0.35 }), g.p[0], g.p[1], g.p[2] + 0.6);
+      // Amostra a luz à frente do portão, do lado de dentro da área jogável.
+      const thinX = g.s[0] < g.s[2], [sx, sz] = thinX ? [Math.sign(level.start.p[0] - g.p[0]) || 1, 0] : [0, Math.sign(level.start.p[2] - g.p[2]) || 1];
+      const lit = (o: MeshStandardMaterial): MeshStandardMaterial => this.dynamic(o, g.p[0] + sx * 1.6, g.p[1], g.p[2] + sz * 1.6);
+      const m = lit(new MeshStandardMaterial({ color: new Color(g.tint).multiplyScalar(0.62), map: skin, normalMap: relief, roughness: 0.7, metalness: 0.2 }));
       const root = box(scene, m, g.s[0], g.s[1], g.s[2], ...g.p);
+      const uv = root.geometry.getAttribute('uv'), w = Math.max(g.s[0], g.s[2]) / 2.2, t = g.s[1] / 2.2;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * t);
       // Nervuras horizontais e luz de travamento.
-      const thinX = g.s[0] < g.s[2];
-      const dark = this.dynamic(new MeshStandardMaterial({ color: 0x2b3033, roughness: 0.6, metalness: 0.5 }), g.p[0], g.p[1], g.p[2] + 0.6);
+      const dark = lit(new MeshStandardMaterial({ color: 0x2b3033, roughness: 0.6, metalness: 0.5 }));
       for (let y = -g.s[1] / 2 + 0.3; y < g.s[1] / 2; y += 0.42) box(root, dark, thinX ? g.s[0] + 0.05 : g.s[0] - 0.1, 0.05, thinX ? g.s[2] - 0.1 : g.s[2] + 0.05, 0, y, 0);
       const lamp = new MeshStandardMaterial({ color: 0x220000, emissive: 0xff3420, emissiveIntensity: 5 });
       this.owned.push(lamp);

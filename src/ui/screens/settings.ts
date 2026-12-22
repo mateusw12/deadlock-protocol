@@ -27,7 +27,7 @@ export function settingsScreen(app: Host): ScreenDef {
   const full = h('button', { type: 'button', class: 'btn small', onclick: () => { void toggleFullscreen().then(label); } });
   const label = (): void => { full.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Entrar em tela cheia'; };
   label();
-  const keys: [string, string][] = [['W A S D', 'Mover'], ['Mouse', 'Olhar'], ['Botão esquerdo', 'Disparar'], ['Botão direito', 'Mirar'], ['Shift', 'Correr'], ['Ctrl ou C', 'Agachar'], ['Espaço', 'Pular'], ['R', 'Recarregar'], ['1 2 ou roda', 'Trocar equipamento'], ['E', 'Interagir'], ['Esc', 'Pausar']];
+  const keys: [string, string][] = [['W A S D', 'Mover'], ['Mouse', 'Olhar'], ['Botão esquerdo', 'Disparar, cortar ou, com a granada, arremessar longe'], ['Botão direito', 'Mirar, estocar ou, com a granada, arremessar perto'], ['Shift', 'Correr'], ['Ctrl ou C', 'Agachar'], ['Espaço', 'Pular'], ['R', 'Recarregar'], ['1 2 3 ou roda', 'Principal, secundária e faca'], ['4', 'Granada; de novo, troca o tipo'], ['G', 'Arremessar a granada sem sacar'], ['Q', 'Voltar ao último equipamento'], ['F', 'Examinar a faca'], ['E', 'Interagir'], ['Esc', 'Pausar']];
   const el = h('main', { class: 'screen settings' }, h('header', { class: 'bar-top' }, button('Voltar', () => app.pop(), { cls: 'btn quiet', first: true }), h('h1', {}, 'Configurações')),
     h('div', { class: 'cols' },
       h('section', {}, h('h2', {}, 'Vídeo'), h('div', { class: 'opt' }, h('span', {}, 'Qualidade', inGame ? h('small', {}, 'Texturas e sombras mudam na próxima fase') : null), quality),
@@ -46,6 +46,6 @@ async function toggleFullscreen(): Promise<void> {
   try {
     if (document.fullscreenElement) { kb?.unlock?.(); await document.exitFullscreen(); return; }
     await document.documentElement.requestFullscreen();
-    await kb?.lock?.(['KeyW', 'KeyR', 'KeyS', 'KeyD', 'KeyE']);
+    await kb?.lock?.(['KeyW', 'KeyR', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'KeyF', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyG']);
   } catch { /* o navegador recusou: segue em janela */ }
 }

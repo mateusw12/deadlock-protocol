@@ -1,5 +1,6 @@
 """blender -b --factory-startup --python arms.py -- [shape|fast|full]
-Gloved hands and jacket sleeves sculpted as signed distance fields (cm), meshed with OpenVDB, decimated and baked."""
+One gloved right hand and jacket sleeve in a half open rest pose, sculpted as signed distance fields (cm), meshed with OpenVDB,
+decimated and baked to $WPN_SCRATCH/arms_rest.glb. pack_arms.py then mirrors it, adds the skeleton of hand_rig.py and writes arms.glb."""
 import sys, os, math, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy, bmesh
@@ -7,10 +8,11 @@ import numpy as np
 import openvdb
 from wlib import *
 import wlib
+import hand_rig as rig
 
 mode = sys.argv[-1]
-OUT = os.path.normpath(os.path.join(HERE, '../../../public/assets/models/weapons/arms.glb'))
 SCR = os.environ.get('WPN_SCRATCH', bpy.app.tempdir)
+OUT = os.path.join(SCR, 'arms_rest.glb')
 F = np.float32
 A = lambda *p: np.array(p, dtype=F)
 unit = lambda v: v / np.linalg.norm(v)
@@ -53,37 +55,10 @@ def noise(x, y, z):
     return l(l(l(g(0, 0, 0), g(1, 0, 0), fx), l(g(0, 1, 0), g(1, 1, 0), fx), fy), l(l(g(0, 0, 1), g(1, 0, 1), fx), l(g(0, 1, 1), g(1, 1, 1), fx), fy), fz)
 
 
-# ---------------------------------------------------------------- poses (cm, Blender axes)
-c15, s15 = math.cos(math.radians(15)), math.sin(math.radians(15))
-G = lambda x, v, w: A(x, v * c15 + w * s15, w * c15 - v * s15)      # raked grip frame
-
-R_ARM = dict(
-    index=[A(3.15, -.5, 2.75), A(3.1, 3.8, 3.05), A(1.75, 6.0, 3.1), A(-.1, 6.25, 3.05)],
-    middle=[G(3.15, -1.3, .75), G(2.35, 3.0, .7), G(-.45, 3.55, .65), G(-2.25, 2.35, .6)],
-    ring=[G(3.05, -1.3, -1.1), G(2.3, 2.85, -1.15), G(-.35, 3.45, -1.2), G(-2.1, 2.4, -1.2)],
-    pinky=[G(2.8, -1.1, -2.85), G(2.3, 2.45, -2.95), G(.35, 3.3, -2.95), G(-1.35, 3.0, -2.95)],
-    thumb=[A(.2, -7.0, -.6), A(-2.1, -3.6, 2.35), A(-2.95, -.2, 2.9), A(-2.75, 2.4, 2.55)],
-    wrist=A(1.2, -9.3, -2.1), arm=A(.22, -.82, -.53), dorsal=A(1, -.25, 0), palm_r=1.35)
-
-L_ARM = dict(
-    index=[A(1.45, 3.7, -1.3), A(3.6, 4.5, 2.1), A(3.4, 5.0, 4.4), A(2.4, 5.3, 5.9)],
-    middle=[A(1.8, 1.75, -1.4), A(3.65, 2.4, 2.35), A(3.4, 2.9, 4.85), A(2.25, 3.2, 6.35)],
-    ring=[A(1.6, -.2, -1.4), A(3.6, .4, 2.0), A(3.4, .85, 4.4), A(2.35, 1.2, 5.95)],
-    pinky=[A(1.1, -2.0, -1.35), A(3.35, -1.4, 1.2), A(3.35, -1.05, 3.2), A(2.7, -.75, 4.8)],
-    thumb=[A(-4.0, -2.4, -2.1), A(-4.0, 2.0, -.6), A(-3.65, 5.0, 1.1), A(-3.35, 7.0, 2.8)],
-    wrist=A(-5.4, -4.9, -2.9), arm=A(-.5, -.76, -.42), dorsal=A(0, 0, -1), palm_r=1.42)
-
-P_ARM = dict(
-    index=[G(-4.7, 1.5, .55), G(-2.8, 5.3, .35), G(-.2, 5.55, .2), G(1.8, 5.05, .15)],
-    middle=[G(-4.8, 1.3, -1.35), G(-2.85, 5.25, -1.5), G(-.05, 5.5, -1.6), G(2.1, 4.95, -1.65)],
-    ring=[G(-4.7, 1.0, -3.2), G(-2.85, 4.95, -3.3), G(-.2, 5.35, -3.4), G(1.85, 4.85, -3.45)],
-    pinky=[G(-4.4, .6, -4.9), G(-2.9, 3.9, -4.95), G(-1.0, 4.7, -5.0), G(.7, 4.6, -5.0)],
-    thumb=[A(-4.4, -5.2, -1.7), A(-5.0, -1.2, 2.5), A(-4.6, 2.2, 3.6), A(-3.7, 4.6, 4.0)],
-    wrist=A(-5.0, -7.4, -4.3), arm=A(-.42, -.8, -.43), dorsal=A(-1, 0, 0), palm_r=1.35)
-
-RAD = dict(index=(1.08, .98, .88, .74), middle=(1.1, 1.0, .9, .76), ring=(1.05, .95, .85, .72), pinky=(.96, .86, .77, .66), thumb=(1.7, 1.3, 1.08, .86))
-NAMES = ('index', 'middle', 'ring', 'pinky', 'thumb')
-FAB, LEA, GUARD, PAD, STRAP = 0, 1, 2, 3, 4
+# ---------------------------------------------------------------- rest pose, from the skeleton (cm, canonical axes)
+NAMES, RAD = rig.NAMES, rig.RAD
+R_HAND = dict({n: rig.REST[n].astype(F) for n in NAMES}, wrist=A(0, 0, 0), arm=A(0, -1, 0), dorsal=A(0, 0, 1), palm_r=1.33)
+FAB, LEA, GUARD, PAD, STRAP, GRIP = 0, 1, 2, 3, 4, 5
 
 
 def transport(v, d0, d1):
@@ -94,22 +69,21 @@ def transport(v, d0, d1):
     return v * c + np.cross(a, v) * s + a * (a @ v) * (1 - c)
 
 
+def seg2(x, y, a, b):
+    ax, ay = b[0] - a[0], b[1] - a[1]; h = np.clip(((x - a[0]) * ax + (y - a[1]) * ay) / (ax * ax + ay * ay), 0, 1)
+    return np.sqrt((x - a[0] - h * ax) ** 2 + (y - a[1] - h * ay) ** 2)
+
+
 class Hand:
     def __init__(self, p):
         self.p = p; self.seg = []
         w = p['wrist']; self.arm = unit(p['arm'])
         self.meta = {}
         for n in NAMES:
-            J, R = p[n], RAD[n]
-            d0 = unit(J[0] - w) if n != 'thumb' else unit(J[1] - J[0])
-            dn = p['dorsal']
-            if n == 'thumb':  # thumb nail faces away from the palm, half way to the back of the hand
-                k = unit(np.mean([p[m][0] for m in NAMES[:4]], 0) - J[1]); dn = unit(unit(p['dorsal']) * .75 - k * .65)
-            dn = unit(dn - d0 * (dn @ d0)); self.meta[n] = (d0, dn)
-            prev, cur = d0, dn
-            for i in range(3):
-                d = unit(J[i + 1] - J[i]); cur = unit(transport(cur, prev, d)); prev = d
-                self.seg.append((n, i, J[i], J[i + 1], R[i], R[i + 1], d, cur))
+            J, R, U = p[n], RAD[n], rig.REST_UP[n].astype(F)
+            d0 = unit(J[0] - w) if n != 'thumb' else unit(J[1] - J[0]); dn = U[0]
+            self.meta[n] = (d0, unit(dn - d0 * (dn @ d0)))
+            for i in range(3): self.seg.append((n, i, J[i], J[i + 1], R[i], R[i + 1], unit(J[i + 1] - J[i]), U[i]))
 
     def sdf(self, P, ids=False):
         p = self.p; w = p['wrist']; r = p['palm_r']
@@ -131,7 +105,7 @@ class Hand:
         fa = smin(cone(P, w + side * .95, e + side * 1.4, 2.0, 2.9), cone(P, w - side * .95, e - side * 1.4, 2.0, 2.9), 1.2)
         base = smin(palm, fa, 1.6)
         # fingers
-        best = np.full(len(P), 9., F); sgn = np.zeros(len(P), F); wr = np.zeros(len(P), F)
+        best = np.full(len(P), 9., F); sgn = np.zeros(len(P), F); wr = np.zeros(len(P), F); along = P[:, 1].copy()
         fd = {}
         for n, i, a, b, r1, r2, ax, up in self.seg:
             if n == 'thumb' and i == 0: 
@@ -140,7 +114,7 @@ class Hand:
             fd[n] = q if n not in fd else smin(fd[n], q, .22)
             k = q < best; best = np.where(k, q, best)
             h = (P - a) @ up / r1
-            sgn = np.where(k, h, sgn)
+            sgn = np.where(k, h, sgn); along = np.where(k, (P - a) @ ax + i * 5, along)
             # creases on the inside of the joints
             if i > 0:
                 t = (P - a) @ ax
@@ -208,9 +182,24 @@ class Hand:
             q = smax(fd[n] - .17, np.maximum(rect(u, v, L * (.22 if i == 0 else .27), r1 * .66, .26), -(X @ up)), .12)
             q = q + .07 * (np.exp(-((u - .22) / .07) ** 2) + np.exp(-((u + .22) / .07) ** 2)) * (np.abs(v) < r1 * .42)
             pads = q if pads is None else np.minimum(pads, q)
-        for q, i in ((cuff, FAB), (strap, STRAP), (tab, STRAP), (gd, GUARD), (back, PAD), (pads, PAD)):
+        # palm side: raised grip panels with a rolled edge, and ribbed pads under the finger bones
+        pal = -(X @ dnp) + .25; x_, y_ = P[:, 0], P[:, 1]
+        cap2 = lambda a, b, r: seg2(x_, y_, a, b) - r
+        grip = np.minimum(np.minimum(cap2((1.75, 1.7), (2.15, 4.4), 1.05), cap2((-1.55, 2.2), (-2.75, 4.0), .98)), smax(np.abs(y_ - 7.0 + .055 * (x_ - .1) ** 2) - .66, np.abs(x_ - .1) - 3.1, .5))
+        pg = smax(base - .15 - .05 * np.exp(-((grip + .13) / .08) ** 2), np.maximum(grip, -pal), .1)
+        under = None
+        for n, i, a, b, r1, r2, ax, up in self.seg:
+            if n == 'thumb' and i == 0 or i == 2: continue
+            L = np.linalg.norm(b - a); Xf = P - a - (b - a) * (.56 if i == 0 else .5); sx = np.cross(ax, up); u, v = Xf @ ax, Xf @ sx
+            q = smax(fd[n] - .12, np.maximum(rect(u, v, L * (.24 if i == 0 else .28), r1 * .62, .24), Xf @ up), .1)
+            under = q if under is None else np.minimum(under, q)
+        for q, i in ((pg, GRIP), (under, GRIP), (cuff, FAB), (strap, STRAP), (tab, STRAP), (gd, GUARD), (back, PAD), (pads, PAD)):
             k = q < d; idn = np.where(k, i, idn).astype(np.int8); d = smin(d, q, .05)
-        return (d, idn) if ids else d
+        if not ids: return d
+        ti = np.zeros(len(P), F)      # finger tips get the grip print too
+        for n, i, a, b, r1, r2, ax, up in self.seg:
+            if i == 2: ti = np.maximum(ti, (cone(P, a, b, r1, r2) < .25) * (((P - a) @ ax) / np.linalg.norm(b - a) > .47) * ((P - a) @ up < .05 * r1))
+        return d, idn, ti, np.where(tip, 9., s + .18), along
 
     # ---- sleeve, in coordinates along the arm
     def sleeve_frame(self):
@@ -304,10 +293,12 @@ def build(name, pose, hh):
     t = (v - pose['wrist']) @ H.arm; keep = t < 7.3
     q = q[keep[q].all(1)]
     v, q = largest(v, q)
-    _, idn = H.sdf(v, True)
+    _, idn, ti, seam, along = H.sdf(v, True)
     col = np.zeros((len(v), 4), F)
     for i in range(1, 5): col[idn == i, i - 1] = 1
-    hand = to_obj(name + '_h', v, q, col); fix_normals(hand)
+    g = idn == GRIP; col[g, LEA - 1] = 1; seam = np.where((idn == FAB) | (idn == LEA), seam, 9.)
+    crd = np.stack([np.clip(seam / 2 + .5, 0, 1), along * .05 + .5, np.zeros(len(v)), np.maximum(g, ti)], 1)
+    hand = to_obj(name + '_h', v, q, col, crd); fix_normals(hand)
     o, ax, up, s = H.sleeve_frame()
     v, q = mesh_sdf(H.sleeve, (-8.5, -14, 3), (8.5, 8.5, 36), hh * 1.5)
     v, q = largest(v, q)
@@ -360,7 +351,7 @@ def cloth_mat():
     geo = nd('ShaderNodeNewGeometry'); pos = geo.outputs['Position']
     A1 = nd('ShaderNodeVertexColor', layer_name='mat'); A2 = nd('ShaderNodeVertexColor', layer_name='crd')
     s1 = nd('ShaderNodeSeparateColor'); L.new(A1.outputs[0], s1.inputs[0]); lea, gua, pad = s1.outputs; strap = A1.outputs[1]
-    s2 = nd('ShaderNodeSeparateColor'); L.new(A2.outputs[0], s2.inputs[0]); tt, uu, slv = s2.outputs
+    s2 = nd('ShaderNodeSeparateColor'); L.new(A2.outputs[0], s2.inputs[0]); tt, uu, slv = s2.outputs; grp = A2.outputs[1]
 
     def tex(f, size, nc=True):
         mp = nd('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / size,) * 3; L.new(pos, mp.inputs[0])
@@ -376,14 +367,17 @@ def cloth_mat():
     ao = nd('ShaderNodeAmbientOcclusion', samples=8); ao.inputs['Distance'].default_value = .035
     ao2 = nd('ShaderNodeAmbientOcclusion', samples=8); ao2.inputs['Distance'].default_value = .007
     pt = mr(geo.outputs['Pointiness'], .50, .56)
+    vo = nd('ShaderNodeTexVoronoi', voronoi_dimensions='3D', feature='F1'); vo.inputs['Scale'].default_value = 430; vo.inputs['Randomness'].default_value = .25; L.new(pos, vo.inputs['Vector'])
+    dots = mt('MULTIPLY', mr(vo.outputs[0], .52, .34), grp)      # silicone grip print
     # colours
-    glove = mix(mr(denim, .3, .7), (.034, .037, .030), (.070, .074, .058))
-    leather = mix(n2, (.028, .026, .024), (.043, .040, .037))
+    glove = mix(mr(denim, .3, .7), (.062, .067, .052), (.122, .128, .098))
+    leather = mix(n2, (.052, .047, .041), (.078, .070, .060))
     c = mix(lea, glove, leather)
-    c = mix(pad, c, mix(n2, (.034, .036, .035), (.048, .050, .047)))
-    c = mix(gua, c, (.030, .031, .032))
-    c = mix(strap, c, mix(mr(linen, .3, .7), (.040, .042, .032), (.066, .068, .050)))
-    jac = mix(mr(linen, .25, .75), (.070, .072, .042), (.135, .132, .082))
+    c = mix(pad, c, mix(n2, (.046, .049, .047), (.064, .067, .062)))
+    c = mix(gua, c, (.036, .038, .040))
+    c = mix(strap, c, mix(mr(linen, .3, .7), (.052, .055, .040), (.086, .089, .064)))
+    c = mix(grp, c, (.036, .035, .033)); c = mix(dots, c, (.018, .018, .018))
+    jac = mix(mr(linen, .25, .75), (.088, .090, .056), (.165, .160, .104))
     jac = mix(mr(n1, .35, .7), jac, mix(1.0, jac, (.78, .80, .74), 'MULTIPLY'))
     c = mix(slv, c, jac)
     # stitching on the sleeve: two rows at the cuff and beside the long seam
@@ -395,11 +389,14 @@ def cloth_mat():
     st = mt('MAXIMUM', st, mt('MULTIPLY', e, mt('GREATER_THAN', mt('FRACT', mt('MULTIPLY', tt, 110)), .35)))
     st = mt('MULTIPLY', st, slv)
     c = mix(st, c, (.19, .18, .125))
+    # glove seams: one stitched row on the cloth side
+    gs = mt('MULTIPLY', mt('LESS_THAN', mt('ABSOLUTE', mt('SUBTRACT', tt, .580)), .015), mt('GREATER_THAN', mt('FRACT', mt('MULTIPLY', uu, 62)), .36))
+    gs = mt('MULTIPLY', gs, mt('SUBTRACT', 1, slv)); c = mix(gs, c, (.20, .195, .15))
     # dust on high spots, grime in folds
-    wear = mt('MULTIPLY', pt, mr(n2, .38, .62)); wf = mt('ADD', .35, mt('MULTIPLY', mt('ADD', gua, pad), .25))
+    wear = mt('MULTIPLY', pt, mr(n2, .42, .66)); wf = mt('ADD', .22, mt('MULTIPLY', mt('ADD', gua, pad), .25))
     c = mix(mt('MULTIPLY', wear, wf), c, (.24, .215, .17))
     dust = mt('MULTIPLY', mr(n1, .5, .72), mr(n2, .4, .7))
-    c = mix(mt('MULTIPLY', dust, .28), c, (.20, .175, .13))
+    c = mix(mt('MULTIPLY', dust, mt('ADD', .13, mt('MULTIPLY', slv, .15))), c, (.20, .175, .13))
     cav = mt('SUBTRACT', 1, mr(ao2.outputs[1], .35, .95)); c = mix(mt('MULTIPLY', cav, .55), c, (.022, .020, .017))
     # roughness
     r = mt('ADD', .86, 0.0)
@@ -412,7 +409,7 @@ def cloth_mat():
     h = mt('ADD', mt('MULTIPLY', denim, mt('SUBTRACT', 1, mt('MAXIMUM', mt('MAXIMUM', lea, hard), slv), clamp=True)), mt('MULTIPLY', leath, mt('MULTIPLY', lea, 1.7)))
     h = mt('ADD', h, mt('MULTIPLY', linen, mt('MULTIPLY', mt('MAXIMUM', slv, strap), 1.2)))
     h = mt('ADD', h, mt('MULTIPLY', n3, mt('MULTIPLY', hard, .22)))
-    h = mt('ADD', h, mt('MULTIPLY', st, .8))
+    h = mt('ADD', h, mt('MULTIPLY', st, .8)); h = mt('ADD', h, mt('MULTIPLY', gs, 1.0)); h = mt('ADD', h, mt('MULTIPLY', dots, .9))
     bp = nd('ShaderNodeBump'); bp.inputs['Strength'].default_value = .8; bp.inputs['Distance'].default_value = .0006; L.new(h, bp.inputs['Height'])
     pr = nd('ShaderNodeBsdfPrincipled', name='PR'); nd('ShaderNodeEmission', name='EM'); out = nd('ShaderNodeOutputMaterial', name='OUT')
     L.new(c, pr.inputs['Base Color']); L.new(r, pr.inputs['Roughness']); L.new(bp.outputs[0], pr.inputs['Normal']); L.new(pr.outputs[0], out.inputs[0])
@@ -422,52 +419,41 @@ def cloth_mat():
 
 
 reset()
-hh = .11 if mode == 'shape' else .075
-SET = (('arm_r', R_ARM), ('arm_l', L_ARM), ('arm_l_pistol', P_ARM))
+hh = .11 if mode == 'shape' else .06
 mat = cloth_mat()
-hi, lo = {}, {}
-for n, p in SET:
-    a, b = build(n, p, hh)
-    for o in (a, b): o.data.materials.append(mat)
-    hi[n] = [a, b]
-    if mode != 'shape': lo[n] = join([low(a, 5700), low(b, 3200)], n); print('low', n, tris(lo[n]), flush=True)
+a, b = build('hand', R_HAND, hh); hi = [a, b]
+for o in hi: o.data.materials.append(mat)
 
 if mode == 'shape':
     from preview import studio, shot
-    studio()
-    for n in hi:
-        for m in hi:
-            for o in hi[m]: o.hide_render = m != n
-        c = tuple(np.mean([hi[n][0].matrix_world @ Vector(x) for x in hi[n][0].bound_box], 0))
-        for v, d in (('l34', None), ('r34', None), ('f34', None), ('top', None), ('under', None)):
-            shot(os.path.join(SCR, f'arms_{n}_{v}.png'), v, fast=True, res=(700, 600), target=c, dist=.62)
+    studio(k=1.6); b.hide_render = True
+    c = (0, .06, -.01)
+    for v in ('l34', 'top', 'f34', 'under', 'r34'): shot(os.path.join(SCR, f'rest_{v}.png'), v, fast=True, res=(700, 600), target=c, dist=.52)
 else:
     res = 1024 if mode == 'fast' else 2048
+    parts = [low(a, 6600), low(b, 2500)]
+    for o, n in zip(parts, ('hand', 'sleeve')): o.name = n; print('low', n, tris(o), flush=True)
+    lo = join(parts, 'hand')
     dst = bpy.data.materials.new('dst'); dst.use_nodes = True
-    L = list(lo.values())
     bpy.ops.object.select_all(action='DESELECT')
-    for o in L:
-        o.data.materials.clear(); o.data.materials.append(dst); o.select_set(True); o.data.uv_layers.new(name='UVMap')
-    bpy.context.view_layer.objects.active = L[0]
+    lo.data.materials.clear(); lo.data.materials.append(dst); lo.select_set(True); lo.data.uv_layers.new(name='UVMap')
+    bpy.context.view_layer.objects.active = lo
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=radians(72), island_margin=.002, area_weight=.6)
+    # the hand is what the player looks at: more texture there than on the sleeve
+    bm = bmesh.from_edit_mesh(lo.data); uv = bm.loops.layers.uv.active
+    for f in bm.faces:
+        if f.calc_center_median().y < -.072:
+            for l in f.loops: l[uv].uv *= .52
+    bmesh.update_edit_mesh(lo.data)
     bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0025, shape_method='CONCAVE')
     bpy.ops.object.mode_set(mode='OBJECT')
-    # bake everything at once with the arms spread apart
-    cp, his = [], []
-    for i, n in enumerate(lo):
-        c = lo[n].copy(); c.data = lo[n].data.copy(); bpy.context.collection.objects.link(c)
-        for o in [c] + hi[n]: o.location.x = i * 1.0
-        cp.append(c); his += hi[n]
-    bpy.context.view_layer.update()
-    for o in cp + his: o.data.transform(o.matrix_world); o.matrix_world = Matrix()
-    tgt = join(cp, 'tgt'); src = join(his, 'src')
+    src = join(hi, 'src')
     sc = bpy.context.scene; sc.cycles.samples = 16 if mode == 'full' else 4; sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get("WPN_THREADS", 6))
     sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False
     sc.render.bake.margin = 6; sc.render.bake.margin_type = 'EXTEND'
     ims = images(res); tn = dst.node_tree.nodes.new('ShaderNodeTexImage'); dst.node_tree.nodes.active = tn
-    for o in L: o.hide_render = True
-    bpy.ops.object.select_all(action='DESELECT'); src.select_set(True); tgt.select_set(True); bpy.context.view_layer.objects.active = tgt
+    bpy.ops.object.select_all(action='DESELECT'); src.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active = lo
     for im, w in zip(ims, ('S_COL', 'S_ORM', 'N')):
         t = time.time(); tn.image = im
         if w != 'N':
@@ -476,10 +462,7 @@ else:
         else: mat.node_tree.links.new(mat.node_tree.nodes['PR'].outputs[0], mat.node_tree.nodes['OUT'].inputs[0])
         bpy.ops.object.bake(type='NORMAL' if w == 'N' else 'EMIT', use_selected_to_active=True, cage_extrusion=.0022, max_ray_distance=.006, use_clear=True)
         im.pack(); print('BAKE', w, round(time.time() - t, 1), flush=True)
-    for o in (src, tgt): bpy.data.objects.remove(o)
-    fm = final_mat('arms', *ims)
-    root = bpy.data.objects.new('arms', None); bpy.context.collection.objects.link(root)
-    for n, o in lo.items():
-        o.hide_render = False; o.name = n; o.data.name = n; o.data.materials.clear(); o.data.materials.append(fm); o.parent = root
-    bpy.ops.object.select_all(action='SELECT'); export(OUT, 86)
+    bpy.data.objects.remove(src)
+    lo.data.materials.clear(); lo.data.materials.append(final_mat('arms', *ims))
+    bpy.ops.object.select_all(action='DESELECT'); lo.select_set(True); export(OUT, 92)
     print('EXPORTED', OUT, os.path.getsize(OUT) // 1024, 'KB')

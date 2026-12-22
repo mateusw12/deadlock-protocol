@@ -520,15 +520,17 @@ def pistol():
     return [(T('pistol'), -1, -6, 58, 44, 10, (.55, .55, .53)), (T('pistol'), 1, -12, 50.5, 34, 7.8, (.5, .5, .48))]
 
 
-if gid not in globals():
-    F2 = os.path.join(HERE, 'weapons2.py'); exec(compile(open(F2, encoding='utf8').read(), F2, 'exec'))
+for F2 in ('weapons2.py', 'weapons3.py'):
+    if gid not in globals(): F2 = os.path.join(HERE, F2); exec(compile(open(F2, encoding='utf8').read(), F2, 'exec'))
 dec = globals()[gid]()
 if mode == 'shape':
     from preview import studio, shot
     g.empties and None
     for o in list(bpy.data.objects):
         if o.hide_render: bpy.data.objects.remove(o)
-    for n in ('body', 'mag', 'bolt'): g.parts[n] = [join(g.parts[n], n)]; cull_hidden(g.parts[n][0])
+    for n in ('body', 'mag', 'bolt', 'lever', 'barrels'):
+        if not g.parts[n]: continue
+        g.parts[n] = [join(g.parts[n], n)]; cull_hidden(g.parts[n][0])
     t = {n: sum(tris(o) for o in v) for n, v in g.parts.items()}
     print('TRIS', gid, t, sum(t.values()))
     ims = [(bpy.data.images.load(d[0], check_existing=True), *d[1:]) for d in dec]
@@ -537,5 +539,5 @@ if mode == 'shape':
     shot(os.path.join(SCR, gid + '_shape.png'), 'l34', fast=True)
     shot(os.path.join(SCR, gid + '_shapeR.png'), 'r34', fast=True)
 else:
-    em = (.05, .9, .35) if gid in ('pistol', 'shotgun', 'revolver', 'lmg') else None
+    em = (.05, .9, .35) if gid in ('pistol', 'shotgun', 'revolver', 'lmg', 'autopistol', 'battle', 'lever') else None
     finish(g, gid, OUT, res=1024 if mode == 'fast' else 2048, samples=4 if mode == 'fast' else 10, decals=dec, emissive=em)

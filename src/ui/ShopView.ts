@@ -1,13 +1,14 @@
 import { AdditiveBlending, Box3, BufferGeometry, Color, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, MathUtils, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, RingGeometry, Scene, Vector3, type SkinnedMesh } from 'three';
 import type { AssetManager } from '../assets/AssetManager';
 import type { GameRenderer } from '../core/Renderer';
+import type { GrenadeId } from '../data/grenades';
 import type { UpgradeId } from '../data/upgrades';
 import type { WeaponId } from '../data/weapons';
 
 /** Osso em destaque na figura para cada melhoria. */
 const SPOT: Record<UpgradeId, string> = { reserve: 'hips', armor: 'chest', mobility: 'foot_l', reload: 'hand_r', vitality: 'neck', stability: 'forearm_l' };
 /** Para onde cada peça se afasta na vista explodida. */
-const EXPLODE: Record<string, readonly [number, number, number]> = { mag: [0, -0.16, 0.02], bolt: [0, 0.09, 0.04], lens: [0, 0.07, 0] };
+const EXPLODE: Record<string, readonly [number, number, number]> = { mag: [0, -0.16, 0.02], bolt: [0, 0.09, 0.04], lens: [0, 0.07, 0], lever: [0, -0.12, 0], barrels: [0, 0, -0.18], pin: [-0.05, 0.02, 0] };
 
 interface Plan { root: Group; parts: { o: Object3D; dir: Vector3 }[]; size: Vector3; spots: Map<string, Vector3> }
 
@@ -88,6 +89,7 @@ export class ShopView {
   }
 
   async showWeapon(id: WeaponId): Promise<void> { await this.swap(`models/weapons/${id}.glb`, null); }
+  async showGrenade(id: GrenadeId): Promise<void> { await this.swap(`models/grenades/${id}.glb`, null); }
   async showUpgrade(id: UpgradeId): Promise<void> { await this.swap('models/enemies/scout.glb', SPOT[id]); }
 
   private async swap(path: string, spot: string | null): Promise<void> {

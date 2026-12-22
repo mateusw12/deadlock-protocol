@@ -1,4 +1,7 @@
 import { applyDamage, damageAtDistance } from '../combat/damage';
+import { blastOn, facing, flashStrength, GrenadeSystem, launch, SELF_BLAST, stunSeconds, type GrenadeSignal } from '../combat/grenades';
+import { isBehind, type Swing } from '../combat/melee';
+import type { GunId } from '../data/weapons';
 import { Enemy, type AIContext } from '../enemies/Enemy';
 import { NavGrid } from '../enemies/nav';
 import { ObjectiveTracker } from '../levels/objectives';
@@ -12,6 +15,15 @@ export const FIXED_DT = 1 / 60;
 const MAX_SHOOTERS = 3;
 const INTERACT_RANGE = 1.9;
 const PICKUP_RANGE = 1.1;
+/** Faca acertando corpo ou parede só chama quem está ao lado. */
+const BLADE_NOISE = 3;
+const STEALTH_BONUS = 10;
+/** Quique e chiado da fumaça chamam quem está perto; explosão e clarão, bem além da audição normal. */
+const BOUNCE_NOISE = 9;
+const SMOKE_NOISE = 12;
+const BURST_LOUD = 1.6;
+/** Linhas de um golpe, da mira para fora, em frações da abertura: vale o primeiro inimigo encontrado. */
+const SWEEP: readonly (readonly [number, number])[] = [[0, 0], [0.5, 0], [-0.5, 0], [0, -0.4], [0, 0.4], [1, 0], [-1, 0], [0.8, -0.5], [-0.8, -0.5]];
 
 export type SimStatus = 'running' | 'won' | 'lost';
 
@@ -21,6 +33,7 @@ export class Simulation {
   readonly nav: NavGrid;
   readonly player: Player;
   readonly enemies: Enemy[] = [];
+  readonly grenades: GrenadeSystem;
   readonly objectives: ObjectiveTracker;
   readonly rng: Rng;
   readonly pickupsTaken: boolean[];
@@ -44,10 +57,11 @@ export class Simulation {
     this.phys = new PhysicsWorld(level);
     this.nav = new NavGrid(this.phys, level);
     this.player = new Player(this.phys, level, loadout);
+    this.grenades = new GrenadeSystem(this.phys, level);
     this.pickupsTaken = level.pickups.map(() => false);
     const p = this.player;
     this.ctx = {
-      phys: this.phys, nav: this.nav, rng: this.rng, level, time: 0, others: this.enemies, emit: this.emit,
+      phys: this.phys, nav: this.nav, rng: this.rng, level, time: 0, others: this.enemies, grenades: this.grenades, emit: this.emit,
       target: { pos: p.pos, vel: p.vel, eyeY: p.eyeY, crouched: false, alive: true },
       hurtPlayer: (a, from) => this.hurtPlayer(a, from),
       requestToken: (id) => this.token(id),
@@ -88,7 +102,8 @@ export class Simulation {
     this.time += dt;
     const p = this.player;
     p.update(dt, input, this.emit);
-    this.fire(input);
+    this.attack(dt, input);
+    for (const s of this.grenades.update(dt)) this.signal(s);
     this.pickups();
     this.terminals(dt, input);
     this.emergencyAmmo(dt);
@@ -110,18 +125,107 @@ export class Simulation {
     return out;
   }
 
-  private fire(input: PlayerInput): void {
+  private attack(dt: number, input: PlayerInput): void {
     const p = this.player;
     if (p.switching > 0 || !p.alive) return;
+    if (p.holding) { this.toss(dt, input); return; }
+    if (!p.weapon.def.melee) { this.fire(input); return; }
+    const { start, land } = p.melee.update(dt, input.fire, input.aim);
+    if (start) { const a = p.melee.def[start.kind]; this.emit({ type: 'swing', kind: start.kind, side: start.side, seconds: a.interval, windup: a.windup }); }
+    if (land) this.strike(land);
+  }
+
+  /** Puxa o pino, segura e solta a granada da mão. */
+  private toss(dt: number, input: PlayerInput): void {
+    const p = this.player, { pin, release, done } = p.hand.update(dt, input.fire, input.aim);
+    if (pin) this.emit({ type: 'grenadePin', id: p.belt.selected });
+    const id = release && p.belt.take();
+    if (release && id) {
+      const { p: at, v } = launch(p, release);
+      const g = this.grenades.throw(id, { x: p.pos.x, y: p.eyeY, z: p.pos.z }, at, v);
+      this.emit({ type: 'grenadeThrow', id, uid: g.uid, how: release });
+    }
+    if (done) p.stow(this.emit);
+  }
+
+  private signal(s: GrenadeSignal): void {
+    this.emit(s);
+    if (s.type === 'grenadeBounce') { this.noise(BOUNCE_NOISE, s.p); return; }
+    if (s.id === 'frag') this.blast(s.p);
+    else if (s.id === 'flash') this.flash(s.p);
+    this.noise(s.id === 'smoke' ? SMOKE_NOISE : Infinity, s.p, s.id === 'smoke' ? 1 : BURST_LOUD);
+  }
+
+  private blast(at: P3): void {
+    const p = this.player;
+    for (const e of this.enemies) {
+      const dmg = e.alive ? blastOn(this.phys, at, e.body3) : 0;
+      if (dmg <= 0) continue;
+      const c = { x: e.pos.x, y: e.pos.y + e.def.height * 0.55, z: e.pos.z };
+      const dx = c.x - at.x, dy = c.y - at.y, dz = c.z - at.z, l = Math.hypot(dx, dy, dz) || 1;
+      this.hurtEnemy(e.id, dmg, false, c, { x: dx / l, y: dy / l, z: dz / l });
+    }
+    const own = p.alive ? blastOn(this.phys, at, p) * SELF_BLAST : 0;
+    if (own > 0) this.hurtPlayer(own, at);
+  }
+
+  /** Clarão: quem tem linha limpa e está olhando sofre mais; de costas quase não sente. */
+  private flash(at: P3): void {
+    const p = this.player, seen = (yaw: number, pitch: number, eye: P3): number => (this.grenades.sees(eye, at) ? flashStrength(Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z), facing(yaw, pitch, eye, at)) : 0);
+    for (const e of this.enemies) {
+      const seconds = e.alive ? stunSeconds(seen(e.yaw, 0, { x: e.pos.x, y: e.eyeY, z: e.pos.z })) : 0;
+      if (seconds > 0) { e.stun(seconds); this.emit({ type: 'enemyStunned', id: e.id, seconds }); }
+    }
+    const strength = seen(p.yaw, p.pitch, { x: p.pos.x, y: p.eyeY, z: p.pos.z });
+    if (strength > 0) this.emit({ type: 'flashed', strength });
+  }
+
+  /** Eixos da mira, já com o recuo: frente, direita e cima. */
+  private axes(): { f: P3; r: P3; u: P3 } {
+    const p = this.player, yaw = p.yaw + p.kickYaw, pitch = p.pitch + p.kickPitch;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    return { f: { x: -sy * cp, y: sp, z: -cy * cp }, r: { x: cy, y: 0, z: -sy }, u: { x: sy * sp, y: cp, z: cy * sp } };
+  }
+
+  /** A lâmina chega: parede no caminho protege, e inimigo na mira tem prioridade sobre os lados. */
+  private strike(s: Swing): void {
+    const p = this.player, a = p.melee.def[s.kind], { f, r, u } = this.axes(), h = this.hit;
+    const k = Math.tan((a.arc * Math.PI) / 180);
+    let wall: Extract<SimEvent, { type: 'impact' }> | null = null;
+    for (const [sx, sy] of SWEEP) {
+      let dx = f.x + (r.x * sx + u.x * sy) * k, dy = f.y + u.y * sy * k, dz = f.z + (r.z * sx + u.z * sy) * k;
+      const l = Math.hypot(dx, dy, dz);
+      dx /= l; dy /= l; dz /= l;
+      if (!this.phys.raycast(p.pos.x, p.eyeY, p.pos.z, dx, dy, dz, a.reach, PLAYER_SHOT_MASK, h)) continue;
+      const at = { x: p.pos.x + dx * h.dist, y: p.eyeY + dy * h.dist, z: p.pos.z + dz * h.dist };
+      const e = h.tag.kind === 'enemy' ? this.enemies[h.tag.enemyId] : undefined;
+      if (e?.alive) {
+        const back = isBehind(p.pos.x, p.pos.z, e.pos.x, e.pos.z, e.yaw);
+        this.hurtEnemy(e.id, s.damage * (back ? a.back : 1), false, at, f, true);
+        this.noise(BLADE_NOISE);
+        return;
+      }
+      if (sx === 0 && sy === 0) wall = { type: 'impact', p: at, n: { x: h.nx, y: h.ny, z: h.nz }, surface: h.tag.surface, byPlayer: true, blade: true };
+    }
+    if (!wall) return;
+    this.emit(wall);
+    this.noise(BLADE_NOISE);
+  }
+
+  /** Avisa os inimigos próximos. Sem alcance, vale a audição de cada um. */
+  private noise(range = Infinity, p: P3 = this.player.pos, loud = 1): void {
+    for (const e of this.enemies) if (e.alive && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < Math.min(range, e.def.hearing * loud)) e.hear(p, this.ctx);
+  }
+
+  private fire(input: PlayerInput): void {
+    const p = this.player;
     const w = p.weapon;
     const spread = (p.spread * Math.PI) / 180;
     const res = w.trigger(input.fire);
-    if (res === 'dry') this.emit({ type: 'dry' });
+    if (res === 'dry' || res === 'spin') this.emit({ type: res });
     if (res !== 'fire') return;
     p.shots++;
-    const yaw = p.yaw + p.kickYaw, pitch = p.pitch + p.kickPitch;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const f = { x: -sy * cp, y: sp, z: -cy * cp }, r = { x: cy, y: 0, z: -sy }, u = { x: sy * sp, y: cp, z: cy * sp };
+    const { f, r, u } = this.axes();
     const dirs: P3[] = [];
     const total = new Map<number, { dmg: number; head: boolean; p: P3 }>();
     let landed = false;
@@ -144,25 +248,26 @@ export class Simulation {
       } else this.emit({ type: 'impact', p: at, n: { x: h.nx, y: h.ny, z: h.nz }, surface: h.tag.surface, byPlayer: true });
     }
     if (landed) p.hits++;
-    this.emit({ type: 'playerShot', weapon: w.def.id, dirs });
+    this.emit({ type: 'playerShot', weapon: w.def.id as GunId, dirs });
     p.addKick(w.def.recoil * this.rng.range(0.85, 1.15), w.def.recoilSide * this.rng.range(-1, 1));
     for (const [id, d] of total) this.hurtEnemy(id, d.dmg, d.head, d.p, dirs[0]!);
-    for (const e of this.enemies) if (e.alive && Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) < e.def.hearing) e.hear(p.pos, this.ctx);
+    this.noise();
   }
 
-  hurtEnemy(id: number, amount: number, head: boolean, at: P3, dir: P3): void {
+  hurtEnemy(id: number, amount: number, head: boolean, at: P3, dir: P3, blade = false): void {
     const e = this.enemies[id];
     if (!e?.alive) return;
-    const armored = e.armor > 0;
+    const armored = e.armor > 0, stealth = blade && e.awareness < 1;
     const res = applyDamage(e, amount);
-    this.emit({ type: 'enemyHit', id, p: at, head, killed: res.killed, armored });
+    this.emit({ type: 'enemyHit', id, p: at, head, killed: res.killed, armored, blade });
     if (!res.killed) { e.onDamaged(this.ctx); return; }
     e.die(this.phys);
     this.kills++;
-    this.bounty += e.def.bounty;
+    const bounty = e.def.bounty + (stealth ? STEALTH_BONUS : 0);
+    this.bounty += bounty;
     // Munição recolhida do inimigo.
     for (const w of this.player.slots) w?.addReserve(0.08);
-    this.emit({ type: 'enemyDeath', id, p: { ...e.pos }, dir, bounty: e.def.bounty });
+    this.emit({ type: 'enemyDeath', id, p: { ...e.pos }, dir, bounty, stealth });
   }
 
   private hurtPlayer(amount: number, from: P3): void {

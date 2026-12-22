@@ -13,6 +13,9 @@ export class WeaponState {
   reloading = 0;
   /** Dispersão acumulada, em graus, somada à base. */
   bloom = 0;
+  /** 0–1: giro dos canos (só armas com `spinUp`). */
+  spin = 0;
+  private spinning = false;
   private triggerHeld = false;
 
   constructor(readonly def: WeaponDef, private readonly stats: PlayerStats) {
@@ -27,7 +30,9 @@ export class WeaponState {
 
   /** Avança o tempo. Retorna verdadeiro no instante em que a recarga termina. */
   update(dt: number): boolean {
-    this.cooldown = Math.max(0, this.cooldown - dt);
+    // O resto do passo passa para o próximo disparo: a cadência real é a da ficha, sem arredondar para 1/60 s.
+    this.cooldown = this.cooldown > 0 ? this.cooldown - dt : 0;
+    if (this.def.spinUp) this.spin = Math.max(0, Math.min(1, this.spin + (this.spinning && this.reloading <= 0 && this.ammo > 0 ? dt / this.def.spinUp : -dt)));
     this.bloom = Math.max(0, this.bloom - this.def.spreadRecovery * dt * (0.25 + this.bloom * 0.35));
     if (this.reloading > 0) {
       this.reloading -= dt;
@@ -49,16 +54,19 @@ export class WeaponState {
   }
 
   cancelReload(): void { this.reloading = 0; }
+  /** Guardar a arma: interrompe recarga e giro. */
+  holster(): void { this.cancelReload(); this.spin = 0; this.spinning = false; }
 
   /** `held` é o estado atual do gatilho. */
-  trigger(held: boolean): 'fire' | 'dry' | 'none' {
+  trigger(held: boolean): 'fire' | 'dry' | 'spin' | 'none' {
     const fresh = held && !this.triggerHeld;
-    this.triggerHeld = held;
+    this.triggerHeld = this.spinning = held;
     if (!held || this.cooldown > 0 || this.reloading > 0) return 'none';
     if (!this.def.automatic && !fresh) return 'none';
     if (this.ammo <= 0) return fresh ? 'dry' : 'none';
+    if (this.def.spinUp && this.spin < 1) return fresh ? 'spin' : 'none';
     this.ammo--;
-    this.cooldown = 60 / this.def.fireRate;
+    this.cooldown += 60 / this.def.fireRate;
     this.bloom = Math.min(this.def.spreadMax, this.bloom + this.def.spreadPerShot * this.stats.recoilMul);
     return 'fire';
   }

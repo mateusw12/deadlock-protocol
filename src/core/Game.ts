@@ -1,8 +1,10 @@
-import { MathUtils, Vector3, type Texture } from 'three';
+import { MathUtils, Vector3, type Object3D, type Texture } from 'three';
 import { AssetManager } from '../assets/AssetManager';
 import { AudioEngine } from '../audio/AudioEngine';
 import { Effects, makeFxTextures, type FxTextures } from '../combat/Effects';
+import { GrenadeEffects } from '../combat/GrenadeEffects';
 import { ENEMIES, type EnemyKind } from '../data/enemies';
+import { GRENADE_LIST, type GrenadeId } from '../data/grenades';
 import { computeStats } from '../data/stats';
 import type { WeaponId } from '../data/weapons';
 import { ENEMY_WEAPON, EnemyView } from '../enemies/EnemyView';
@@ -12,6 +14,7 @@ import type { LevelDef } from '../levels/types';
 import type { LevelOutcome } from '../persistence/economy';
 import type { SaveData } from '../persistence/save';
 import { ViewModel } from '../player/ViewModel';
+import { FlashOverlay } from '../ui/FlashOverlay';
 import { Hud } from '../ui/Hud';
 import type { SimEvent } from './events';
 import { Input } from './Input';
@@ -37,6 +40,8 @@ interface Run {
   view: LevelView;
   vm: ViewModel;
   fx: Effects;
+  gfx: GrenadeEffects;
+  flash: FlashOverlay;
   hud: Hud;
   enemies: Map<number, EnemyView>;
 }
@@ -126,16 +131,18 @@ export class Game {
     const preset = QUALITY[this.settings.quality];
     const stats = computeStats(save.upgrades);
     this.fxTex ??= makeFxTextures();
-    const sim = new Simulation(level, { primary: save.primary, sidearm: save.sidearm, stats }, (Math.random() * 1e9) | 0);
+    const sim = new Simulation(level, { primary: save.primary, sidearm: save.sidearm, melee: save.melee, grenades: save.grenades, stats }, (Math.random() * 1e9) | 0);
     const view = new LevelView(level, this.assets, preset);
     const vm = new ViewModel(this.fxTex.flash);
     await pause();
     this.assets.resetProgress();
     this.assets.onProgress = (r) => say(0.1 + r * 0.7, 'Carregando cenário');
     const kinds = [...new Set(level.spawns.map((s) => s.kind))] as EnemyKind[];
-    const guns: WeaponId[] = save.primary ? [save.sidearm, save.primary] : [save.sidearm];
+    const guns: WeaponId[] = save.primary ? [save.sidearm, save.melee, save.primary] : [save.sidearm, save.melee];
+    const models = {} as Record<GrenadeId, Object3D>;
     await Promise.all([
-      view.load(this.renderer.gl), vm.load(this.assets, guns),
+      view.load(this.renderer.gl), vm.load(this.assets, guns, GRENADE_LIST.map((g) => g.id)),
+      ...GRENADE_LIST.map(async ({ id }) => { models[id] = await this.assets.model(`models/grenades/${id}.glb`, true); }),
       ...kinds.flatMap((k) => [this.assets.model(`models/enemies/${k}.glb`, true), this.assets.model(`models/weapons/${ENEMY_WEAPON[k]}.glb`, true)]),
     ]);
     this.assets.onProgress = null;
@@ -143,9 +150,13 @@ export class Game {
     vm.setEnvironment(view.scene.environment as Texture | null, level.env.envIntensity);
     vm.setWeapon(sim.player.weapon.def.id);
     const fx = new Effects(view.scene, this.fxTex, preset, level.env, this.settings.reduceEffects);
+    const reduce = this.settings.reduceEffects;
+    const gfx = new GrenadeEffects({ scene: view.scene, phys: sim.phys, probes: view.probes, models, light: (at, power) => fx.muzzle(at, 1, power) }, preset, reduce);
+    const flash = new FlashOverlay(reduce);
     const hud = new Hud(level);
+    hud.el.prepend(flash.el);
     hud.options({ minimap: this.settings.minimap, fps: this.settings.showFps });
-    this.run = { level, sim, view, vm, fx, hud, enemies: new Map() };
+    this.run = { level, sim, view, vm, fx, gfx, flash, hud, enemies: new Map() };
     this.input.clear();
     this.input.state.yaw = level.start.yaw;
     this.input.state.pitch = 0;
@@ -212,7 +223,7 @@ export class Game {
     this.renderer.teardown();
     r.hud.el.remove();
     for (const e of r.enemies.values()) e.dispose();
-    r.fx.dispose(); r.vm.dispose(); r.view.dispose(); r.sim.dispose();
+    r.gfx.dispose(); r.fx.dispose(); r.vm.dispose(); r.view.dispose(); r.sim.dispose();
     this.renderer.gl.renderLists.dispose();
   }
 
@@ -274,13 +285,13 @@ export class Game {
     this.audio.stopAll();
     r.hud.el.remove();
     const s = r.sim;
-    if (s.status === 'won') this.hooks.won({ level: r.level.index, objectives: s.objectives.earned, bounty: s.bounty, levelReward: r.level.reward, time: s.time, accuracy: s.accuracy }, s);
+    if (s.status === 'won') this.hooks.won({ level: r.level.index, objectives: s.objectives.earned, bounty: s.bounty, levelReward: r.level.reward, time: s.time, accuracy: s.accuracy, grenades: { ...s.player.belt.used } }, s);
     else this.hooks.lost(s);
   }
 
   private draw(dt: number): void {
     const r = this.run!;
-    const { sim, view, vm, fx } = r;
+    const { sim, view, vm, fx, gfx } = r;
     const p = sim.player, cam = this.renderer.camera, reduce = this.settings.reduceEffects;
     this.clock += dt;
     const k = this.phase === 'playing' ? this.acc / FIXED_DT : 1;
@@ -288,6 +299,7 @@ export class Game {
     const sway = reduce ? 0.4 : 1;
     cam.rotation.order = 'YXZ';
     cam.rotation.set(this.input.state.pitch + (this.kick0.p + (p.kickPitch - this.kick0.p) * k) * sway, this.input.state.yaw + (this.kick0.y + (p.kickYaw - this.kick0.y) * k) * sway, 0);
+    cam.rotation.x += gfx.shake.pitch; cam.rotation.y += gfx.shake.yaw; cam.rotation.z += gfx.shake.roll;
     if (sim.status === 'lost') {
       const f = 1 - Math.max(0, this.endIn) / 2, fall = Math.min(1, f * 2.2);
       cam.position.y -= (p.eyeY - p.pos.y - 0.3) * fall * fall;
@@ -315,6 +327,9 @@ export class Game {
     vm.update(dt, p, cam, view.probes, reduce);
     vm.scene.visible = !this.freeCam;
     fx.update(dt, this.clock, cam, window.innerHeight);
+    gfx.update(dt, sim.grenades, k);
+    this.renderer.clouds(sim.grenades.clouds, view.probes);
+    r.flash.update(dt);
     r.hud.update(dt, sim, cam);
     this.hurt = Math.max(0, this.hurt - dt * 1.7);
     const ratio = p.health / p.loadout.stats.maxHealth;
@@ -336,13 +351,35 @@ export class Game {
         fx.muzzle(v, 0, 0.6 + def.recoil * 0.25);
         const len = Math.min(60, def.rangeMax);
         for (const d of e.dirs.slice(0, 3)) if (def.pellets > 1 || Math.random() < 0.5) fx.tracer(v, { x: p.pos.x + d.x * len, y: p.eyeY + d.y * len, z: p.pos.z + d.z * len });
-        right.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
-        w.copy(v).addScaledVector(fwd, -0.35);
-        fx.shell(w, right, p.pos.y);
+        const eject = (): void => {
+          right.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
+          fx.shell(w.copy(vm.muzzleWorld(cam, v)).addScaledVector(fwd, -0.35), right, p.pos.y);
+        };
+        // A de alavanca só solta o cartucho quando a alavanca abre.
+        if (def.id === 'lever') this.later(r, 0.16, () => { if (p.weapon.def === def) { a.play('leverCycle', { gain: 0.6 }); eject(); } });
+        else eject();
         break;
       }
+      case 'grenadeDraw': vm.holdGrenade(e.id); a.play('switch', { gain: 0.45, rate: 1.15 }); break;
+      case 'grenadePin': a.play('pin', { gain: 0.6 }); break;
+      case 'grenadeThrow': r.gfx.thrown(e.id, e.uid); a.play('toss', { gain: 0.5, rate: e.how === 'long' ? 1 : 0.8 }); break;
+      case 'grenadeBounce': a.play(e.surface === 'dirt' || e.surface === 'wood' ? 'grenadeSoft' : 'grenadeHard', { at: e.p, gain: Math.min(1, 0.2 + e.speed / 11), rate: 0.92 + Math.random() * 0.16, wet: 0.3, minGap: 0.04 }); break;
+      case 'grenadeBurst':
+        r.gfx.burst(e);
+        if (e.id === 'smoke') { a.play('smokeOpen', { at: e.p, gain: 0.9, wet: 0.3 }); break; }
+        if (e.id === 'flash') { a.play('flashBang', { at: e.p, gain: 1.6, wet: 0.7 }); break; }
+        a.play('blast', { at: e.p, gain: 2.2, wet: 0.8 });
+        this.later(r, 0.35, () => a.play('blastDebris', { at: e.p, gain: 0.7, wet: 0.3 }));
+        r.gfx.jolt(Math.hypot(near(e.p), e.p.y - p.eyeY));
+        break;
+      case 'flashed': r.flash.hit(e.strength); if (e.strength > 0.15) a.play('ringing', { gain: 0.5 * e.strength }); break;
+      case 'enemyStunned': r.enemies.get(e.id)?.hit(); break;
+      case 'spin': a.play('spinUp', { gain: 0.5, minGap: 0.4 }); break;
+      case 'swing': vm.swing(e.kind, e.side, e.seconds, e.windup); a.play(e.kind, { gain: 0.6, rate: 0.93 + Math.random() * 0.14 }); break;
+      case 'inspect': vm.inspect(); a.play('bladeDraw', { gain: 0.25 }); break;
       case 'impact':
-        fx.impact(e.p, e.n, e.surface);
+        fx.impact(e.p, e.n, e.surface, e.blade);
+        if (e.blade) { vm.jolt(); a.play('bladeWall', { at: e.p, gain: e.surface === 'metal' ? 0.6 : 0.35, rate: 0.92 + Math.random() * 0.16 }); }
         a.play(IMPACT[e.surface], { at: e.p, gain: 0.5, rate: 0.9 + Math.random() * 0.25, minGap: 0.035 });
         break;
       case 'dry': a.play('dry', { gain: 0.7 }); break;
@@ -353,16 +390,17 @@ export class Game {
         this.later(r, e.seconds * 0.8, () => { if (p.weapon.reloading > 0) a.play('bolt', { gain: 0.6 }); });
         break;
       case 'reloadEnd': vm.stopReload(); break;
-      case 'switch': vm.setWeapon(e.weapon); a.play('switch', { gain: 0.6 }); break;
+      case 'switch': vm.setWeapon(e.weapon); a.play(p.weapon.def.melee ? 'bladeDraw' : 'switch', { gain: 0.6 }); break;
       case 'enemyHit':
         hud.hit(e.killed, e.head);
         fx.bodyHit(e.p, e.armored, e.head);
         r.enemies.get(e.id)?.hit();
+        if (e.blade) { vm.jolt(); a.play('bladeFlesh', { gain: 0.8, rate: 0.92 + Math.random() * 0.16 }); }
         a.play(e.killed ? 'kill' : e.head ? 'head' : 'hit', { gain: 0.7, minGap: 0.03 });
         break;
       case 'enemyDeath':
         r.enemies.get(e.id)?.die(v.set(e.dir.x, e.dir.y, e.dir.z), e.id);
-        hud.note(`${ENEMIES[sim.enemies[e.id]!.def.kind].name}  +${e.bounty}`);
+        hud.note(`${e.stealth ? 'Abate furtivo · ' : ''}${ENEMIES[sim.enemies[e.id]!.def.kind].name}  +${e.bounty}`);
         break;
       case 'enemyShot': {
         const ev = r.enemies.get(e.id);

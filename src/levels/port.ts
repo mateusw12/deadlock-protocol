@@ -1,4 +1,5 @@
 import { LevelBuilder } from './builder';
+import { portDetails } from './details';
 import { forklift, pallet, rack, reseed, sandbags } from './kit';
 import type { LevelDef } from './types';
 import { portGate, shipDeck } from './zones';
@@ -66,7 +67,7 @@ export function port(): LevelDef {
   b.enemy('scout', 'w2', -24, 0, -20, 180, [], true).enemy('scout', 'w2', 18, 0, -26, 180, [], true).enemy('scout', 'w2', 34, 0, -22, 180, [], true).enemy('heavy', 'w2', -7, 0, -27.8, 180, [], true).enemy('scout', 'w2', 24, 0, 22, 90, [], true).enemy('scout', 'w2', -22, 0, 34, -90, [], true);
   b.enemy('heavy', 'boss', -24.5, 0, -30, 180, [], true).enemy('heavy', 'boss', -12, 0, -35, 180, [], true).enemy('marksman', 'boss', 0, 0, -37, 180, [], true).enemy('scout', 'boss', -20, 0, -37.5, 180, [], true).enemy('scout', 'boss', 8, 0, -36.5, 180, [], true);
   b.pickup('ammo', -10.5, 0.1, 21).pickup('health', 16.6, 2.6, 25).pickup('armor', 41, 0.02, -12).pickup('ammo', 34.6, 0.02, 5).pickup('ammo', -3.6, 0.1, -10).pickup('health', 6.6, 0.1, -22).pickup('ammo', -16, 0, -26.6);
-  portGate(b); shipDeck(b);
+  portGate(b); shipDeck(b); portDetails(b);
 
   return b.build({
     index: 4, id: 'port', name: 'Cais Morto', place: 'Terminal 5 · 18h55',
@@ -74,7 +75,7 @@ export function port(): LevelDef {
     bounds: { min: [-53, -4.5, -43], max: [45, 19, 99] },
     env: {
       hdri: 'kloppenheim_02_puresky', sky: 'kloppenheim_02_puresky', skyRotation: 0, skyIntensity: 1, envIntensity: 1.5, sun: { dir: [0.78, -0.42, 0.46], color: 0xffc48e, intensity: 4.6 },
-      fog: { color: 0x9a7a62, near: 35, far: 230 }, background: 0x9a7a62, exposure: 0.95, fill: 0.25, particles: 'none', reverb: 1.4, ambience: 'port',
+      fog: { color: 0x8d949c, near: 35, far: 230 }, background: 0x8d949c, exposure: 0.95, fill: 0.25, particles: 'none', reverb: 1.4, ambience: 'port',
     },
     objectives: [
       { type: 'eliminate', label: 'Tome a portaria do terminal', groups: ['portaria'], spawn: ['portaria'], reward: 250 },

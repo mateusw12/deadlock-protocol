@@ -41,7 +41,10 @@ def repair(raw, valid, rects, sigma):
     out, mask = np.zeros_like(raw), np.zeros(valid.shape, bool)
     for r in rects:
         v = _inner(valid, r); c = _inner(raw, r)
-        if sigma and v.any(): c = _smooth(c, v, sigma)[0]
+        if sigma and v.any():
+            # Pontos muito acima da vizinhança são ruído do traçado, não luz.
+            top = _smooth(c, v, 7)[0].sum(2)*2.5+1e-4; s = c.sum(2); c = c*np.minimum(1, top/np.maximum(s, 1e-6))[..., None]
+            c = _smooth(c, v, sigma)[0]
         _put(out, r, _fill(c, v)); _inner(mask, r)[:] = v.any()
     return out, mask
 

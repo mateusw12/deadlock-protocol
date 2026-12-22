@@ -1,4 +1,6 @@
 import { LevelBuilder } from './builder';
+import { warehouseClutter } from './clutter';
+import { hColumn, warehouseDetails } from './details';
 import { forklift, pallet, rack, reseed, rnd, sandbags, truss } from './kit';
 import type { LevelDef } from './types';
 import { sortingHall, truckYard } from './zones';
@@ -29,8 +31,7 @@ export function warehouse(): LevelDef {
   for (const x of [-12, 7]) for (let z = -30; z < 30; z += 6) b.block(x, 9.05, z, x + 3, 9.25, z + 2.2, 'corrugated', { collider: 'none' });
   for (let z = -27; z <= 27; z += 6) truss(b, -21.8, 21.8, 7.9, z);
   for (const x of [-10.5, 10.5]) for (const z of [-15, -3, 9]) {
-    b.box([x, 4, z], [0.32, 8, 0.32], 'paintedSteel', { tint: 0x5a6360 });
-    b.deco([x, 0.6, z], [0.36, 1.2, 0.36], 'paintedSteel', { tint: 0xd0a020 });
+    hColumn(b, x, z, 8, undefined, 0.34);
   }
   b.prop('overhead_crane', 1, 4.3, 14, 0, 1.0);
 
@@ -104,7 +105,7 @@ export function warehouse(): LevelDef {
   b.enemy('scout', 'w2', -16, 0, -25, 180, [], true).enemy('scout', 'w2', -12, 0, -25, 180, [], true);
   b.enemy('scout', 'w2', 13, 3.5, -21, 180, [], true).enemy('heavy', 'w2', 11, 0, -21, 180, [], true);
   b.pickup('ammo', 18.4, 3.5, -28).pickup('armor', 13.3, 0, -27).pickup('health', -16.2, 0.1, 9).pickup('ammo', 19, 0, -1.5);
-  truckYard(b); sortingHall(b);
+  truckYard(b); sortingHall(b); warehouseDetails(b); warehouseClutter(b);
 
   return b.build({
     index: 0, id: 'warehouse', name: 'Galpão 12', place: 'Distrito industrial · 17h40',

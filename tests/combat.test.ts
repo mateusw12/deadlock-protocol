@@ -9,7 +9,7 @@ const run = (w: WeaponState, seconds: number, held = false): number => { let n =
 
 describe('dano', () => {
   it('cai com a distância sem passar dos limites', () => {
-    for (const w of WEAPON_LIST) {
+    for (const w of WEAPON_LIST.filter((g) => !g.melee)) {
       expect(damageAtDistance(w, 0)).toBe(w.damage);
       expect(damageAtDistance(w, w.rangeMax + 50)).toBe(w.minDamage);
       const mid = damageAtDistance(w, (w.range + w.rangeMax) / 2);

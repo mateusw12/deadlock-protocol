@@ -170,9 +170,23 @@ export class LevelBuilder {
       part(0, 0.05, 0, L, 0.1, W - 0.1, 'wood', { tint: 0xffffff });
     } else {
       part(0, H / 2, 0, L - 0.1, H - 0.1, W - 0.1, 'container');
+      // Marca e código pintados: variam com a posição, sem sorteio.
+      const v = Math.abs(Math.round(x * 7 + z * 13 + y * 5));
+      const ink = [0xdcdad0, 0xd8c9a0, 0x23282a][v % 3]!;
+      for (const k of [-1, 1]) {
+        const w = k * (W / 2 - 0.045), m = ax ? -k : k;
+        part(m * -1.9, H - 0.42, w, 0.95, 0.12, 0.012, 'flat', { collider: 'none', tint: 0xdcdad0 }); part(m * -2.05, H - 0.6, w, 0.6, 0.07, 0.012, 'flat', { collider: 'none', tint: 0xdcdad0 });
+        if (v % 3 === 0) {
+          // Letreiro em estêncil: hastes e travessas formam as letras H L T.
+          const g = (lx: number, ly: number, sx: number, sy: number): void => part(m * (0.6 + lx), H * 0.56 + ly, w, sx, sy, 0.012, 'flat', { collider: 'none', tint: ink });
+          g(-0.85, 0, 0.13, 0.7); g(-0.47, 0, 0.13, 0.7); g(-0.66, 0, 0.26, 0.13); g(-0.13, 0, 0.13, 0.7); g(0.08, -0.285, 0.3, 0.13); g(0.62, 0.09, 0.13, 0.26); g(0.62, -0.22, 0.13, 0.26); g(0.62, 0.285, 0.36, 0.13);
+        } else if (v % 3 === 1) part(0, H * 0.3, w, L - 0.5, 0.16, 0.012, 'flat', { collider: 'none', tint: ink });
+      }
       for (const k of [-1, 1]) {
         // Portas: barras de travamento.
-        for (const bz of [-0.75, -0.3, 0.3, 0.75]) part((k * (L - 0.04)) / 2, H / 2, bz, 0.05, H - 0.4, 0.05, 'metalFlat', { collider: 'none', tint: 0x8a8d8c, unlit: true });
+        for (const bz of [-0.75, -0.3, 0.3, 0.75]) part((k * (L - 0.04)) / 2, H / 2, bz, 0.05, H - 0.4, 0.05, 'metalFlat', { collider: 'none', tint: 0x5d605f, unlit: true });
+        for (const bz of [-0.52, 0.52]) part((k * (L - 0.02)) / 2, H * 0.42, bz, 0.05, 0.05, 0.42, 'metalFlat', { collider: 'none', tint: 0x55595a, unlit: true });
+        part((k * (L - 0.05)) / 2, H / 2, 0, 0.05, H - 0.3, 0.04, 'flat', { collider: 'none', tint: 0x15181a, unlit: true });
       }
     }
     const e = 0.14;

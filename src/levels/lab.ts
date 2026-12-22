@@ -1,4 +1,6 @@
 import { LevelBuilder } from './builder';
+import { labClutter } from './clutter';
+import { labDetails } from './details';
 import { labBench, reseed, rnd, serverRack, workstation } from './kit';
 import type { LevelDef } from './types';
 import { containmentWing, garage } from './zones';
@@ -14,7 +16,7 @@ export function lab(): LevelDef {
   b.room(-32, -30, 32, 28, 0, H, 'concrete', { s: [{ a: 30, b: 34, y1: 2.8 }], e: [{ a: 17.6, b: 19.6, y1: 2.5 }, { a: 43, b: 45, y1: 2.5 }] }, { t: 0.4 });
   // Teto baixo com vão do átrio (x -9..9, z -9..11).
   b.block(-32.2, H, 11, 32.2, H + 0.25, 28.2, W); b.block(-32.2, H, -30.2, 32.2, H + 0.25, -9, W); b.block(-32.2, H, -9, -9, H + 0.25, 11, W); b.block(9, H, -9, 32.2, H + 0.25, 11, W);
-  b.room(-9, -9, 9, 11, H + 0.25, 4, 'paintedSteel', {}, { tint: 0x9fb0b6 }); b.block(-9.2, 7.85, -9.2, 9.2, 8.1, 11.2, 'concreteDark');
+  b.room(-9, -9, 9, 11, H + 0.25, 4, 'labSteel', {}); b.block(-9.2, 7.85, -9.2, 9.2, 8.1, 11.2, 'concreteDark');
 
   // Eclusa e recepção sul.
   b.wall(-7, 17, -7, 28, 0, H, W, { t: 0.2, gaps: [{ a: 3, b: 5, y1: 2.4 }] }); b.wall(7, 17, 7, 28, 0, H, W, { t: 0.2, gaps: [{ a: 3, b: 5, y1: 2.4 }] });
@@ -25,7 +27,7 @@ export function lab(): LevelDef {
   const door = (a: number, w = 1.8): { a: number; b: number; y1: number } => ({ a, b: a + w, y1: 2.4 });
   b.wall(-32, 17, -7, 17, 0, H, W, { t: 0.2, gaps: [door(5), door(17)] }); b.wall(7, 17, 32, 17, 0, H, W, { t: 0.2, gaps: [door(4), door(17)] });
   b.wall(-32, 11, -9, 11, 0, H, W, { t: 0.2, gaps: [door(4.5), { a: 9, b: 15, y0: 1, y1: 2.4 }, door(17.5)] }); b.wall(9, 11, 32, 11, 0, H, W, { t: 0.2, gaps: [door(3.5), { a: 8, b: 14, y0: 1, y1: 2.4 }, door(17)] });
-  b.wall(-9, 11, 9, 11, 0, H, 'paintedSteel', { t: 0.3, tint: 0x9fb0b6, gaps: [{ a: 7.5, b: 10.5, y1: 2.8 }] });
+  b.wall(-9, 11, 9, 11, 0, H, 'labSteel', { t: 0.3, gaps: [{ a: 7.5, b: 10.5, y1: 2.8 }] });
   // Sala de segurança (sudoeste) e vestiário/depósito (sudeste).
   b.wall(-20, 17, -20, 28, 0, H, W, { t: 0.2, gaps: [door(7)] }); b.wall(20, 17, 20, 28, 0, H, W, { t: 0.2, gaps: [door(7)] });
   workstation(b, -28, 26.6, 180); workstation(b, -24.5, 26.6, 180); for (let i = 0; i < 3; i++) serverRack(b, -31.2, 19 + i * 0.75, 'e');
@@ -35,7 +37,7 @@ export function lab(): LevelDef {
   b.prop('barrel_03', 9, 0, 27, 0).prop('barrel_03', 9.8, 0, 26.9, 50).prop('small_lpg_tank', 11, 0, 27.3, 0).prop('industrial_storage_cart', 15, 0, 26.6, 0).prop('worn_metal_rack', 18.8, 0, 27.3, 180);
 
   // Ala oeste: laboratórios úmidos.
-  b.wall(-9, -9, -9, 11, 0, H, 'paintedSteel', { t: 0.3, tint: 0x9fb0b6, gaps: [{ a: 8.6, b: 11.2, y1: 2.6 }] });
+  b.wall(-9, -9, -9, 11, 0, H, 'labSteel', { t: 0.3, gaps: [{ a: 8.6, b: 11.2, y1: 2.6 }] });
   b.wall(-32, 1, -13, 1, 0, H, W, { t: 0.2, gaps: [door(3), { a: 7.5, b: 14.5, y0: 1, y1: 2.4 }] }); b.wall(-13, -9, -13, 11, 0, H, W, { t: 0.2, gaps: [door(4), { a: 7, b: 9.4, y0: 1, y1: 2.4 }, { a: 12.4, b: 14.4, y1: 2.4 }] });
   labBench(b, -25, 6.4, 6); labBench(b, -18, 6.4, 3.4); labBench(b, -24, -3.8, 6); labBench(b, -17.2, -4, 3, false);
   for (const [x, z, r] of [[-26.5, 6.4, 0], [-18.5, 6.4, 30], [-25, -3.8, 180]] as const) b.prop('industrial_microscope', x, 0.94, z, r);
@@ -44,7 +46,7 @@ export function lab(): LevelDef {
   b.light([-29.4, 1.6, -4.5], 0x5fd8ff, 16);
 
   // Ala leste: servidores ao norte, escritórios ao sul.
-  b.wall(9, -9, 9, 11, 0, H, 'paintedSteel', { t: 0.3, tint: 0x9fb0b6, gaps: [{ a: 8.6, b: 11.2, y1: 2.6 }] });
+  b.wall(9, -9, 9, 11, 0, H, 'labSteel', { t: 0.3, gaps: [{ a: 8.6, b: 11.2, y1: 2.6 }] });
   b.wall(13, 1, 32, 1, 0, H, W, { t: 0.2, gaps: [door(13)] }); b.wall(13, -9, 13, 11, 0, H, W, { t: 0.2, gaps: [door(4), { a: 12.4, b: 14.4, y1: 2.4 }, { a: 15.2, b: 19, y0: 1, y1: 2.4 }] });
   for (const z of [-6.6, -3.6, -0.7]) for (let i = 0; i < 9; i++) if (z !== -0.7 || i > 2) serverRack(b, 18.2 + i * 0.74, z, z === -3.6 ? 'n' : 's');
   for (let i = 0; i < 6; i++) serverRack(b, 31.3, -7.6 + i * 0.74, 'w');
@@ -62,7 +64,7 @@ export function lab(): LevelDef {
   for (const s of [-1, 1]) { b.deco([s * 4.4, 0.006, 14], [0.12, 0.012, 5.8], 'flat', { tint: 0xc8641e }); b.deco([s * 2.9, 0.006, -7], [0.12, 0.012, 3.6], 'flat', { tint: 0xc8641e }); }
 
   // Corredor norte e hangar de carga.
-  b.wall(-32, -9, -9, -9, 0, H, W, { t: 0.2, gaps: [door(5), door(20)] }); b.wall(9, -9, 32, -9, 0, H, W, { t: 0.2, gaps: [door(1.2), door(16)] }); b.wall(-9, -9, 9, -9, 0, H, 'paintedSteel', { t: 0.3, tint: 0x9fb0b6, gaps: [{ a: 7.5, b: 10.5, y1: 2.8 }] });
+  b.wall(-32, -9, -9, -9, 0, H, W, { t: 0.2, gaps: [door(5), door(20)] }); b.wall(9, -9, 32, -9, 0, H, W, { t: 0.2, gaps: [door(1.2), door(16)] }); b.wall(-9, -9, 9, -9, 0, H, 'labSteel', { t: 0.3, gaps: [{ a: 7.5, b: 10.5, y1: 2.8 }] });
   b.wall(-32, -14, 32, -14, 0, H, 'concrete', { t: 0.25, gaps: [door(10, 2), { a: 30, b: 34, y1: 2.8 }, door(51, 2)] });
   b.wall(-14, -30, -14, -14, 0, H, 'concrete', { t: 0.25, gaps: [door(4, 2)] }); b.wall(14, -30, 14, -14, 0, H, 'concrete', { t: 0.25, gaps: [door(4, 2)] });
   b.crate(-8, 0, -18, 1.3, 0.1).crate(-8, 1.3, -18, 1, 0.4).crate(-9.6, 0, -19, 1.2, -0.2).crate(8.4, 0, -19.4, 1.3, 0.2).crate(9.8, 0, -18.2, 1.2, 0.1); b.prop('concrete_road_barrier_02', -2.2, 0, -20, 0).prop('concrete_road_barrier_02', 2.6, 0, -22.6, 5);
@@ -89,7 +91,7 @@ export function lab(): LevelDef {
   b.enemy('heavy', 'w2', 1.4, 0, -17.4, 180, [], true).enemy('scout', 'w2', -28, 0, 14, 180, [], true).enemy('scout', 'w2', 28, 0, 14, 180, [], true);
   b.enemy('heavy', 'w3', -5, 0, -24, 180, [], true).enemy('marksman', 'w3', 6, 0, -26, 180, [], true).enemy('scout', 'w3', 11, 0, -23, 180, [], true);
   b.pickup('ammo', -30.5, 0, 25).pickup('armor', 30.5, 0, 26.8).pickup('health', -29.6, 0, 9.6).pickup('ammo', 29.4, 0, -8).pickup('ammo', -5, 0, 9.8).pickup('health', 5, 0, 9.8).pickup('armor', -29, 0, -8);
-  garage(b); containmentWing(b);
+  garage(b); containmentWing(b); labDetails(b); labClutter(b);
 
   return b.build({
     index: 3, id: 'lab', name: 'Complexo Ícaro', place: 'Subsolo da Hélix · 03h30',
@@ -97,7 +99,7 @@ export function lab(): LevelDef {
     bounds: { min: [-33, -2, -31], max: [69, 9, 67] },
     env: {
       hdri: 'machine_shop_02', sky: null, skyRotation: 0, skyIntensity: 0, envIntensity: 0.35, sun: null, fog: { color: 0x182126, near: 16, far: 90 },
-      background: 0x0a1013, exposure: 1.05, fill: 0.3, particles: 'none', reverb: 0.9, ambience: 'lab',
+      background: 0x0a1013, exposure: 1.05, fill: 0.36, particles: 'none', reverb: 0.9, ambience: 'lab',
     },
     objectives: [
       { type: 'activate', label: 'Libere o acesso na sala de segurança', terminals: ['acesso'], spawn: [], reward: 250 },
