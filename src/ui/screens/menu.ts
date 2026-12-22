@@ -1,4 +1,5 @@
 import { getLevel, LEVEL_COUNT } from '../../levels';
+import { loadMatch } from '../../match/config';
 import { isUnlocked } from '../../persistence/economy';
 import { clock, fmt, h } from '../dom';
 import type { Host, ScreenDef } from '../host';
@@ -15,11 +16,13 @@ export function menuScreen(app: Host): ScreenDef {
     const state = i < s.completed ? 'done' : isUnlocked(s, i) ? 'open' : 'locked';
     stops.append(h('li', { class: state }, h('button', { type: 'button', onclick: () => app.campaign(i), 'aria-label': `${l.name}, ${state === 'done' ? 'concluída' : state === 'open' ? 'disponível' : 'bloqueada'}` }, h('i'), h('span', {}, l.name))));
   }
+  const m = loadMatch(LEVEL_COUNT);
   const coarse = window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
   const el = h('main', { class: 'screen menu' }, photo(level.id),
     h('div', { class: 'title' }, h('h1', {}, 'Linha Morta'), h('div', { class: 'title-line', 'aria-hidden': 'true' }), h('p', {}, 'A carga do Consórcio Hélix cruza cinco paradas até o mar. Siga a linha e feche cada uma.')),
     h('nav', { class: 'menu-list', 'aria-label': 'Menu principal' },
-      button('Jogar', () => app.play(next), { cls: 'item main', first: true, sub: done ? `Repetir ${level.name}` : level.name }),
+      button('Partida livre', () => app.freeplay(), { cls: 'item main', first: true, sub: `${m.perTeam} contra ${m.perTeam} com bots, ${getLevel(m.level).name}` }),
+      button('Jogar', () => app.play(next), { cls: 'item', sub: done ? `Repetir ${level.name}` : level.name }),
       button('Campanha', () => app.campaign(), { cls: 'item' }),
       button('Loja', () => app.shop(() => app.menu()), { cls: 'item' }),
       button('Configurações', () => app.openSettings(), { cls: 'item' }),

@@ -1,5 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Settings } from '../core/settings';
+import type { MatchConfig } from '../match/config';
 import type { SaveData } from '../persistence/save';
 import type { ShopView } from './ShopView';
 
@@ -32,6 +33,8 @@ export interface Host {
   openSettings(): void;
   openCredits(): void;
   play(index: number): void;
+  freeplay(): void;
+  playMatch(c: MatchConfig): void;
   resume(): Promise<void>;
   quit(): void;
 }

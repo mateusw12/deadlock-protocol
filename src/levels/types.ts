@@ -99,6 +99,36 @@ export interface GateDef {
   opensOn: number;
 }
 
+export type DoorStyle = 'steel' | 'office' | 'lab' | 'wood';
+
+/** Folha de porta. `p` é o pé da dobradiça e `ry` aponta dela para o trinco com a porta fechada. */
+export interface DoorDef {
+  /** `lift` é portão de enrolar: `p` fica no meio do vão e ele sobe. */
+  kind: 'swing' | 'lift';
+  style: DoorStyle;
+  p: V3;
+  ry: number;
+  w: number;
+  h: number;
+  /** Folhas do mesmo vão abrem juntas. */
+  group: number;
+  /** Sentido do giro que leva a folha para o mesmo lado da parede que a vizinha. */
+  hand: 1 | -1;
+  open: boolean;
+}
+
+/** Vidro que quebra. `s` é [largura, altura, espessura]. */
+export interface PaneDef { p: V3; s: V3; ry: number }
+
+/** Veículo sobre pneus: `prop` é o índice em `props`; `tow`, o cavalo que segura a frente do baú. */
+export interface VehicleDef { prop: number; tow: number | null }
+
+/** Esteira ao longo de Z com botão de parada em `panel`. */
+export interface BeltDef { x: number; z0: number; z1: number; y: number; dir: 1 | -1; panel: V3 }
+
+/** Peças da fase que reagem ao jogador. */
+export interface FixtureDefs { doors: DoorDef[]; panes: PaneDef[]; vehicles: VehicleDef[]; belts: BeltDef[] }
+
 export interface LevelEnv {
   hdri: string;
   sky: string | null;
@@ -135,6 +165,7 @@ export interface LevelDef {
   terminals: TerminalDef[];
   pickups: PickupDef[];
   gates: GateDef[];
+  fixtures: FixtureDefs;
   start: { p: V3; yaw: number };
   exit: { p: V3; r: number };
   reward: number;

@@ -1,6 +1,6 @@
 import type { LevelBuilder } from './builder';
 import { conveyor, hColumn } from './details';
-import { bareTree, building, fence, forklift, labBench, mast, pallet, planter, rack, rnd, sandbags, serverRack, stall, truck, wagon } from './kit';
+import { bareTree, building, fence, forklift, guardhouse, labBench, mast, pallet, planter, rack, rnd, sandbags, serverRack, stall, truck, wagon } from './kit';
 
 /** Áreas que ampliam cada fase. São chamadas depois do miolo para não mudar o sorteio dele. */
 
@@ -17,13 +17,12 @@ export function truckYard(b: LevelBuilder): void {
   // Marquise da doca.
   b.block(-12, 4.1, 30.2, 18, 4.35, 35.2, 'corrugated'); for (const x of [-11.6, -4, 9.6, 17.6]) b.box([x, 2.05, 34.9], [0.24, 4.1, 0.24], 'paintedSteel', { tint: 0xc79a22 });
   // Carretas: duas de ré na doca, outras espalhadas formando corredores.
-  truck(b, 13.4, 43, true, 0xb9bdb6, false); truck(b, -9, 44.5, true, 0x6d7f86, false);
-  truck(b, 2, 60.5, false, 0x8a8f8a); truck(b, -20.5, 57, true, 0x7a6a4c, true); truck(b, 23, 62, true, 0x5c6d5a, false, 9);
+  truck(b, 13.4, 43, true, false); truck(b, -9, 44.5, true, false);
+  truck(b, 2, 60.5, false); truck(b, -20.5, 57, true); truck(b, 23, 62, true, false, 8.4);
   b.container(-29.8, 0, 38, 0x4c6b4a, { alongZ: true }); b.container(-29.8, 2.6, 38, 0x9c4a2f, { alongZ: true }); b.container(-29.8, 0, 45, 0x35586b, { alongZ: true, open: true }); b.container(-24.8, 0, 36, 0xb08032, {});
   b.container(29.6, 0, 40, 0x9c4a2f, { alongZ: true }); b.container(29.6, 0, 46.8, 0x7d7f55, { alongZ: true }); b.container(29.6, 2.6, 43, 0x35586b, { alongZ: true });
   // Guarita.
-  b.floor(8, 69, 13, 74, 'tilesFloor', 0.06, 0.06); b.room(8, 69, 13, 74, 0.06, 2.8, 'plaster', { w: [{ a: 1.4, b: 2.8, y1: 2.1 }], n: [{ a: 1, b: 4, y0: 1, y1: 2.1 }], s: [{ a: 1, b: 4, y0: 1, y1: 2.1 }] }, { t: 0.18 });
-  b.block(7.6, 2.86, 68.6, 13.4, 3.05, 74.4, 'concreteDark'); b.prop('metal_office_desk', 11.6, 0.06, 71.6, -90).prop('television_02', 11.6, 0.85, 71.2, -90).prop('drawer_cabinet', 9.2, 0.06, 73.6, 180); b.tube(10.5, 2.86, 71.5, true, 0xffe3bd, 20);
+  guardhouse(b, 8, 69, 13, 74); b.prop('metal_office_desk', 11.6, 0.13, 71.6, -90).prop('television_02', 11.6, 0.92, 71.2, -90).prop('drawer_cabinet', 9.2, 0.13, 73.6, 180); b.tube(10.5, 2.82, 71.5, true, 0xffe3bd, 20);
   // Cobertura.
   for (const [x, z, r] of [[-3, 52, 4], [-1.2, 52.2, -3], [6.4, 48, 90], [-14, 66, 12], [18, 53.6, 0], [19.8, 53.4, 6], [-3.4, 70.5, 2], [3.6, 70.3, -4]] as const) b.prop('concrete_road_barrier_02', x, 0, z, r);
   sandbags(b, -15, 40.6, 3.1, true); sandbags(b, 5, 40, 3.1, true); forklift(b, 1, 45.6, true); pallet(b, -4.4, 0, 38); b.crate(-4.4, 0.14, 38, 1.1, 0.1).crate(19.6, 0, 37, 1.3, 0.1).crate(20.9, 0, 37.3, 1.2, -0.2).crate(20.2, 1.3, 37.1, 1, 0.4).crate(-15.6, 0, 51, 1.3, 0.3).crate(8, 0, 55.4, 1.2, 0.1);
@@ -32,7 +31,7 @@ export function truckYard(b: LevelBuilder): void {
   mast(b, -17, 47, 8.5); mast(b, 9.4, 64.4, 8.5); mast(b, 25.6, 52, 8.5);
   b.enemy('scout', 'yard', -13, 0, 48, 180, [[-13, 41.6], [-12.6, 62]]).enemy('scout', 'yard', 8.6, 0, 44, 180, [[8.6, 38], [8.8, 54]]).enemy('scout', 'yard', -1, 0, 36.6, 180, [[-10, 37], [8, 37]]);
   b.enemy('scout', 'yard', 19, 0, 58, 180, [[19, 50], [18.6, 67]]).enemy('scout', 'yard', -25, 0, 62, 180, [[-25, 53], [-26, 66]]);
-  b.pickup('ammo', -29.8, 0.1, 45).pickup('health', 10.4, 0.06, 70.4).pickup('ammo', 26.6, 0, 33.4);
+  b.pickup('ammo', -29.8, 0.1, 45).pickup('health', 10.4, 0.13, 70.4).pickup('ammo', 26.6, 0, 33.4);
 }
 
 /** Galpão 12: setor de triagem a leste (x 22..58, z -30..14). */
@@ -212,7 +211,7 @@ export function garage(b: LevelBuilder): void {
   for (const x of [-24, -12, 0, 12, 24]) for (const z of [36, 46, 56]) { if (x === 0 && z === 36) continue; b.box([x, H / 2, z], [0.8, H, 0.8], 'concrete'); b.deco([x, 0.7, z], [0.86, 1.4, 0.86], 'paintedSteel', { tint: 0xd0a020 }); }
   for (let x = -30; x <= 30; x += 3) for (const z of [33.4, 62.6]) if (Math.abs(x) > 5) b.deco([x, 0.006, z], [0.1, 0.012, 5], 'flat', { tint: 0xd9d4c4 });
   for (const [x, z, r] of [[-28.4, 33, 2], [-22.6, 33, -3], [-16.6, 33.2, 181], [13.6, 33, 1], [22.6, 33.2, 178], [-25.5, 62.4, 0], [-13.4, 62.6, 182], [10.6, 62.4, 0], [16.6, 62.6, 3], [-4, 50, 82], [18, 47, 95]] as const) b.prop('covered_car', x, 0, z, r);
-  truck(b, -20, 48.4, false, 0x9aa3a5, true, 9); truck(b, 27.6, 48, true, 0x6d7f86, false, 8);
+  truck(b, -20, 48.4, false, true, 8.4); truck(b, 27.6, 48, true, false, 8.4);
   // Rampa bloqueada e guarita.
   b.block(20, 0, 65.4, 30, 3.4, 65.8, 'shutter', { collider: 'none' }); b.deco([25, 3.6, 65.6], [10.4, 0.4, 0.4], 'paintedSteel', { tint: 0xc79a22 });
   b.box([5.4, 0.55, 42], [3.2, 1.1, 2.4], 'paintedSteel', { tint: 0x8d9aa0 }); b.deco([5.4, 1.75, 42], [3.1, 1.3, 2.3], 'glass', { unlit: true, castShadow: false }); b.deco([5.4, 2.5, 42], [3.6, 0.2, 2.8], 'paintedSteel', { tint: 0x6d7a80 }); b.deco([0, 1.05, 41], [6, 0.1, 0.1], 'flat', { tint: 0xd84a2a }); b.box([3.2, 0.55, 41], [0.3, 1.1, 0.3], 'paintedSteel', { tint: 0xd0a020 });
@@ -249,7 +248,7 @@ export function containmentWing(b: LevelBuilder): void {
     b.wall(s < 0 ? x0 : x1, -27.4, s < 0 ? x0 : x1, -9.4, 0, H, 'labSteel', { t: 0.24, gaps: [{ a: 14, b: 15.8, y1: 2.3 }] });
     for (let i = 0; i < 3; i++) {
       const z = -12.4 - i * 6;
-      b.wall(front, z - 3, front, z + 3, 0, H, 'labSteel', { t: 0.24, gaps: [{ a: 0.4, b: 3.4, y0: 0.8, y1: 2.8 }, { a: 4, b: 5.6, y1: 2.4 }] });
+      b.wall(front, z - 3, front, z + 3, 0, H, 'labSteel', { t: 0.24, gaps: [{ a: 0.4, b: 3.4, y0: 0.8, y1: 2.8, bare: true }, { a: 4, b: 5.6, y1: 2.4 }] });
       b.deco([front, 1.8, z - 1.1], [0.05, 2, 3], 'glass', { unlit: true, castShadow: false }); b.deco([front - s * 0.16, 3.2, z], [0.06, 0.12, 2.4], i === 1 ? 'glowRed' : 'glowCyan', { unlit: true, castShadow: false });
       const cx = (x0 + x1) / 2 + s * 1.4;
       b.cyl([cx, 0.15, z - 1.4], 1.7, 0.3, 'metalFlat', { tint: 0x5d676b }); b.cyl([cx, 1.6, z - 1.4], 1.4, 2.6, 'glass', { collider: 'world', unlit: true, castShadow: false }); b.cyl([cx, 1.6, z - 1.4], 0.5, 2.2, i === 1 ? 'glowRed' : 'glowCyan', { collider: 'none', unlit: true, castShadow: false, tint: i === 1 ? 0xa03020 : 0x3f9fb8 }); b.cyl([cx, 3, z - 1.4], 1.7, 0.3, 'metalFlat', { tint: 0x5d676b, collider: 'none' });
@@ -273,7 +272,7 @@ export function portGate(b: LevelBuilder): void {
   b.block(14, 5.2, 78, 40, 5.7, 88, 'paintedSteel', { tint: 0xb9bdb6 }); b.deco([27, 5.45, 77.95], [26.2, 0.6, 0.1], 'paintedSteel', { tint: 0x9c3f2c }); b.deco([27, 5.45, 88.05], [26.2, 0.6, 0.1], 'paintedSteel', { tint: 0x9c3f2c });
   for (const x of [15, 23, 31, 39]) for (const z of [79.4, 86.6]) b.box([x, 2.6, z], [0.4, 5.2, 0.4], 'paintedSteel', { tint: 0x5a6360 });
   for (const x of [19, 27, 35]) { b.box([x, 0.12, 83], [2.2, 0.24, 8], 'concrete'); b.box([x, 0.8, 83], [1.6, 1.15, 2.6], 'paintedSteel', { tint: 0x2f5676 }); b.deco([x, 1.95, 83], [1.5, 1.15, 2.5], 'glass', { unlit: true, castShadow: false }); b.deco([x, 2.6, 83], [1.9, 0.16, 3], 'paintedSteel', { tint: 0xd8d8d0 }); b.deco([x - 3.6, 1.05, 80], [4.6, 0.1, 0.1], 'flat', { tint: 0xd84a2a }); b.light([x - 4, 5, 83], 0xffe2b8, 50, { kind: 'spot', angle: 70, range: 10 }); }
-  truck(b, 23.1, 68.4, true, 0x8a8f8a); truck(b, 14, 60, true, 0x5c6d5a, true); truck(b, 5.6, 86, false, 0xb9bdb6, false);
+  truck(b, 23.1, 68.4, true); truck(b, 14, 60, true); truck(b, 5.6, 86, false, false);
   // Tanques com bacia de contenção.
   for (const [x, z] of [[-20, 56], [-9, 56], [-20, 67], [-9, 67]] as const) { b.cyl([x, 3.4, z], 7.4, 6.8, 'paintedSteel', { tint: 0xc4c6bd }); b.cyl([x, 6.95, z], 7.7, 0.3, 'metalFlat', { tint: 0x8a8f8c, collider: 'none' }); b.cyl([x, 1.4, z], 7.46, 0.4, 'paintedSteel', { tint: 0x9c3f2c, collider: 'none' }); }
   b.wall(-26, 50.4, -3, 50.4, 0, 0.9, 'concrete', { gaps: [{ a: 9.6, b: 13 }] }); b.wall(-26, 72.6, -3, 72.6, 0, 0.9, 'concrete', { gaps: [{ a: 9.6, b: 13 }] }); b.wall(-3, 50.4, -3, 72.6, 0, 0.9, 'concrete', { gaps: [{ a: 9, b: 13 }] }); b.wall(-26, 50.4, -26, 72.6, 0, 0.9, 'concrete', { gaps: [{ a: 9, b: 13 }] });

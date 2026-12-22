@@ -1,0 +1,65 @@
+import type { Simulation } from '../../core/Simulation';
+import { WEAPONS } from '../../data/weapons';
+import { getLevel, LEVEL_COUNT } from '../../levels';
+import { MAX_TEAM, MINUTES, SKILL_LABEL, SKILLS, type MatchConfig } from '../../match/config';
+import { TEAM_NAMES } from '../../match/roster';
+import { h } from '../dom';
+import type { Host, ScreenDef } from '../host';
+import { button, photo, segment, sign } from '../parts';
+import { scoreTable } from '../scoreTable';
+import { boarding, key, type LoadingScreen } from './session';
+
+const versus = (c: MatchConfig): string => `${c.perTeam} contra ${c.perTeam}`;
+
+/** Monta a partida: cenário na linha de baixo, regras em cima. */
+export function freeplayScreen(app: Host, start: MatchConfig): ScreenDef {
+  const c = { ...start }, s = app.save;
+  const back = h('div', { class: 'backdrop', 'aria-hidden': 'true' }), plate = h('div', { class: 'plate' });
+  const rule = h('p', { class: 'brief' });
+  const stops: HTMLButtonElement[] = [];
+  const refresh = (): void => {
+    const l = getLevel(c.level);
+    back.replaceChildren(photo(l.id));
+    plate.replaceChildren(sign(l, 'h2'));
+    rule.textContent = `${versus(c)}. Quem cai volta em outro ponto, e em ${c.minutes} minutos vence o time com mais abates.`;
+    stops.forEach((b, i) => b.setAttribute('aria-checked', String(i === c.level)));
+  };
+  for (let i = 0; i < LEVEL_COUNT; i++) {
+    const l = getLevel(i);
+    stops.push(h('button', { type: 'button', role: 'radio', class: 'halt', onclick: () => { c.level = i; refresh(); } }, h('i', { 'aria-hidden': 'true' }), photo(l.id, 'halt-photo'), h('span', {}, l.name)));
+  }
+  const row = (label: string, note: string, control: HTMLElement): HTMLElement => h('div', { class: 'opt' }, h('span', {}, label, h('small', {}, note)), control);
+  const people = Array.from({ length: MAX_TEAM }, (_, i) => [i + 1, String(i + 1)] as const);
+  const gear = [s.shield ? null : WEAPONS[s.primary ?? 'smg'].name, WEAPONS[s.sidearm].name, WEAPONS[s.melee].name].filter((n) => n !== null).join(', ');
+  refresh();
+  const el = h('main', { class: 'screen setup' }, back,
+    h('header', { class: 'bar-top' }, button('Voltar', () => app.menu(), { cls: 'btn quiet' }), h('h1', {}, 'Partida livre')),
+    h('section', { class: 'rules' }, plate, rule,
+      h('div', { class: 'opts' },
+        row('Personagens por time', 'Você conta como um', segment('Personagens por time', people, c.perTeam, (v) => { c.perTeam = v; refresh(); })),
+        row('Tempo', 'Minutos de partida', segment('Tempo, em minutos', MINUTES.map((m) => [m, String(m)] as const), c.minutes, (v) => { c.minutes = v; refresh(); })),
+        row('Bots', 'Vale para os dois times', segment('Dificuldade dos bots', SKILLS.map((k) => [k, SKILL_LABEL[k]] as const), c.skill, (v) => { c.skill = v; }))),
+      h('p', { class: 'hint' }, `Você leva ${gear}.${s.primary || s.shield ? '' : ` A ${WEAPONS.smg.name} é emprestada só para este modo.`} Partida livre não rende créditos.`),
+      button('Começar partida', () => app.playMatch(c), { cls: 'btn primary go', first: true })),
+    h('div', { class: 'halts', role: 'radiogroup', 'aria-label': 'Cenário' }, ...stops));
+  return { el, back: () => app.menu() };
+}
+
+export function matchLoading(app: Host, c: MatchConfig): LoadingScreen {
+  return boarding(app, getLevel(c.level), () => app.freeplay(), [
+    h('p', { class: 'outcome' }, `${TEAM_NAMES[0]} contra ${TEAM_NAMES[1]}`),
+    h('p', { class: 'brief' }, `${versus(c)}, ${c.minutes} minutos, bots no ${SKILL_LABEL[c.skill].toLowerCase()}. Você joga pelos ${TEAM_NAMES[0]}: aliados têm uma marca azul sobre a cabeça.`),
+  ], [key('E', 'abrir porta'), key('Tab', 'placar')]);
+}
+
+export function matchResult(app: Host, sim: Simulation): ScreenDef {
+  const { board, config } = sim.match!, w = board.winner, me = board.members[0]!;
+  const place = 1 + board.members.filter((m) => m.kills > me.kills).length;
+  const el = h('main', { class: `screen result verdict ${w === 1 ? 'lose' : 'win'}` }, photo(sim.level.id),
+    h('div', { class: 'sheet' }, sign(sim.level, 'h1'),
+      h('p', { class: 'outcome' }, w === null ? 'Empate' : w === 0 ? `Vitória dos ${TEAM_NAMES[0]}` : `A ${TEAM_NAMES[1]} venceu`),
+      scoreTable(board),
+      h('p', { class: 'hint' }, `Você ficou em ${place}º entre ${board.members.length}, com ${Math.round(sim.accuracy * 100)}% de precisão.`),
+      h('div', { class: 'actions' }, button('Jogar de novo', () => app.playMatch(config), { cls: 'btn primary', first: true }), button('Mudar a partida', () => { app.game.unload(); app.freeplay(); }), button('Menu', () => app.quit()))));
+  return { el, back: () => app.quit() };
+}

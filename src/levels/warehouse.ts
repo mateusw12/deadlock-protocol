@@ -22,7 +22,7 @@ export function warehouse(): LevelDef {
   b.wall(22, -30, 22, 30, 0, 3.2, 'brick', { t: 0.4, gaps: [{ a: 26, b: 30, y1: 3.2 }, { a: 38, b: 42, y1: 3.2 }] });
   b.wall(22, -30, 22, 30, 3.2, 6, 'corrugated', { t: 0.25 });
   for (const z of [-2, 10]) { b.block(21.75, 3.2, z - 2.2, 22, 3.7, z + 2.2, 'paintedSteel', { tint: 0xc79a22, collider: 'none' }); }
-  b.wall(-22, 30, 22, 30, 0, 3.2, 'brick', { t: 0.4, gaps: [{ a: 25, b: 29, y1: 3 }, { a: 5, b: 6.8, y1: 2.4 }] });
+  b.wall(-22, 30, 22, 30, 0, 3.2, 'brick', { t: 0.4, gaps: [{ a: 25, b: 29, y1: 3, shutter: 'closed' }, { a: 5, b: 6.8, y1: 2.4 }] });
   b.wall(-22, 30, 22, 30, 3.2, 6, 'corrugated', { t: 0.25 });
   b.wall(-22, -30, 22, -30, 0, 3.6, 'brick', { t: 0.4, gaps: [{ a: 4, b: 8, y1: 3.4 }] });
   b.wall(-22, -30, 22, -30, 3.6, 5.6, 'corrugated', { t: 0.25 });
@@ -36,7 +36,7 @@ export function warehouse(): LevelDef {
   b.prop('overhead_crane', 1, 4.3, 14, 0, 1.0);
 
   // Doca de entrada, separada do galpão por parede com duas passagens.
-  b.wall(-22, 21, 22, 21, 0, 5, 'brickPainted', { t: 0.35, gaps: [{ a: 7, b: 9.4, y1: 2.5 }, { a: 25, b: 31, y1: 3.8 }] });
+  b.wall(-22, 21, 22, 21, 0, 5, 'brickPainted', { t: 0.35, gaps: [{ a: 7, b: 9.4, y1: 2.5 }, { a: 25, b: 31, y1: 3.8, shutter: 'open' }] });
   b.deco([6, 3.9, 21], [6.4, 0.3, 0.5], 'paintedSteel', { tint: 0xd0a020 });
   b.prop('hand_truck', -5, 0, 28.6, 200); pallet(b, -2, 0, 28); b.crate(-2, 0.14, 28, 1); b.crate(-16, 0, 27, 1.3, 0.2); b.crate(-17.6, 0, 26.6, 1.1, -0.1);
   b.prop('barrel_01', 14, 0, 28.5, 30).prop('barrel_01', 14.8, 0, 28.8, 120).prop('barrel_03', 14.4, 0, 27.9, 60);
@@ -77,7 +77,7 @@ export function warehouse(): LevelDef {
   b.prop('television_02', 19.2, 4.29, -26.4, -20).prop('steel_frame_shelves_01', 16.2, 3.5, -29.4, 0);
   b.tube(18.5, 6.28, -26.5, true, 0xffe3bd, 30);
   // Depósito sob o mezanino.
-  b.wall(9, -23.5, 22, -23.5, 0, 3.3, 'plaster', { t: 0.2, gaps: [{ a: 1.2, b: 3, y1: 2.4 }, { a: 9, b: 10.8, y1: 2.4 }] });
+  b.wall(9, -23.5, 22, -23.5, 0, 3.3, 'plaster', { t: 0.2, gaps: [{ a: 1.2, b: 3, y1: 2.4 }, { a: 9, b: 10.8, y1: 2.4, ajar: true }] });
   b.prop('steel_frame_shelves_03', 14.6, 0, -29.3, 0).prop('worn_metal_rack', 17, 0, -29.4, 0).prop('barrel_01', 20.8, 0, -28.8, 0).prop('trash_can', 20.7, 0, -24.4, 180);
   b.crate(12.4, 0, -28.6, 1.1, 0.1).crate(18.8, 0, -28.4, 1.2, -0.2);
   b.tube(14, 3.26, -26.5, true, 0xffd9a0, 16); b.tube(18, 3.26, -20, true, 0xdcecff, 16);

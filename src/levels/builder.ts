@@ -1,11 +1,22 @@
 import type { MaterialId } from '../data/materials';
 import type { PropId } from '../data/props';
 import type { EnemyKind } from '../data/enemies';
-import type { EnemySpawn, LevelDef, LevelLight, LightShaft, PickupDef, PropInstance, Solid, V3 } from './types';
+import type { DoorStyle, EnemySpawn, FixtureDefs, LevelDef, LevelLight, LightShaft, PickupDef, PropInstance, Solid, V3 } from './types';
 
 export type SolidOpts = Partial<Omit<Solid, 'p' | 's' | 'mat'>>;
 /** Abertura numa parede: `a`..`b` ao longo dela, de `y0` a `y1` acima da base. */
-export interface Gap { a: number; b: number; y0?: number; y1?: number }
+export interface Gap {
+  a: number; b: number; y0?: number; y1?: number;
+  /** Vão de gente ganha porta e vão com peitoril ganha vidro, sozinhos; `bare` deixa aberto. */
+  bare?: boolean;
+  /** Portão de enrolar, já fechado ou levantado. */
+  shutter?: 'closed' | 'open';
+  /** Porta que começa aberta. */
+  ajar?: boolean;
+  /** Acabamento da porta; sem ele, segue a parede. */
+  door?: DoorStyle;
+}
+const DOOR_STYLE: Partial<Record<MaterialId, DoorStyle>> = { plaster: 'office', plasterBlue: 'office', plasterClean: 'office', brickPale: 'wood', labSteel: 'lab', labWall: 'lab' };
 export type Dir = '+x' | '-x' | '+z' | '-z';
 
 const DEG = Math.PI / 180;
@@ -17,8 +28,11 @@ export class LevelBuilder {
   shafts: LightShaft[] = [];
   spawns: EnemySpawn[] = [];
   pickups: PickupDef[] = [];
+  fixtures: FixtureDefs = { doors: [], panes: [], vehicles: [], belts: [] };
+  private doorways = 0;
 
   box(p: V3, s: V3, mat: MaterialId, o: SolidOpts = {}): this {
+    if (mat === 'glass' && o.shape !== 'cyl') return this.glazing(p, s, o.ry ?? 0);
     this.solids.push({
       shape: 'box', p, s, ry: 0, rx: 0, rz: 0, mat, tint: 0xffffff, collider: 'world', visible: true, unlit: false, castShadow: true, ...o,
     });
@@ -65,9 +79,57 @@ export class LevelBuilder {
       seg(g.a, g.b, 0, g.y0 ?? 0);
       seg(g.a, g.b, g.y1 ?? h, h);
       cursor = g.b;
+      if (!g.bare) this.opening(g, alongX, start, alongX ? z0 : x0, y, t, mat);
     }
     seg(cursor, len, 0, h);
     return this;
+  }
+
+  /** Vidro: chapa fina vira painéis de até 1,7 m; caixa vira quatro lados. */
+  private glazing(p: V3, s: V3, ry: number): this {
+    const [w, h, d] = s, side = (dx: number, dz: number, len: number, a: number): void => {
+      const n = Math.max(1, Math.round(len / 1.5)), c = Math.cos(a), k = Math.sin(a);
+      for (let i = 0; i < n; i++) { const o = ((i + 0.5) / n - 0.5) * len; this.fixtures.panes.push({ p: [p[0] + dx + c * o, p[1], p[2] + dz - k * o], s: [len / n, h, 0.02], ry: a }); }
+    };
+    if (d < 0.1) side(0, 0, w, ry); else if (w < 0.1) side(0, 0, d, ry + Math.PI / 2);
+    else for (const k of [-1, 1]) { side(0, (k * d) / 2, w, 0); side((k * w) / 2, 0, d, Math.PI / 2); }
+    return this;
+  }
+
+  /** Porta, portão de enrolar ou janela, com a moldura, conforme o tamanho do vão. */
+  private opening(g: Gap, alongX: boolean, start: number, line: number, y: number, t: number, mat: MaterialId): void {
+    const y0 = g.y0 ?? 0, y1 = g.y1 ?? 0, W = g.b - g.a, H = y1 - y0, mid = start + (g.a + g.b) / 2;
+    const at = (o: number, yy: number, d = 0): V3 => (alongX ? [mid + o, y + yy, line + d] : [line + d, y + yy, mid - o]);
+    const trim = (o: number, yy: number, w: number, h: number, th: number, tint: number, d = 0): void => { this.deco(at(o, yy, d), alongX ? [w, h, th] : [th, h, w], 'metalFlat', { tint, unlit: true }); };
+    const ry = alongX ? 0 : Math.PI / 2, style = g.door ?? DOOR_STYLE[mat] ?? 'steel', group = this.doorways;
+    if (g.shutter) {
+      this.doorways++;
+      this.fixtures.doors.push({ kind: 'lift', style: 'steel', p: at(0, 0), ry, w: W, h: H, group, hand: 1, open: g.shutter === 'open' });
+      // Guias laterais, caixa do rolo e botoeira dos dois lados.
+      for (const k of [-1, 1]) {
+        trim(k * (W / 2 - 0.05), H / 2, 0.1, H, 0.2, 0x4a5052); trim(k * (W / 2 + 0.05), H / 2, 0.14, H, t + 0.05, 0xc79a22);
+        const f = k * (t / 2 + 0.05); trim(W / 2 + 0.42, 1.3, 0.2, 0.34, 0.1, 0xc4c6bd, f);
+        for (const [dy, c] of [[0.08, 0x2f9a4a], [-0.05, 0xc02818]] as const) trim(W / 2 + 0.42, 1.3 + dy, 0.07, 0.07, 0.13, c, f);
+      }
+      trim(0, H - 0.17, W, 0.36, t + 0.12, 0x5d6466);
+      return;
+    }
+    if (y0 === 0 && y1 >= 2 && y1 <= 2.65 && W >= 0.9 && W <= 2.45) {
+      this.doorways++;
+      const J = 0.06, tint = { steel: 0x59626a, office: 0xb8b4a8, lab: 0xaab4b8, wood: 0x6b4a30 }[style], clear = W - J * 2, leaves = clear > 1.35 ? 2 : 1;
+      for (const k of [-1, 1]) trim(k * (W / 2 - J / 2), y1 / 2, J, y1, t + 0.05, tint);
+      trim(0, y1 - J / 2, clear, J, t + 0.05, tint);
+      for (let i = 0; i < leaves; i++) {
+        const right = i === 1;
+        this.fixtures.doors.push({ kind: 'swing', style, p: at((right ? 1 : -1) * (clear / 2), 0), ry: ry + (right ? Math.PI : 0), w: clear / leaves - 0.006, h: y1 - J - 0.01, group, hand: right ? -1 : 1, open: g.ajar ?? false });
+      }
+      return;
+    }
+    if (y0 < 0.6 || y0 > 1.5 || y1 > 3.5) return;
+    const F = 0.06, n = Math.max(1, Math.round(W / 1.5)), tint = style === 'wood' ? 0x5f4630 : style === 'steel' ? 0x4a5254 : 0xb4b9b8;
+    for (const yy of [y0 + F / 2, y1 - F / 2]) trim(0, yy, W, F, 0.1, tint);
+    for (let i = 0; i <= n; i++) trim((i / n - 0.5) * (W - F), (y0 + y1) / 2, F, H - F * 2, i % n ? 0.07 : 0.1, tint);
+    this.glazing(at(0, (y0 + y1) / 2), alongX ? [W, H - F, 0.02] : [0.02, H - F, W], 0);
   }
 
   /** Quatro paredes em volta de um retângulo. */
@@ -211,6 +273,7 @@ export class LevelBuilder {
   }
 
   prop(id: PropId, x: number, y: number, z: number, ryDeg = 0, scale = 1): this {
+    if (id === 'covered_car' || id === 'truck_cab' || id === 'trailer' || id === 'trailer_short') this.fixtures.vehicles.push({ prop: this.props.length, tow: null });
     this.props.push({ id, p: [x, y, z], ry: ryDeg * DEG, scale });
     return this;
   }
@@ -223,7 +286,6 @@ export class LevelBuilder {
   /** Luminária industrial pendente: prop + spot pré-calculado. */
   hangingLamp(x: number, ceiling: number, z: number, color = 0xffd9a0, intensity = 160, o: Partial<LevelLight> = {}): this {
     this.prop('hanging_industrial_lamp', x, ceiling - 1.36, z);
-    this.deco([x, ceiling - 1.33, z], [0.2, 0.05, 0.2], 'glowWarm', { shape: 'cyl', unlit: true, castShadow: false, tint: color });
     this.light([x, ceiling - 0.95, z], color, intensity * 0.06); // luz que escapa para o teto
     return this.light([x, ceiling - 1.45, z], color, intensity, { kind: 'spot', angle: 68, range: 18, ...o });
   }
@@ -251,7 +313,7 @@ export class LevelBuilder {
     return this;
   }
 
-  build(def: Omit<LevelDef, 'solids' | 'props' | 'lights' | 'shafts' | 'spawns' | 'pickups'>): LevelDef {
-    return { ...def, solids: this.solids, props: this.props, lights: this.lights, shafts: this.shafts, spawns: this.spawns, pickups: this.pickups };
+  build(def: Omit<LevelDef, 'solids' | 'props' | 'lights' | 'shafts' | 'spawns' | 'pickups' | 'fixtures'>): LevelDef {
+    return { ...def, solids: this.solids, props: this.props, lights: this.lights, shafts: this.shafts, spawns: this.spawns, pickups: this.pickups, fixtures: this.fixtures };
   }
 }

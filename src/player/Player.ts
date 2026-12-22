@@ -7,7 +7,7 @@ import { WeaponState } from '../combat/weapon';
 import type { P3, PlayerInput, SimEvent } from '../core/events';
 import { collisionGroups, G, mask, newHit, RAPIER, SOLID_MASK, type PhysicsWorld, type SurfaceKind } from '../core/physics';
 import { GEAR, type GearDef, type VestId } from '../data/gear';
-import type { GrenadeCounts } from '../data/grenades';
+import { GRENADE_LIST, type GrenadeCounts } from '../data/grenades';
 import type { PlayerStats } from '../data/stats';
 import { WEAPONS, type WeaponId } from '../data/weapons';
 import type { LevelDef } from '../levels/types';
@@ -31,7 +31,7 @@ const SWITCH_TIME = 0.42;
 const QUICK_DRAW = 0.16;
 /** Posição da granada na roda, depois das armas. */
 const BELT = 3;
-const MOVE_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.ENEMY);
+const MOVE_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.DOOR, G.GLASS, G.ENEMY);
 
 export interface Loadout { primary: WeaponId | null; sidearm?: WeaponId; melee?: WeaponId; grenades?: Partial<GrenadeCounts>; vest?: VestId | null; shield?: boolean; stats: PlayerStats }
 
@@ -296,6 +296,30 @@ export class Player implements Vitals {
     const total = head && !this.vest?.helmet ? amount * HEAD_BONUS : amount;
     applyDamage(this, total, this.vest?.absorb ?? ARMOR_ABSORB);
     return total;
+  }
+
+  /** Caído: o corpo sai do caminho das balas até renascer. */
+  fall(): void { this.weapon.holster(); this.hand.cancel(); this.body.setTranslation({ x: this.pos.x, y: this.minY - 60, z: this.pos.z }, false); }
+
+  /** Volta ao jogo em outro ponto, com o equipamento do começo. */
+  respawn(at: P3, yaw: number): void {
+    Object.assign(this.pos, { x: at.x, y: at.y + 0.02, z: at.z });
+    Object.assign(this.safe, this.pos);
+    this.vel.x = this.vel.y = this.vel.z = this.kickPitch = this.kickYaw = this.pitch = this.aim = this.guard = this.switching = this.stepDist = 0;
+    this.yaw = yaw;
+    this.health = this.loadout.stats.maxHealth;
+    this.armor = this.loadout.stats.startArmor + (this.vest?.armor ?? 0);
+    this.sinceHit = 99;
+    this.height = STAND;
+    this.crouched = this.sprinting = this.holding = false;
+    this.grounded = true;
+    for (const w of this.slots) if (w) { w.holster(); w.ammo = w.capacity; w.reserve = w.maxReserve; w.cooldown = w.bloom = 0; }
+    this.melee.cancel();
+    this.hand.cancel();
+    for (const { id } of GRENADE_LIST) this.belt.add(id, (this.loadout.grenades?.[id] ?? 0) - this.belt.count[id]);
+    this.active = this.slots[0] ? 0 : 1;
+    this.previous = this.slots[0] ? 1 : 2;
+    this.body.setTranslation({ x: this.pos.x, y: this.pos.y + STAND / 2, z: this.pos.z }, false);
   }
 
   dispose(): void { this.phys.world.removeCharacterController(this.ctrl); }

@@ -7,7 +7,7 @@ const ok = (n, v) => console.log(v ? 'ok  ' : 'FALHA', n);
 const until = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await p.waitForTimeout(60); } return false; };
 const has = (t) => p.getByText(t, { exact: false }).first().isVisible();
 ok('menu', await has('Linha Morta'));
-await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
 ok('campanha pelo teclado', await has('Recompensa'));
 await p.keyboard.press('Escape'); await p.waitForTimeout(100);
 await p.getByRole('button', { name: 'Loja' }).click(); await p.waitForTimeout(600);

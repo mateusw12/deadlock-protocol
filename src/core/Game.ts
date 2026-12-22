@@ -8,14 +8,19 @@ import { GRENADE_LIST, type GrenadeId } from '../data/grenades';
 import { computeStats } from '../data/stats';
 import type { WeaponId } from '../data/weapons';
 import { ENEMY_WEAPON, EnemyView } from '../enemies/EnemyView';
+import { PLAYER_ID } from '../enemies/Enemy';
 import { getLevel } from '../levels';
 import { LevelView } from '../levels/LevelView';
 import type { LevelDef } from '../levels/types';
+import { freeLevel, type MatchConfig } from '../match/config';
+import { profileOf } from '../match/roster';
+import { RESPAWN } from '../match/TeamMatch';
 import type { LevelOutcome } from '../persistence/economy';
 import type { SaveData } from '../persistence/save';
 import { ViewModel } from '../player/ViewModel';
 import { FlashOverlay } from '../ui/FlashOverlay';
 import { Hud } from '../ui/Hud';
+import { FixtureView } from '../world/FixtureView';
 import type { SimEvent } from './events';
 import { Input } from './Input';
 import { initPhysics, type SurfaceKind } from './physics';
@@ -31,6 +36,8 @@ export interface GameHooks {
   progress(ratio: number, what: string): void;
   won(outcome: LevelOutcome, sim: Simulation): void;
   lost(sim: Simulation): void;
+  /** Fim de uma partida livre. */
+  over(sim: Simulation): void;
   contextLost(): void;
 }
 
@@ -41,6 +48,7 @@ interface Run {
   vm: ViewModel;
   fx: Effects;
   gfx: GrenadeEffects;
+  scenery: FixtureView;
   flash: FlashOverlay;
   hud: Hud;
   enemies: Map<number, EnemyView>;
@@ -113,8 +121,8 @@ export class Game {
     if (this.phase === 'paused') this.draw(0);
   }
 
-  /** Carrega uma fase. Uma chamada nova cancela a anterior. */
-  async load(index: number, save: SaveData): Promise<boolean> {
+  /** Carrega uma fase, ou o cenário dela para uma partida livre. Uma chamada nova cancela a anterior. */
+  async load(index: number, save: SaveData, match?: MatchConfig): Promise<boolean> {
     this.unload();
     const id = this.loadId;
     const stale = (): boolean => id !== this.loadId;
@@ -127,23 +135,27 @@ export class Game {
     // Cede um quadro para a tela de carregamento aparecer antes do trabalho pesado.
     await pause();
     if (stale()) return false;
-    const level = getLevel(index);
+    const level = match ? freeLevel(getLevel(index), match.skill) : getLevel(index);
+    // Na partida livre ninguém entra só com a pistola.
+    const primary = save.primary ?? (match && !save.shield ? 'smg' : null);
     const preset = QUALITY[this.settings.quality];
     const stats = computeStats(save.upgrades);
     this.fxTex ??= makeFxTextures();
-    const sim = new Simulation(level, { primary: save.primary, sidearm: save.sidearm, melee: save.melee, grenades: save.grenades, vest: save.vest, shield: save.shield, stats }, (Math.random() * 1e9) | 0);
+    const sim = new Simulation(level, { primary, sidearm: save.sidearm, melee: save.melee, grenades: save.grenades, vest: save.vest, shield: save.shield, stats }, (Math.random() * 1e9) | 0, match);
     const view = new LevelView(level, this.assets, preset);
     const vm = new ViewModel(this.fxTex.flash);
     await pause();
     this.assets.resetProgress();
     this.assets.onProgress = (r) => say(0.1 + r * 0.7, 'Carregando cenário');
-    const kinds = [...new Set(level.spawns.map((s) => s.kind))] as EnemyKind[];
-    const guns: WeaponId[] = save.primary ? [save.sidearm, save.melee, save.primary] : [save.sidearm, save.melee];
+    const bots = match ? Array.from({ length: match.perTeam }, (_, i) => profileOf(i)) : [];
+    const kinds = [...new Set([...level.spawns, ...bots].map((s) => s.kind))] as EnemyKind[];
+    const guns: WeaponId[] = primary ? [save.sidearm, save.melee, primary] : [save.sidearm, save.melee];
     const models = {} as Record<GrenadeId, Object3D>;
     await Promise.all([
       view.load(this.renderer.gl), vm.load(this.assets, guns, GRENADE_LIST.map((g) => g.id), save.shield),
       ...GRENADE_LIST.map(async ({ id }) => { models[id] = await this.assets.model(`models/grenades/${id}.glb`, true); }),
       ...kinds.flatMap((k) => [this.assets.model(`models/enemies/${k}.glb`, true), this.assets.model(`models/weapons/${ENEMY_WEAPON[k]}.glb`, true)]),
+      ...bots.map((b) => this.assets.model(`models/weapons/${b.weapon}.glb`, true)),
     ]);
     this.assets.onProgress = null;
     if (stale()) { sim.dispose(); view.dispose(); vm.dispose(); return false; }
@@ -152,15 +164,15 @@ export class Game {
     const fx = new Effects(view.scene, this.fxTex, preset, level.env, this.settings.reduceEffects);
     const reduce = this.settings.reduceEffects;
     const gfx = new GrenadeEffects({ scene: view.scene, phys: sim.phys, probes: view.probes, models, light: (at, power) => fx.muzzle(at, 1, power) }, preset, reduce);
+    const scenery = new FixtureView(view, sim.fixtures, sim.phys, fx, reduce);
     const flash = new FlashOverlay(reduce);
-    const hud = new Hud(level);
+    const hud = new Hud(level, sim.match);
     hud.el.prepend(flash.el);
     hud.options({ minimap: this.settings.minimap, fps: this.settings.showFps });
-    this.run = { level, sim, view, vm, fx, gfx, flash, hud, enemies: new Map() };
+    this.run = { level, sim, view, vm, fx, gfx, scenery, flash, hud, enemies: new Map() };
     this.input.clear();
-    this.input.state.yaw = level.start.yaw;
+    this.input.state.yaw = sim.player.yaw;
     this.input.state.pitch = 0;
-    sim.player.yaw = level.start.yaw;
     this.acc = this.hurt = 0;
     this.eye0.set(sim.player.pos.x, sim.player.eyeY, sim.player.pos.z);
     this.eye1.copy(this.eye0);
@@ -172,8 +184,11 @@ export class Game {
     this.renderer.camera.far = level.env.sky ? 400 : level.env.fog.far + 4;
     this.renderer.camera.updateProjectionMatrix();
     this.renderer.setup(view.scene, vm.scene, vm.camera, level.env.exposure);
+    await Promise.all([this.renderer.compile(view.scene, this.renderer.camera), this.renderer.compile(vm.scene, vm.camera)]);
+    if (stale()) return false;
     this.draw(0);
-    await Promise.all([this.renderer.gl.compileAsync(view.scene, this.renderer.camera), this.renderer.gl.compileAsync(vm.scene, vm.camera)]);
+    this.renderer.warm(view.scene, vm.scene);
+    await pause();
     if (stale()) return false;
     // Dois quadros reais enviam texturas e sombras para a GPU antes de o jogador assumir.
     for (let i = 0; i < 2; i++) { this.draw(FIXED_DT); await pause(); }
@@ -198,7 +213,7 @@ export class Game {
     this.phase = 'playing';
     if (first) {
       this.audio.startLevel(r.level.env);
-      r.hud.message(r.level.name, r.sim.objectives.current?.label ?? '');
+      r.hud.message(r.level.name, r.sim.match ? `Vence quem somar mais abates em ${r.sim.match.config.minutes} minutos` : r.sim.objectives.current?.label ?? '');
     }
     return true;
   }
@@ -223,7 +238,7 @@ export class Game {
     this.renderer.teardown();
     r.hud.el.remove();
     for (const e of r.enemies.values()) e.dispose();
-    r.gfx.dispose(); r.fx.dispose(); r.vm.dispose(); r.view.dispose(); r.sim.dispose();
+    r.scenery.dispose(); r.gfx.dispose(); r.fx.dispose(); r.vm.dispose(); r.view.dispose(); r.sim.dispose();
     this.renderer.gl.renderLists.dispose();
   }
 
@@ -273,8 +288,13 @@ export class Game {
     this.phase = 'ending';
     this.input.active = false;
     this.input.clear();
-    const won = r.sim.status === 'won';
-    this.endIn = won ? 1.6 : 2;
+    const { match } = r.sim, won = match ? match.board.winner === 0 : r.sim.status === 'won';
+    this.endIn = match ? 2.4 : won ? 1.6 : 2;
+    if (match) {
+      this.audio.play(won ? 'win' : match.board.winner === 1 ? 'lose' : 'objective', { bus: 'ui' });
+      r.hud.message('Fim do tempo', match.board.score.join(' a '), 3);
+      return;
+    }
     this.audio.play(won ? 'win' : 'lose', { bus: 'ui' });
     if (won) r.hud.message('Fase concluída', '', 3);
   }
@@ -286,6 +306,7 @@ export class Game {
     r.hud.el.remove();
     const s = r.sim;
     if (s.status === 'won') this.hooks.won({ level: r.level.index, objectives: s.objectives.earned, bounty: s.bounty, levelReward: r.level.reward, time: s.time, accuracy: s.accuracy, grenades: { ...s.player.belt.used } }, s);
+    else if (s.status === 'over') this.hooks.over(s);
     else this.hooks.lost(s);
   }
 
@@ -300,8 +321,10 @@ export class Game {
     cam.rotation.order = 'YXZ';
     cam.rotation.set(this.input.state.pitch + (this.kick0.p + (p.kickPitch - this.kick0.p) * k) * sway, this.input.state.yaw + (this.kick0.y + (p.kickYaw - this.kick0.y) * k) * sway, 0);
     cam.rotation.x += gfx.shake.pitch; cam.rotation.y += gfx.shake.yaw; cam.rotation.z += gfx.shake.roll;
-    if (sim.status === 'lost') {
-      const f = 1 - Math.max(0, this.endIn) / 2, fall = Math.min(1, f * 2.2);
+    // Caído: na campanha a partida acaba; na partida livre a câmera espera no chão.
+    const down = !!sim.match && !p.alive;
+    if (down || sim.status === 'lost') {
+      const f = down ? (RESPAWN - sim.match!.wait) / 2 : 1 - Math.max(0, this.endIn) / 2, fall = Math.min(1, f * 2.2);
       cam.position.y -= (p.eyeY - p.pos.y - 0.3) * fall * fall;
       cam.rotation.z = fall * 0.9;
     }
@@ -315,6 +338,7 @@ export class Game {
     cam.updateMatrixWorld(true);
     cam.getWorldDirection(fwd);
 
+    r.scenery.update(dt, this.clock);
     view.update(dt, this.clock, cam, this.renderer.gl.shadowMap);
     for (const [id, e] of r.enemies) {
       e.update(dt, view.probes, cam.position, fwd);
@@ -325,12 +349,12 @@ export class Game {
     const want = MathUtils.clamp((r.level.env.sky ? 1.9 : 1.1) / lum, 0.55, 9) ** 0.5;
     this.adapt = dt > 0 ? MathUtils.damp(this.adapt, want, want > this.adapt ? 1.1 : 2.4, dt) : want;
     vm.update(dt, p, cam, view.probes, reduce);
-    vm.scene.visible = !this.freeCam;
+    vm.scene.visible = !this.freeCam && !down;
     fx.update(dt, this.clock, cam, window.innerHeight);
     gfx.update(dt, sim.grenades, k);
     this.renderer.clouds(sim.grenades.clouds, view.probes);
     r.flash.update(dt);
-    r.hud.update(dt, sim, cam);
+    r.hud.update(dt, sim, cam, this.input.scores);
     this.hurt = Math.max(0, this.hurt - dt * 1.7);
     const ratio = p.health / p.loadout.stats.maxHealth;
     this.renderer.grade(Math.min(1, this.hurt + (ratio < 0.3 ? 0.35 : 0)), Math.max(0, 1 - ratio / 0.3), this.clock, this.adapt);
@@ -392,6 +416,7 @@ export class Game {
       case 'reloadEnd': vm.stopReload(); break;
       case 'switch': vm.setWeapon(e.weapon); a.play(p.weapon.def.melee ? 'bladeDraw' : 'switch', { gain: 0.6 }); break;
       case 'enemyHit':
+        if (e.by !== PLAYER_ID) { fx.bodyHit(e.p, e.armored, e.head); r.enemies.get(e.id)?.hit(); break; }
         hud.hit(e.killed, e.head);
         fx.bodyHit(e.p, e.armored, e.head);
         r.enemies.get(e.id)?.hit();
@@ -399,8 +424,8 @@ export class Game {
         a.play(e.killed ? 'kill' : e.head ? 'head' : 'hit', { gain: 0.7, minGap: 0.03 });
         break;
       case 'enemyDeath':
-        r.enemies.get(e.id)?.die(v.set(e.dir.x, e.dir.y, e.dir.z), e.id);
-        hud.note(`${e.stealth ? 'Abate furtivo · ' : ''}${ENEMIES[sim.enemies[e.id]!.def.kind].name}  +${e.bounty}`);
+        r.enemies.get(e.id)?.die({ dir: e.dir, head: e.head, power: e.power }, sim.phys);
+        if (!sim.match) hud.note(`${e.stealth ? 'Abate furtivo · ' : ''}${ENEMIES[sim.enemies[e.id]!.def.kind].name}  +${e.bounty}`);
         break;
       case 'enemyShot': {
         const ev = r.enemies.get(e.id);
@@ -409,7 +434,7 @@ export class Game {
         if (from.distanceToSquared(w.set(e.from.x, e.from.y, e.from.z)) > 4) from.copy(w);
         fx.muzzle(from, 1, 0.8);
         fx.tracer(from, e.to);
-        a.play('enemyShot', { at: e.from, gain: 0.9, rate: 0.92 + Math.random() * 0.12, wet: 0.6 });
+        a.play(sim.match ? sim.enemies[e.id]!.def.weapon : 'enemyShot', { at: e.from, gain: 0.9, rate: 0.92 + Math.random() * 0.12, wet: 0.6 });
         if (!e.hit && near(e.to) < 4) a.play('whiz', { gain: 0.35, rate: 0.85 + Math.random() * 0.4, minGap: 0.12 });
         break;
       }
@@ -427,11 +452,35 @@ export class Game {
         a.play('impactWood', { gain: 0.7, rate: 0.5 + Math.random() * 0.08, minGap: 0.03 });
         break;
       case 'guard': a.play('switch', { gain: 0.4, rate: e.up ? 0.75 : 0.65 }); break;
-      case 'playerDeath': break;
+      case 'playerDeath': if (sim.match) { vm.stopReload(); a.play('land', { gain: 0.9, rate: 0.7 }); } break;
+      case 'kill': hud.kill(e); break;
+      case 'playerSpawn':
+        // Teletransporte: sem isto a câmera atravessaria o mapa num quadro.
+        this.eye0.copy(this.eye1);
+        this.hurt = 0;
+        vm.setWeapon(p.weapon.def.id);
+        a.play('switch', { gain: 0.6 });
+        break;
+      case 'lastMinute': hud.message('Último minuto', '', 2.4); a.play('beep', { gain: 0.7 }); break;
+      case 'matchOver': break;
       case 'footstep':
         if (e.player) a.play(STEP[e.surface], { gain: 0.28 * e.loud, rate: 0.92 + Math.random() * 0.16, wet: 0.15 });
         else if (near(e.p) < 22) a.play(STEP[e.surface], { at: e.p, gain: 0.55 * e.loud, rate: 0.85 + Math.random() * 0.16, minGap: 0.05 });
         break;
+      case 'door':
+        if (e.kind === 'lift') { a.play('relay', { at: e.p, gain: 0.7 }); a.play('shutterMove', { at: e.p, gain: 1.1, wet: 0.5 }); } else if (e.open) a.play(e.wood ? 'woodOpen' : 'doorOpen', { at: e.p, gain: 0.9, rate: 0.92 + Math.random() * 0.16, wet: 0.3 });
+        break;
+      case 'doorEnd': if (e.kind === 'lift') a.play('shutterEnd', { at: e.p, gain: 0.9, wet: 0.5 }); else if (!e.open) a.play('doorClose', { at: e.p, gain: 0.9, rate: 0.94 + Math.random() * 0.12, wet: 0.4 }); break;
+      case 'glass':
+        r.scenery.on(e);
+        a.play('glassBreak', { at: e.p, gain: 1.1, rate: 0.9 + Math.random() * 0.2, wet: 0.4, minGap: 0.04 });
+        this.later(r, 0.4, () => a.play('glassFall', { at: e.p, gain: 0.6, rate: 0.9 + Math.random() * 0.2, minGap: 0.1 }));
+        break;
+      case 'tyre': r.scenery.on(e); a.play('tyrePop', { at: e.p, gain: 1.2, rate: 0.95 + Math.random() * 0.1, wet: 0.4 }); a.play('tyreLeak', { at: e.p, gain: 1, rate: 0.95 + Math.random() * 0.1 }); break;
+      case 'lamp': r.scenery.on(e); if (e.broke) a.play('bulb', { at: e.p, gain: 0.9, rate: 0.95 + Math.random() * 0.15, wet: 0.4 }); else a.play('impactMetal', { at: e.p, gain: 0.35, rate: 1.2, minGap: 0.1 }); break;
+      case 'propLand': if (near(e.p) < 26) a.play(e.metal ? 'thudHard' : 'thudSoft', { at: e.p, gain: Math.min(0.9, e.speed / 6), rate: 0.85 + Math.random() * 0.3, wet: 0.3, minGap: 0.06 }); break;
+      case 'propGone': r.scenery.on(e); break;
+      case 'belt': a.play('relay', { at: e.p, gain: 0.9, rate: e.on ? 1.05 : 0.9 }); break;
       case 'jump': a.play('jump', { gain: 0.35 }); break;
       case 'land': vm.landed(e.speed); a.play('land', { gain: Math.min(0.8, e.speed / 10) }); break;
       case 'pickup':

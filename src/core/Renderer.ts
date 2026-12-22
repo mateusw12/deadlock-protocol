@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, DepthTexture, HalfFloatType, PCFSoftShadowMap, PerspectiveCamera, SRGBColorSpace, UnsignedIntType, Vector2, Vector4, WebGLRenderer, WebGLRenderTarget, type Camera, type Fog, type Material, type Mesh, type Object3D, type Scene } from 'three';
+import { ACESFilmicToneMapping, DepthTexture, HalfFloatType, PCFSoftShadowMap, PerspectiveCamera, SRGBColorSpace, UnsignedIntType, Vector2, Vector4, WebGLRenderer, WebGLRenderTarget, type Camera, type Fog, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -68,6 +68,9 @@ export class GameRenderer {
   private exposure = 1;
   private frames = 0;
   private acc = 0;
+  /** Maior resolução que já se mostrou pesada e por quanto tempo evitá-la. */
+  private ceiling = 1;
+  private hold = 0;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -76,6 +79,8 @@ export class GameRenderer {
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = PCFSoftShadowMap;
     this.gl.info.autoReset = false;
+    // De perto para longe: o que está atrás de uma parede nem chega a ser pintado.
+    this.gl.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
   }
 
   suggestQuality(): QualityId {
@@ -89,6 +94,7 @@ export class GameRenderer {
   apply(s: Settings): void {
     this.settings = s;
     this.preset = QUALITY[s.quality];
+    this.ceiling = 1;
     if (!s.autoResolution) this.dynamic = 1;
     this.resize();
   }
@@ -159,6 +165,28 @@ export class GameRenderer {
     this.adapt(dt);
   }
 
+  /** Compila os materiais para o alvo em que serão desenhados; para a tela o programa seria outro. */
+  async compile(scene: Scene, camera: Camera): Promise<void> {
+    this.gl.setRenderTarget(this.composer?.renderTarget1 ?? null);
+    const done = this.gl.compileAsync(scene, camera);
+    this.gl.setRenderTarget(null);
+    await done;
+  }
+
+  /** Desenha uma vez tudo o que existe, até o que está escondido, para nada ser enviado à placa no meio da partida. */
+  warm(...scenes: Scene[]): void {
+    const undo: (() => void)[] = [];
+    for (const s of scenes) s.traverse((o) => {
+      const { visible, frustumCulled } = o, m = o as InstancedMesh, count = m.isInstancedMesh ? m.count : 0;
+      undo.push(() => { o.visible = visible; o.frustumCulled = frustumCulled; if (m.isInstancedMesh) m.count = count; });
+      o.visible = true; o.frustumCulled = false;
+      if (m.isInstancedMesh && !count) m.count = 1;
+    });
+    this.gl.shadowMap.needsUpdate = true;
+    this.composer?.render(0);
+    for (const f of undo) f();
+  }
+
   /** Render direto, usado pela loja. */
   renderPlain(scene: Scene, camera: Camera): void { this.gl.setRenderTarget(null); this.gl.info.reset(); this.gl.render(scene, camera); }
 
@@ -170,7 +198,11 @@ export class GameRenderer {
     if (this.acc < 1.2) return;
     const ms = (this.acc / this.frames) * 1000;
     this.frames = 0; this.acc = 0;
-    const next = ms > 19.5 ? Math.max(0.55, this.dynamic * (ms > 28 ? 0.82 : 0.91)) : ms < 17.2 && this.dynamic < 1 ? Math.min(1, this.dynamic * 1.05) : this.dynamic;
+    this.hold -= 1.2;
+    // Cada troca refaz os alvos de desenho e engasga: depois de baixar, só volta a subir bem mais tarde.
+    let next = this.dynamic;
+    if (ms > 19.5) { this.ceiling = this.dynamic; this.hold = 30; next = Math.max(0.6, this.dynamic * (ms > 28 ? 0.8 : 0.9)); }
+    else if (ms < 17.2 && this.hold <= 0) { next = Math.min(1, this.dynamic * 1.1); if (next >= this.ceiling) this.hold = 60; }
     if (Math.abs(next - this.dynamic) > 0.02) { this.dynamic = next; this.resize(); }
   }
 

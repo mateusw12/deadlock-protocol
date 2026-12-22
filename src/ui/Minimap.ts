@@ -55,7 +55,9 @@ export class Minimap {
     c.drawImage(this.plan, (m[0] - p.pos.x) * SCALE, (m[2] - p.pos.z) * SCALE);
     const dot = (x: number, z: number, r: number, fill: string): void => { c.fillStyle = fill; c.beginPath(); c.arc((x - p.pos.x) * SCALE, (z - p.pos.z) * SCALE, r, 0, 7); c.fill(); };
     // Só aparecem inimigos que se revelaram atirando ou perseguindo à vista.
-    for (const e of sim.enemies) if (e.alive && (e.firing > 0 || (e.seesPlayer && e.awareness >= 1))) dot(e.pos.x, e.pos.z, 5, '#e2583a');
+    // Aliados aparecem sempre.
+    for (const e of sim.enemies) if (e.alive && e.team === 0) dot(e.pos.x, e.pos.z, 4.5, '#8fd0c8');
+    for (const e of sim.enemies) if (e.alive && e.team === 1 && (e.firing > 0 || (e.seesPlayer && e.awareness >= 1))) dot(e.pos.x, e.pos.z, 5, '#e2583a');
     c.restore();
     const g = Hud.goalPoint(sim);
     if (g) {

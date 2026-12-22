@@ -1,16 +1,20 @@
-import { Bone, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Texture } from 'three';
+import { Bone, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Texture } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { AssetManager } from '../assets/AssetManager';
 import { AmbientCube, dynamicMaterial } from '../assets/shading';
 import type { EnemyKind } from '../data/enemies';
 import type { WeaponId } from '../data/weapons';
 import type { ProbeGrid } from '../levels/LevelView';
+import type { P3 } from '../core/events';
+import type { PhysicsWorld } from '../core/physics';
 import type { Enemy } from './Enemy';
+import { JOINTS, Ragdoll, type Joint } from './Ragdoll';
 
 export const ENEMY_WEAPON: Record<EnemyKind, WeaponId> = { scout: 'smg', heavy: 'carbine', marksman: 'marksman' };
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0);
 const v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3(), v4 = new Vector3(), v5 = new Vector3(), v6 = new Vector3();
 const q1 = new Quaternion(), q2 = new Quaternion(), q3 = new Quaternion();
+const m1 = new Matrix4();
 const ease = (t: number): number => t * t * (3 - 2 * t);
 
 interface Rest { q: Quaternion; p: Vector3; /** Direção até o filho, no espaço do pai. */ dir: Vector3; len: number }
@@ -39,14 +43,20 @@ export class EnemyView {
   private readonly cube = new AmbientCube();
   private readonly mats: MeshStandardMaterial[] = [];
   private readonly target = Array.from({ length: 6 }, () => new Vector3());
-  private phase = Math.random() * 6;
+  /** 0–1 dentro de um ciclo de dois passos. */
+  private phase = Math.random();
+  private breath = Math.random() * 9;
   private aimK = 0;
   private crouch = 0;
   private flinch = 0;
   private kick = 0;
   private deadFor = -1;
-  private readonly fallDir = new Vector3();
-  private fallType = 0;
+  private ragdoll: Ragdoll | null = null;
+  private posed = false;
+  private readonly vel = new Vector3();
+  private readonly push = new Vector3();
+  /** Rolamento do corpo nas curvas. */
+  private bank = 0;
   private readonly prev = new Vector3();
   private readonly moveDir = new Vector3(0, 0, -1);
   private sinceProbe = 9;
@@ -98,80 +108,101 @@ export class EnemyView {
   }
 
   static async create(enemy: Enemy, assets: AssetManager, blob: Texture): Promise<EnemyView> {
-    const [body, gun] = await Promise.all([assets.model(`models/enemies/${enemy.def.kind}.glb`, true), assets.model(`models/weapons/${ENEMY_WEAPON[enemy.def.kind]}.glb`, true)]);
+    const [body, gun] = await Promise.all([assets.model(`models/enemies/${enemy.def.kind}.glb`, true), assets.model(`models/weapons/${enemy.def.weapon}.glb`, true)]);
     return new EnemyView(enemy, body, gun, blob);
   }
 
   hit(): void { this.flinch = 1; }
   shoot(): void { this.kick = 1; }
-  die(dir: Vector3, seed: number): void {
+  /** Solta o corpo na pose em que estava, com o empurrão do tiro. */
+  die(shot: { dir: P3; head: boolean; power: number }, phys: PhysicsWorld): void {
     this.deadFor = 0;
-    this.fallDir.copy(dir).setY(0).normalize();
-    this.fallType = seed % 2;
     this.shadow.visible = false;
+    if (this.skip > 0) { this.skip = 0; this.poseAlive(1 / 60); }
+    this.root.updateMatrixWorld(true);
+    const world = (n: Joint): P3 => {
+      const g = n === 'gun_stock' ? v1.set(0, 0, 0.1) : n === 'gun_muzzle' ? v1.set(0, 0, -0.42) : n === 'gun_top' ? v1.set(0, 0.13, -0.06) : null;
+      if (g) { const p = this.weapon.localToWorld(g); return { x: p.x, y: p.y, z: p.z }; }
+      const p = this.bones.get(n)!.getWorldPosition(v1);
+      if (n === 'head') p.y += 0.09;
+      return { x: p.x, y: p.y, z: p.z };
+    };
+    this.ragdoll = new Ragdoll(JOINTS.map(world), { x: this.vel.x, y: 0, z: this.vel.z }, shot, phys, this.enemy.id + Math.floor(this.phase * 7));
   }
 
   update(dt: number, probes: ProbeGrid, eye: Vector3, forward: Vector3): void {
     const e = this.enemy;
     const dist = v1.set(e.pos.x, e.pos.y + 1, e.pos.z).distanceTo(eye);
     // A simulação anda em passos fixos; o corpo suaviza entre eles.
-    this.root.position.lerp(v2.set(e.pos.x, e.pos.y, e.pos.z), this.root.position.distanceToSquared(v2) > 1 ? 1 : 1 - Math.exp(-dt * 28));
+    if (this.deadFor < 0) this.root.position.lerp(v2.set(e.pos.x, e.pos.y, e.pos.z), this.root.position.distanceToSquared(v2) > 1 ? 1 : 1 - Math.exp(-dt * 28));
     // Fora da tela ou longe: anima menos.
     const behind = v1.sub(eye).dot(forward) < -2 && dist > 6;
-    this.root.visible = dist < 140;
-    if (this.deadFor >= 0) this.deadFor += dt;
-    if (this.deadFor > 14) { this.root.position.y -= (this.deadFor - 14) * 0.35; if (this.deadFor > 16.5) { this.gone = true; this.root.visible = false; } }
+    // Atrás da câmera nem o corpo nem a sombra aparecem.
+    this.root.visible = dist < 140 && !(behind && dist > 14);
+    if (this.ragdoll) { this.deadFor += dt; if (!this.ragdoll.settled) { this.ragdoll.update(dt); this.posed = false; } }
+    if (this.deadFor > 14) { this.root.position.y -= dt * 0.35; if (this.deadFor > 16.5) { this.gone = true; this.root.visible = false; } }
     const near = dist < 16;
     for (const m of this.lod0) m.visible = near || !this.lod1.length;
     for (const m of this.lod1) m.visible = !near;
     this.sinceProbe += dt;
     if (this.sinceProbe > 0.15) { this.sinceProbe = 0; probes.sample(e.pos.x, e.pos.y + 1.1, e.pos.z, this.target); this.cube.set(this.target, 0.5); }
     this.skip += dt;
+    if (this.ragdoll) { if (this.root.visible && !this.posed) { this.poseDead(this.ragdoll); this.posed = true; } return; }
     if (behind || (dist > 45 && this.skip < 0.05)) { this.prev.set(e.pos.x, e.pos.y, e.pos.z); return; }
     dt = Math.min(0.1, this.skip);
     this.skip = 0;
-    if (this.deadFor >= 0) this.poseDead(); else this.poseAlive(dt);
+    this.poseAlive(dt);
   }
 
   private poseAlive(dt: number): void {
     const e = this.enemy;
     this.root.rotation.set(0, e.yaw, 0);
-    v1.set(e.pos.x - this.prev.x, 0, e.pos.z - this.prev.z);
-    const sp = v1.length() / Math.max(dt, 1e-3);
+    v1.set(e.pos.x - this.prev.x, 0, e.pos.z - this.prev.z).divideScalar(Math.max(dt, 1e-3));
     this.prev.set(e.pos.x, e.pos.y, e.pos.z);
-    if (sp > 0.2) { v1.normalize().applyAxisAngle(Y, -e.yaw); this.moveDir.lerp(v1, Math.min(1, dt * 8)); }
-    const speed = Math.min(6, sp);
+    if (v1.length() > 8) v1.setLength(8);
+    v2.copy(this.vel);
+    this.vel.lerp(v1, 1 - Math.exp(-dt * 12));
+    // O corpo se inclina contra a mudança de velocidade: arranca para a frente, freia para trás, deita na curva.
+    v2.subVectors(this.vel, v2).divideScalar(Math.max(dt, 1e-3)).applyAxisAngle(Y, -e.yaw);
+    this.push.lerp(v2, 1 - Math.exp(-dt * 7));
+    this.bank = MathUtils.clamp(-this.push.x * 0.022, -0.2, 0.2);
+    const speed = Math.min(6.5, this.vel.length());
+    if (speed > 0.25) { v1.copy(this.vel).normalize().applyAxisAngle(Y, -e.yaw); this.moveDir.lerp(v1, Math.min(1, dt * 10)).normalize(); }
     const combat = e.state === 'attack' || e.state === 'alert' || e.state === 'chase' || e.state === 'search';
     this.aimK = MathUtils.damp(this.aimK, e.state === 'attack' || e.state === 'alert' ? 1 : combat ? 0.45 : 0, 7, dt);
     this.crouch = MathUtils.damp(this.crouch, e.crouched ? 1 : 0, 8, dt);
     this.flinch = Math.max(0, this.flinch - dt * 4);
     this.kick = Math.max(0, this.kick - dt * 9);
-    const stride = MathUtils.clamp(speed * 0.21, 0, 0.62);
-    this.phase += dt * (speed < 0.2 ? 0 : (speed / Math.max(0.35, stride * 2)) * Math.PI);
-    this.pose(speed, stride, 0);
+    this.breath += dt;
+    // Um ciclo são dois passos: andando dura 1 s, correndo 0,62 s.
+    const run = MathUtils.smoothstep(speed, 2, 4);
+    this.phase = (this.phase + (speed < 0.12 ? 0 : dt / MathUtils.lerp(MathUtils.lerp(1.35, 0.98, Math.min(1, speed / 1.5)), 0.62, run))) % 1;
+    this.pose(speed, run);
   }
 
-  private pose(speed: number, stride: number, limp: number): void {
+  private pose(speed: number, run: number): void {
     const B = (n: string): Object3D | undefined => this.bones.get(n);
     const hips = B('hips'), spine = B('spine'), chest = B('chest'), neck = B('neck'), head = B('head');
     if (!hips || !spine || !chest || !head || !neck) return;
-    const e = this.enemy;
-    const run = MathUtils.clamp((speed - 2) / 2.5, 0, 1);
-    const bob = Math.abs(Math.sin(this.phase)) * stride * 0.09;
-    const drop = 0.03 + this.crouch * 0.4 + run * 0.05 + (1 - this.crouch) * this.aimK * 0.04;
+    const e = this.enemy, go = Math.min(1, speed / 0.9), TAU = Math.PI * 2;
+    const cycle = MathUtils.lerp(MathUtils.lerp(1.35, 0.98, Math.min(1, speed / 1.5)), 0.62, run), duty = MathUtils.lerp(0.62, 0.36, run);
+    // Trecho que o pé fica parado no chão enquanto o corpo passa por cima.
+    const reach = Math.min(speed * duty * cycle, MathUtils.lerp(0.8, 1.0, run)), mid = this.phase - duty / 2;
+    // Andando o quadril sobe no meio do apoio; correndo ele desce ali e sobe no voo.
+    const bob = Math.cos(2 * TAU * mid) * MathUtils.lerp(0.018, -0.042, run) * go, side = Math.cos(TAU * mid) * MathUtils.lerp(0.026, 0.012, run) * go;
+    const drop = 0.03 + this.crouch * 0.4 + run * 0.075 + go * 0.015 + (1 - this.crouch) * this.aimK * 0.04 + (1 - go) * Math.sin(this.breath * 1.7) * 0.003;
     const scale = this.hipY;
-    const rh = this.rest.get('hips')!;
-    hips.position.copy(rh.p);
-    hips.position.y += 0;
     // O osso raiz pode estar em outro espaço: desloca em mundo.
     hips.parent!.updateWorldMatrix(true, false);
-    hips.parent!.getWorldPosition(v2);
-    v1.set(0, scale - drop + bob, 0).applyAxisAngle(Y, e.yaw).add(this.root.position);
+    const swayX = -side; // apoio da esquerda no meio do ciclo: o peso vai para ela
+    v1.set(swayX, scale - drop + bob, 0).applyAxisAngle(Y, e.yaw).add(this.root.position);
     hips.parent!.worldToLocal(v1);
     hips.position.copy(v1);
-    const lean = run * 0.2 + this.crouch * 0.28 + this.aimK * 0.08;
+    const ahead = -this.moveDir.z, lean = run * 0.21 * ahead + this.crouch * 0.28 + this.aimK * 0.08 + MathUtils.clamp(-this.push.z * 0.02, -0.16, 0.2) * (1 - this.aimK * 0.5);
     const blade = -0.34 * this.aimK - 0.12;
-    const twist = Math.sin(this.phase) * stride * 0.18;
+    // Quadril e ombros giram em sentidos opostos a cada passo.
+    const twist = Math.cos(TAU * this.phase) * MathUtils.lerp(0.1, 0.2, run) * go * (1 - this.aimK * 0.6), tilt = Math.cos(TAU * mid) * 0.045 * go;
+    const strafe = this.moveDir.x * run * -0.08;
     const local = (b: Object3D, name: string, pitch: number, yaw: number, roll = 0): void => {
       // Rotação no referencial do corpo aplicada sobre a pose de descanso.
       b.parent!.updateWorldMatrix(true, false);
@@ -183,25 +214,40 @@ export class EnemyView {
       const inv = q3.clone().invert();
       b.quaternion.copy(q3).multiply(d).multiply(inv).multiply(this.rest.get(name)!.q);
     };
-    local(hips, 'hips', -lean * 0.4, blade * 0.5 + twist);
-    local(spine, 'spine', -lean * 0.5 + e.aimPitch * 0.35 * this.aimK, blade * 0.3 - twist);
-    local(chest, 'chest', -lean * 0.3 + e.aimPitch * 0.4 * this.aimK + this.flinch * 0.22, blade * 0.4 - twist, this.flinch * 0.12);
-    local(neck, 'neck', lean * 0.6, -blade * 0.5);
-    local(head, 'head', lean * 0.5 + e.aimPitch * 0.2, -blade * 0.6 + (1 - this.aimK) * Math.sin(this.phase * 0.11 + e.id) * 0.25);
+    const roll = this.bank + strafe;
+    local(hips, 'hips', -lean * 0.4, blade * 0.5 - twist, roll * 0.5 + tilt);
+    local(spine, 'spine', -lean * 0.5 + e.aimPitch * 0.35 * this.aimK, blade * 0.3 + twist * 1.1, roll * 0.3 - tilt * 0.8);
+    local(chest, 'chest', -lean * 0.3 + e.aimPitch * 0.4 * this.aimK + this.flinch * 0.22 + Math.sin(this.breath * 1.7) * 0.012, blade * 0.4 + twist * 0.9, this.flinch * 0.12 + roll * 0.2 - tilt * 0.4);
+    local(neck, 'neck', lean * 0.6, -blade * 0.5 - twist * 0.5, -roll * 0.4);
+    local(head, 'head', lean * 0.5 + e.aimPitch * 0.2, -blade * 0.6 - twist * 0.5 + (1 - this.aimK) * Math.sin(this.breath * 0.7 + e.id) * 0.25, -roll * 0.4);
 
-    // Pernas: alvo dos tornozelos e IK de dois ossos.
+    // Pernas: caminho dos tornozelos e IK de dois ossos.
     for (const [s, k] of [['l', -1], ['r', 1]] as const) {
-      const ph = this.phase + (k > 0 ? Math.PI : 0);
-      const swing = Math.max(0, Math.sin(ph));
-      const fwd = Math.cos(ph) * stride * 0.5 * -1;
-      const ankle = 0.09 * (scale / 0.95);
-      const stance = (1 - Math.min(1, speed)) * (k > 0 ? 0.12 : -0.14) * (0.4 + this.aimK * 0.6 + this.crouch);
-      v3.set(k * (0.1 + 0.03 * this.aimK) + this.moveDir.x * -fwd, ankle + swing * (0.09 + run * 0.2), 0.02 + stance + this.moveDir.z * -fwd + limp);
+      const u = (this.phase + (k > 0 ? 0.5 : 0)) % 1, ankle = 0.09 * (scale / 0.95);
+      const front = reach * MathUtils.lerp(0.5, 0.4, run);
+      let along: number, up = 0, tip: number;
+      if (u < duty) {
+        // Apoio: o pé acompanha o chão, na velocidade do corpo; no fim o calcanhar sai primeiro.
+        const t = u / duty, off = Math.max(0, (t - 0.62) / 0.38);
+        along = front - reach * t;
+        up = off * off * MathUtils.lerp(0.07, 0.17, run);
+        tip = t < 0.18 ? MathUtils.lerp(0.28, 0, t / 0.18) * (1 - run * 0.7) : -off * MathUtils.lerp(0.55, 0.95, run);
+      } else {
+        // Passagem: o calcanhar sobe atrás, o joelho avança e a perna estica para o próximo apoio.
+        const t = (u - duty) / (1 - duty), w = ease(t);
+        along = front - reach + reach * w;
+        up = MathUtils.lerp(0.07, 0.17, run) * (1 - t) ** 2 + Math.sin(Math.PI * Math.min(1, t * 1.06) ** 0.8) * MathUtils.lerp(0.085, 0.33, run);
+        tip = MathUtils.lerp(-MathUtils.lerp(0.55, 0.95, run), 0.28 * (1 - run * 0.7), w);
+      }
+      along *= go; up *= go; tip *= go;
+      const stance = (1 - go) * (k > 0 ? 0.12 : -0.14) * (0.4 + this.aimK * 0.6 + this.crouch);
+      const width = k * MathUtils.lerp(0.1 + 0.03 * this.aimK + 0.03 * this.crouch, 0.055, run * Math.abs(this.moveDir.z));
+      v3.set(width + this.moveDir.x * along, ankle + up, 0.02 + stance + this.moveDir.z * along);
       v3.applyAxisAngle(Y, e.yaw).add(this.root.position);
       v4.set(k * 0.12, 0, -1).applyAxisAngle(Y, e.yaw);
       this.ik(`thigh_${s}`, `shin_${s}`, v3, v4);
       const foot = B(`foot_${s}`);
-      if (foot) local(foot, `foot_${s}`, swing * -0.5 * (stride > 0.05 ? 1 : 0), blade * 0.3 * k);
+      if (foot) local(foot, `foot_${s}`, tip * ahead, blade * 0.3 * k);
     }
 
     // Arma: relaxada na frente do corpo ou no ombro.
@@ -211,11 +257,13 @@ export class EnemyView {
     const sh = B('upper_arm_r')!.getWorldPosition(v5);
     this.root.worldToLocal(sh);
     const hold = v1.set(sh.x - 0.09, sh.y - 0.12, sh.z - 0.36 - long + this.kick * 0.045);
-    const rest = v2.set(0.13, sh.y - 0.4, -0.24);
+    // Correndo, a arma vai atravessada no peito e balança com os ombros.
+    const step = Math.sin(Math.PI * 4 * this.phase) * go, sway = Math.cos(TAU * this.phase) * go;
+    const rest = v2.set(0.13 - run * 0.05 + sway * MathUtils.lerp(0.012, 0.04, run), sh.y - 0.4 + run * 0.1 + step * MathUtils.lerp(0.008, 0.028, run), -0.24 - run * 0.03 + Math.abs(sway) * run * 0.02);
     this.weapon.position.copy(rest).lerp(hold, a);
-    const idleSway = Math.sin(this.phase * 0.7) * 0.02;
-    q1.setFromAxisAngle(Y, (1 - a) * 0.75 + idleSway);
-    q2.setFromAxisAngle(X, MathUtils.lerp(-0.5, e.aimPitch + this.kick * 0.05, a));
+    const idleSway = Math.sin(this.breath * 1.1) * 0.02;
+    q1.setFromAxisAngle(Y, (1 - a) * (0.75 + run * 0.25 + sway * run * 0.1) + idleSway);
+    q2.setFromAxisAngle(X, MathUtils.lerp(-0.5 + run * 0.62, e.aimPitch + this.kick * 0.05, a));
     this.weapon.quaternion.copy(q1).multiply(q2);
     this.weapon.updateWorldMatrix(true, false);
     if (this.muzzleNode) this.muzzleNode.getWorldPosition(this.muzzle);
@@ -269,26 +317,37 @@ export class EnemyView {
     aim(l, rl, end);
   }
 
-  private poseDead(): void {
-    const t = Math.min(1, this.deadFor / 0.75);
-    const k = t * t * (2.2 - 1.2 * t);
-    const e = this.enemy;
-    if (t < 1 || this.deadFor < 0.85) {
-      this.aimK = Math.max(0, 1 - t * 2.5);
-      this.crouch = Math.min(1, t * 1.8) * (this.fallType ? 1.1 : 0.7);
-      this.pose(0, 0, 0);
-      // Tomba na direção do disparo, girando em torno dos pés.
-      const away = this.fallType ? -0.55 : 1;
-      v1.copy(this.fallDir).multiplyScalar(away).normalize();
-      v2.crossVectors(Y, v1).normalize();
-      q1.setFromAxisAngle(v2, k * 1.48);
-      this.rig.parent!.getWorldQuaternion(q2);
-      // Converte o giro de mundo para o espaço local da raiz.
-      this.root.quaternion.setFromAxisAngle(Y, e.yaw).premultiply(q1);
-      this.root.position.y += Math.sin(Math.min(1, t) * Math.PI) * 0.03 + k * 0.1;
-      this.weapon.position.y -= k * 0.15;
-      this.weapon.rotation.z = k * 1.2;
-    } else this.root.position.y += 0.1;
+  /** Orientação de mundo a partir de um eixo para a direita e outro para cima. */
+  private frame(out: Quaternion, right: Vector3, up: Vector3): Quaternion {
+    up.normalize();
+    right.addScaledVector(up, -right.dot(up)).normalize();
+    return out.setFromRotationMatrix(m1.makeBasis(right, up, v6.crossVectors(right, up)));
+  }
+
+  /** Encaixa os ossos nas juntas do corpo solto. */
+  private poseDead(r: Ragdoll): void {
+    const B = (n: string): Object3D => this.bones.get(n)!;
+    const world = (b: Object3D, name: string, q: Quaternion): void => { b.parent!.updateWorldMatrix(true, false); b.quaternion.copy(b.parent!.getWorldQuaternion(q1).invert()).multiply(q).multiply(this.rest.get(name)!.q); };
+    const at = (n: Joint, v: Vector3): Vector3 => r.at(n, v) as Vector3;
+    const hips = B('hips');
+    hips.parent!.updateWorldMatrix(true, false);
+    hips.position.copy(hips.parent!.worldToLocal(at('hips', v1)));
+    const up = at('neck', v2).sub(at('hips', v1));
+    const low = this.frame(new Quaternion(), at('thigh_r', v3).sub(at('thigh_l', v4)), v5.copy(up)), high = this.frame(new Quaternion(), at('upper_arm_r', v3).sub(at('upper_arm_l', v4)), v5.copy(up));
+    world(hips, 'hips', low); world(B('spine'), 'spine', new Quaternion().slerpQuaternions(low, high, 0.5)); world(B('chest'), 'chest', high);
+    const to = (bone: string, a: Joint, b: Joint): void => aim(B(bone), this.rest.get(bone)!, v3.copy(at(b, v3)).sub(at(a, v4)).normalize());
+    to('neck', 'neck', 'head'); B('head').quaternion.copy(this.rest.get('head')!.q);
+    for (const s of ['l', 'r'] as const) {
+      to(`upper_arm_${s}`, `upper_arm_${s}`, `forearm_${s}`); to(`forearm_${s}`, `forearm_${s}`, `hand_${s}`); B(`hand_${s}`).quaternion.copy(this.rest.get(`hand_${s}`)!.q);
+      to(`thigh_${s}`, `thigh_${s}`, `shin_${s}`); to(`shin_${s}`, `shin_${s}`, `foot_${s}`); B(`foot_${s}`).quaternion.setFromAxisAngle(X, -0.45).multiply(this.rest.get(`foot_${s}`)!.q);
+    }
+    // A arma cai solta: três pontos dão posição e giro.
+    const stock = at('gun_stock', v1), back = v2.copy(stock).sub(at('gun_muzzle', v3)).normalize(), top = at('gun_top', v4).sub(stock);
+    top.addScaledVector(back, -top.dot(back)).normalize();
+    q2.setFromRotationMatrix(m1.makeBasis(v5.crossVectors(top, back), top, back));
+    this.root.updateWorldMatrix(true, false);
+    this.weapon.quaternion.copy(this.root.getWorldQuaternion(q1).invert()).multiply(q2);
+    this.weapon.position.copy(this.root.worldToLocal(stock.addScaledVector(back, -0.1)));
   }
 
   dispose(): void {

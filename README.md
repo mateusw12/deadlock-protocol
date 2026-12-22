@@ -24,7 +24,7 @@ npm run preview    # serve o dist/ para conferir
 |---|---|---|---|---|
 | W A S D | mover | | R | recarregar |
 | Mouse | olhar | | 1 / 2 / 3 | arma principal / secundária / faca |
-| Botão esquerdo | atirar | | E | interagir |
+| Botão esquerdo | atirar | | E | abrir porta e portão, ligar esteira, usar terminal |
 | Botão direito | mirar, estocar com a faca ou levantar o escudo | | Shift | correr |
 | 4 | sacar a granada e trocar o tipo | | G | arremesso direto |
 | Q | última arma | | Roda | trocar de arma |
@@ -40,6 +40,8 @@ src/core         laço, renderização, entrada, configurações
 src/player       jogador e arma em primeira pessoa
 src/combat       armas, facas, granadas, escudo e dano
 src/enemies      IA, navegação e modelos animados
+src/match        Partida Livre: times, nascimento, placar e regras
+src/world        portas, vidros, pneus, objetos soltos e o que explode
 src/levels       fases em dados, peças de cenário, objetivos, luz
 src/persistence  save com versão e economia
 src/data         armas, upgrades, inimigos, materiais, créditos
@@ -52,10 +54,15 @@ tools            preparo de assets e luz (Python e Blender)
 - **Simulação separada do desenho.** A partida inteira roda em passo fixo e sem navegador. Os testes usam isso: um robô joga cada fase do início ao fim.
 - **Conteúdo em dados.** Preço, dano, cadência e efeitos ficam em `src/data`. As fases são funções em `src/levels` que devolvem sólidos, objetos, inimigos e objetivos.
 
+## Cenário que reage
+
+`LevelBuilder.wall()` põe porta em vão de gente e vidro em vão com peitoril, sozinho; `bare: true` deixa o vão aberto, `shutter` faz portão de enrolar. O que se solta e o que explode está em `src/data/props.ts`.
+
 ## Testes
 
 - `npm test`: economia, progressão, inventário, combate e as cinco fases (surgimentos válidos, caminhos, conclusão e derrota).
 - `node tests/browser/flow.mjs chrome` ou `firefox`, com o `npm run dev` ligado: joga com mouse e teclado de verdade no navegador instalado (compra, tiro, recarga, pausa, reinício, progresso salvo). Para testar o build, rode `npm run preview` e defina `URL1=http://localhost:4173/`.
+- `node tests/browser/freeplay.mjs <pasta>`: configura e joga uma Partida Livre.
 - `node tests/browser/gear.mjs <pasta>`, `grenades.mjs` e `melee.mjs`: compram, usam e fotografam proteção, granadas e facas. O endereço com `?debug` vai em `URL0`.
 - Abrir com `?debug` expõe `window.app` no console e dispensa a captura do cursor. O contador de FPS fica em Configurações → Mostrar FPS.
 
@@ -66,6 +73,7 @@ Tudo o que o jogo carrega já está em `public/assets`; nada é baixado de fora 
 ```bash
 python tools/fetch_assets.py          # texturas, céus e objetos CC0 do Poly Haven
 python tools/gray_textures.py         # versões neutras das texturas tingidas
+blender -b --python tools/blender/vehicles.py -- truck_cab  # caminhão; também trailer e trailer_short
 bash tools/bake.sh 8                  # luz das cinco fases
 bash tools/bake.sh 8 city             # luz de uma fase
 ```

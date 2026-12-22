@@ -2,7 +2,8 @@ import type RapierNs from '@dimforge/rapier3d-compat';
 import type { Vitals } from '../combat/damage';
 import type { GrenadeSystem, LiveGrenade } from '../combat/grenades';
 import type { P3, SimEvent } from '../core/events';
-import { ENEMY_SHOT_MASK, newHit, SIGHT_MASK, SOLID_MASK, type PhysicsWorld } from '../core/physics';
+import { HEAD_BONUS } from '../combat/shield';
+import { ENEMY_SHOT_MASK, G, newHit, PLAYER_SHOT_MASK, SIGHT_MASK, SOLID_MASK, type PhysicsWorld, type RayHit } from '../core/physics';
 import type { Rng } from '../core/rng';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
 import type { EnemySpawn, LevelDef } from '../levels/types';
@@ -10,20 +11,55 @@ import type { NavGrid, Point } from './nav';
 
 export type AIState = 'patrol' | 'alert' | 'chase' | 'attack' | 'search' | 'return' | 'dead';
 
-/** O que a IA precisa saber sobre o jogador. */
-export interface TargetView { pos: P3; eyeY: number; vel: P3; crouched: boolean; alive: boolean }
+/** 0 é o time do jogador; na campanha todos os inimigos são do 1. */
+export type Team = 0 | 1;
+export const PLAYER_ID = -1;
+
+/** O que a IA precisa saber sobre um adversário: o jogador ou outro personagem. */
+export interface TargetView {
+  readonly id: number;
+  readonly team: Team;
+  readonly pos: P3;
+  readonly eyeY: number;
+  readonly vel: P3;
+  readonly crouched: boolean;
+  readonly alive: boolean;
+  /** Acabou de nascer e ainda não leva dano. */
+  readonly safe: boolean;
+}
+
+/** O que se sabe de um adversário. */
+interface Contact {
+  who: TargetView | null;
+  /** 0–1: quanto falta para identificar. */
+  awareness: number;
+  lostFor: number;
+  seen: boolean;
+  /** Última posição conhecida. */
+  at: P3;
+}
+const nobody = (at: P3 = { x: 0, y: 0, z: 0 }): Contact => ({ who: null, awareness: 0, lostFor: 99, seen: false, at: { ...at } });
 
 export interface AIContext {
   phys: PhysicsWorld;
   nav: NavGrid;
   rng: Rng;
-  target: TargetView;
+  /** Todos os personagens que podem ser alvo de alguém. */
+  targets: readonly TargetView[];
   others: readonly Enemy[];
   grenades: GrenadeSystem;
   level: LevelDef;
   time: number;
   emit: (e: SimEvent) => void;
-  hurtPlayer: (amount: number, from: P3, at: P3) => void;
+  hurt: (id: number, amount: number, head: boolean, from: P3, at: P3, dir: P3, by: Enemy) => void;
+  /** Barulho de tiro, ouvido só pelo outro time. */
+  heard: (by: Enemy) => void;
+  /** Próximo ponto da ronda de quem circula. */
+  goal: (e: Enemy) => P3 | null;
+  /** Raio do tiro; vidro quebra e objetos reagem no caminho. */
+  shoot: (from: P3, dir: P3, max: number, filter: number, out: RayHit, by: Enemy) => boolean;
+  /** Abre a porta à frente e diz se ainda é preciso esperar. */
+  waits: (at: P3, dx: number, dz: number) => boolean;
   /** Escudo do jogador no caminho do tiro: onde ele parou, ou nulo. */
   deflect: (from: P3, dir: P3, max: number) => P3 | null;
   /** Limita quantos atiram ao mesmo tempo. */
@@ -37,9 +73,11 @@ const SENSE = 2.2;
 const SENSE_CROUCHED = 0.9;
 const hit = newHit();
 
-export class Enemy implements Vitals {
+export class Enemy implements Vitals, TargetView {
   readonly def: EnemyDef;
+  readonly team: Team;
   readonly pos: P3;
+  readonly vel: P3 = { x: 0, y: 0, z: 0 };
   readonly home: P3;
   yaw: number;
   /** Direção do tronco em relação ao corpo e elevação da mira. */
@@ -48,16 +86,18 @@ export class Enemy implements Vitals {
   health: number;
   armor: number;
   state: AIState = 'patrol';
-  /** 0–1: quanto falta para identificar o jogador (indicador na tela). */
-  awareness = 0;
   crouched = false;
   firing = 0;
-  readonly lastSeen: P3 = { x: 0, y: 0, z: 0 };
-  seesPlayer = false;
+  safe = false;
   /** Segundos restantes atordoado pelo clarão e fugindo de uma granada. */
   stunned = 0;
   fleeing = 0;
-  private lostFor = 99;
+  /** Adversário da vez e tudo o que se sabe dos outros. */
+  private focus: Contact = nobody();
+  private readonly contacts = new Map<number, Contact>();
+  private coverIn = 0;
+  private roamLeft = 0;
+  private sinceHit = 99;
   private reactIn = 0;
   private stateTime = 0;
   private thinkIn: number;
@@ -73,11 +113,15 @@ export class Enemy implements Vitals {
   private searchLeft = 0;
   private stuck = 0;
   private stepDist = 0;
+  /** Rumo atual da passada; vira aos poucos. */
+  private dirX = 0;
+  private dirZ = -1;
   private readonly hunter: boolean;
   private readonly body: RapierNs.RigidBody;
 
-  constructor(readonly id: number, readonly spawn: EnemySpawn, phys: PhysicsWorld, nav: NavGrid, private readonly level: LevelDef, rng: Rng) {
-    this.def = ENEMIES[spawn.kind];
+  constructor(readonly id: number, readonly spawn: EnemySpawn, phys: PhysicsWorld, nav: NavGrid, private readonly level: LevelDef, rng: Rng, o: { team?: Team; def?: EnemyDef } = {}) {
+    this.def = o.def ?? ENEMIES[spawn.kind];
+    this.team = o.team ?? 1;
     const n = nav.nearest(spawn.p[0], spawn.p[1], spawn.p[2], 2.5);
     const p = n >= 0 ? nav.point(n) : spawn.p;
     this.pos = { x: p[0], y: p[1], z: p[2] };
@@ -87,12 +131,33 @@ export class Enemy implements Vitals {
     this.armor = this.def.armor;
     this.hunter = spawn.alerted;
     this.thinkIn = rng.range(0, THINK_FAR);
-    this.body = phys.createEnemyColliders(id, this.def.height, this.def.headY, this.def.radius).body;
+    this.body = phys.createEnemyColliders(id, this.def.height, this.def.headY, this.def.radius, this.team === 0 ? G.ALLY : G.ENEMY).body;
     this.sync();
   }
 
   get alive(): boolean { return this.state !== 'dead'; }
   get eyeY(): number { return this.pos.y + this.def.headY - 0.06 - (this.crouched ? 0.45 : 0); }
+
+  /** 0–1: quanto falta para identificar o adversário da vez (indicador na tela). */
+  get awareness(): number { return this.focus.awareness; }
+  set awareness(v: number) { this.focus.awareness = v; }
+  get lastSeen(): P3 { return this.focus.at; }
+  get seesTarget(): boolean { return this.focus.seen; }
+  get seesPlayer(): boolean { return this.focus.seen && this.focus.who?.id === PLAYER_ID; }
+  get target(): TargetView | null { return this.focus.who; }
+
+  /** Ficha do adversário; a primeira herda o que já se suspeitava. */
+  private contact(who: TargetView): Contact {
+    let c = this.contacts.get(who.id);
+    if (!c) {
+      c = this.focus.who ? nobody() : this.focus;
+      c.who = who;
+      this.contacts.set(who.id, c);
+    }
+    return c;
+  }
+  /** Larga a ronda atual e pede outro destino. */
+  reroute(): void { if (this.state === 'patrol') { this.path.length = 0; this.wait = 0; } }
 
   get body3(): { pos: P3; height: number } { return { pos: this.pos, height: this.def.height - (this.crouched ? 0.45 : 0) }; }
 
@@ -101,7 +166,7 @@ export class Enemy implements Vitals {
     if (!this.alive) return;
     this.stunned = Math.max(this.stunned, seconds);
     this.fleeing = this.firing = this.burstLeft = 0;
-    this.seesPlayer = false;
+    this.focus.seen = false;
     this.awareness = Math.max(this.awareness, 0.6);
     this.set('alert');
     this.path.length = 0;
@@ -127,6 +192,8 @@ export class Enemy implements Vitals {
   }
 
   private set(state: AIState): void {
+    // Quem circula não tem posto para onde voltar.
+    if (state === 'return' && this.def.roams) state = 'patrol';
     if (this.state === state || this.state === 'dead') return;
     this.state = state;
     this.stateTime = 0;
@@ -136,16 +203,21 @@ export class Enemy implements Vitals {
   }
 
   /** Som ou aviso de aliado. */
-  hear(p: P3, ctx: AIContext): void {
+  hear(p: P3, ctx: AIContext, from: TargetView): void {
     if (!this.alive || this.state === 'attack' || this.state === 'chase') return;
+    if (!this.focus.seen) this.focus = this.contact(from);
+    else if (this.focus.who !== from) return;
     Object.assign(this.lastSeen, p);
     this.awareness = Math.max(this.awareness, 0.6);
     if (this.state !== 'alert') { this.set('alert'); this.wait = ctx.rng.range(0.25, 0.7); }
   }
 
-  onDamaged(ctx: AIContext): void {
-    Object.assign(this.lastSeen, ctx.target.pos);
-    this.awareness = 1;
+  onDamaged(by: TargetView): void {
+    const c = this.contact(by);
+    if (this.state !== 'attack' || !this.focus.seen) this.focus = c;
+    Object.assign(c.at, by.pos);
+    c.awareness = 1;
+    this.sinceHit = 0;
     this.warmup = Math.max(this.warmup, 0.5);
     if (this.state !== 'attack') this.set('chase');
   }
@@ -158,79 +230,114 @@ export class Enemy implements Vitals {
   update(dt: number, ctx: AIContext): void {
     if (!this.alive) return;
     this.stateTime += dt;
+    this.sinceHit += dt;
+    if (this.def.roams && this.sinceHit > 5 && this.health < this.def.health * 0.6) this.health += dt * 9;
     this.firing = Math.max(0, this.firing - dt);
     if (this.stunned > 0) {
       this.stunned = Math.max(0, this.stunned - dt);
       this.path.length = 0;
       this.walk(dt, ctx);
-      this.sync();
+      this.sync(dt);
       return;
     }
     this.fleeing = Math.max(0, this.fleeing - dt);
     this.thinkIn -= dt;
     if (this.thinkIn <= 0) {
-      const d = Math.hypot(ctx.target.pos.x - this.pos.x, ctx.target.pos.z - this.pos.z);
-      const step = d < 30 || this.state === 'attack' ? THINK_NEAR : THINK_FAR;
+      let near = Infinity;
+      for (const t of ctx.targets) if (t.team !== this.team && t.alive) near = Math.min(near, Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z));
+      const step = near < 30 || this.state === 'attack' ? THINK_NEAR : THINK_FAR;
       this.thinkIn += step;
       if (this.thinkIn < 0) this.thinkIn = 0;
-      this.perceive(step, d, ctx);
-      const g = this.fleeing > 0 ? null : ctx.grenades.threat({ x: this.pos.x, y: this.eyeY, z: this.pos.z });
+      this.perceive(step, ctx);
+      const t = this.focus.who, d = t ? Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) : Infinity;
+      // Granada do próprio time não fere: não há por que correr dela.
+      const g = this.fleeing > 0 || this.team === 0 ? null : ctx.grenades.threat({ x: this.pos.x, y: this.eyeY, z: this.pos.z });
       if (g) this.flee(g, ctx);
       if (this.fleeing <= 0) this.decide(step, d, ctx);
     }
     if (this.state === 'attack' && this.fleeing <= 0) this.shoot(dt, ctx);
     this.walk(dt, ctx);
-    this.sync();
+    this.sync(dt);
   }
 
-  private perceive(dt: number, d: number, ctx: AIContext): void {
-    const t = ctx.target;
-    this.seesPlayer = false;
-    if (t.alive && d < this.def.sightRange) {
-      const engaged = this.state === 'attack' || this.state === 'chase';
+  private get engaged(): boolean { return this.state === 'attack' || this.state === 'chase'; }
+
+  private perceive(dt: number, ctx: AIContext): void {
+    for (const [id, c] of this.contacts) if (!c.who!.alive) this.contacts.delete(id);
+    if (this.focus.who && !this.focus.who.alive) {
+      this.focus = nobody(this.focus.at);
+      this.burstLeft = 0;
+      if (this.state !== 'patrol') this.set('return');
+    }
+    for (const t of ctx.targets) if (t.team !== this.team && t.alive) this.look(dt, t, ctx);
+    this.choose();
+  }
+
+  /** Fica com o adversário à vista mais próximo, sem trocar por diferença pequena. */
+  private choose(): void {
+    if (this.contacts.size < 2) return;
+    let best: Contact | null = null, top = Infinity;
+    for (const c of this.contacts.values()) {
+      if (!c.seen || (c !== this.focus && this.engaged && c.awareness < 1)) continue;
+      const s = Math.hypot(c.at.x - this.pos.x, c.at.z - this.pos.z) - (c === this.focus ? 6 : 0) + (c.awareness < 1 ? 10 : 0);
+      if (s < top) { top = s; best = c; }
+    }
+    if (!best || best === this.focus) return;
+    this.focus = best;
+    this.burstLeft = 0;
+    this.reactIn = Math.max(this.reactIn, 0.25);
+  }
+
+  private look(dt: number, t: TargetView, ctx: AIContext): void {
+    const c = this.contact(t), d = Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z), engaged = this.engaged;
+    c.seen = false;
+    if (d < this.def.sightRange) {
       const half = ((engaged ? 100 : this.def.sightHalfAngle) * Math.PI) / 180;
       const to = Math.atan2(-(t.pos.x - this.pos.x), -(t.pos.z - this.pos.z));
       let a = to - this.yaw;
       a = Math.atan2(Math.sin(a), Math.cos(a));
       if (Math.abs(a) < half || d < (t.crouched ? SENSE_CROUCHED : SENSE)) {
         const e = this.eyeY;
-        this.seesPlayer = (ctx.phys.clear(this.pos.x, e, this.pos.z, t.pos.x, t.eyeY, t.pos.z, SIGHT_MASK) || ctx.phys.clear(this.pos.x, e, this.pos.z, t.pos.x, t.pos.y + 0.75, t.pos.z, SIGHT_MASK))
+        c.seen = (ctx.phys.clear(this.pos.x, e, this.pos.z, t.pos.x, t.eyeY, t.pos.z, SIGHT_MASK) || ctx.phys.clear(this.pos.x, e, this.pos.z, t.pos.x, t.pos.y + 0.75, t.pos.z, SIGHT_MASK))
           && !ctx.grenades.blocksSight({ x: this.pos.x, y: e, z: this.pos.z }, { x: t.pos.x, y: t.eyeY, z: t.pos.z });
       }
     }
-    if (this.seesPlayer) {
-      this.lostFor = 0;
-      Object.assign(this.lastSeen, t.pos);
+    if (c.seen) {
+      c.lostFor = 0;
+      Object.assign(c.at, t.pos);
       const near = 1 - Math.min(1, d / this.def.sightRange);
       const rate = ((0.55 + near * 3.2) * (t.crouched ? 0.6 : 1)) / ctx.level.difficulty.reaction;
-      if (this.awareness < 1) {
-        this.awareness = Math.min(1, this.awareness + rate * dt);
-        if (this.awareness >= 1) this.spot(ctx);
+      if (c.awareness < 1) {
+        c.awareness = Math.min(1, c.awareness + rate * dt);
+        if (c.awareness >= 1 && (c === this.focus || !engaged)) { this.focus = c; this.spot(t, ctx); }
       }
     } else {
-      this.lostFor += dt;
-      if (this.state === 'patrol' || this.state === 'return') this.awareness = Math.max(0, this.awareness - dt * 0.35);
+      c.lostFor += dt;
+      if (this.state === 'patrol' || this.state === 'return' || c !== this.focus) c.awareness = Math.max(0, c.awareness - dt * 0.35);
     }
     // Reforços recebem a posição do jogador por rádio de tempos em tempos.
-    if (this.hunter && this.lostFor > 4) { this.lostFor = 0.5; Object.assign(this.lastSeen, t.pos); this.awareness = 1; if (this.state !== 'attack' && this.state !== 'chase') this.set('chase'); }
+    if (this.hunter && c === this.focus && c.lostFor > 4) { c.lostFor = 0.5; Object.assign(c.at, t.pos); c.awareness = 1; if (this.state !== 'attack' && this.state !== 'chase') this.set('chase'); }
   }
 
-  private spot(ctx: AIContext): void {
+  private spot(t: TargetView, ctx: AIContext): void {
     this.reactIn = this.def.reaction * ctx.level.difficulty.reaction * ctx.rng.range(0.8, 1.25);
     this.warmup = 1;
     this.set('attack');
     ctx.emit({ type: 'enemySpotted', id: this.id, p: { ...this.pos } });
-    for (const o of ctx.others) if (o !== this && Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) < 15 && Math.abs(o.pos.y - this.pos.y) < 5) o.hear(ctx.target.pos, ctx);
+    for (const o of ctx.others) if (o !== this && o.team === this.team && Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) < 15 && Math.abs(o.pos.y - this.pos.y) < 5) o.hear(t.pos, ctx, t);
   }
 
   private decide(dt: number, d: number, ctx: AIContext): void {
-    if (this.seesPlayer && this.awareness >= 1 && this.state !== 'attack') {
+    if (this.seesTarget && this.awareness >= 1 && this.state !== 'attack') {
       this.reactIn = Math.max(this.reactIn, 0.18);
       this.set('attack');
     }
+    this.coverIn -= dt;
+    if (this.def.roams && this.state === 'attack' && this.coverIn <= 0 && this.health < this.def.health * 0.4 && this.hide(ctx)) return;
     this.repath -= dt;
     switch (this.state) {
       case 'patrol': {
+        if (this.def.roams) { this.roam(dt, ctx); break; }
         const pts = this.spawn.patrol;
         if (!pts.length) break;
         if (this.arrived()) {
@@ -246,16 +353,17 @@ export class Enemy implements Vitals {
       case 'alert':
         // Olha para o som, depois vai conferir.
         this.wait -= dt;
+        if (this.def.roams && this.arrived() && this.health < this.def.health * 0.5) this.crouched = true;
         if (this.wait <= 0) this.set(this.def.holdsPosition ? 'search' : 'chase');
         break;
       case 'chase':
-        if (this.def.holdsPosition && !this.hunter) { if (this.lostFor > 5) this.set('search'); break; }
+        if (this.def.holdsPosition && !this.hunter) { if (this.focus.lostFor > 5) this.set('search'); break; }
         if (this.repath <= 0) { this.go(this.lastSeen, ctx); this.repath = 0.8; }
-        if (this.stateTime > 0.4 && this.arrived() && !this.seesPlayer) { this.set('search'); this.searchLeft = 3; }
+        if (this.stateTime > 0.4 && this.arrived() && !this.seesTarget) { this.set('search'); this.searchLeft = this.def.roams ? 1 : 3; }
         if (!this.path.length && this.stateTime > 3 && !this.hunter) this.set('return');
         break;
       case 'attack': {
-        if (!this.seesPlayer && this.lostFor > (this.def.holdsPosition ? 3.5 : 1.3)) { this.set('chase'); break; }
+        if (!this.seesTarget && this.focus.lostFor > (this.def.holdsPosition ? 3.5 : 1.3)) { this.set('chase'); break; }
         this.maneuver(dt, d, ctx);
         break;
       }
@@ -281,9 +389,58 @@ export class Enemy implements Vitals {
     }
   }
 
+  /** Vai de ponto em ponto; destino que demora demais é trocado. */
+  private roam(dt: number, ctx: AIContext): void {
+    this.crouched = false;
+    if (!this.arrived()) { this.roamLeft -= dt; if (this.roamLeft <= 0) this.path.length = 0; return; }
+    this.wait -= dt;
+    if (this.wait > 0) return;
+    const p = ctx.goal(this), [a, b] = this.def.linger ?? [0.2, 1];
+    if (p) this.go(p, ctx);
+    this.wait = ctx.rng.range(a, b);
+    this.roamLeft = 30;
+  }
+
+  /** Ferido, corre para o ponto próximo que ninguém à vista enxerga e espera um pouco. */
+  private hide(ctx: AIContext): boolean {
+    this.coverIn = 3;
+    const seen = [...this.contacts.values()].filter((c) => c.seen);
+    let best: Point | null = null, top = Infinity;
+    for (let i = 0; i < 12; i++) {
+      const p = this.randomNear(this.pos, 11, ctx);
+      if (!p || seen.some((c) => ctx.phys.clear(c.at.x, c.who!.eyeY, c.at.z, p.x, p.y + 1.2, p.z, SIGHT_MASK))) continue;
+      const d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z);
+      if (d < top) { top = d; best = p; }
+    }
+    if (!best) return false;
+    this.set('alert');
+    this.go(best, ctx);
+    let len = 0;
+    for (let i = 1; i < this.path.length; i++) len += Math.hypot(this.path[i]!.x - this.path[i - 1]!.x, this.path[i]!.z - this.path[i - 1]!.z);
+    if (!len || len > 16) { this.path.length = 0; this.set('attack'); return false; }
+    this.coverIn = 10;
+    this.crouched = false;
+    this.burstLeft = 0;
+    this.fleeing = len / this.def.runSpeed + 0.4;
+    this.wait = ctx.rng.range(2, 4.5);
+    return true;
+  }
+
+  /** Alguém do mesmo time entre a arma e o alvo. */
+  private blocked(t: TargetView, ctx: AIContext): boolean {
+    const dx = t.pos.x - this.pos.x, dz = t.pos.z - this.pos.z, l = Math.hypot(dx, dz) || 1;
+    for (const o of ctx.targets) {
+      if (o === this || o.team !== this.team || !o.alive) continue;
+      const ox = o.pos.x - this.pos.x, oz = o.pos.z - this.pos.z, k = (ox * dx + oz * dz) / l;
+      if (k > 0.3 && k < l && Math.abs(ox * dz - oz * dx) / l < 0.4 && Math.abs(o.pos.y - this.pos.y) < 1.2) return true;
+    }
+    return false;
+  }
+
   /** Escolhe posição durante o tiroteio: avança, recua ou troca de lado. */
   private maneuver(dt: number, d: number, ctx: AIContext): void {
-    const [near, far] = this.def.preferred;
+    const [near, far] = this.def.preferred, t = this.focus.who;
+    if (!t) return;
     this.strafeIn -= dt;
     if (this.strafeIn > 0 || (this.def.holdsPosition && d > near * 0.5)) return;
     this.strafeIn = ctx.rng.range(1.1, 2.6);
@@ -299,18 +456,19 @@ export class Enemy implements Vitals {
     if (n < 0) return;
     const q = ctx.nav.point(n);
     // Prefere pontos que mantenham linha de tiro.
-    if (ctx.phys.clear(q[0], q[1] + this.def.headY, q[2], ctx.target.pos.x, ctx.target.eyeY, ctx.target.pos.z, SIGHT_MASK) || along > 0) this.go({ x: q[0], y: q[1], z: q[2] }, ctx);
+    if (ctx.phys.clear(q[0], q[1] + this.def.headY, q[2], t.pos.x, t.eyeY, t.pos.z, SIGHT_MASK) || along > 0) this.go({ x: q[0], y: q[1], z: q[2] }, ctx);
   }
 
   private shoot(dt: number, ctx: AIContext): void {
-    const t = ctx.target;
+    const t = this.focus.who;
     this.reactIn -= dt;
-    if (this.seesPlayer) this.warmup = Math.max(0, this.warmup - dt * 0.7);
-    if (this.reactIn > 0 || !t.alive) return;
+    if (this.seesTarget) this.warmup = Math.max(0, this.warmup - dt * 0.7);
+    if (this.reactIn > 0 || !t?.alive || t.safe) return;
     this.nextShot -= dt;
     if (this.nextShot > 0) return;
     if (this.burstLeft <= 0) {
-      if (!this.seesPlayer || !ctx.requestToken(this.id)) { this.nextShot = 0.25; return; }
+      if (!this.seesTarget || !ctx.requestToken(this.id)) { this.nextShot = 0.25; return; }
+      if (this.def.roams && this.blocked(t, ctx)) { this.nextShot = 0.2; if (this.arrived()) this.strafeIn = 0; return; }
       this.burstLeft = ctx.rng.int(this.def.burst[0], this.def.burst[1]);
     }
     const from = this.muzzle();
@@ -328,14 +486,15 @@ export class Enemy implements Vitals {
     const l = Math.hypot(dx, dy, dz);
     dx /= l; dy /= l; dz /= l;
     const max = this.def.sightRange * 1.6;
-    const got = ctx.phys.raycast(from.x, from.y, from.z, dx, dy, dz, max, ENEMY_SHOT_MASK, hit);
+    const got = ctx.shoot(from, { x: dx, y: dy, z: dz }, max, this.team === 0 ? PLAYER_SHOT_MASK : ENEMY_SHOT_MASK, hit, this);
     const dist = got ? hit.dist : max;
     const to = { x: from.x + dx * dist, y: from.y + dy * dist, z: from.z + dz * dist };
-    const struck = got && hit.tag.kind === 'player', n = { x: hit.nx, y: hit.ny, z: hit.nz }, surface = hit.tag.surface;
-    const stop = ctx.deflect(from, { x: dx, y: dy, z: dz }, dist);
+    const { kind, enemyId, head } = hit.tag, struck = got && (kind === 'player' || kind === 'enemy'), n = { x: hit.nx, y: hit.ny, z: hit.nz }, surface = hit.tag.surface;
+    const dir = { x: dx, y: dy, z: dz }, stop = this.team === 0 ? null : ctx.deflect(from, dir, dist);
     ctx.emit({ type: 'enemyShot', id: this.id, from, to: stop ?? to, hit: struck || stop !== null });
-    if (stop === null && struck) ctx.hurtPlayer(this.def.damage * (d > 25 && this.def.kind !== 'marksman' ? 0.7 : 1), from, to);
+    if (stop === null && struck) ctx.hurt(kind === 'player' ? PLAYER_ID : enemyId, this.def.damage * (d > 25 && this.def.kind !== 'marksman' ? 0.7 : 1) * (kind === 'enemy' && head ? HEAD_BONUS : 1), head, from, to, dir, this);
     else if (stop === null && got) ctx.emit({ type: 'impact', p: to, n, surface, byPlayer: false });
+    ctx.heard(this);
     this.firing = 0.12;
     this.burstLeft--;
     this.nextShot = this.burstLeft > 0 ? this.def.shotInterval : ctx.rng.range(this.def.burstPause[0], this.def.burstPause[1]);
@@ -371,9 +530,23 @@ export class Enemy implements Vitals {
     if (wp) {
       dx = wp.x - this.pos.x; dz = wp.z - this.pos.z;
       const d = Math.hypot(dx, dz);
-      if (d < 0.18) { this.pathI++; } else { dx /= d; dz /= d; want = max; if (this.state !== 'attack') this.crouched = false; }
+      const next = this.path[this.pathI + 1];
+      // Antes da quina já mira o próximo trecho, se der para cortar caminho em linha reta.
+      if (d < 0.18 || (next && d < 0.8 && this.speed > 1 && ctx.nav.free(this.pos, next))) { this.pathI++; dx = this.dirX; dz = this.dirZ; want = max; } else { dx /= d; dz /= d; want = max; if (this.state !== 'attack') this.crouched = false; }
     }
-    this.speed += (want - this.speed) * Math.min(1, dt * 8);
+    // Espera a porta abrir antes de passar.
+    if (want > 0 && ctx.waits(this.pos, dx, dz)) want = 0;
+    if (want > 0) {
+      // Troca de rumo leva tempo e custa velocidade, tanto mais quanto mais rápido se corre.
+      const along = this.speed > 0.4 ? dx * this.dirX + dz * this.dirZ : 1;
+      want *= 0.4 + 0.6 * Math.max(0, along);
+      const k = this.speed > 0.4 ? 1 - Math.exp(-dt * 11) : 1;
+      this.dirX += (dx - this.dirX) * k; this.dirZ += (dz - this.dirZ) * k;
+      const l = Math.hypot(this.dirX, this.dirZ) || 1;
+      this.dirX /= l; this.dirZ /= l;
+    }
+    // Arranca em cerca de meio segundo e freia um pouco mais rápido.
+    this.speed = want > this.speed ? Math.min(want, this.speed + dt * 9) : Math.max(want, this.speed - dt * 14);
     // Rotação: encara o jogador em combate, senão a direção do passo.
     let face = this.yaw;
     if (this.stunned > 0) face = this.yaw;
@@ -391,9 +564,14 @@ export class Enemy implements Vitals {
     if (want > 0 && wp) {
       const step = this.speed * dt;
       const d = Math.hypot(wp.x - this.pos.x, wp.z - this.pos.z);
-      const k = Math.min(1, step / d);
-      this.pos.x += (wp.x - this.pos.x) * k;
-      this.pos.z += (wp.z - this.pos.z) * k;
+      const sx = this.pos.x + this.dirX * step, sz = this.pos.z + this.dirZ * step;
+      // Curva aberta onde há piso; no aperto, direto ao ponto.
+      if (d > step + 0.3 && ctx.nav.walkable(sx, this.pos.y, sz)) { this.pos.x = sx; this.pos.z = sz; }
+      else {
+        const k = Math.min(1, step / d);
+        this.pos.x += (wp.x - this.pos.x) * k;
+        this.pos.z += (wp.z - this.pos.z) * k;
+      }
       this.stepDist += step;
       if (this.stepDist > (this.speed > 3 ? 2.3 : 1.5)) { this.stepDist = 0; ctx.emit({ type: 'footstep', player: false, p: { ...this.pos }, surface: 'concrete', loud: this.def.kind === 'heavy' ? 1 : this.speed > 3 ? 0.7 : 0.35 }); }
       this.avoid(dt, ctx);
@@ -423,7 +601,10 @@ export class Enemy implements Vitals {
   }
 
   private readonly t = { x: 0, y: 0, z: 0 };
-  private sync(): void {
+  private readonly last = { x: 0, z: 0 };
+  private sync(dt = 0): void {
+    this.vel.x = dt ? (this.pos.x - this.last.x) / dt : 0; this.vel.z = dt ? (this.pos.z - this.last.z) / dt : 0;
+    this.last.x = this.pos.x; this.last.z = this.pos.z;
     this.t.x = this.pos.x; this.t.y = this.pos.y - (this.crouched ? 0.45 : 0); this.t.z = this.pos.z;
     this.body.setTranslation(this.t, false);
   }

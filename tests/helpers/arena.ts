@@ -20,12 +20,14 @@ export class Arena {
     b.floor(-20, -20, 20, 20, 'concrete');
     build(b);
     const level = {
-      ...getLevel(0), solids: b.solids, props: [], lights: [], shafts: [], terminals: [], gates: [], pickups: [], spawns,
+      ...getLevel(0), solids: b.solids, props: b.props, fixtures: b.fixtures, lights: [], shafts: [], terminals: [], gates: [], pickups: [], spawns,
       bounds: { min: [-20, -2, -20] as V3, max: [20, 6, 20] as V3 }, start: { p: [0, 0, 0] as V3, yaw: 0 }, exit: { p: [18, 0, 18] as V3, r: 1 },
       objectives: [{ type: 'reach' as const, label: 'fim', zone: { p: [18, 0, 18] as V3, r: 1 }, reward: 0 }], difficulty: { reaction: 1, accuracy: 1, health },
     };
     this.sim = new Simulation(level, { primary: null, stats: computeStats({}), ...loadout }, 7);
     this.sim.drain();
+    // A campanha varia o nascimento; aqui cada um fica exatamente onde o teste pediu.
+    this.sim.enemies.forEach((e, i) => { const [x, y, z] = this.sim.nav.point(this.sim.nav.nearest(...spawns[i]!.p, 2.5)); Object.assign(e.pos, { x, y, z }); Object.assign(e.home, e.pos); });
   }
 
   /** Avança o tempo com a entrada atual, ou até a condição valer. */

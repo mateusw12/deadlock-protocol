@@ -42,6 +42,8 @@ export class NavGrid {
   private readonly stamp: Uint32Array;
   private readonly closed: Uint32Array;
   private round = 0;
+  /** Nós ligados à entrada e afastados de paredes, bons para alguém nascer. */
+  readonly open: Int32Array;
   private readonly heap: number[] = [];
   private readonly f: Float32Array;
 
@@ -117,6 +119,7 @@ export class NavGrid {
     const main = s >= 0 ? this.region[s]! : -1;
     for (let i = 0; i < n; i++) if (this.region[i] !== main) this.links.fill(-1, i * 8, i * 8 + 8);
     this.isolated = this.region.map((r) => (r === main ? 0 : 1));
+    this.open = Int32Array.from({ length: n }, (_, i) => i).filter((i) => this.region[i] === main && this.penalty[i] === 0);
     this.gateOpen.fill(false);
     this.label();
   }
@@ -273,6 +276,18 @@ export class NavGrid {
       cur = n; cx = ix; cz = iz;
     }
     return cur;
+  }
+
+  /** Se dá para ir em linha reta de um ponto a outro, com folga para o corpo. */
+  free(from: Point, to: Point): boolean {
+    const a = this.nearest(from.x, from.y, from.z, 0.5, 0.6), b = this.nearest(to.x, to.y, to.z, 0.5, 0.6);
+    return a >= 0 && b >= 0 && this.straight(a, b);
+  }
+
+  /** Se o ponto cai em piso caminhável. */
+  walkable(x: number, y: number, z: number): boolean {
+    const n = this.nearest(x, y, z, 0.5, 0.6);
+    return n >= 0 && Math.max(Math.abs(this.px[n]! - x), Math.abs(this.pz[n]! - z)) <= 0.26;
   }
 
   /** Reta livre com folga lateral, para o corpo não raspar em quinas. */

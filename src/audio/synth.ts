@@ -2,8 +2,9 @@
 import type { GunId } from '../data/weapons';
 import { modal, Noise, SVF, TAU, type Gen } from './dsp';
 import { GRENADE_SOUNDS, type GrenadeSoundId } from './grenadeSounds';
+import { WORLD_SOUNDS, type WorldSoundId } from './worldSounds';
 
-export type SoundId = GunId | GrenadeSoundId | 'spinUp' | 'leverCycle' | 'slash' | 'stab' | 'bladeFlesh' | 'bladeWall' | 'bladeDraw' | 'enemyShot' | 'dry' | 'magOut' | 'magIn' | 'bolt' | 'switch' | 'hit' | 'head' | 'kill' | 'hurt' | 'impactHard' | 'impactMetal' | 'impactWood' | 'stepHard' | 'stepMetal' | 'stepWood' | 'stepDirt'
+export type SoundId = GunId | GrenadeSoundId | WorldSoundId | 'spinUp' | 'leverCycle' | 'slash' | 'stab' | 'bladeFlesh' | 'bladeWall' | 'bladeDraw' | 'enemyShot' | 'dry' | 'magOut' | 'magIn' | 'bolt' | 'switch' | 'hit' | 'head' | 'kill' | 'hurt' | 'impactHard' | 'impactMetal' | 'impactWood' | 'stepHard' | 'stepMetal' | 'stepWood' | 'stepDirt'
   | 'jump' | 'land' | 'pickup' | 'terminal' | 'beep' | 'gate' | 'objective' | 'win' | 'lose' | 'uiHover' | 'uiClick' | 'uiBuy' | 'uiDeny' | 'alert' | 'whiz' | 'shell' | 'clank';
 
 const env = (t: number, a: number, d: number): number => (t < a ? t / a : Math.exp(-(t - a) / d));
@@ -43,6 +44,7 @@ const soft = (p: number): number => Math.sin(TAU * p) + 0.25 * Math.sin(TAU * 2 
 
 const DEFS: Record<SoundId, [number, (sr: number) => Gen]> = {
   ...GRENADE_SOUNDS,
+  ...WORLD_SOUNDS,
   pistol: [0.5, (sr) => gun(11, { body: 0.045, bright: 5200, tail: 0.13, thump: 0.8, thumpHz: 130, crack: 0.9, mech: 0.5 }, sr)],
   smg: [0.4, (sr) => gun(23, { body: 0.032, bright: 4200, tail: 0.1, thump: 0.65, thumpHz: 120, crack: 0.6, mech: 0.6 }, sr)],
   carbine: [0.65, (sr) => gun(37, { body: 0.055, bright: 6200, tail: 0.18, thump: 1.0, thumpHz: 105, crack: 1.1, mech: 0.45 }, sr)],

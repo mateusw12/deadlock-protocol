@@ -48,9 +48,11 @@ export function storeSettings(s: Settings): void { try { localStorage.setItem(KE
 export interface QualityPreset {
   maxPixelRatio: number; msaa: number; shadowSize: number; shadowEvery: number; shadowRange: number; spotShadow: boolean; ao: boolean; bloom: boolean;
   anisotropy: number; normalMaps: boolean; lodNear: number; propFar: number; particles: number; decals: number;
+  /** Paredes e pisos sem reflexo nem relevo. */
+  plainSurfaces: boolean;
 }
 export const QUALITY: Record<QualityId, QualityPreset> = {
-  low: { maxPixelRatio: 0.75, msaa: 0, shadowSize: 1024, shadowEvery: 3, shadowRange: 22, spotShadow: false, ao: false, bloom: false, anisotropy: 2, normalMaps: false, lodNear: 7, propFar: 45, particles: 120, decals: 40 },
-  medium: { maxPixelRatio: 1, msaa: 2, shadowSize: 1536, shadowEvery: 2, shadowRange: 30, spotShadow: true, ao: false, bloom: true, anisotropy: 4, normalMaps: true, lodNear: 13, propFar: 75, particles: 240, decals: 90 },
-  high: { maxPixelRatio: 1.5, msaa: 4, shadowSize: 2560, shadowEvery: 1, shadowRange: 38, spotShadow: true, ao: true, bloom: true, anisotropy: 8, normalMaps: true, lodNear: 24, propFar: 130, particles: 420, decals: 160 },
+  low: { maxPixelRatio: 0.75, msaa: 0, shadowSize: 1024, shadowEvery: 3, shadowRange: 22, spotShadow: false, ao: false, bloom: false, anisotropy: 2, normalMaps: false, lodNear: 7, propFar: 45, particles: 120, decals: 40, plainSurfaces: true },
+  medium: { maxPixelRatio: 1, msaa: 2, shadowSize: 1536, shadowEvery: 2, shadowRange: 30, spotShadow: true, ao: false, bloom: true, anisotropy: 4, normalMaps: true, lodNear: 13, propFar: 75, particles: 240, decals: 90, plainSurfaces: false },
+  high: { maxPixelRatio: 1.5, msaa: 4, shadowSize: 2560, shadowEvery: 1, shadowRange: 38, spotShadow: true, ao: true, bloom: true, anisotropy: 8, normalMaps: true, lodNear: 24, propFar: 130, particles: 420, decals: 160, plainSurfaces: false },
 };

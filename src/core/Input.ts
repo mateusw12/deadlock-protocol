@@ -29,6 +29,9 @@ export class Input {
   apply(s: Settings): void { this.settings = s; }
   get locked(): boolean { return this.fakeLock || document.pointerLockElement === this.canvas; }
 
+  /** Placar aberto enquanto Tab está apertado. */
+  get scores(): boolean { return this.active && this.keys.has('Tab'); }
+
   /** Pede o cursor. Rejeita quando o navegador recusa (por exemplo, logo após Esc). */
   async lock(): Promise<void> {
     if (this.locked) return;

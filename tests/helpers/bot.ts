@@ -74,7 +74,7 @@ export async function playLevel(index: number, o: { primary: WeaponId | null; up
     input.aim = !!foe && fd > 6;
     const onTarget = !!foe && Math.abs(a) < 0.03;
     input.fire = onTarget && (p.weapon.def.automatic || i % 12 < 6);
-    input.interact = sim.nearTerminal !== null;
+    input.interact = sim.nearTerminal !== null || (/^(Abrir|Levantar)/.test(sim.nearUse ?? '') && i % 20 < 3);
     if (!foe && p.weapon.ammo < p.weapon.capacity * 0.5) input.reload = true;
     // Destrava pulando caso encoste em algo.
     stuck = (mx || mz) && Math.hypot(p.pos.x - last.x, p.pos.z - last.z) < 0.01 ? stuck + 1 : 0;

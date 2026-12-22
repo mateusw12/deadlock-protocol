@@ -1,9 +1,12 @@
 import { Vector3, type PerspectiveCamera } from 'three';
+import type { SimEvent } from '../core/events';
 import type { Simulation } from '../core/Simulation';
 import { GEAR } from '../data/gear';
 import { GRENADE_LIST, GRENADES } from '../data/grenades';
 import type { LevelDef } from '../levels/types';
+import type { TeamMatch } from '../match/TeamMatch';
 import { clock, h } from './dom';
+import { MatchHud } from './MatchHud';
 import { Minimap } from './Minimap';
 
 const v = new Vector3();
@@ -27,7 +30,11 @@ export class Hud {
   private fpsN = 0;
   private fpsMax = 0;
 
-  constructor(level: LevelDef) {
+  /** Placar, abates e aliados; só na partida livre. */
+  private readonly versus: MatchHud | null;
+
+  constructor(level: LevelDef, match: TeamMatch | null = null) {
+    this.versus = match ? new MatchHud(match) : null;
     const mk = (k: string, tag: 'div' | 'span' | 'b' = 'div', cls = k): HTMLElement => (this.t[k] = h(tag, { class: cls }));
     this.map = new Minimap(level);
     const dirs = h('div', { class: 'hurt-dirs' });
@@ -45,6 +52,7 @@ export class Hud {
       h('div', { class: 'vitals' }, h('div', { class: 'vital hp' }, mk('hp', 'b'), h('span', {}, 'Vida'), h('div', { class: 'bar' }, mk('hpBar', 'div', 'fill'))), h('div', { class: 'vital ar' }, mk('ar', 'b'), h('span', {}, 'Proteção'), h('div', { class: 'bar' }, mk('arBar', 'div', 'fill')))),
       h('div', { class: 'gun' }, mk('gunName', 'span', 'gun-name'), h('div', { class: 'ammo' }, mk('ammo', 'b'), mk('reserve', 'span')), h('div', { class: 'bar' }, mk('reload', 'div', 'fill')), h('ol', { class: 'slots' }, ...this.slots, this.nades), h('div', { class: 'nade-tip' }, h('span', {}, 'Esquerdo: longe'), h('span', {}, 'Direito: perto'))),
       h('div', { class: 'prompt' }, h('kbd', {}, 'E'), mk('promptText', 'span', 'prompt-text'), h('div', { class: 'bar' }, mk('promptBar', 'div', 'fill'))), this.feed, this.banner, mk('fps'));
+    if (this.versus) { this.el.classList.add('match'); this.el.append(...this.versus.parts); }
   }
 
   private text(k: string, s: string): void { if (this.cache.get(k) !== s) { this.cache.set(k, s); this.t[k]!.textContent = s; } }
@@ -69,7 +77,11 @@ export class Hud {
     setTimeout(() => n.remove(), 2600);
   }
 
-  update(dt: number, sim: Simulation, cam: PerspectiveCamera): void {
+  kill(e: Extract<SimEvent, { type: 'kill' }>): void { this.versus?.kill(e); }
+
+  update(dt: number, sim: Simulation, cam: PerspectiveCamera, scores = false): void {
+    this.versus?.update(sim, cam, scores);
+    this.flag('down', this.versus !== null && !sim.player.alive);
     const p = sim.player, w = p.weapon;
     this.text('hp', String(Math.ceil(p.health)));
     this.text('ar', String(Math.ceil(p.armor)));
@@ -111,7 +123,9 @@ export class Hud {
     this.flag('running', p.sprinting);
     // Interação.
     const near = sim.nearTerminal;
-    this.flag('can-use', near !== null);
+    this.flag('can-use', near !== null || sim.nearUse !== null);
+    this.flag('tap', near === null);
+    if (!near && sim.nearUse) this.text('promptText', sim.nearUse);
     if (near) { const t = sim.level.terminals.find((q) => q.id === near); this.text('promptText', `Segure para usar: ${t?.label ?? ''}`); this.style('promptBar', 'transform', `scaleX(${sim.interact.toFixed(3)})`); }
 
     this.hitT -= dt;

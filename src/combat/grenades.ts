@@ -109,9 +109,9 @@ const FLESH = 0.12;
 const ROLL = 5.5;
 /** Telhados e vigas só decorativos para o resto do jogo: seguram granada e fumaça. */
 export const SHELL = 32;
-const FLY_MASK = mask(G.WORLD, G.CLIP, G.GATE, SHELL, G.ENEMY);
-const REST_MASK = mask(G.WORLD, G.CLIP, G.GATE, SHELL);
-const PUFF_MASK = mask(G.WORLD, G.GATE, SHELL);
+const FLY_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.DOOR, SHELL, G.ENEMY);
+const REST_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.DOOR, SHELL);
+const PUFF_MASK = mask(G.WORLD, G.GATE, G.DOOR, SHELL);
 const SKIN = 0.002;
 const IDENT = { x: 0, y: 0, z: 0, w: 1 };
 const ray = newHit();

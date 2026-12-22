@@ -244,25 +244,55 @@ export function workstation(b: LevelBuilder, x: number, z: number, ryDeg: number
   }
 }
 
-/** Carreta com baú (comprimento em Z quando alongZ). `cab` inclui o cavalo na frente (-eixo). */
-export function truck(b: LevelBuilder, x: number, z: number, alongZ: boolean, tint: number, cab = true, len = 11): void {
-  const P = (l: number, y: number, w: number, sl: number, sy: number, sw: number, mat: 'paintedSteel' | 'sheet' | 'rubber' | 'metalFlat' | 'windowDark', t: number, solid = false): void => {
-    b.box(alongZ ? [x + w, y, z + l] : [x + l, y, z + w], alongZ ? [sw, sy, sl] : [sl, sy, sw], mat, { tint: t, collider: solid ? 'world' : 'none', unlit: mat === 'windowDark' });
-  };
-  P(0, 2.5, 0, len, 2.7, 2.5, 'sheet', tint, true);
-  P(0, 1.02, 0, len - 0.6, 0.26, 1.1, 'metalFlat', 0x2b2f31);
-  P(len / 2 - 0.02, 2.5, 0, 0.08, 2.6, 0.08, 'metalFlat', 0x777b7a);
-  for (const w of [-0.95, 0.95]) for (const l of [len / 2 - 1.2, len / 2 - 2.4]) P(l, 0.5, w, 1, 1, 0.4, 'rubber', 0x2c2c2c, true);
-  for (const w of [-0.8, 0.8]) P(-len / 2 + 2.2, 0.55, w, 0.16, 1.1, 0.16, 'metalFlat', 0x55595a, true);
+/** Carreta com baú (comprimento em Z quando alongZ; menos de 10 m usa o baú curto). `cab` engata o cavalo na frente (-eixo). A colisão são caixas simples: dá para rastejar e atirar por baixo. */
+export function truck(b: LevelBuilder, x: number, z: number, alongZ: boolean, cab = true, len: 11 | 8.4 = 11): void {
+  const hit = (l0: number, l1: number, y0: number, y1: number, w0: number, w1: number): void => { b.clip(alongZ ? x + w0 : x + l0, y0, alongZ ? z + l0 : z + w0, alongZ ? x + w1 : x + l1, y1, alongZ ? z + l1 : z + w1, 'world'); };
+  const ry = alongZ ? 0 : 90, f = -len / 2;
+  b.prop(len === 11 ? 'trailer' : 'trailer_short', x, 0, z, ry);
+  hit(f, -f, 1.05, 3.88, -1.25, 1.25);
+  for (const s of [-1, 1]) { const w = s * 1.0; hit(-f - 2.85, -f - 0.6, 0, 1.05, w - 0.27, w + 0.27); hit(f + 3.4, f + 3.6, 0, 1.05, s * 0.82 - 0.1, s * 0.82 + 0.1); }
   if (!cab) return;
-  const c = -len / 2 - 1.5;
-  P(c, 1.75, 0, 2.1, 2.5, 2.4, 'paintedSteel', 0x8d3a28, true);
-  P(c - 0.55, 2.3, 0, 1.06, 0.95, 2.44, 'windowDark', 0xffffff);
-  P(c - 1.08, 0.75, 0, 0.14, 0.7, 2.4, 'metalFlat', 0x3a3e40);
-  P(c - 1.07, 1.45, 0, 0.06, 0.55, 1.3, 'metalFlat', 0x1d2022);
-  for (const w of [-1, 1]) { P(c - 1.17, 0.85, w * 0.88, 0.05, 0.26, 0.42, 'metalFlat', 0xe8e6d8); P(c - 0.95, 2.35, w * 1.42, 0.12, 0.6, 0.26, 'metalFlat', 0x17191a); P(c + 0.2, 1.7, w * 1.21, 0.05, 1.9, 0.05, 'metalFlat', 0x3a1c16); P(c + 0.4, 0.62, w * 1.05, 0.7, 0.3, 0.34, 'metalFlat', 0x2c2f31); }
-  P(c + 0.2, 3.2, 0, 1.6, 0.4, 2.1, 'paintedSteel', 0x8d3a28);
-  for (const w of [-1, 1]) for (const l of [c - 0.4, c + 1.9]) P(l, 0.5, w, 1, 1, 0.38, 'rubber', 0x2c2c2c);
+  // O pino do baú fica sobre a quinta roda.
+  const at = f + 0.07, front = f - 3.0;
+  const cars = b.fixtures.vehicles, trailer = cars[cars.length - 1]!;
+  b.prop('truck_cab', alongZ ? x : x + at, 0, alongZ ? z + at : z, ry);
+  trailer.tow = cars.length - 1;
+  hit(front, f - 0.72, 0.5, 3.0, -1.2, 1.2); hit(f - 2.4, f - 0.72, 3.0, 3.65, -1.05, 1.05); hit(f - 0.72, f + 3.2, 0.7, 1.05, -0.5, 0.5);
+  for (const s of [-1, 1]) { hit(f - 2.55, f - 1.55, 0, 0.5, s * 1.02 - 0.17, s * 1.02 + 0.17); hit(f + 0.72, f + 2.95, 0, 1.05, s * 0.88 - 0.32, s * 0.88 + 0.32); }
+}
+
+/** Guarita de portaria: alvenaria com esquadrias, porta a oeste, laje com pingadeira e calha. */
+export function guardhouse(b: LevelBuilder, x0: number, z0: number, x1: number, z1: number): void {
+  const y = 0.12, h = 2.7, t = 0.18, WALL = 0xd9d3c4, BAND = 0x3d5f73, FRAME = 0xb4b9b8, L = x1 - x0, D = z1 - z0;
+  b.block(x0 - 0.25, 0, z0 - 0.25, x1 + 0.25, y, z1 + 0.25, 'concrete'); b.floor(x0, z0, x1, z1, 'tilesFloor', y + 0.01, 0.01);
+  const wide = { a: 0.7, b: L - 0.7, y0: 0.95, y1: 2.1, bare: true }, tall = { a: D - 2.2, b: D - 0.6, y0: 0.95, y1: 2.1, bare: true }, door = { a: 0.7, b: 1.7, y1: 2.12, ajar: true, door: 'steel' as const };
+  b.room(x0, z0, x1, z1, y, h, 'plasterClean', { n: [wide], s: [wide], w: [door, tall], e: [tall] }, { t, tint: WALL });
+  // Faixa pintada, rodapé e cunhais.
+  const strip = (y0: number, y1: number, k: number, tint: number, mat: 'paintedSteel' | 'concreteDark' | 'metalFlat'): void => {
+    for (const [z, s] of [[z0, -1], [z1, 1]] as const) b.deco([(x0 + x1) / 2, (y0 + y1) / 2 + y, z + s * t / 2], [L + t + k * 2, y1 - y0, k * 2], mat, { tint });
+    b.deco([x1 + t / 2, (y0 + y1) / 2 + y, (z0 + z1) / 2], [k * 2, y1 - y0, D + t], mat, { tint });
+    b.deco([x0 - t / 2, (y0 + y1) / 2 + y, z0 + 0.35 - t / 4], [k * 2, y1 - y0, 0.7 + t / 2], mat, { tint }); b.deco([x0 - t / 2, (y0 + y1) / 2 + y, (z0 + 1.7 + z1) / 2 + t / 4], [k * 2, y1 - y0, D - 1.7 + t / 2], mat, { tint });
+  };
+  strip(0, 0.22, 0.02, 0x8c8a82, 'concreteDark'); strip(0.58, 0.86, 0.006, BAND, 'paintedSteel');
+  // Esquadrias: caixilho, montantes, peitoril e vidro que deixa atirar.
+  const sash = (alongX: boolean, c: number, a: number, e: number, out: number): void => {
+    const P = (o: number, yy: number, d: number, w: number, hh: number, th: number, mat: 'metalFlat' | 'glass' | 'concrete', tint = FRAME): void => { b.deco(alongX ? [o, y + yy, c + out * d] : [c + out * d, y + yy, o], alongX ? [w, hh, th] : [th, hh, w], mat, { tint, unlit: true, castShadow: mat !== 'glass' }); };
+    const m = (a + e) / 2, W = e - a, n = Math.max(2, Math.round(W / 0.95));
+    for (const yy of [0.98, 2.07]) P(m, yy, 0, W, 0.07, 0.1, 'metalFlat');
+    for (let i = 0; i <= n; i++) P(a + 0.035 + ((W - 0.07) * i) / n, 1.525, 0, i % n ? 0.05 : 0.07, 1.1, i % n ? 0.07 : 0.1, 'metalFlat');
+    P(m, 1.525, 0, W, 1.1, 0.012, 'glass'); P(m, 0.92, 0.1, W + 0.16, 0.06, 0.3, 'concrete', 0xcfcabd);
+  };
+  sash(true, z0, x0 + wide.a, x0 + wide.b, -1); sash(true, z1, x0 + wide.a, x0 + wide.b, 1); sash(false, x0, z0 + tall.a, z0 + tall.b, -1); sash(false, x1, z0 + tall.a, z0 + tall.b, 1);
+  const dz = z0 + 0.7;
+  // Laje, platibanda, calha e descida.
+  const top = y + h;
+  b.block(x0 - 0.55, top, z0 - 0.55, x1 + 0.55, top + 0.16, z1 + 0.55, 'concrete', { tint: 0xd6d2c6 });
+  for (const s of [-1, 1]) { b.deco([(x0 + x1) / 2, top + 0.2, (z0 + z1) / 2 + s * (D / 2 + 0.52)], [L + 1.16, 0.3, 0.07], 'paintedSteel', { tint: BAND }); b.deco([(x0 + x1) / 2 + s * (L / 2 + 0.52), top + 0.2, (z0 + z1) / 2], [0.07, 0.3, D + 0.98], 'paintedSteel', { tint: BAND }); }
+  b.pipe([x1 + 0.17, y, z1 + 0.17], [x1 + 0.17, top, z1 + 0.17], 0.08, 0x9aa0a0); b.pipe([x0 + 0.5, top + 0.1, z1 - 0.5], [x0 + 0.5, top + 2.3, z1 - 0.5], 0.05, 0x8f9596);
+  b.prop('aircon', x1 + 0.3, y + 0.05, z0 + 1.2, 90).prop('security_camera_01', x0 - 0.1, top - 0.35, z1 - 0.1, -90);
+  b.deco([x0 - 0.16, y + 2.36, dz + 0.5], [0.14, 0.1, 0.34], 'metalFlat', { tint: 0x2f3436, unlit: true }); b.deco([x0 - 0.17, y + 2.3, dz + 0.5], [0.1, 0.03, 0.28], 'glowWarm', { unlit: true, castShadow: false });
+  // Balizadores.
+  for (const z of [z0 - 0.5, z1 + 0.5]) for (const x of [x0 - 0.9, x1 + 0.5]) { b.cyl([x, 0.5, z], 0.16, 1, 'paintedSteel', { tint: 0xc79a22 }); b.deco([x, 0.72, z], [0.165, 0.14, 0.165], 'flat', { shape: 'cyl', tint: 0x1d2022, unlit: true }); }
 }
 
 /** Poste com refletor. */

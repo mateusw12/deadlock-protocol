@@ -11,6 +11,7 @@ export class Rng {
   }
   range(a: number, b: number): number { return a + this.next() * (b - a); }
   int(a: number, b: number): number { return Math.floor(this.range(a, b + 1)); }
+  pick<T>(list: readonly T[]): T { return list[this.int(0, list.length - 1)]!; }
   /** Aproximação de normal(0,1). */
   gauss(): number { return (this.next() + this.next() + this.next() + this.next() - 2) * 1.732; }
 }

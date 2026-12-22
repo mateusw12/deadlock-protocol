@@ -1,4 +1,4 @@
-import { Color, DataTexture, LinearMipmapLinearFilter, LinearFilter, RepeatWrapping, Vector3, type Material, type MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from 'three';
+import { Color, DataTexture, LinearMipmapLinearFilter, LinearFilter, RepeatWrapping, Vector3, type Material, type MeshLambertMaterial, type MeshStandardMaterial, type WebGLProgramParametersWithUniforms } from 'three';
 
 /** Valores compartilhados por todos os materiais da fase. */
 export const lightUniforms = { uLmRange: { value: 1 }, uSpecScale: { value: 1 }, uFill: { value: new Color(0, 0, 0) } };
@@ -97,12 +97,12 @@ const WEAR_NORMAL = /* glsl */ `
 `;
 
 /** Superfícies da fase: GI vem do atlas pré-calculado; reflexo do HDRI atenuado onde é escuro; desgaste por cima da textura. */
-export function litMaterial(m: MeshStandardMaterial, wear: readonly [number, number, number], detail: boolean): MeshStandardMaterial {
+export function litMaterial(m: MeshStandardMaterial | MeshLambertMaterial, wear: readonly [number, number, number], detail: boolean, metal = 'metalness' in m && m.metalness > 0.25): void {
   const worn = wear.some((v) => v > 0);
   m.onBeforeCompile = (sh) => {
     inject(sh, worn ? WEAR_DECL : '', 'vec3 lmT = texture2D( lightMap, vLightMapUv ).rgb;\nbakedIrr = lmT * lmT * uLmRange * PI;');
     if (!worn) return;
-    Object.assign(sh.uniforms, { uNoise: { value: noiseTexture() }, uWear: { value: new Vector3(...wear) }, uBare: { value: m.metalness > 0.25 ? 1 : 0 } });
+    Object.assign(sh.uniforms, { uNoise: { value: noiseTexture() }, uWear: { value: new Vector3(...wear) }, uBare: { value: metal ? 1 : 0 } });
     // Vértices já estão no mundo.
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wear;\nvarying vec4 vWear;\nvarying vec3 vPosW;\nvarying vec3 vNorW;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvWear = wear; vPosW = position; vNorW = normal;');
     sh.fragmentShader = `${detail ? '#define WEAR_DETAIL\n' : ''}${sh.fragmentShader}`
@@ -112,7 +112,6 @@ export function litMaterial(m: MeshStandardMaterial, wear: readonly [number, num
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${WEAR_NORMAL}`);
   };
   m.customProgramCacheKey = () => `lit${worn ? 1 : 0}${detail ? 1 : 0}`;
-  return m;
 }
 
 /** Objetos instanciados e miudezas: ambiente (cima, lados, baixo) por instância ou por vértice. `leaves`: a normal da copa vale para os dois lados da folha. */

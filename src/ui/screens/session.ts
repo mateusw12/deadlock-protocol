@@ -2,40 +2,47 @@ import type { Simulation } from '../../core/Simulation';
 import { GEAR_LIST } from '../../data/gear';
 import { WEAPON_LIST } from '../../data/weapons';
 import { getLevel, LEVEL_COUNT } from '../../levels';
+import type { LevelDef } from '../../levels/types';
+import { TEAM_NAMES } from '../../match/roster';
 import type { RewardBreakdown } from '../../persistence/economy';
 import type { SaveData } from '../../persistence/save';
 import { clock, fmt, h } from '../dom';
 import type { Host, ScreenDef } from '../host';
 import { button, coins, photo, sign } from '../parts';
 
-const key = (k: string, what: string): HTMLElement => h('li', {}, h('kbd', {}, k), what);
+export const key = (k: string, what: string): HTMLElement => h('li', {}, h('kbd', {}, k), what);
 
 export interface LoadingScreen extends ScreenDef { progress(r: number, what: string): void; ready(): void }
 
 /** Instruções da missão enquanto o cenário carrega. */
 export function loadingScreen(app: Host, index: number): LoadingScreen {
   const l = getLevel(index);
+  return boarding(app, l, () => app.menu(), [h('p', { class: 'brief' }, l.briefing), h('ol', { class: 'steps' }, ...l.objectives.map((o) => h('li', {}, o.label)))], [key('E', 'interagir')]);
+}
+
+/** Placa, explicação, teclas e trilho de carregamento. */
+export function boarding(app: Host, l: LevelDef, back: () => void, brief: HTMLElement[], extra: HTMLElement[]): LoadingScreen {
   const fill = h('i'), what = h('span', {}, 'Preparando o mapa');
   const go = button('Começar', () => { void app.resume(); }, { cls: 'btn primary', disabled: true });
   const track = h('div', { class: 'track', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Carregando fase' }, fill);
   const el = h('main', { class: 'screen loading' }, photo(l.id),
-    h('div', { class: 'sheet' }, sign(l, 'h1'), h('p', { class: 'brief' }, l.briefing), h('ol', { class: 'steps' }, ...l.objectives.map((o) => h('li', {}, o.label))),
-      h('ul', { class: 'keys', 'aria-label': 'Controles' }, key('WASD', 'mover'), key('Shift', 'correr'), key('Ctrl', 'agachar'), key('Espaço', 'pular'), key('R', 'recarregar'), key('1 2 3', 'trocar'), key('4', 'granada'), key('G', 'arremesso direto'), key('Q', 'última arma'), ...(app.save.shield ? [key('Botão direito', 'levantar escudo')] : []), key('E', 'interagir'), key('Esc', 'pausar')),
+    h('div', { class: 'sheet' }, sign(l, 'h1'), ...brief,
+      h('ul', { class: 'keys', 'aria-label': 'Controles' }, key('WASD', 'mover'), key('Shift', 'correr'), key('Ctrl', 'agachar'), key('Espaço', 'pular'), key('R', 'recarregar'), key('1 2 3', 'trocar'), key('4', 'granada'), key('G', 'arremesso direto'), key('Q', 'última arma'), ...(app.save.shield ? [key('Botão direito', 'levantar escudo')] : []), ...extra, key('Esc', 'pausar')),
       h('div', { class: 'boarding' }, track, what, go)));
   return {
-    el, back: () => { app.game.unload(); app.menu(); },
+    el, back: () => { app.game.unload(); back(); },
     progress(r, text) { fill.style.transform = `scaleX(${r})`; track.setAttribute('aria-valuenow', String(Math.round(r * 100))); what.textContent = text; },
     ready() { go.disabled = false; el.classList.add('ready'); what.textContent = 'Pronto. O jogo vai capturar o mouse; Esc devolve.'; go.focus(); },
   };
 }
 
 export function pauseScreen(app: Host): ScreenDef {
-  const r = app.game.run!;
-  const el = h('div', { class: 'screen pause', role: 'dialog', 'aria-label': 'Jogo pausado' }, h('div', { class: 'pause-box' }, sign(r.level, 'h1'), h('p', { class: 'brief' }, r.sim.objectives.current?.label ?? ''),
+  const r = app.game.run!, m = r.sim.match, what = m ? 'partida' : 'fase', again = m ? () => app.playMatch(m.config) : () => app.play(r.level.index);
+  const el = h('div', { class: 'screen pause', role: 'dialog', 'aria-label': 'Jogo pausado' }, h('div', { class: 'pause-box' }, sign(r.level, 'h1'), h('p', { class: 'brief' }, m ? `${TEAM_NAMES[0]} ${m.board.score[0]}, ${TEAM_NAMES[1]} ${m.board.score[1]}. Faltam ${clock(Math.ceil(m.board.left))}.` : r.sim.objectives.current?.label ?? ''),
     h('nav', { class: 'menu-list' }, button('Continuar', () => { void app.resume(); }, { cls: 'item main', first: true }),
       button('Configurações', () => app.openSettings(), { cls: 'item' }),
-      button('Reiniciar fase', () => app.confirm({ title: 'Reiniciar a fase?', text: 'O progresso desta tentativa será perdido.', yes: 'Reiniciar fase', run: () => app.play(r.level.index) }), { cls: 'item' }),
-      button('Sair para o menu', () => app.confirm({ title: 'Sair para o menu?', text: 'O progresso desta tentativa será perdido. Créditos e melhorias continuam salvos.', yes: 'Sair para o menu', run: () => app.quit() }), { cls: 'item' }))));
+      button(`Reiniciar ${what}`, () => app.confirm({ title: `Reiniciar a ${what}?`, text: m ? 'O placar volta a zero.' : 'O progresso desta tentativa será perdido.', yes: `Reiniciar ${what}`, run: again }), { cls: 'item' }),
+      button('Sair para o menu', () => app.confirm({ title: 'Sair para o menu?', text: m ? 'A partida termina aqui, sem vencedor.' : 'O progresso desta tentativa será perdido. Créditos e melhorias continuam salvos.', yes: 'Sair para o menu', run: () => app.quit() }), { cls: 'item' }))));
   return { el, overlay: true, back: () => { void app.resume(); } };
 }
 

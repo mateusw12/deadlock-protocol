@@ -1,0 +1,27 @@
+import { ENEMIES, type EnemyDef, type EnemyKind } from '../data/enemies';
+
+/** Nomes dos dois lados: quem segue a linha e o consórcio que a explora. */
+export const TEAM_NAMES = ['Maquinistas', 'Hélix'] as const;
+/** Um por personagem do time, na ordem; o jogador ocupa o lugar do primeiro maquinista. */
+export const BOT_NAMES: readonly [readonly string[], readonly string[]] = [
+  ['Lastro', 'Fagulha', 'Bitola', 'Manivela', 'Dormente', 'Apito', 'Brita', 'Vagonete'],
+  ['Cláusula', 'Recibo', 'Lacre', 'Auditor', 'Protocolo', 'Fiador', 'Dividendo', 'Carimbo'],
+];
+
+const make = (kind: EnemyKind, o: Partial<EnemyDef>): EnemyDef => ({ ...ENEMIES[kind], health: 100, armor: 0, holdsPosition: false, roams: true, sightHalfAngle: 70, reaction: 0.45, ...o });
+
+/** Jeitos de jogar: arma, distância preferida, pressa e paciência. */
+const PROFILES = {
+  rifle: make('scout', { name: 'Fuzileiro', weapon: 'carbine', walkSpeed: 3.3, runSpeed: 4.7, sightRange: 55, damage: 14, burst: [3, 5], shotInterval: 0.1, burstPause: [0.45, 0.95], aimError: 1.9, preferred: [9, 22], aggression: 0.5 }),
+  rush: make('scout', { name: 'Invasor', weapon: 'smg', walkSpeed: 3.5, runSpeed: 5.1, sightRange: 45, damage: 10, burst: [5, 8], shotInterval: 0.07, burstPause: [0.35, 0.75], aimError: 2.6, preferred: [4, 12], aggression: 0.95 }),
+  sniper: make('marksman', { name: 'Vigia', weapon: 'marksman', walkSpeed: 3.1, runSpeed: 4.4, damage: 62, burstPause: [1.7, 2.6], aimError: 0.8, reaction: 0.8, preferred: [16, 48], aggression: 0.1, linger: [4, 9] }),
+  flank: make('scout', { name: 'Rondante', weapon: 'pdw', walkSpeed: 3.4, runSpeed: 4.9, sightRange: 45, damage: 10, burst: [4, 9], shotInterval: 0.075, burstPause: [0.4, 0.9], aimError: 2.3, preferred: [6, 16], aggression: 0.7, linger: [0.8, 2.5] }),
+  tank: make('heavy', { name: 'Couraça', weapon: 'lmg', health: 120, armor: 60, walkSpeed: 2.9, runSpeed: 3.5, sightRange: 45, damage: 12, burst: [8, 14], shotInterval: 0.09, burstPause: [0.8, 1.4], aimError: 2.7, preferred: [6, 18], aggression: 0.7, reaction: 0.6, linger: [1, 3] }),
+  breach: make('scout', { name: 'Arrombador', weapon: 'shotgun', walkSpeed: 3.5, runSpeed: 5.1, sightRange: 40, damage: 46, burst: [1, 2], shotInterval: 0.7, burstPause: [0.8, 1.2], aimError: 3.2, preferred: [2, 7], aggression: 1 }),
+  compact: make('scout', { name: 'Fuzileiro', weapon: 'bullpup', walkSpeed: 3.4, runSpeed: 4.8, sightRange: 50, damage: 12, burst: [3, 6], shotInterval: 0.077, burstPause: [0.4, 0.9], aimError: 2.1, preferred: [7, 18], aggression: 0.6 }),
+  spotter: make('marksman', { name: 'Vigia', weapon: 'dmr', walkSpeed: 3.2, runSpeed: 4.6, sightRange: 65, damage: 27, burst: [1, 3], shotInterval: 0.25, burstPause: [0.8, 1.4], aimError: 1.2, reaction: 0.6, preferred: [12, 34], aggression: 0.3, linger: [2, 5] }),
+} satisfies Record<string, EnemyDef>;
+
+const ORDER: readonly (keyof typeof PROFILES)[] = ['rifle', 'rush', 'sniper', 'flank', 'tank', 'breach', 'compact', 'spotter'];
+/** Mesma mistura nos dois times. */
+export const profileOf = (seat: number): EnemyDef => PROFILES[ORDER[seat % ORDER.length]!];

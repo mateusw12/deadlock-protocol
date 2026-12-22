@@ -36,6 +36,14 @@ const line = (b: LevelBuilder, x0: number, z0: number, x1: number, z1: number, t
 /** Esteira de carga ao longo de Z: longarinas, roletes, tambores, pés e motor. */
 export function conveyor(b: LevelBuilder, x: number, z0: number, z1: number): void {
   const len = z1 - z0, mid = (z0 + z1) / 2;
+  b.fixtures.belts.push({ x, z0, z1, y: 0.885, dir: -1, panel: [x - 0.72, 1.0, z1 - 0.8] });
+  // Túneis de leitura nas pontas: a carga entra por um e sai pelo outro.
+  for (const z of [z0 + 0.55, z1 - 0.55]) {
+    const o: SolidOpts = { unlit: true };
+    for (const k of [-1, 1]) b.deco([x + k * 0.6, 1.36, z], [0.08, 0.92, 1.1], 'paintedSteel', { tint: 0x2f5676, ...o });
+    b.deco([x, 1.86, z], [1.28, 0.1, 1.1], 'paintedSteel', { tint: 0x2f5676, ...o });
+    for (const e of [-1, 1]) { for (let i = 0; i < 7; i++) b.deco([x - 0.48 + i * 0.16, 1.4, z + e * 0.52], [0.14, 0.82 - (i % 3) * 0.02, 0.012], 'rubber', { tint: i % 2 ? 0x2c2d2c : 0x343534, ...o }); b.deco([x, 1.86, z + e * 0.56], [0.5, 0.05, 0.02], 'glowAmber', { unlit: true, castShadow: false }); }
+  }
   b.box([x, 0.86, mid], [1.04, 0.05, len - 0.2], 'rubber', { tint: 0x9a9a98 });
   b.deco([x, 0.7, mid], [1.0, 0.03, len - 0.3], 'rubber', { tint: 0x707070 });
   b.clip(x - 0.6, 0, z0, x + 0.6, 0.84, z1);

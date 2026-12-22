@@ -2,6 +2,7 @@ import { Game } from '../core/Game';
 import { loadSettings, storeSettings, type Settings } from '../core/settings';
 import type { Simulation } from '../core/Simulation';
 import { LEVEL_COUNT } from '../levels';
+import { loadMatch, storeMatch, type MatchConfig } from '../match/config';
 import { completeLevel, isUnlocked, rewardFor, type LevelOutcome } from '../persistence/economy';
 import { loadSave, storeSave, type SaveData } from '../persistence/save';
 import { h } from './dom';
@@ -9,6 +10,7 @@ import type { Host, ScreenDef } from './host';
 import { focusFirst, moveFocus, trapTab } from './nav';
 import { button } from './parts';
 import { creditsScreen } from './screens/credits';
+import { freeplayScreen, matchLoading, matchResult } from './screens/freeplay';
 import { campaignScreen, menuScreen } from './screens/menu';
 import { loadingScreen, loseScreen, pauseScreen, winScreen, type LoadingScreen } from './screens/session';
 import { settingsScreen } from './screens/settings';
@@ -27,7 +29,7 @@ export class App implements Host {
   private readonly ui = h('div', { class: 'ui' });
   private readonly toasts = h('div', { class: 'toasts', role: 'status' });
   private loading: LoadingScreen | null = null;
-  private playing = 0;
+  private retry: () => void = () => this.menu();
   private storageWarned = false;
 
   constructor(root: HTMLElement, canvas: HTMLCanvasElement, debug: boolean) {
@@ -41,6 +43,7 @@ export class App implements Host {
       progress: (r, what) => this.loading?.progress(r, what),
       won: (o, sim) => this.won(o, sim),
       lost: (sim) => this.show(loseScreen(this, sim)),
+      over: (sim) => this.show(matchResult(this, sim)),
       contextLost: () => this.contextLost(),
     }, debug);
     if (first) {
@@ -128,11 +131,18 @@ export class App implements Host {
   // ---- partida
   play(index: number): void {
     if (!isUnlocked(this.save, index)) return;
-    this.playing = index;
-    const screen = loadingScreen(this, index);
+    this.board(loadingScreen(this, index), index, () => this.play(index));
+  }
+  freeplay(): void { this.show(freeplayScreen(this, loadMatch(LEVEL_COUNT))); }
+  playMatch(c: MatchConfig): void {
+    storeMatch(c);
+    this.board(matchLoading(this, c), c.level, () => this.playMatch(c), c);
+  }
+  private board(screen: LoadingScreen, index: number, retry: () => void, match?: MatchConfig): void {
+    this.retry = retry;
     this.show(screen);
     this.loading = screen;
-    this.game.load(index, this.save).then((ok) => { if (ok && this.loading === screen) screen.ready(); }, (e: unknown) => this.failed(e));
+    this.game.load(index, this.save, match).then((ok) => { if (ok && this.loading === screen) screen.ready(); }, (e: unknown) => this.failed(e));
   }
 
   async resume(): Promise<void> {
@@ -158,7 +168,7 @@ export class App implements Host {
   private failed(e: unknown): void {
     console.error(e);
     this.game.unload();
-    this.problem('A fase não carregou', 'Um arquivo do cenário falhou. Confira a conexão e tente de novo; seu progresso está salvo.', () => this.play(this.playing));
+    this.problem('A fase não carregou', 'Um arquivo do cenário falhou. Confira a conexão e tente de novo; seu progresso está salvo.', () => this.retry());
   }
   private contextLost(): void {
     this.problem('O vídeo parou', 'O navegador desligou a placa de vídeo, o que acontece quando falta memória ou o driver reinicia. Seu progresso está salvo.', () => window.location.reload(), 'Reabrir o jogo');

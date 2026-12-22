@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Euler, Float32BufferAttribute, Fog, Frustum, Group, InstancedBufferAttribute,
-  InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PMREMGenerator, Quaternion, RingGeometry, Scene, ShaderMaterial, Sphere, SpotLight, Texture, Vector3,
-  type Camera, type Group as ThreeGroup, type WebGLRenderer,
+  InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Object3D, PMREMGenerator, Quaternion, RingGeometry, Scene, ShaderMaterial, Sphere, SpotLight, Texture, Vector3,
+  type Camera, type Group as ThreeGroup, type MeshPhysicalMaterial, type WebGLRenderer,
 } from 'three';
 import type { AssetManager } from '../assets/AssetManager';
 import { AmbientCube, dynamicMaterial, isStandard, lightUniforms, litMaterial, propMaterial } from '../assets/shading';
@@ -47,6 +47,7 @@ interface PropBatch { id: PropId; near: InstancedMesh[]; far: InstancedMesh[]; m
 const CHUNK = 32;
 const SHADOW_CHUNK = 48;
 const sphere = new Sphere();
+const cube = Array.from({ length: 6 }, () => new Vector3());
 
 export class LevelView {
   readonly scene = new Scene();
@@ -54,6 +55,10 @@ export class LevelView {
   sun: DirectionalLight | null = null;
   private readonly spots: SpotLight[] = [];
   private readonly batches: PropBatch[] = [];
+  /** Onde está cada objeto de `level.props`: lote e posição nele. */
+  private readonly slot = new Map<number, [PropBatch, number]>();
+  /** Lotes com objeto que se moveu neste quadro. */
+  private readonly stirred = new Set<PropBatch>();
   private readonly gates: Mesh[] = [];
   private readonly gateDrop: number[] = [];
   readonly terminals = new Map<string, { group: Group; screen: MeshStandardMaterial }>();
@@ -98,7 +103,7 @@ export class LevelView {
     lm.flipY = true;
     scene.traverse((o) => {
       const m = (o as Mesh).material;
-      if (m instanceof MeshStandardMaterial && m.userData.lit) { m.lightMap = lm; lm.channel = 1; m.needsUpdate = true; }
+      if ((m instanceof MeshStandardMaterial || m instanceof MeshLambertMaterial) && m.userData.lit) { m.lightMap = lm; lm.channel = 1; m.needsUpdate = true; }
     });
     this.ambientForProps();
     this.buildLights();
@@ -107,7 +112,8 @@ export class LevelView {
     scene.updateMatrixWorld(true);
   }
 
-  private async material(id: MaterialId, lit: boolean): Promise<MeshStandardMaterial> {
+  private async material(id: MaterialId, lit: boolean): Promise<MeshStandardMaterial | MeshLambertMaterial> {
+    if (lit && this.quality.plainSurfaces && !('transparent' in MATERIALS[id])) return this.plain(id);
     const d: (typeof MATERIALS)[MaterialId] & { gray?: boolean; rough?: number; metal?: number; normal?: number; emissive?: number; transparent?: number } = MATERIALS[id];
     const m = new MeshStandardMaterial({ color: d.tint, vertexColors: true, roughness: d.rough ?? 1, metalness: d.metal ?? (d.tex ? 1 : 0) });
     if (d.tex) {
@@ -121,6 +127,18 @@ export class LevelView {
     if (d.emissive) { m.emissive.set(d.tint); m.emissiveIntensity = d.emissive; }
     if (d.transparent) { m.transparent = true; m.opacity = d.transparent; m.depthWrite = false; m.side = DoubleSide; }
     if (lit) { m.userData.lit = true; litMaterial(m, wearOf(d), this.quality.normalMaps); } else if (!d.emissive && !d.transparent) { m.userData.probed = true; propMaterial(m); }
+    this.owned.push(m);
+    return m;
+  }
+
+  /** Superfície só difusa: sem reflexo nem relevo, custa bem menos por ponto na tela. */
+  private async plain(id: MaterialId): Promise<MeshLambertMaterial> {
+    const d: (typeof MATERIALS)[MaterialId] & { gray?: boolean; metal?: number; emissive?: number } = MATERIALS[id];
+    const m = new MeshLambertMaterial({ color: d.tint, vertexColors: true });
+    if (d.tex) m.map = await this.assets.texture(`textures/${d.tex}_${d.gray ? 'gray' : 'diff'}.webp`, { srgb: true });
+    if (d.emissive) { m.emissive.set(d.tint); m.emissiveIntensity = d.emissive; }
+    m.userData.lit = true;
+    litMaterial(m, wearOf(d), false, (d.metal ?? 0) > 0.25);
     this.owned.push(m);
     return m;
   }
@@ -139,7 +157,7 @@ export class LevelView {
       appendSolid(g.data, s, i, lm, floors);
     });
     if (this.level.env.sun) this.buildShadowCasters();
-    const mats = new Map<string, Promise<MeshStandardMaterial>>();
+    const mats = new Map<string, Promise<MeshStandardMaterial | MeshLambertMaterial>>();
     await Promise.all([...groups.values()].map(async (g) => {
       const k = `${g.mat}|${g.lit}`;
       let mp = mats.get(k);
@@ -191,7 +209,8 @@ export class LevelView {
 
   private async buildProps(): Promise<void> {
     const by = new Map<PropId, typeof this.level.props>();
-    for (const p of this.level.props) (by.get(p.id) ?? by.set(p.id, []).get(p.id)!).push(p);
+    const order = new Map<PropId, number[]>();
+    this.level.props.forEach((p, i) => { (by.get(p.id) ?? by.set(p.id, []).get(p.id)!).push(p); (order.get(p.id) ?? order.set(p.id, []).get(p.id)!).push(i); });
     const e = new Euler(), q = new Quaternion(), t = new Vector3(), s = new Vector3();
     await Promise.all([...by].map(async ([id, list]) => {
       const src: ThreeGroup = await this.assets.model(`models/props/${id}.glb`);
@@ -209,6 +228,8 @@ export class LevelView {
           const mat = propMaterial((m.material as MeshStandardMaterial).clone(), (m.material as MeshStandardMaterial).name === 'cards');
           if (!this.quality.normalMaps) mat.normalMap = null;
           if (mat.transparent || mat.alphaTest > 0 || id === 'chainlink' || id.startsWith('bush')) { mat.transparent = false; mat.alphaTest = 0.4; mat.side = DoubleSide; }
+          // Vidro com refração faria o cenário inteiro ser desenhado duas vezes.
+          if ((mat as MeshPhysicalMaterial).transmission > 0) { (mat as MeshPhysicalMaterial).transmission = 0; mat.transparent = true; mat.opacity = 0.35; mat.depthWrite = false; }
           const im = new InstancedMesh(geo, mat, list.length);
           im.frustumCulled = false;
           im.count = 0;
@@ -224,6 +245,7 @@ export class LevelView {
       batch.far = make('lod1');
       if (!batch.far.length) batch.far = batch.near;
       this.batches.push(batch);
+      order.get(id)!.forEach((prop, i) => this.slot.set(prop, [batch, i]));
     }));
   }
 
@@ -371,6 +393,21 @@ export class LevelView {
     }
   }
 
+  /** Move um objeto da fase; `m` nulo some com ele. A luz do lugar novo é relida. */
+  moveProp(prop: number, m: Matrix4 | null, relight = true): void {
+    const s = this.slot.get(prop);
+    if (!s) return;
+    const [b, i] = s, p = b.pos[i]!;
+    this.stirred.add(b);
+    if (!m) { p.y = -1e4; return; }
+    b.mats[i]!.copy(m);
+    if (!relight) return;
+    p.setFromMatrixPosition(m);
+    this.probes.sample(p.x, p.y + 0.3, p.z, cube);
+    cube[2]!.toArray(b.amb[0]!, i * 3); cube[3]!.toArray(b.amb[2]!, i * 3);
+    cube[0]!.add(cube[1]!).add(cube[4]!).add(cube[5]!).multiplyScalar(0.25).toArray(b.amb[1]!, i * 3);
+  }
+
   openGate(i: number): void { this.gateDrop[i] = 0; }
   takePickup(i: number): void { const p = this.pickups[i]; if (p) p.visible = false; }
   terminalDone(id: string): void { this.terminals.get(id)?.screen.emissive.set(0x4fe08a); }
@@ -392,7 +429,8 @@ export class LevelView {
     for (const [i, k] of this.pickups.entries()) if (k.visible) k.position.y = this.level.pickups[i]!.p[1] + 0.02 + Math.abs(Math.sin(time * 1.6 + i)) * 0.03;
     // Troca de LOD e recorte de instâncias.
     this.sinceBucket += dt;
-    if (this.sinceBucket > 0.08) { this.sinceBucket = 0; this.bucket(camera); }
+    if (this.sinceBucket > 0.08) { this.sinceBucket = 0; this.bucket(camera, this.batches); } else if (this.stirred.size) this.bucket(camera, this.stirred);
+    this.stirred.clear();
     const f = this.frame++;
     if (this.sun) {
       // Sombra acompanha a câmera, presa à grade de texels para não tremer.
@@ -406,10 +444,10 @@ export class LevelView {
     if (f % this.quality.shadowEvery === 0) shadows.needsUpdate = true;
   }
 
-  private bucket(camera: Camera): void {
+  private bucket(camera: Camera, batches: Iterable<PropBatch>): void {
     this.frustum.setFromProjectionMatrix(this.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const { lodNear, propFar } = this.quality;
-    for (const b of this.batches) {
+    for (const b of batches) {
       let n = 0, f = 0;
       const same = b.far === b.near;
       const farMax = b.radius > 1.2 ? propFar * 1.8 : b.radius > 0.5 ? propFar : propFar * 0.5;

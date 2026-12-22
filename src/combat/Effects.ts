@@ -206,6 +206,19 @@ export class Effects {
     this.decals.instanceMatrix.needsUpdate = true;
   }
 
+  /** Fagulha elétrica solta. */
+  spark(at: P3): void {
+    c1.setHex(0xffd890);
+    for (let i = 0; i < 6 * this.fxScale; i++) this.sparks.emit(at, (Math.random() - 0.5) * 3, Math.random() * 1.2 - 0.6, (Math.random() - 0.5) * 3, 0.25 + Math.random() * 0.4, 0.03, 0, 10, 0.8, c1);
+  }
+
+  /** Ar saindo com pressão: um sopro curto por chamada. */
+  puff(at: P3, dir: P3, power: number, tint = 0xb9b4aa): void {
+    c1.setHex(tint);
+    const v = 2.4 * power, j = (): number => (Math.random() - 0.5) * 0.7 * power;
+    this.smoke.emit(at, dir.x * v + j(), dir.y * v + j() * 0.5, dir.z * v + j(), 0.3 + Math.random() * 0.35, 0.05, 0.3 + 0.3 * power, 0.2, 3.2, c1);
+  }
+
   /** Acerto em inimigo: fragmentos da proteção e poeira do tecido. */
   bodyHit(at: P3, armored: boolean, head: boolean): void {
     c1.setHex(armored ? 0xffd08a : 0xc0a890);

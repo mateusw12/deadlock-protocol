@@ -4,15 +4,15 @@ import type { MaterialId } from '../data/materials';
 import { propInfo } from '../data/props';
 import type { LevelDef } from '../levels/types';
 
-export const G = { WORLD: 1, CLIP: 2, PLAYER: 4, ENEMY: 8, GATE: 16 } as const;
+export const G = { WORLD: 1, CLIP: 2, PLAYER: 4, ENEMY: 8, GATE: 16, /** Bots do time do jogador: balas e corpo dele passam por eles. 32 é a casca das granadas. */ ALLY: 64, GLASS: 128, DOOR: 256, /** Miudeza solta: leva tiro, mas não barra ninguém. */ LOOSE: 512 } as const;
 const groups = (member: number, filter: number): number => ((member << 16) | filter) >>> 0;
 /** Máscara para consultas: enxerga os grupos indicados. */
 export const mask = (...g: number[]): number => groups(0xffff, g.reduce((a, b) => a | b, 0));
 
-export const SOLID_MASK = mask(G.WORLD, G.CLIP, G.GATE);
-export const SIGHT_MASK = mask(G.WORLD, G.GATE);
-export const PLAYER_SHOT_MASK = mask(G.WORLD, G.GATE, G.ENEMY);
-export const ENEMY_SHOT_MASK = mask(G.WORLD, G.GATE, G.PLAYER);
+export const SOLID_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.DOOR, G.GLASS);
+export const SIGHT_MASK = mask(G.WORLD, G.GATE, G.DOOR);
+export const PLAYER_SHOT_MASK = mask(G.WORLD, G.GATE, G.DOOR, G.GLASS, G.LOOSE, G.ENEMY);
+export const ENEMY_SHOT_MASK = mask(G.WORLD, G.GATE, G.DOOR, G.GLASS, G.LOOSE, G.PLAYER, G.ALLY);
 export const NAV_MASK = mask(G.WORLD, G.CLIP);
 
 export type SurfaceKind = 'concrete' | 'metal' | 'wood' | 'dirt' | 'glass';
@@ -22,6 +22,9 @@ export interface ColliderTag {
   surface: SurfaceKind;
   enemyId: number;
   head: boolean;
+  /** Índice do vidro ou do objeto solto atingido. */
+  pane?: number;
+  prop?: number;
 }
 
 export interface RayHit { dist: number; nx: number; ny: number; nz: number; tag: ColliderTag }
@@ -49,10 +52,12 @@ export class PhysicsWorld {
   readonly world: RAPIER.World;
   private readonly tags = new Map<number, ColliderTag>();
   private readonly gates: (RAPIER.Collider | null)[] = [];
+  /** Corpos dos objetos soltos, pelo índice em `props`. Nascem dormindo. */
+  readonly loose = new Map<number, RAPIER.RigidBody>();
   private readonly ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
 
   constructor(level: LevelDef) {
-    this.world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+    this.world = new RAPIER.World({ x: 0, y: -12, z: 0 });
     const e = new Euler(0, 0, 0, 'YXZ');
     const q = new Quaternion();
     for (const s of level.solids) {
@@ -62,16 +67,21 @@ export class PhysicsWorld {
       desc.setTranslation(s.p[0], s.p[1], s.p[2]).setRotation(q).setCollisionGroups(groups(s.collider === 'world' ? G.WORLD : G.CLIP, 0xffff));
       this.tag(this.world.createCollider(desc), { kind: 'world', surface: surfaceOf(s.mat), enemyId: -1, head: false });
     }
-    for (const p of level.props) {
+    level.props.forEach((p, i) => {
       const info = propInfo(p.id);
-      if (info.collider === 'none') continue;
+      if (info.collider === 'none' && !info.mass) return;
       const [w, h, d] = info.size;
       const k = info.shrink * p.scale;
       const desc = RAPIER.ColliderDesc.cuboid((w * k) / 2, (h * p.scale) / 2, (d * k) / 2);
       q.setFromEuler(e.set(0, p.ry, 0));
-      desc.setTranslation(p.p[0], p.p[1] + (h * p.scale) / 2, p.p[2]).setRotation(q).setCollisionGroups(groups(info.collider === 'world' ? G.WORLD : G.CLIP, 0xffff));
-      this.tag(this.world.createCollider(desc), { kind: 'world', surface: p.id.includes('crate') && !p.id.includes('plastic') ? 'wood' : p.id.includes('concrete') || p.id === 'cement_bag' ? 'concrete' : 'metal', enemyId: -1, head: false });
-    }
+      const member = info.collider === 'world' ? G.WORLD : info.mass ? G.LOOSE | (info.collider === 'clip' ? G.CLIP : 0) : G.CLIP;
+      const surface = p.id.includes('crate') && !p.id.includes('plastic') ? 'wood' : p.id.includes('concrete') || p.id === 'cement_bag' ? 'concrete' : p.id.startsWith('cardboard') || p.id === 'trashbag' ? 'dirt' : 'metal';
+      desc.setCollisionGroups(groups(member, 0xffff));
+      if (!info.mass) { this.tag(this.world.createCollider(desc.setTranslation(p.p[0], p.p[1] + (h * p.scale) / 2, p.p[2]).setRotation(q)), { kind: 'world', surface, enemyId: -1, head: false }); return; }
+      const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.p[0], p.p[1] + (h * p.scale) / 2, p.p[2]).setRotation(q).setAngularDamping(0.7).setLinearDamping(0.15).setSleeping(true));
+      this.tag(this.world.createCollider(desc.setMass(info.mass).setFriction(0.75).setRestitution(0.12), body), { kind: 'world', surface, enemyId: -1, head: false, prop: i });
+      this.loose.set(i, body);
+    });
     for (const t of level.terminals) {
       q.setFromEuler(e.set(0, t.yaw, 0));
       const desc = RAPIER.ColliderDesc.cuboid(0.4, 0.62, 0.24).setTranslation(t.p[0], t.p[1] + 0.62, t.p[2]).setRotation(q).setCollisionGroups(groups(G.WORLD, 0xffff));
@@ -129,11 +139,11 @@ export class PhysicsWorld {
     return this.world.intersectionWithShape(p, this.ident, shape, undefined, filter) === null;
   }
 
-  createEnemyColliders(id: number, height: number, headY: number, radius: number): { body: RAPIER.RigidBody } {
+  createEnemyColliders(id: number, height: number, headY: number, radius: number, group: number = G.ENEMY): { body: RAPIER.RigidBody } {
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
     const torsoTop = headY - 0.2;
-    const c1 = RAPIER.ColliderDesc.capsule(torsoTop / 2 - radius, radius).setTranslation(0, torsoTop / 2, 0).setCollisionGroups(groups(G.ENEMY, G.PLAYER));
-    const c2 = RAPIER.ColliderDesc.ball(0.17).setTranslation(0, Math.min(headY, height - 0.12), 0).setCollisionGroups(groups(G.ENEMY, G.PLAYER));
+    const c1 = RAPIER.ColliderDesc.capsule(torsoTop / 2 - radius, radius).setTranslation(0, torsoTop / 2, 0).setCollisionGroups(groups(group, G.PLAYER));
+    const c2 = RAPIER.ColliderDesc.ball(0.17).setTranslation(0, Math.min(headY, height - 0.12), 0).setCollisionGroups(groups(group, G.PLAYER));
     this.tag(this.world.createCollider(c1, body), { kind: 'enemy', surface: 'dirt', enemyId: id, head: false });
     this.tag(this.world.createCollider(c2, body), { kind: 'enemy', surface: 'dirt', enemyId: id, head: true });
     return { body };
