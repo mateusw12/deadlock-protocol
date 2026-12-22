@@ -1,0 +1,154 @@
+import { ACESFilmicToneMapping, HalfFloatType, PCFSoftShadowMap, PerspectiveCamera, SRGBColorSpace, Vector2, Vector4, WebGLRenderer, WebGLRenderTarget, type Camera, type Scene } from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { QUALITY, type QualityId, type QualityPreset, type Settings } from './settings';
+
+/** Tone mapping, gradação, vinheta, dano e suavização de bordas numa passada só. */
+const FINAL = {
+  name: 'Final',
+  uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uHurt: { value: 0 }, uLow: { value: 0 }, uTime: { value: 0 }, uPx: { value: new Vector2() }, uFxaa: { value: 1 }, uGrain: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: /* glsl */ `
+    varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uExposure, uHurt, uLow, uTime, uFxaa, uGrain; uniform vec2 uPx;
+    vec3 aces(vec3 v){ mat3 a = mat3(0.59719,0.076,0.0284,0.35458,0.90834,0.13383,0.04823,0.01566,0.83777); mat3 b = mat3(1.60475,-0.10208,-0.00327,-0.53108,1.10813,-0.07276,-0.07367,-0.00605,1.07602);
+      v = a*v; vec3 n = v*(v+0.0245786)-0.000090537; vec3 d = v*(0.983729*v+0.4329510)+0.238081; return clamp(b*(n/d),0.0,1.0); }
+    vec3 tone(vec2 u){ vec3 c = aces(texture2D(tDiffuse,u).rgb*uExposure/0.75); return mix(c*12.92, 1.055*pow(c,vec3(1.0/2.4))-0.055, step(0.0031308,c)); }
+    float lum(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
+    void main(){
+      vec3 c = tone(vUv);
+      if(uFxaa > 0.5){
+        vec3 a = tone(vUv+vec2(-1.0,-1.0)*uPx), b = tone(vUv+vec2(1.0,-1.0)*uPx), d = tone(vUv+vec2(-1.0,1.0)*uPx), e = tone(vUv+vec2(1.0,1.0)*uPx);
+        float la=lum(a), lb=lum(b), ld=lum(d), le=lum(e), lc=lum(c); float mn=min(lc,min(min(la,lb),min(ld,le))), mx=max(lc,max(max(la,lb),max(ld,le)));
+        if(mx-mn > max(0.04, mx*0.12)){ vec2 dir = vec2(-((la+lb)-(ld+le)), (la+ld)-(lb+le)); float r = max((la+lb+ld+le)*0.03, 0.008); dir = clamp(dir/(min(abs(dir.x),abs(dir.y))+r), -6.0, 6.0)*uPx;
+          vec3 s1 = 0.5*(tone(vUv+dir*(1.0/3.0-0.5))+tone(vUv+dir*(2.0/3.0-0.5))); vec3 s2 = s1*0.5+0.25*(tone(vUv-dir*0.5)+tone(vUv+dir*0.5)); float l2=lum(s2); c = (l2<mn||l2>mx)?s1:s2; }
+      }
+      vec2 q = vUv-0.5; float v = dot(q,q);
+      float g = lum(c);
+      c = mix(vec3(g), c, mix(1.06, 0.35, uLow));
+      c = mix(c, c*vec3(0.95,1.0,1.03)+vec3(0.0,0.006,0.008), 1.0-smoothstep(0.0,0.5,g));
+      c *= 1.0 - v*0.75;
+      c = mix(c, vec3(0.5,0.05,0.02), clamp(uHurt*smoothstep(0.05,0.5,v)*1.3,0.0,0.85));
+      float n = fract(sin(dot(vUv*vec2(1920.0,1080.0)+uTime*61.0, vec2(12.9898,78.233)))*43758.5453);
+      c += (n-0.5)*0.022*uGrain;
+      gl_FragColor = vec4(c,1.0);
+    }`,
+};
+
+export class GameRenderer {
+  readonly gl: WebGLRenderer;
+  readonly camera = new PerspectiveCamera(75, 1, 0.05, 400);
+  private composer: EffectComposer | null = null;
+  private ao: GTAOPass | null = null;
+  private final: ShaderPass | null = null;
+  preset: QualityPreset = QUALITY.medium;
+  /** Multiplicador da resolução automática. */
+  dynamic = 1;
+  private settings: Settings | null = null;
+  private exposure = 1;
+  private frames = 0;
+  private acc = 0;
+
+  constructor(readonly canvas: HTMLCanvasElement) {
+    this.gl = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+    this.gl.outputColorSpace = SRGBColorSpace;
+    this.gl.toneMapping = ACESFilmicToneMapping;
+    this.gl.shadowMap.enabled = true;
+    this.gl.shadowMap.type = PCFSoftShadowMap;
+    this.gl.info.autoReset = false;
+  }
+
+  suggestQuality(): QualityId {
+    const gl = this.gl.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    if (/swiftshader|llvmpipe|basic render|intel|uhd|iris|mali|adreno/i.test(name)) return 'low';
+    return /rtx|radeon rx|geforce gtx 1[06-9]|apple m\d/i.test(name) ? 'high' : 'medium';
+  }
+
+  apply(s: Settings): void {
+    this.settings = s;
+    this.preset = QUALITY[s.quality];
+    if (!s.autoResolution) this.dynamic = 1;
+    this.resize();
+  }
+
+  get pixelRatio(): number { return Math.min(window.devicePixelRatio || 1, this.preset.maxPixelRatio) * (this.settings?.resolution ?? 1) * this.dynamic; }
+
+  resize(): void {
+    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    this.gl.setPixelRatio(this.pixelRatio);
+    this.gl.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.composer?.setPixelRatio(this.pixelRatio);
+    this.composer?.setSize(w, h);
+    if (this.final) (this.final.uniforms.uPx!.value as Vector2).set(1 / (w * this.pixelRatio), 1 / (h * this.pixelRatio));
+  }
+
+  /** Monta a cadeia de passes para uma fase. */
+  setup(scene: Scene, overlay: Scene, overlayCam: Camera, exposure: number): void {
+    this.teardown();
+    const size = this.gl.getDrawingBufferSize(new Vector2());
+    const c = new EffectComposer(this.gl, new WebGLRenderTarget(size.x, size.y, { type: HalfFloatType, samples: this.preset.msaa }));
+    const main = new RenderPass(scene, this.camera);
+    c.addPass(main);
+    if (this.preset.ao) {
+      this.ao = new GTAOPass(scene, this.camera, size.x, size.y);
+      this.ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1, scale: 1.1, samples: 12 });
+      this.ao.blendIntensity = 0.85;
+      c.addPass(this.ao);
+    }
+    const vm = new RenderPass(overlay, overlayCam);
+    vm.clear = false;
+    vm.clearDepth = true;
+    c.addPass(vm);
+    if (this.preset.bloom && !this.settings?.reduceEffects) c.addPass(new UnrealBloomPass(new Vector2(size.x / 2, size.y / 2), 0.28, 0.55, 1.1));
+    this.final = new ShaderPass(FINAL);
+    this.exposure = exposure;
+    this.final.uniforms.uExposure!.value = exposure;
+    this.final.uniforms.uFxaa!.value = 1;
+    this.final.uniforms.uGrain!.value = this.settings?.reduceEffects ? 0 : 1;
+    c.addPass(this.final);
+    this.composer = c;
+    this.resize();
+  }
+
+  grade(hurt: number, low: number, time: number, adapt: number): void {
+    const u = this.final?.uniforms;
+    if (!u) return;
+    u.uExposure!.value = this.exposure * adapt;
+    u.uHurt!.value = hurt; u.uLow!.value = low; u.uTime!.value = time % 10;
+  }
+
+  render(dt: number): void {
+    this.gl.info.reset();
+    this.composer?.render(dt);
+    this.adapt(dt);
+  }
+
+  /** Render direto, usado pela loja. */
+  renderPlain(scene: Scene, camera: Camera): void { this.gl.setRenderTarget(null); this.gl.info.reset(); this.gl.render(scene, camera); }
+
+  /** Baixa ou sobe a resolução para perseguir 60 FPS. */
+  private adapt(dt: number): void {
+    if (!this.settings?.autoResolution || dt > 0.25) return;
+    this.frames++;
+    this.acc += dt;
+    if (this.acc < 1.2) return;
+    const ms = (this.acc / this.frames) * 1000;
+    this.frames = 0; this.acc = 0;
+    const next = ms > 19.5 ? Math.max(0.55, this.dynamic * (ms > 28 ? 0.82 : 0.91)) : ms < 17.2 && this.dynamic < 1 ? Math.min(1, this.dynamic * 1.05) : this.dynamic;
+    if (Math.abs(next - this.dynamic) > 0.02) { this.dynamic = next; this.resize(); }
+  }
+
+  teardown(): void {
+    this.composer?.passes.forEach((p) => p.dispose());
+    this.composer?.dispose();
+    this.composer = null; this.ao = null; this.final = null;
+    this.gl.setRenderTarget(null);
+    this.gl.setViewport(new Vector4(0, 0, window.innerWidth, window.innerHeight));
+  }
+}

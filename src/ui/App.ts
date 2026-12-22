@@ -1,0 +1,169 @@
+import { Game } from '../core/Game';
+import { loadSettings, storeSettings, type Settings } from '../core/settings';
+import type { Simulation } from '../core/Simulation';
+import { LEVEL_COUNT } from '../levels';
+import { completeLevel, isUnlocked, rewardFor, type LevelOutcome } from '../persistence/economy';
+import { loadSave, storeSave, type SaveData } from '../persistence/save';
+import { h } from './dom';
+import type { Host, ScreenDef } from './host';
+import { focusFirst, moveFocus, trapTab } from './nav';
+import { button } from './parts';
+import { creditsScreen } from './screens/credits';
+import { campaignScreen, menuScreen } from './screens/menu';
+import { loadingScreen, loseScreen, pauseScreen, winScreen, type LoadingScreen } from './screens/session';
+import { settingsScreen } from './screens/settings';
+import { shopScreen } from './screens/shop';
+import { ShopView } from './ShopView';
+
+const ARROWS: Record<string, readonly [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+
+/** Fluxo entre telas, progresso salvo e partida. */
+export class App implements Host {
+  readonly game: Game;
+  readonly shopView: ShopView;
+  save: SaveData;
+  settings: Settings;
+  private readonly stack: ScreenDef[] = [];
+  private readonly ui = h('div', { class: 'ui' });
+  private readonly toasts = h('div', { class: 'toasts', role: 'status' });
+  private loading: LoadingScreen | null = null;
+  private playing = 0;
+  private storageWarned = false;
+
+  constructor(root: HTMLElement, canvas: HTMLCanvasElement, debug: boolean) {
+    const { settings, first } = loadSettings();
+    this.settings = settings;
+    this.save = loadSave(LEVEL_COUNT);
+    const layer = h('div', { class: 'layer' });
+    root.append(layer, this.ui, this.toasts);
+    this.game = new Game(canvas, layer, settings, {
+      paused: () => this.push(pauseScreen(this)),
+      progress: (r, what) => this.loading?.progress(r, what),
+      won: (o, sim) => this.won(o, sim),
+      lost: (sim) => this.show(loseScreen(this, sim)),
+      contextLost: () => this.contextLost(),
+    }, debug);
+    if (first) {
+      this.settings.quality = this.game.renderer.suggestQuality();
+      this.settings.reduceEffects = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+    this.game.apply(this.settings);
+    this.shopView = new ShopView(this.game.renderer, this.game.assets);
+    document.addEventListener('keydown', this.key);
+    // O navegador só libera áudio depois de um gesto.
+    for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, () => this.game.audio.unlock());
+    this.ui.addEventListener('pointerover', (e) => this.sound(e, 'uiHover'));
+    this.ui.addEventListener('click', (e) => this.sound(e, 'uiClick'));
+  }
+
+  private sound(e: Event, id: 'uiHover' | 'uiClick'): void {
+    const b = (e.target as HTMLElement).closest('button');
+    if (!b || b.disabled) return;
+    if (id === 'uiHover' && b.contains((e as PointerEvent).relatedTarget as Node | null)) return;
+    this.game.audio.play(id, { bus: 'ui', gain: id === 'uiHover' ? 0.35 : 0.7, minGap: 0.04 });
+  }
+
+  private readonly key = (e: KeyboardEvent): void => {
+    const top = this.stack[this.stack.length - 1];
+    if (!top || this.game.phase === 'playing') return;
+    if (e.key === 'Escape') { if (!e.repeat && top.back) { e.preventDefault(); top.back(); } return; }
+    if (e.key === 'Tab') { e.preventDefault(); trapTab(top.el, e.shiftKey); return; }
+    const a = ARROWS[e.key];
+    if (!a) return;
+    const range = document.activeElement instanceof HTMLInputElement && document.activeElement.type === 'range';
+    if (range && a[0]) return;
+    e.preventDefault();
+    if (moveFocus(top.el, a[0], a[1])) this.game.audio.play('uiHover', { bus: 'ui', gain: 0.35, minGap: 0.04 });
+  };
+
+  // ---- pilha de telas
+  show(s: ScreenDef): void { while (this.stack.length) this.drop(); this.push(s); }
+  push(s: ScreenDef): void {
+    const below = this.stack[this.stack.length - 1];
+    if (below) { below.el.inert = true; if (!s.overlay) below.el.hidden = true; }
+    this.stack.push(s);
+    this.ui.append(s.el);
+    focusFirst(s.el);
+  }
+  pop(): void {
+    this.drop();
+    const t = this.stack[this.stack.length - 1];
+    if (!t) return;
+    t.el.inert = false;
+    t.el.hidden = false;
+    focusFirst(t.el);
+  }
+  private drop(): void { const s = this.stack.pop(); s?.leave?.(); s?.el.remove(); }
+
+  toast(text: string, bad = false): void {
+    const t = h('div', { class: bad ? 'bad' : '' }, text);
+    this.toasts.replaceChildren(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+
+  confirm(o: { title: string; text: string; yes: string; run: () => void }): void {
+    const close = (): void => this.pop();
+    this.push({ overlay: true, back: close, el: h('div', { class: 'screen dialog', role: 'alertdialog', 'aria-label': o.title }, h('div', { class: 'box' }, h('h2', {}, o.title), h('p', {}, o.text), h('div', { class: 'actions' }, button('Cancelar', close, { first: true }), button(o.yes, () => { close(); o.run(); }, { cls: 'btn danger' })))) });
+  }
+
+  // ---- progresso e configurações
+  commit(save: SaveData): void {
+    this.save = save;
+    if (!storeSave(save) && !this.storageWarned) { this.storageWarned = true; this.toast('O navegador bloqueou o armazenamento. O progresso só vale até fechar a página.', true); }
+  }
+  setSettings(patch: Partial<Settings>): void {
+    this.settings = { ...this.settings, ...patch };
+    storeSettings(this.settings);
+    this.game.apply(this.settings);
+  }
+
+  // ---- telas
+  menu(): void { this.show(menuScreen(this)); }
+  campaign(index?: number): void { this.show(campaignScreen(this, index)); }
+  shop(back: () => void): void { this.show(shopScreen(this, back)); }
+  openSettings(): void { this.push(settingsScreen(this)); }
+  openCredits(): void { this.push(creditsScreen(this)); }
+  quit(): void { this.game.unload(); this.menu(); }
+
+  // ---- partida
+  play(index: number): void {
+    if (!isUnlocked(this.save, index)) return;
+    this.playing = index;
+    const screen = loadingScreen(this, index);
+    this.show(screen);
+    this.loading = screen;
+    this.game.load(index, this.save).then((ok) => { if (ok && this.loading === screen) screen.ready(); }, (e: unknown) => this.failed(e));
+  }
+
+  async resume(): Promise<void> {
+    const g = this.game;
+    if (g.phase !== 'ready' && g.phase !== 'paused') return;
+    // Depois de Esc o navegador recusa a captura por cerca de um segundo.
+    for (let i = 0; i < 4; i++) {
+      if (await g.start()) { while (this.stack.length) this.drop(); (document.activeElement as HTMLElement | null)?.blur(); return; }
+      if (g.phase !== 'ready' && g.phase !== 'paused') return;
+      if (i === 0) this.toast('Capturando o mouse…');
+      await new Promise((r) => setTimeout(r, 450));
+    }
+    this.toast('O navegador não liberou o mouse. Clique de novo.', true);
+  }
+
+  private won(o: LevelOutcome, sim: Simulation): void {
+    const before = this.save, reward = rewardFor(before, o);
+    this.commit(completeLevel(before, o, LEVEL_COUNT));
+    this.show(winScreen(this, sim, reward, before));
+  }
+
+  // ---- falhas recuperáveis
+  private failed(e: unknown): void {
+    console.error(e);
+    this.game.unload();
+    this.problem('A fase não carregou', 'Um arquivo do cenário falhou. Confira a conexão e tente de novo; seu progresso está salvo.', () => this.play(this.playing));
+  }
+  private contextLost(): void {
+    this.problem('O vídeo parou', 'O navegador desligou a placa de vídeo, o que acontece quando falta memória ou o driver reinicia. Seu progresso está salvo.', () => window.location.reload(), 'Reabrir o jogo');
+  }
+  private problem(title: string, text: string, retry: () => void, label = 'Tentar de novo'): void {
+    this.show({ el: h('div', { class: 'screen dialog solid', role: 'alertdialog', 'aria-label': title }, h('div', { class: 'box' }, h('h2', {}, title), h('p', {}, text), h('div', { class: 'actions' }, button(label, retry, { cls: 'btn primary', first: true }), button('Menu', () => this.menu())))) });
+  }
+}

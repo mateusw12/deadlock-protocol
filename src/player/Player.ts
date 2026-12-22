@@ -1,0 +1,216 @@
+import type RapierNs from '@dimforge/rapier3d-compat';
+import { applyDamage, type Vitals } from '../combat/damage';
+import { WeaponState } from '../combat/weapon';
+import type { P3, PlayerInput, SimEvent } from '../core/events';
+import { collisionGroups, G, mask, newHit, RAPIER, SOLID_MASK, type PhysicsWorld, type SurfaceKind } from '../core/physics';
+import type { PlayerStats } from '../data/stats';
+import { WEAPONS, type WeaponId } from '../data/weapons';
+import type { LevelDef } from '../levels/types';
+
+const RADIUS = 0.34;
+const STAND = 1.78;
+const CROUCH = 1.22;
+const EYE_DROP = 0.14;
+const GRAVITY = 16;
+const JUMP = 5.4;
+const WALK = 4.4;
+const SPRINT = 6.5;
+const CROUCHED = 2.2;
+const AIMING = 0.62;
+const REGEN_DELAY = 6;
+const REGEN_TO = 0.4;
+const REGEN_RATE = 9;
+const SWITCH_TIME = 0.42;
+const MOVE_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.ENEMY);
+
+export interface Loadout { primary: WeaponId | null; sidearm?: WeaponId; stats: PlayerStats }
+
+export class Player implements Vitals {
+  /** Pés. */
+  readonly pos: P3 = { x: 0, y: 0, z: 0 };
+  readonly vel: P3 = { x: 0, y: 0, z: 0 };
+  health: number;
+  armor: number;
+  yaw = 0;
+  pitch = 0;
+  /** Deslocamento de mira causado pelo recuo, em radianos. */
+  kickPitch = 0;
+  kickYaw = 0;
+  grounded = true;
+  crouched = false;
+  sprinting = false;
+  /** 0–1: transição de mira. */
+  aim = 0;
+  height = STAND;
+  readonly slots: (WeaponState | null)[];
+  active: 0 | 1;
+  switching = 0;
+  shots = 0;
+  hits = 0;
+  private sinceHit = 99;
+  private stepDist = 0;
+  private readonly body: RapierNs.RigidBody;
+  private readonly collider: RapierNs.Collider;
+  private readonly ctrl: RapierNs.KinematicCharacterController;
+  private readonly standProbe: RapierNs.Capsule;
+  private readonly hit = newHit();
+  private jumpHeld = false;
+  private readonly safe: P3 = { x: 0, y: 0, z: 0 };
+  private readonly minY: number;
+
+  constructor(private readonly phys: PhysicsWorld, level: LevelDef, readonly loadout: Loadout) {
+    const { p, yaw } = level.start;
+    this.pos.x = p[0]; this.pos.y = p[1] + 0.02; this.pos.z = p[2];
+    Object.assign(this.safe, this.pos);
+    this.yaw = yaw;
+    this.minY = level.bounds.min[1] - 4;
+    this.health = loadout.stats.maxHealth;
+    this.armor = loadout.stats.startArmor;
+    this.slots = [loadout.primary ? new WeaponState(WEAPONS[loadout.primary], loadout.stats) : null, new WeaponState(WEAPONS[loadout.sidearm ?? 'pistol'], loadout.stats)];
+    this.active = this.slots[0] ? 0 : 1;
+    this.body = phys.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(this.pos.x, this.pos.y + STAND / 2, this.pos.z));
+    this.collider = phys.world.createCollider(RAPIER.ColliderDesc.capsule(STAND / 2 - RADIUS, RADIUS).setCollisionGroups(collisionGroups(G.PLAYER, 0xffff)), this.body);
+    phys.tag(this.collider, { kind: 'player', surface: 'dirt', enemyId: -1, head: false });
+    this.ctrl = phys.world.createCharacterController(0.015);
+    this.ctrl.enableAutostep(0.36, 0.18, false);
+    this.ctrl.enableSnapToGround(0.32);
+    this.ctrl.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
+    this.standProbe = new RAPIER.Capsule(STAND / 2 - RADIUS - 0.1, RADIUS - 0.02);
+  }
+
+  get weapon(): WeaponState { return this.slots[this.active]!; }
+  get alive(): boolean { return this.health > 0; }
+  get eyeY(): number { return this.pos.y + this.height - EYE_DROP; }
+  get maxArmor(): number { return Math.max(100, this.loadout.stats.startArmor); }
+  /** Dispersão atual em graus, com movimento, pulo e mira considerados. */
+  get spread(): number {
+    const w = this.weapon;
+    const speed = Math.hypot(this.vel.x, this.vel.z);
+    let s = w.spread * (1 + (w.def.aimSpread - 1) * this.aim);
+    s += speed * 0.22 * (1 - 0.75 * this.aim);
+    if (!this.grounded) s += 2.5;
+    if (this.crouched) s *= 0.72;
+    return s;
+  }
+
+  update(dt: number, input: PlayerInput, emit: (e: SimEvent) => void): void {
+    this.yaw = input.yaw;
+    this.pitch = input.pitch;
+    this.move(dt, input, emit);
+    this.handle(dt, input, emit);
+    const decay = Math.exp(-9 * dt);
+    this.kickPitch *= decay;
+    this.kickYaw *= decay;
+    this.sinceHit += dt;
+    const cap = this.loadout.stats.maxHealth * REGEN_TO;
+    if (this.sinceHit > REGEN_DELAY && this.health < cap) this.health = Math.min(cap, this.health + REGEN_RATE * dt);
+  }
+
+  private move(dt: number, input: PlayerInput, emit: (e: SimEvent) => void): void {
+    // Agachar: só levanta se houver espaço.
+    const wantCrouch = input.crouch;
+    if (!wantCrouch && this.crouched && !this.phys.capsuleFree(this.pos.x, this.pos.y + STAND / 2 + 0.06, this.pos.z, this.standProbe, SOLID_MASK)) this.crouched = true;
+    else this.crouched = wantCrouch;
+    const target = this.crouched ? CROUCH : STAND;
+    this.height += (target - this.height) * Math.min(1, dt * 12);
+    const bodyH = this.crouched ? CROUCH : STAND;
+    this.collider.setHalfHeight(bodyH / 2 - RADIUS);
+
+    const len = Math.hypot(input.right, input.forward);
+    const r = len > 1 ? input.right / len : input.right;
+    const f = len > 1 ? input.forward / len : input.forward;
+    this.sprinting = input.sprint && f > 0.3 && !this.crouched && this.aim < 0.3 && this.weapon.reloading <= 0 && !input.fire;
+    let speed = this.crouched ? CROUCHED : this.sprinting ? SPRINT : WALK;
+    speed *= this.loadout.stats.speedMul * this.weapon.def.mobility * (1 + (AIMING - 1) * this.aim);
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
+    const wx = (c * r - s * f) * speed;
+    const wz = (-s * r - c * f) * speed;
+    const accel = 1 - Math.exp(-(this.grounded ? 13 : 2.2) * dt);
+    this.vel.x += (wx - this.vel.x) * accel;
+    this.vel.z += (wz - this.vel.z) * accel;
+
+    if (input.jump && !this.jumpHeld && this.grounded && !this.crouched) {
+      this.vel.y = JUMP;
+      this.grounded = false;
+      emit({ type: 'jump' });
+    }
+    this.jumpHeld = input.jump;
+    this.vel.y -= GRAVITY * dt;
+    if (this.grounded && this.vel.y < 0) this.vel.y = Math.max(this.vel.y, -2);
+
+    // O corpo é posicionado pelos pés; a altura do colisor muda ao agachar.
+    this.body.setTranslation({ x: this.pos.x, y: this.pos.y + bodyH / 2, z: this.pos.z }, false);
+    this.ctrl.computeColliderMovement(this.collider, { x: this.vel.x * dt, y: this.vel.y * dt, z: this.vel.z * dt }, undefined, MOVE_MASK);
+    const m = this.ctrl.computedMovement();
+    const wasGrounded = this.grounded;
+    const fall = this.vel.y;
+    this.grounded = this.ctrl.computedGrounded() && this.vel.y <= 0.01;
+    this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
+    if (dt > 0) {
+      // Velocidade real após colisões, para não acumular contra paredes.
+      const ax = m.x / dt, az = m.z / dt;
+      if (Math.abs(ax) < Math.abs(this.vel.x)) this.vel.x = ax;
+      if (Math.abs(az) < Math.abs(this.vel.z)) this.vel.z = az;
+      if (this.vel.y > 0 && m.y / dt < this.vel.y * 0.5) this.vel.y = 0;
+    }
+    if (this.grounded) {
+      if (!wasGrounded && fall < -4) emit({ type: 'land', speed: -fall });
+      this.vel.y = 0;
+      Object.assign(this.safe, this.pos);
+    } else if (this.pos.y < this.minY) {
+      Object.assign(this.pos, this.safe);
+      this.vel.x = this.vel.y = this.vel.z = 0;
+    }
+    this.body.setTranslation({ x: this.pos.x, y: this.pos.y + bodyH / 2, z: this.pos.z }, false);
+
+    const sp = Math.hypot(this.vel.x, this.vel.z);
+    if (this.grounded && sp > 1) {
+      this.stepDist += sp * dt;
+      if (this.stepDist > (this.sprinting ? 2.5 : 1.9)) {
+        this.stepDist = 0;
+        emit({ type: 'footstep', player: true, p: { ...this.pos }, surface: this.ground(), loud: this.crouched ? 0.25 : this.sprinting ? 1 : 0.6 });
+      }
+    }
+  }
+
+  private ground(): SurfaceKind {
+    return this.phys.raycast(this.pos.x, this.pos.y + 0.3, this.pos.z, 0, -1, 0, 1, SOLID_MASK, this.hit) ? this.hit.tag.surface : 'concrete';
+  }
+
+  private handle(dt: number, input: PlayerInput, emit: (e: SimEvent) => void): void {
+    const w = this.weapon;
+    if (w.update(dt)) emit({ type: 'reloadEnd' });
+    const canAim = input.aim && this.switching <= 0 && w.reloading <= 0;
+    this.aim += ((canAim ? 1 : 0) - this.aim) * Math.min(1, dt * (w.def.scope ? 9 : 14));
+    if (this.aim < 0.001) this.aim = 0;
+    if (this.switching > 0) this.switching = Math.max(0, this.switching - dt);
+    if (input.slot && input.slot - 1 !== this.active && this.slots[input.slot - 1]) {
+      w.cancelReload();
+      this.active = (input.slot - 1) as 0 | 1;
+      this.switching = SWITCH_TIME;
+      this.aim = 0;
+      emit({ type: 'switch', weapon: this.weapon.def.id });
+    }
+    if (input.reload || (w.ammo === 0 && w.cooldown <= 0 && !input.fire)) this.startReload(emit);
+    input.slot = 0;
+    input.reload = false;
+  }
+
+  private startReload(emit: (e: SimEvent) => void): void {
+    if (this.switching > 0) return;
+    if (this.weapon.startReload()) emit({ type: 'reloadStart', seconds: this.weapon.reloadTime });
+  }
+
+  addKick(pitchDeg: number, yawDeg: number): void {
+    const k = (Math.PI / 180) * this.loadout.stats.recoilMul * (this.crouched ? 0.8 : 1);
+    this.kickPitch = Math.min(0.22, this.kickPitch + pitchDeg * k);
+    this.kickYaw += yawDeg * k;
+  }
+
+  damage(amount: number): boolean {
+    this.sinceHit = 0;
+    return applyDamage(this, amount).killed;
+  }
+
+  dispose(): void { this.phys.world.removeCharacterController(this.ctrl); }
+}

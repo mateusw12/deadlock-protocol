@@ -1,0 +1,411 @@
+import { MathUtils, Vector3, type Texture } from 'three';
+import { AssetManager } from '../assets/AssetManager';
+import { AudioEngine } from '../audio/AudioEngine';
+import { Effects, makeFxTextures, type FxTextures } from '../combat/Effects';
+import { ENEMIES, type EnemyKind } from '../data/enemies';
+import { computeStats } from '../data/stats';
+import type { WeaponId } from '../data/weapons';
+import { ENEMY_WEAPON, EnemyView } from '../enemies/EnemyView';
+import { getLevel } from '../levels';
+import { LevelView } from '../levels/LevelView';
+import type { LevelDef } from '../levels/types';
+import type { LevelOutcome } from '../persistence/economy';
+import type { SaveData } from '../persistence/save';
+import { ViewModel } from '../player/ViewModel';
+import { Hud } from '../ui/Hud';
+import type { SimEvent } from './events';
+import { Input } from './Input';
+import { initPhysics, type SurfaceKind } from './physics';
+import { GameRenderer } from './Renderer';
+import { QUALITY, type Settings } from './settings';
+import { FIXED_DT, Simulation } from './Simulation';
+
+export type Phase = 'idle' | 'loading' | 'ready' | 'playing' | 'paused' | 'ending' | 'over';
+
+/** O que o jogo avisa para a interface. */
+export interface GameHooks {
+  paused(): void;
+  progress(ratio: number, what: string): void;
+  won(outcome: LevelOutcome, sim: Simulation): void;
+  lost(sim: Simulation): void;
+  contextLost(): void;
+}
+
+interface Run {
+  level: LevelDef;
+  sim: Simulation;
+  view: LevelView;
+  vm: ViewModel;
+  fx: Effects;
+  hud: Hud;
+  enemies: Map<number, EnemyView>;
+}
+
+const STEP: Record<SurfaceKind, 'stepHard' | 'stepMetal' | 'stepWood' | 'stepDirt'> = { concrete: 'stepHard', glass: 'stepHard', metal: 'stepMetal', wood: 'stepWood', dirt: 'stepDirt' };
+const IMPACT: Record<SurfaceKind, 'impactHard' | 'impactMetal' | 'impactWood'> = { concrete: 'impactHard', glass: 'impactHard', dirt: 'impactHard', metal: 'impactMetal', wood: 'impactWood' };
+const PICKED = { ammo: 'Munição', health: 'Kit médico', armor: 'Proteção' } as const;
+const MAX_STEPS = 5;
+const v = new Vector3();
+const w = new Vector3();
+const fwd = new Vector3();
+const right = new Vector3();
+
+/** Dono do laço principal: liga simulação, render, áudio e HUD de uma partida. */
+export class Game {
+  readonly renderer: GameRenderer;
+  readonly assets = new AssetManager();
+  readonly audio: AudioEngine;
+  readonly input: Input;
+  phase: Phase = 'idle';
+  run: Run | null = null;
+  /** Desenha outra coisa no lugar da partida (loja). */
+  stage: ((dt: number) => void) | null = null;
+  /** Câmera solta, usada para capturar imagens. */
+  freeCam: { p: [number, number, number]; yaw: number; pitch: number; fov?: number } | null = null;
+  private fxTex: FxTextures | null = null;
+  private loadId = 0;
+  private lastLevel = -1;
+  private lastT = 0;
+  private acc = 0;
+  private clock = 0;
+  private hurt = 0;
+  private endIn = 0;
+  /** Adaptação do olho: multiplica a exposição conforme a luz em volta. */
+  private adapt = 1;
+  private readonly amb = Array.from({ length: 6 }, () => new Vector3());
+  private readonly eye0 = new Vector3();
+  private readonly eye1 = new Vector3();
+  private kick0 = { p: 0, y: 0 };
+
+  constructor(readonly canvas: HTMLCanvasElement, private readonly layer: HTMLElement, private settings: Settings, private readonly hooks: GameHooks, fakeLock: boolean) {
+    this.renderer = new GameRenderer(canvas);
+    this.audio = new AudioEngine(settings);
+    this.input = new Input(canvas, settings, fakeLock);
+    this.input.onPause = () => this.pause();
+    window.addEventListener('resize', () => { this.renderer.resize(); if (this.run && this.phase !== 'playing' && !this.stage) this.renderer.render(0); });
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.input.enable(false);
+      this.audio.stopAll();
+      this.phase = 'idle';
+      this.stage = null;
+      this.hooks.contextLost();
+    });
+    window.addEventListener('beforeunload', (e) => { if (this.phase === 'playing') e.preventDefault(); });
+    requestAnimationFrame(this.frame);
+  }
+
+  apply(s: Settings): void {
+    this.settings = s;
+    this.renderer.apply(s);
+    this.assets.anisotropy = QUALITY[s.quality].anisotropy;
+    this.audio.apply(s);
+    this.input.apply(s);
+    const r = this.run;
+    if (!r) return;
+    r.hud.options({ minimap: s.minimap, fps: s.showFps });
+    this.renderer.setup(r.view.scene, r.vm.scene, r.vm.camera, r.level.env.exposure);
+    if (this.phase === 'paused') this.draw(0);
+  }
+
+  /** Carrega uma fase. Uma chamada nova cancela a anterior. */
+  async load(index: number, save: SaveData): Promise<boolean> {
+    this.unload();
+    const id = this.loadId;
+    const stale = (): boolean => id !== this.loadId;
+    this.phase = 'loading';
+    const say = (r: number, what: string): void => { if (!stale()) this.hooks.progress(r, what); };
+    say(0, 'Preparando o mapa');
+    await initPhysics();
+    if (index !== this.lastLevel) await this.assets.releaseLevel();
+    this.lastLevel = index;
+    // Cede um quadro para a tela de carregamento aparecer antes do trabalho pesado.
+    await pause();
+    if (stale()) return false;
+    const level = getLevel(index);
+    const preset = QUALITY[this.settings.quality];
+    const stats = computeStats(save.upgrades);
+    this.fxTex ??= makeFxTextures();
+    const sim = new Simulation(level, { primary: save.primary, sidearm: save.sidearm, stats }, (Math.random() * 1e9) | 0);
+    const view = new LevelView(level, this.assets, preset);
+    const vm = new ViewModel(this.fxTex.flash);
+    await pause();
+    this.assets.resetProgress();
+    this.assets.onProgress = (r) => say(0.1 + r * 0.7, 'Carregando cenário');
+    const kinds = [...new Set(level.spawns.map((s) => s.kind))] as EnemyKind[];
+    const guns: WeaponId[] = save.primary ? [save.sidearm, save.primary] : [save.sidearm];
+    await Promise.all([
+      view.load(this.renderer.gl), vm.load(this.assets, guns),
+      ...kinds.flatMap((k) => [this.assets.model(`models/enemies/${k}.glb`, true), this.assets.model(`models/weapons/${ENEMY_WEAPON[k]}.glb`, true)]),
+    ]);
+    this.assets.onProgress = null;
+    if (stale()) { sim.dispose(); view.dispose(); vm.dispose(); return false; }
+    vm.setEnvironment(view.scene.environment as Texture | null, level.env.envIntensity);
+    vm.setWeapon(sim.player.weapon.def.id);
+    const fx = new Effects(view.scene, this.fxTex, preset, level.env, this.settings.reduceEffects);
+    const hud = new Hud(level);
+    hud.options({ minimap: this.settings.minimap, fps: this.settings.showFps });
+    this.run = { level, sim, view, vm, fx, hud, enemies: new Map() };
+    this.input.clear();
+    this.input.state.yaw = level.start.yaw;
+    this.input.state.pitch = 0;
+    sim.player.yaw = level.start.yaw;
+    this.acc = this.hurt = 0;
+    this.eye0.set(sim.player.pos.x, sim.player.eyeY, sim.player.pos.z);
+    this.eye1.copy(this.eye0);
+    say(0.85, 'Compilando materiais');
+    await pause();
+    for (const e of sim.drain()) if (e.type === 'enemySpawn') await this.spawnView(e.id);
+    this.marker();
+    // Em ambiente fechado a neblina esconde tudo além deste ponto.
+    this.renderer.camera.far = level.env.sky ? 400 : level.env.fog.far + 4;
+    this.renderer.camera.updateProjectionMatrix();
+    this.renderer.setup(view.scene, vm.scene, vm.camera, level.env.exposure);
+    this.draw(0);
+    await Promise.all([this.renderer.gl.compileAsync(view.scene, this.renderer.camera), this.renderer.gl.compileAsync(vm.scene, vm.camera)]);
+    if (stale()) return false;
+    // Dois quadros reais enviam texturas e sombras para a GPU antes de o jogador assumir.
+    for (let i = 0; i < 2; i++) { this.draw(FIXED_DT); await pause(); }
+    if (stale()) return false;
+    say(1, 'Pronto');
+    this.phase = 'ready';
+    return true;
+  }
+
+  /** Começa ou retoma. Falso quando o navegador ainda não libera o cursor. */
+  async start(): Promise<boolean> {
+    const r = this.run;
+    if (!r || (this.phase !== 'ready' && this.phase !== 'paused')) return false;
+    this.audio.unlock();
+    try { await this.input.lock(); } catch { return false; }
+    if (this.run !== r) return false;
+    const first = this.phase === 'ready';
+    this.input.enable(true);
+    this.audio.hold(false);
+    this.layer.append(r.hud.el);
+    this.lastT = performance.now();
+    this.phase = 'playing';
+    if (first) {
+      this.audio.startLevel(r.level.env);
+      r.hud.message(r.level.name, r.sim.objectives.current?.label ?? '');
+    }
+    return true;
+  }
+
+  pause(): void {
+    if (this.phase !== 'playing') return;
+    this.phase = 'paused';
+    this.input.enable(false);
+    this.audio.hold(true);
+    this.hooks.paused();
+  }
+
+  /** Descarta a partida atual e sua memória de GPU. */
+  unload(): void {
+    this.loadId++;
+    this.input.enable(false);
+    this.audio.stopAll();
+    const r = this.run;
+    this.run = null;
+    this.phase = 'idle';
+    if (!r) return;
+    this.renderer.teardown();
+    r.hud.el.remove();
+    for (const e of r.enemies.values()) e.dispose();
+    r.fx.dispose(); r.vm.dispose(); r.view.dispose(); r.sim.dispose();
+    this.renderer.gl.renderLists.dispose();
+  }
+
+  private async spawnView(id: number): Promise<void> {
+    const r = this.run;
+    const e = r?.sim.enemies[id];
+    if (!r || !e || !this.fxTex) return;
+    const ev = await EnemyView.create(e, this.assets, this.fxTex.blob);
+    if (this.run !== r) { ev.dispose(); return; }
+    r.enemies.set(id, ev);
+    r.view.scene.add(ev.root);
+  }
+
+  private marker(): void {
+    const r = this.run!;
+    const o = r.sim.objectives.current;
+    if (o?.type === 'reach' || o?.type === 'defend') r.view.setMarker(o.zone.p, o.zone.r); else r.view.setMarker(null);
+  }
+
+  private readonly frame = (t: number): void => {
+    requestAnimationFrame(this.frame);
+    const dt = Math.min(0.25, Math.max(0, (t - this.lastT) / 1000));
+    this.lastT = t;
+    if (this.stage) { this.stage(Math.min(dt, 0.1)); return; }
+    const r = this.run;
+    if (!r || (this.phase !== 'playing' && this.phase !== 'ending')) return;
+    this.acc = Math.min(this.acc + dt, FIXED_DT * MAX_STEPS);
+    const p = r.sim.player;
+    while (this.acc >= FIXED_DT) {
+      this.acc -= FIXED_DT;
+      this.eye0.copy(this.eye1);
+      this.kick0 = { p: p.kickPitch, y: p.kickYaw };
+      r.sim.step(this.input.state);
+      this.eye1.set(p.pos.x, p.eyeY, p.pos.z);
+      for (const e of r.sim.drain()) this.on(r, e);
+      if (r.sim.status !== 'running' && this.phase === 'playing') this.finish(r);
+    }
+    this.draw(dt);
+    if (this.settings.showFps) r.hud.diagnostics(dt, () => { const i = this.renderer.gl.info.render; return `${i.calls} chamadas · ${Math.round(i.triangles / 1000)} mil tri · ${Math.round(window.innerHeight * this.renderer.pixelRatio)}p`; });
+    if (this.phase === 'ending') {
+      this.endIn -= dt;
+      if (this.endIn <= 0) this.conclude(r);
+    }
+  };
+
+  private finish(r: Run): void {
+    this.phase = 'ending';
+    this.input.active = false;
+    this.input.clear();
+    const won = r.sim.status === 'won';
+    this.endIn = won ? 1.6 : 2;
+    this.audio.play(won ? 'win' : 'lose', { bus: 'ui' });
+    if (won) r.hud.message('Fase concluída', '', 3);
+  }
+
+  private conclude(r: Run): void {
+    this.phase = 'over';
+    this.input.enable(false);
+    this.audio.stopAll();
+    r.hud.el.remove();
+    const s = r.sim;
+    if (s.status === 'won') this.hooks.won({ level: r.level.index, objectives: s.objectives.earned, bounty: s.bounty, levelReward: r.level.reward, time: s.time, accuracy: s.accuracy }, s);
+    else this.hooks.lost(s);
+  }
+
+  private draw(dt: number): void {
+    const r = this.run!;
+    const { sim, view, vm, fx } = r;
+    const p = sim.player, cam = this.renderer.camera, reduce = this.settings.reduceEffects;
+    this.clock += dt;
+    const k = this.phase === 'playing' ? this.acc / FIXED_DT : 1;
+    cam.position.lerpVectors(this.eye0, this.eye1, k);
+    const sway = reduce ? 0.4 : 1;
+    cam.rotation.order = 'YXZ';
+    cam.rotation.set(this.input.state.pitch + (this.kick0.p + (p.kickPitch - this.kick0.p) * k) * sway, this.input.state.yaw + (this.kick0.y + (p.kickYaw - this.kick0.y) * k) * sway, 0);
+    if (sim.status === 'lost') {
+      const f = 1 - Math.max(0, this.endIn) / 2, fall = Math.min(1, f * 2.2);
+      cam.position.y -= (p.eyeY - p.pos.y - 0.3) * fall * fall;
+      cam.rotation.z = fall * 0.9;
+    }
+    const def = p.weapon.def;
+    const zoom = 1 + (def.aimZoom - 1) * (def.scope ? (p.aim > 0.8 ? 1 : 0) : p.aim);
+    let fov = this.settings.fov * zoom + (p.sprinting && !reduce ? 3 : 0);
+    if (dt > 0 && !def.scope) fov = cam.fov + (fov - cam.fov) * Math.min(1, dt * 16);
+    if (this.freeCam) { cam.position.set(...this.freeCam.p); cam.rotation.set(this.freeCam.pitch, this.freeCam.yaw, 0); fov = this.freeCam.fov ?? 70; }
+    if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    this.input.zoom = 1 + (zoom - 1) * 0.85;
+    cam.updateMatrixWorld(true);
+    cam.getWorldDirection(fwd);
+
+    view.update(dt, this.clock, cam, this.renderer.gl.shadowMap);
+    for (const [id, e] of r.enemies) {
+      e.update(dt, view.probes, cam.position, fwd);
+      if (e.gone) { view.scene.remove(e.root); e.dispose(); r.enemies.delete(id); }
+    }
+    view.probes.sample(cam.position.x, cam.position.y, cam.position.z, this.amb);
+    const lum = this.amb.reduce((n, c) => n + c.x * 0.21 + c.y * 0.72 + c.z * 0.07, 0) / 6 + r.level.env.fill;
+    const want = MathUtils.clamp((r.level.env.sky ? 1.9 : 1.1) / lum, 0.55, 9) ** 0.5;
+    this.adapt = dt > 0 ? MathUtils.damp(this.adapt, want, want > this.adapt ? 1.1 : 2.4, dt) : want;
+    vm.update(dt, p, cam, view.probes, reduce);
+    vm.scene.visible = !this.freeCam;
+    fx.update(dt, this.clock, cam, window.innerHeight);
+    r.hud.update(dt, sim, cam);
+    this.hurt = Math.max(0, this.hurt - dt * 1.7);
+    const ratio = p.health / p.loadout.stats.maxHealth;
+    this.renderer.grade(Math.min(1, this.hurt + (ratio < 0.3 ? 0.35 : 0)), Math.max(0, 1 - ratio / 0.3), this.clock, this.adapt);
+    if (this.phase === 'playing') this.audio.listener(cam.position, fwd.x, fwd.y, fwd.z, ratio);
+    this.renderer.render(dt);
+  }
+
+  private on(r: Run, e: SimEvent): void {
+    const { hud, fx, vm, view, sim } = r;
+    const a = this.audio, cam = this.renderer.camera, p = sim.player;
+    const near = (q: { x: number; y: number; z: number }): number => Math.hypot(q.x - p.pos.x, q.z - p.pos.z);
+    switch (e.type) {
+      case 'playerShot': {
+        const def = p.weapon.def;
+        a.play(e.weapon, { gain: 0.85, rate: 0.97 + Math.random() * 0.06, wet: 0.7, minGap: 0.01 });
+        vm.fire(def.recoil);
+        vm.muzzleWorld(cam, v);
+        fx.muzzle(v, 0, 0.6 + def.recoil * 0.25);
+        const len = Math.min(60, def.rangeMax);
+        for (const d of e.dirs.slice(0, 3)) if (def.pellets > 1 || Math.random() < 0.5) fx.tracer(v, { x: p.pos.x + d.x * len, y: p.eyeY + d.y * len, z: p.pos.z + d.z * len });
+        right.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
+        w.copy(v).addScaledVector(fwd, -0.35);
+        fx.shell(w, right, p.pos.y);
+        break;
+      }
+      case 'impact':
+        fx.impact(e.p, e.n, e.surface);
+        a.play(IMPACT[e.surface], { at: e.p, gain: 0.5, rate: 0.9 + Math.random() * 0.25, minGap: 0.035 });
+        break;
+      case 'dry': a.play('dry', { gain: 0.7 }); break;
+      case 'reloadStart':
+        vm.reload(e.seconds);
+        a.play('magOut', { gain: 0.6 });
+        this.later(r, e.seconds * 0.68, () => { if (p.weapon.reloading > 0) a.play('magIn', { gain: 0.7 }); });
+        this.later(r, e.seconds * 0.8, () => { if (p.weapon.reloading > 0) a.play('bolt', { gain: 0.6 }); });
+        break;
+      case 'reloadEnd': vm.stopReload(); break;
+      case 'switch': vm.setWeapon(e.weapon); a.play('switch', { gain: 0.6 }); break;
+      case 'enemyHit':
+        hud.hit(e.killed, e.head);
+        fx.bodyHit(e.p, e.armored, e.head);
+        r.enemies.get(e.id)?.hit();
+        a.play(e.killed ? 'kill' : e.head ? 'head' : 'hit', { gain: 0.7, minGap: 0.03 });
+        break;
+      case 'enemyDeath':
+        r.enemies.get(e.id)?.die(v.set(e.dir.x, e.dir.y, e.dir.z), e.id);
+        hud.note(`${ENEMIES[sim.enemies[e.id]!.def.kind].name}  +${e.bounty}`);
+        break;
+      case 'enemyShot': {
+        const ev = r.enemies.get(e.id);
+        ev?.shoot();
+        const from = ev && ev.root.visible ? v.copy(ev.muzzle) : v.set(e.from.x, e.from.y, e.from.z);
+        if (from.distanceToSquared(w.set(e.from.x, e.from.y, e.from.z)) > 4) from.copy(w);
+        fx.muzzle(from, 1, 0.8);
+        fx.tracer(from, e.to);
+        a.play('enemyShot', { at: e.from, gain: 0.9, rate: 0.92 + Math.random() * 0.12, wet: 0.6 });
+        if (!e.hit && near(e.to) < 4) a.play('whiz', { gain: 0.35, rate: 0.85 + Math.random() * 0.4, minGap: 0.12 });
+        break;
+      }
+      case 'enemySpotted': a.play('alert', { at: e.p, gain: 0.7, minGap: 0.5 }); break;
+      case 'enemySpawn': void this.spawnView(e.id); break;
+      case 'playerHit':
+        this.hurt = Math.min(1, this.hurt + 0.25 + e.amount / 60);
+        hud.hurt(e.from.x, e.from.z);
+        a.play('hurt', { gain: 0.6, minGap: 0.12 });
+        break;
+      case 'playerDeath': break;
+      case 'footstep':
+        if (e.player) a.play(STEP[e.surface], { gain: 0.28 * e.loud, rate: 0.92 + Math.random() * 0.16, wet: 0.15 });
+        else if (near(e.p) < 22) a.play(STEP[e.surface], { at: e.p, gain: 0.55 * e.loud, rate: 0.85 + Math.random() * 0.16, minGap: 0.05 });
+        break;
+      case 'jump': a.play('jump', { gain: 0.35 }); break;
+      case 'land': vm.landed(e.speed); a.play('land', { gain: Math.min(0.8, e.speed / 10) }); break;
+      case 'pickup':
+        if (e.index >= 0) view.takePickup(e.index);
+        hud.note(e.index >= 0 ? PICKED[e.kind] : 'Pente de emergência');
+        a.play('pickup', { gain: 0.6 });
+        break;
+      case 'terminal': view.terminalDone(e.id); a.play('terminal', { gain: 0.7 }); break;
+      case 'gate': { view.openGate(e.index); const g = r.level.gates[e.index]; if (g) a.play('gate', { at: { x: g.p[0], y: g.p[1], z: g.p[2] }, gain: 1.4, wet: 0.5 }); break; }
+      case 'objectiveStart': this.marker(); if (e.index > 0) hud.message('Novo objetivo', e.label); break;
+      case 'objectiveDone': a.play('objective', { gain: 0.6 }); hud.note(`Objetivo  +${e.reward}`); this.marker(); break;
+      case 'wave': hud.message('Reforços chegando', '', 2.2); a.play('beep', { gain: 0.6 }); break;
+      case 'won': view.setMarker(null); break;
+    }
+  }
+
+  /** Som agendado que morre junto com a partida. */
+  private later(r: Run, seconds: number, fn: () => void): void { setTimeout(() => { if (this.run === r && this.phase === 'playing') fn(); }, seconds * 1000); }
+}
+
+/** Cede o controle ao navegador; funciona mesmo com a aba em segundo plano. */
+const pause = (): Promise<void> => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); setTimeout(() => c.port2.postMessage(0), 16); });

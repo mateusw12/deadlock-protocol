@@ -1,0 +1,66 @@
+import { STARTING_WEAPONS, WEAPONS, type WeaponId, type WeaponSlot } from '../data/weapons';
+import { UPGRADES, type UpgradeId } from '../data/upgrades';
+import type { UpgradeLevels } from '../data/stats';
+
+export const SAVE_VERSION = 3;
+const KEY = 'linha-morta:save';
+
+export interface LevelRecord { bestTime: number; bestAccuracy: number }
+
+export interface SaveData {
+  version: number;
+  credits: number;
+  weapons: WeaponId[];
+  primary: WeaponId | null;
+  /** Arma do segundo espaço; a pistola inicial é o padrão. */
+  sidearm: WeaponId;
+  upgrades: UpgradeLevels;
+  /** Quantas fases foram concluídas em sequência (a próxima está desbloqueada). */
+  completed: number;
+  records: Record<number, LevelRecord>;
+}
+
+export function newSave(): SaveData {
+  return { version: SAVE_VERSION, credits: 900, weapons: [...STARTING_WEAPONS], primary: null, sidearm: 'pistol', upgrades: {}, completed: 0, records: {} };
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const count = (v: unknown, max: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
+
+/** Lê qualquer versão conhecida e descarta valores inválidos em vez de falhar. */
+export function parseSave(raw: string | null, levelCount: number): SaveData {
+  if (!raw) return newSave();
+  let data: unknown;
+  try { data = JSON.parse(raw); } catch { return newSave(); }
+  if (!isObj(data) || typeof data.version !== 'number' || data.version > SAVE_VERSION) return newSave();
+  const save = newSave();
+  save.credits = count(data.credits, 9_999_999);
+  const owned = Array.isArray(data.weapons) ? data.weapons.filter((w): w is WeaponId => typeof w === 'string' && w in WEAPONS) : [];
+  save.weapons = [...new Set([...STARTING_WEAPONS, ...owned])];
+  if (isObj(data.upgrades)) {
+    for (const id of Object.keys(UPGRADES) as UpgradeId[]) {
+      const lv = count(data.upgrades[id], UPGRADES[id].costs.length);
+      if (lv > 0) save.upgrades[id] = lv;
+    }
+  }
+  // v1 guardava a lista de fases concluídas; v2 guarda só a contagem em sequência.
+  if (Array.isArray(data.completed)) { while ((data.completed as unknown[]).includes(save.completed)) save.completed++; } else save.completed = count(data.completed, levelCount);
+  save.completed = Math.min(save.completed, levelCount);
+  const owns = (v: unknown, slot: WeaponSlot): WeaponId | null => (save.weapons.includes(v as WeaponId) && WEAPONS[v as WeaponId].slot === slot ? (v as WeaponId) : null);
+  save.primary = owns(data.primary, 'primary');
+  // Saves até a v2 não tinham escolha de arma secundária.
+  save.sidearm = owns(data.sidearm, 'sidearm') ?? 'pistol';
+  if (isObj(data.records)) {
+    for (const [k, r] of Object.entries(data.records)) if (isObj(r) && typeof r.bestTime === 'number' && typeof r.bestAccuracy === 'number') save.records[Number(k)] = { bestTime: r.bestTime, bestAccuracy: r.bestAccuracy };
+  }
+  return save;
+}
+
+export function loadSave(levelCount: number): SaveData {
+  try { return parseSave(localStorage.getItem(KEY), levelCount); } catch { return newSave(); }
+}
+
+/** Falso quando o navegador bloqueia o armazenamento. */
+export function storeSave(s: SaveData): boolean {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; }
+}

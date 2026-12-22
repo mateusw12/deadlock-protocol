@@ -1,0 +1,163 @@
+import { Vector3, type PerspectiveCamera } from 'three';
+import type { Simulation } from '../core/Simulation';
+import type { LevelDef } from '../levels/types';
+import { clock, h } from './dom';
+import { Minimap } from './Minimap';
+
+const v = new Vector3();
+
+/** Informações durante a partida. Só toca no DOM quando o valor muda. */
+export class Hud {
+  readonly el: HTMLElement;
+  private readonly t: Record<string, HTMLElement> = {};
+  private readonly cache = new Map<string, string>();
+  private readonly dirs: { el: HTMLElement; t: number; x: number; z: number }[] = [];
+  private readonly eyes: HTMLElement[] = [];
+  private readonly feed: HTMLElement;
+  private readonly banner: HTMLElement;
+  private bannerT = 0;
+  private hitT = 0;
+  private readonly waypoint: HTMLElement;
+  private readonly map: Minimap;
+  private fpsT = 0;
+  private fpsN = 0;
+  private fpsMax = 0;
+
+  constructor(level: LevelDef) {
+    const mk = (k: string, tag: 'div' | 'span' | 'b' = 'div', cls = k): HTMLElement => (this.t[k] = h(tag, { class: cls }));
+    this.map = new Minimap(level);
+    const dirs = h('div', { class: 'hurt-dirs' });
+    for (let i = 0; i < 4; i++) { const el = h('i'); dirs.append(el); this.dirs.push({ el, t: 0, x: 0, z: 0 }); }
+    const eyes = h('div', { class: 'eyes' });
+    for (let i = 0; i < 8; i++) { const el = h('i'); eyes.append(el); this.eyes.push(el); }
+    this.feed = h('div', { class: 'feed' });
+    this.banner = h('div', { class: 'banner', role: 'status' });
+    this.waypoint = h('div', { class: 'waypoint' }, h('i'), h('span'));
+    this.el = h('div', { class: 'hud' },
+      h('div', { class: 'scope' }, h('i'), h('i')), h('div', { class: 'cross' }, h('i'), h('i'), h('i'), h('i'), h('b')), mk('hitmark', 'div', 'hitmark'), dirs, eyes, this.waypoint,
+      h('div', { class: 'goal' }, mk('goalText'), h('div', { class: 'goal-row' }, mk('goalProg', 'b'), mk('time', 'span'))), this.map.el,
+      h('div', { class: 'vitals' }, h('div', { class: 'vital hp' }, mk('hp', 'b'), h('span', {}, 'Vida'), h('div', { class: 'bar' }, mk('hpBar', 'div', 'fill'))), h('div', { class: 'vital ar' }, mk('ar', 'b'), h('span', {}, 'Proteção'), h('div', { class: 'bar' }, mk('arBar', 'div', 'fill')))),
+      h('div', { class: 'gun' }, mk('gunName', 'span', 'gun-name'), h('div', { class: 'ammo' }, mk('ammo', 'b'), mk('reserve', 'span')), h('div', { class: 'bar' }, mk('reload', 'div', 'fill'))),
+      h('div', { class: 'prompt' }, h('kbd', {}, 'E'), mk('promptText', 'span', 'prompt-text'), h('div', { class: 'bar' }, mk('promptBar', 'div', 'fill'))), this.feed, this.banner, mk('fps'));
+  }
+
+  private text(k: string, s: string): void { if (this.cache.get(k) !== s) { this.cache.set(k, s); this.t[k]!.textContent = s; } }
+  private style(k: string, prop: string, s: string, el: HTMLElement = this.t[k]!): void { const c = `${k}:${prop}`; if (this.cache.get(c) !== s) { this.cache.set(c, s); el.style.setProperty(prop, s); } }
+  private flag(name: string, on: boolean): void { if (this.cache.get(name) !== String(on)) { this.cache.set(name, String(on)); this.el.classList.toggle(name, on); } }
+
+  options(o: { minimap: boolean; fps: boolean }): void { this.map.el.hidden = !o.minimap; this.t.fps!.hidden = !o.fps; }
+
+  hit(kill: boolean, head: boolean): void {
+    this.hitT = kill ? 0.32 : 0.14;
+    this.t.hitmark!.className = `hitmark on${kill ? ' kill' : ''}${head ? ' head' : ''}`;
+  }
+  hurt(x: number, z: number): void {
+    const d = this.dirs.reduce((a, b) => (b.t < a.t ? b : a));
+    d.t = 1; d.x = x; d.z = z;
+  }
+  message(s: string, sub = '', seconds = 3.2): void { this.banner.replaceChildren(h('b', {}, s), sub ? h('span', {}, sub) : null as never); this.banner.classList.add('on'); this.bannerT = seconds; }
+  note(s: string): void {
+    const n = h('div', {}, s);
+    this.feed.prepend(n);
+    while (this.feed.children.length > 4) this.feed.lastChild!.remove();
+    setTimeout(() => n.remove(), 2600);
+  }
+
+  update(dt: number, sim: Simulation, cam: PerspectiveCamera): void {
+    const p = sim.player, w = p.weapon;
+    this.text('hp', String(Math.ceil(p.health)));
+    this.text('ar', String(Math.ceil(p.armor)));
+    this.style('hpBar', 'transform', `scaleX(${(p.health / p.loadout.stats.maxHealth).toFixed(3)})`);
+    this.style('arBar', 'transform', `scaleX(${(p.armor / p.maxArmor).toFixed(3)})`);
+    this.flag('low', p.health < p.loadout.stats.maxHealth * 0.3);
+    this.text('ammo', String(w.ammo));
+    this.text('reserve', `/ ${w.reserve}`);
+    this.text('gunName', w.def.name);
+    this.flag('dry', w.ammo <= w.capacity * 0.25);
+    this.style('reload', 'transform', `scaleX(${w.reloading > 0 ? (1 - w.reloading / w.reloadTime).toFixed(3) : 0})`);
+    const ob = sim.objectives.current;
+    this.text('goalText', ob?.label ?? '');
+    this.text('goalProg', sim.objectives.progress());
+    this.text('time', clock(sim.time));
+    // Retículo: abertura proporcional à dispersão real.
+    const px = (Math.tan((p.spread * Math.PI) / 180) / Math.tan((cam.fov * Math.PI) / 360)) * (window.innerHeight / 2);
+    this.style('cross', '--gap', `${Math.round(Math.max(3, px))}px`, this.el);
+    this.flag('aiming', p.aim > 0.6);
+    this.flag('scoped', w.def.scope && p.aim > 0.8);
+    this.flag('running', p.sprinting);
+    // Interação.
+    const near = sim.nearTerminal;
+    this.flag('can-use', near !== null);
+    if (near) { const t = sim.level.terminals.find((q) => q.id === near); this.text('promptText', `Segure para usar: ${t?.label ?? ''}`); this.style('promptBar', 'transform', `scaleX(${sim.interact.toFixed(3)})`); }
+
+    this.hitT -= dt;
+    if (this.hitT <= 0 && this.t.hitmark!.classList.contains('on')) this.t.hitmark!.className = 'hitmark';
+    this.bannerT -= dt;
+    if (this.bannerT <= 0) this.banner.classList.remove('on');
+    for (const d of this.dirs) {
+      if (d.t <= 0) { if (d.el.style.opacity !== '0') d.el.style.opacity = '0'; continue; }
+      d.t -= dt * 0.8;
+      const a = Math.atan2(d.x - p.pos.x, -(d.z - p.pos.z)) + p.yaw;
+      d.el.style.opacity = String(Math.max(0, Math.min(1, d.t * 1.4)));
+      d.el.style.transform = `rotate(${a}rad)`;
+    }
+    this.eyesUpdate(sim, cam);
+    this.waypointUpdate(sim, cam);
+    this.map.update(dt, sim);
+  }
+
+  /** Quanto cada inimigo visível já percebeu do jogador. */
+  private eyesUpdate(sim: Simulation, cam: PerspectiveCamera): void {
+    let i = 0;
+    for (const e of sim.enemies) {
+      if (i >= this.eyes.length) break;
+      if (!e.alive || e.awareness <= 0.05 || (e.state === 'attack' && e.awareness >= 1) || !e.seesPlayer) continue;
+      v.set(e.pos.x, e.pos.y + e.def.height + 0.28, e.pos.z).project(cam);
+      if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue;
+      const el = this.eyes[i++]!;
+      el.style.display = 'block';
+      el.style.transform = `translate(${((v.x + 1) / 2) * window.innerWidth}px, ${((1 - v.y) / 2) * window.innerHeight}px)`;
+      el.style.setProperty('--k', e.awareness.toFixed(2));
+    }
+    for (; i < this.eyes.length; i++) if (this.eyes[i]!.style.display !== 'none') this.eyes[i]!.style.display = 'none';
+  }
+
+  static goalPoint(sim: Simulation): readonly [number, number, number] | null {
+    const o = sim.objectives.current;
+    if (!o) return null;
+    if (o.type === 'reach' || o.type === 'defend') return o.zone.p;
+    if (o.type === 'activate') {
+      const left = sim.objectives.activeTerminals().map((id) => sim.level.terminals.find((t) => t.id === id)!);
+      const p = sim.player.pos;
+      left.sort((a, b) => Math.hypot(a.p[0] - p.x, a.p[2] - p.z) - Math.hypot(b.p[0] - p.x, b.p[2] - p.z));
+      const t = left[0];
+      return t ? [t.p[0], t.p[1] + 1.4, t.p[2]] : null;
+    }
+    // Poucos inimigos restantes: indica o último para não virar caça ao tesouro.
+    const alive = sim.enemies.filter((e) => e.alive && o.groups.includes(e.spawn.group));
+    const e = alive.length <= 2 ? alive[0] : undefined;
+    return e ? [e.pos.x, e.pos.y + 2.2, e.pos.z] : null;
+  }
+
+  private waypointUpdate(sim: Simulation, cam: PerspectiveCamera): void {
+    const g = Hud.goalPoint(sim);
+    if (!g) { this.style('wp', 'display', 'none', this.waypoint); return; }
+    this.style('wp', 'display', 'block', this.waypoint);
+    v.set(g[0], g[1] + 0.4, g[2]);
+    const d = v.distanceTo(cam.position);
+    v.project(cam);
+    let x = v.x, y = v.y;
+    if (v.z > 1) { x = -x; y = -Math.abs(y) - 0.4; }
+    const k = Math.max(Math.abs(x) / 0.92, Math.abs(y) / 0.84, 1);
+    this.waypoint.style.transform = `translate(${((x / k + 1) / 2) * window.innerWidth}px, ${((1 - y / k) / 2) * window.innerHeight}px)`;
+    const s = `${Math.round(d)} m`;
+    if (this.cache.get('wpt') !== s) { this.cache.set('wpt', s); this.waypoint.lastElementChild!.textContent = s; }
+  }
+
+  diagnostics(dt: number, info: () => string): void {
+    this.fpsT += dt; this.fpsN++; this.fpsMax = Math.max(this.fpsMax, dt);
+    if (this.fpsT < 0.5) return;
+    this.text('fps', `${Math.round(this.fpsN / this.fpsT)} FPS · ${((this.fpsT / this.fpsN) * 1000).toFixed(1)} ms · pico ${(this.fpsMax * 1000).toFixed(0)} ms · ${info()}`);
+    this.fpsT = this.fpsN = this.fpsMax = 0;
+  }
+}
