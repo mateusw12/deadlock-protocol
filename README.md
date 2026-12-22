@@ -54,6 +54,10 @@ tools            preparo de assets e luz (Python e Blender)
 - **Simulação separada do desenho.** A partida inteira roda em passo fixo e sem navegador. Os testes usam isso: um robô joga cada fase do início ao fim.
 - **Conteúdo em dados.** Preço, dano, cadência e efeitos ficam em `src/data`. As fases são funções em `src/levels` que devolvem sólidos, objetos, inimigos e objetivos.
 
+## Entorno das fases
+
+O que aparece além do muro nas fases a céu aberto fica em `src/levels/surroundings.ts` (ruas, quarteirões, galpões, a outra margem do porto, morros) e é desenhado por `BackdropView.ts`. Não tem colisão nem entra no pré-cálculo de luz, então mudar o entorno não pede novo `bake.sh`. `tests/surroundings.test.ts` lança raios de todo lugar alcançável e falha se alguém enxergar o vazio.
+
 ## Cenário que reage
 
 `LevelBuilder.wall()` põe porta em vão de gente e vidro em vão com peitoril, sozinho; `bare: true` deixa o vão aberto, `shutter` faz portão de enrolar. O que se solta e o que explode está em `src/data/props.ts`.

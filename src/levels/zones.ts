@@ -10,10 +10,6 @@ export function truckYard(b: LevelBuilder): void {
   fence(b, -34, 30, -34, 78); fence(b, 34, 30, 34, 78); fence(b, -34, 78, -4, 78); fence(b, 4, 78, 34, 78); fence(b, -34, 30, -22, 30); fence(b, 22, 30, 34, 30);
   b.block(-4, 0, 77.9, 4, 3.4, 78.1, 'shutter'); b.deco([0, 3.55, 78], [8.6, 0.35, 0.5], 'paintedSteel', { tint: 0xc79a22 });
   for (const x of [-16, -6, 4.6, 16]) b.deco([x, 0.008, 39.5], [0.14, 0.014, 9], 'flat', { tint: 0xd9c98a });
-  // Horizonte industrial.
-  building(b, -38, 90, -12, 104, 4, { mat: 'concrete', trim: 0x9da2a0, shops: false }, 'n'); building(b, 2, 94, 24, 106, 6, { mat: 'brick', trim: 0xbfb8aa, shops: false }, 'n');
-  building(b, 44, 34, 58, 58, 3, { mat: 'cladding', trim: 0x8d8a84, shops: false }, 'w'); building(b, -60, 40, -46, 66, 4, { mat: 'plaster', trim: 0xbfb8aa, shops: false }, 'e');
-  b.cyl([-26, 14, 98], 3, 28, 'brick'); b.cyl([33, 11, 88], 2.4, 22, 'concrete');
   // Marquise da doca.
   b.block(-12, 4.1, 30.2, 18, 4.35, 35.2, 'corrugated'); for (const x of [-11.6, -4, 9.6, 17.6]) b.box([x, 2.05, 34.9], [0.24, 4.1, 0.24], 'paintedSteel', { tint: 0xc79a22 });
   // Carretas: duas de ré na doca, outras espalhadas formando corredores.

@@ -19,7 +19,7 @@ function inject(sh: WebGLProgramParametersWithUniforms, decl: string, irr: strin
 
 /** Ruído que emenda nas bordas: r manchas largas, g manchas médias, b escorridos, a grão fino. */
 let noise: DataTexture | null = null;
-function noiseTexture(): DataTexture {
+export function noiseTexture(): DataTexture {
   if (noise) return noise;
   const N = 256, px = new Uint8Array(N * N * 4);
   const hash = (x: number, y: number, s: number): number => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1640531527); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

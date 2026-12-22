@@ -10,6 +10,8 @@ import { MATERIALS, wearOf, type MaterialId } from '../data/materials';
 import { propInfo, type PropId } from '../data/props';
 import { appendSolid, emptyMesh, floorHeights, type MeshData } from './geometry';
 import { packLightmap, type LightmapLayout } from './lightmap';
+import { BackdropView } from './BackdropView';
+import { surroundingsOf } from './surroundings';
 import type { LevelDef } from './types';
 
 interface LightData { range: number; probeRange: number; origin: [number, number]; step: number; nx: number; nz: number; ys: number[]; probes: string }
@@ -39,6 +41,15 @@ export class ProbeGrid {
         v.x += r * r * w; v.y += g * g * w; v.z += b * b * w;
       }
     }
+  }
+  /** Luz ambiente a céu aberto: mediana na borda da fase, na altura mais alta. */
+  open(): Vector3[] {
+    const { d } = this, out = Array.from({ length: 6 }, () => new Vector3());
+    if (!d) { this.sample(0, 0, 0, out); return out; }
+    const y = Math.max(...d.ys), W = (d.nx - 1) * d.step, D = (d.nz - 1) * d.step, at: Vector3[][] = [];
+    for (let i = 0; i < 40; i++) { const t = (i % 10) / 10, s = Math.floor(i / 10), c = Array.from({ length: 6 }, () => new Vector3()); this.sample(d.origin[0] + (s === 0 ? t : s === 1 ? 1 : s === 2 ? 1 - t : 0) * W, y, d.origin[1] + (s === 0 ? 0 : s === 1 ? t : s === 2 ? 1 : 1 - t) * D, c); at.push(c); }
+    out.forEach((v, f) => { for (const k of ['x', 'y', 'z'] as const) v[k] = at.map((c) => c[f]![k]).sort((a, b) => a - b)[24]!; });
+    return out;
   }
 }
 
@@ -106,6 +117,8 @@ export class LevelView {
       if ((m instanceof MeshStandardMaterial || m instanceof MeshLambertMaterial) && m.userData.lit) { m.lightMap = lm; lm.channel = 1; m.needsUpdate = true; }
     });
     this.ambientForProps();
+    const around = sky ? surroundingsOf(level.id) : null;
+    if (sky && around) { const view = new BackdropView(level, around, sky, this.probes.open(), this.quality.normalMaps ? 2048 : 1024); this.owned.push(view); scene.add(view.root); }
     this.buildLights();
     await this.buildDynamic();
     this.buildShafts();

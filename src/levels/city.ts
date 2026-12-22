@@ -28,6 +28,17 @@ export function city(): LevelDef {
   b.wall(-42, 30, -24, 30, 0, 3, 'brickPainted'); b.wall(-41, -30, -26, -30, 0, 3, 'brickPainted'); b.wall(26, -40, 44, -40, 0, 3, 'brickPainted'); b.wall(22, 30, 32, 30, 0, 3, 'brickPainted');
   b.wall(-26, -56, -14, -56, 0, 3, 'concrete'); b.wall(14, -56, 28, -56, 0, 3, 'concrete'); b.wall(-26, -56, -26, -50, 0, 3, 'concrete'); b.wall(28, -56, 28, -40, 0, 3, 'concrete');
   b.wall(-24, 50, -12, 50.2, 0, 3, 'concrete'); b.wall(12, 50, 24, 50.2, 0, 3, 'concrete'); b.wall(-42, 8, -42, 30, 0, 3, 'concrete'); b.wall(44, -40, 44, -10, 0, 3, 'concrete'); b.wall(-41, -30, -41, -10, 0, 3, 'concrete');
+  b.wall(-42, -9.9, -40, -9.9, 0, 3, 'concrete'); b.wall(44, -9.9, 46, -9.9, 0, 3, 'concrete'); b.wall(44, 7.9, 46, 7.9, 0, 3, 'concrete');
+  b.wall(-44, 30, -42, 30, 0, 3, 'brickPainted'); b.wall(-44, 30, -44, 40, 0, 3, 'brickPainted'); b.wall(44, 30, 44, 40, 0, 3, 'brickPainted'); b.wall(-24.3, 40, -24.3, 50, 0, 4.4, 'concreteDark', { t: 0.9 }); b.wall(24.3, 40, 24.3, 50, 0, 4.4, 'concreteDark', { t: 0.9 });
+  // Quintais dos fundos: garagens, entulho e varal.
+  for (const s of [-1, 1]) {
+    const x = (o: number): number => s * o;
+    b.floor(s < 0 ? -44 : 24, 30, s < 0 ? -24 : 44, 40, 'concreteWorn', 0.02, 0.02);
+    b.block(x(37.4), 0, 36.4, x(43.8), 2.7, 39.9, 'plaster', { tint: 0xd8cbb4 }); b.block(x(37.2), 2.7, 36.2, x(43.9), 2.86, 40, 'corrugated'); for (const o of [39, 42.2]) b.deco([x(o), 1.15, 36.38], [2.6, 2.2, 0.06], 'shutter');
+    b.crate(x(33.4), 0.02, 38.6, 1.2, 0.2).crate(x(32), 0.02, 38.8, 1.1, -0.1).crate(x(33.2), 1.22, 38.7, 0.9, 0.5); b.prop('industrial_pastic_container', x(30), 0.02, 39.2, 0, 1.7).prop('trashbag', x(28.4), 0.02, 39, 20).prop('old_tyre', x(35.6), 0.02, 37.4, 0);
+    b.box([x(29), 0.55, 33.4], [3.2, 1.1, 0.5], 'brickPainted'); for (const o of [31, 40]) b.cyl([x(o), 1.2, 32.4], 0.1, 2.4, 'metalFlat', { tint: 0x7a7f80 }); b.deco([x(35.5), 2.3, 32.4], [9, 0.02, 0.02], 'flat', { tint: 0x202224, unlit: true, castShadow: false });
+    for (const [o, w, c] of [[33, 0.9, 0xb8c4cc], [34.6, 0.7, 0x9c3a24], [36.2, 1.1, 0xd8cfb8], [38, 0.7, 0x2f5f63]] as const) b.deco([x(o), 1.86, 32.4], [w, 0.84, 0.03], 'flat', { tint: c, unlit: true });
+  }
 
   // Edifício Relógio: entrável, dois andares e terraço (x 10..24, z -26..-9 fica recuado).
   const wx0 = 10, wx1 = 26, wz0 = -30, wz1 = -9;

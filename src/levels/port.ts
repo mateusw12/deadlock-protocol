@@ -11,7 +11,7 @@ export function port(): LevelDef {
   reseed(71);
   const b = new LevelBuilder();
   b.block(-28, -4, -42, 44, 0, 42, 'asphaltWet'); b.block(-29, -4, -42, -28, 0.02, 42, 'concrete'); b.deco([-27.4, 0.012, 0], [0.3, 0.02, 84], 'flat', { tint: 0xd8b23a });
-  b.block(-140, -3.2, -160, -28.9, -3, 160, 'water', { collider: 'none', unlit: true, castShadow: false }); b.clip(-29.1, 0, -33.4, -28.7, 1.4, 17.1); b.clip(-29.1, 0, 19.5, -28.7, 1.4, 42); b.clip(-29.1, 0, -42, -28.7, 1.4, -36.6);
+  b.clip(-29.1, 0, -33.4, -28.7, 1.4, 17.1); b.clip(-29.1, 0, 19.5, -28.7, 1.4, 42); b.clip(-29.1, 0, -42, -28.7, 1.4, -36.6);
   for (let z = -40; z <= 40; z += 8) if (Math.abs(z + 35) > 3) { b.cyl([-28.4, 0.3, z], 0.4, 0.6, 'metalFlat', { tint: 0x2b2f30 }); b.cyl([-28.4, 0.62, z], 0.6, 0.12, 'metalFlat', { tint: 0x2b2f30, collider: 'none' }); }
   // Muros do terminal.
   b.wall(-28, 42, 44, 42, 0, 3, 'concrete', { gaps: [{ a: 9, b: 15 }, { a: 48, b: 55 }] }); b.wall(-28, -42, 44, -42, 0, 3, 'concrete'); b.wall(44, -42, 44, 42, 0, 3, 'concrete');

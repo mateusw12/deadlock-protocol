@@ -182,11 +182,6 @@ export function pallets(b: LevelBuilder, x: number, z: number, n: number, y0 = 0
 }
 /** Silhueta distante: sem colisão, sem sombra e fora do atlas de luz. */
 const FAR: SolidOpts = { unlit: true, castShadow: false };
-function farCrane(b: LevelBuilder, x: number, z: number, y: number, s: number, tint: number): void {
-  for (const dx of [-7, 7]) for (const dz of [-4, 4]) b.deco([x + dx * s, y + 14 * s, z + dz * s], [1.1 * s, 28 * s, 1.1 * s], 'flat', { tint, ...FAR });
-  b.deco([x, y + 28 * s, z], [16 * s, 1.6 * s, 9.4 * s], 'flat', { tint, ...FAR }); b.deco([x + 10 * s, y + 30 * s, z], [58 * s, 1.3 * s, 2.4 * s], 'flat', { tint, ...FAR }); b.deco([x, y + 36 * s, z], [1.2 * s, 14 * s, 3 * s], 'flat', { tint, ...FAR });
-  b.deco([x + 14 * s, y + 36 * s, z], [30 * s, 0.4 * s, 0.4 * s], 'flat', { tint, rz: -0.42, ...FAR }); b.deco([x - 6 * s, y + 36 * s, z], [16 * s, 0.4 * s, 0.4 * s], 'flat', { tint, rz: 0.75, ...FAR });
-}
 
 /** Cais Morto: piso, cais, navio, guindaste, tanques, armazém e horizonte. */
 export function portDetails(b: LevelBuilder): void {
@@ -245,12 +240,6 @@ export function portDetails(b: LevelBuilder): void {
   spool(b, -25, 37, 1.7, false, 0x33393c); spool(b, -23.4, 37.3, 1.4, false, 0x7a3a20); spool(b, 41.4, 24, 1.9, true, 0x33393c); spool(b, 41.2, 27, 1.5, true, 0x2f5676); spool(b, 40, -24, 1.7, false, 0x7a3a20); spool(b, -5, 94.6, 1.7, true, 0x33393c);
   pallets(b, 22.4, 20.6, 6); pallets(b, 41.8, 18, 9); pallets(b, 28, -39.6, 7); pallets(b, 34.4, -39.4, 4); pallets(b, 21.6, 46.4, 6); pallets(b, 41.6, 92, 8);
   for (const [x, z] of [[13.2, 34], [14.6, 34.4], [16, 34.2], [20.6, 39], [27, 39], [-21.4, -38.6], [13.4, 74.6], [12.6, 73.4], [-13.6, 47], [-16, 47.2], [22, 72.8]] as const) cone(b, x, z);
-  // Horizonte: outros terminais, navios fundeados e a cidade atrás do porto.
-  for (const [x, z, s, t] of [[-118, -58, 1, 0x4a525a], [-124, -26, 1.1, 0x525a62], [-120, 66, 0.95, 0x4a525a], [-126, 104, 1.1, 0x525a62], [70, -70, 0.9, 0x5a5348], [96, 20, 1.1, 0x5a5348], [84, 120, 1, 0x5a5348]] as const) farCrane(b, x, z, -2, s, t);
-  b.deco([-134, -1, 20], [16, 5, 300], 'flat', { tint: 0x3f474c, ...FAR }); for (let i = 0; i < 16; i++) b.deco([-131, 4 + (i * 7) % 9 / 2, -120 + i * 18], [14, 8 + ((i * 5) % 7) * 1.6, 13], 'flat', { tint: [0x59636b, 0x4d565e, 0x636a6c][i % 3]!, ...FAR });
-  for (const [x, z, l] of [[-92, -96, 46], [-98, 130, 40]] as const) { b.deco([x, 0, z], [9, 7, l], 'flat', { tint: 0x40302f, ...FAR }); b.deco([x, 9, z + l * 0.36], [8, 12, 7], 'flat', { tint: 0xa8a89e, ...FAR }); for (let i = 0; i < 4; i++) b.deco([x, 6, z - l * 0.36 + i * 7.4], [8, 5 + (i % 2) * 2.5, 6.4], 'flat', { tint: [0x7a3a2c, 0x2f5676, 0x8a6a34, 0x3f5a42][i]!, ...FAR }); }
-  for (const [x, z, w, d, h, t] of [[60, -20, 24, 44, 10, 0x6a7678], [62, 34, 26, 40, 12, 0x7a6f60], [60, 84, 22, 36, 9, 0x6a7678], [-6, -62, 40, 24, 11, 0x7a6f60], [38, -64, 34, 26, 9, 0x6a7678], [8, 118, 60, 24, 11, 0x6a7678], [-24, 122, 22, 20, 15, 0x7a6f60]] as const) { b.deco([x, h / 2, z], [w, h, d], 'sheet', { tint: t, ...FAR }); b.deco([x, h + 0.3, z], [w + 1, 0.6, d + 1], 'metalFlat', { tint: 0x5a6163, ...FAR }); for (let i = 0; i < 4; i++) { const ax = w > d, o = (i / 3 - 0.5) * (ax ? w : d) * 0.8, e = x > 44; b.deco(ax ? [x + o, h * 0.72, z + (z < 0 ? d / 2 + 0.05 : -d / 2 - 0.05)] : [x + (e ? -w / 2 - 0.05 : w / 2 + 0.05), h * 0.72, z + o], ax ? [4, 1.4, 0.08] : [0.08, 1.4, 4], 'windowDark', FAR); } }
-  for (let i = 0; i < 9; i++) for (let k = 0; k < 2 + ((i * 5) % 3); k++) b.deco([47.6 + (i % 2) * 0.3, 1.3 + k * 2.6, -36 + i * 6.4 + (i > 4 ? 26 : 0)], [2.44, 2.56, 6], 'container', { tint: [0x9c3f2c, 0x2f5676, 0x47684a, 0xb08032, 0x868b88][(i * 2 + k) % 5]!, ...FAR });
 }
 
 interface Trim { base?: number; stripe?: { y: number; h: number; tint: number }; dado?: { h: number; tint: number }; seams?: number; seamTint?: number }
