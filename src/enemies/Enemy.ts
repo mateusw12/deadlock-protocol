@@ -556,7 +556,10 @@ export class Enemy implements Vitals, TargetView {
     else if (this.state === 'search') face = this.yaw + Math.sin(this.stateTime * 1.4) * 0.03;
     let a = face - this.yaw;
     a = Math.atan2(Math.sin(a), Math.cos(a));
-    this.yaw += a * Math.min(1, dt * (this.state === 'attack' ? 9 : 6));
+    // O giro acelera e freia: começa macio e assenta sem tranco.
+    const spin = Math.max(-9, Math.min(9, a * (this.state === 'attack' ? 12 : 8))), jerk = dt * 70;
+    this.turn += Math.max(-jerk, Math.min(jerk, spin - this.turn));
+    this.yaw += this.turn * dt;
     const flat = Math.hypot(this.lastSeen.x - this.pos.x, this.lastSeen.z - this.pos.z);
     const pitch = this.stunned > 0 ? -0.55 : this.state === 'attack' && !flee ? Math.atan2(this.lastSeen.y + 1.2 - (this.eyeY - 0.17), Math.max(1, flat)) : 0;
     this.aimPitch += (pitch - this.aimPitch) * Math.min(1, dt * 8);
@@ -568,13 +571,18 @@ export class Enemy implements Vitals, TargetView {
       // Curva aberta onde há piso; no aperto, direto ao ponto.
       if (d > step + 0.3 && ctx.nav.walkable(sx, this.pos.y, sz)) { this.pos.x = sx; this.pos.z = sz; }
       else {
-        const k = Math.min(1, step / d);
+        const k = Math.min(1, step / d), t = Math.min(1, dt * 18);
         this.pos.x += (wp.x - this.pos.x) * k;
         this.pos.z += (wp.z - this.pos.z) * k;
+        if (d > 0.05) { this.dirX += ((wp.x - this.pos.x) / d - this.dirX) * t; this.dirZ += ((wp.z - this.pos.z) / d - this.dirZ) * t; }
       }
       this.stepDist += step;
       if (this.stepDist > (this.speed > 3 ? 2.3 : 1.5)) { this.stepDist = 0; ctx.emit({ type: 'footstep', player: false, p: { ...this.pos }, surface: 'concrete', loud: this.def.kind === 'heavy' ? 1 : this.speed > 3 ? 0.7 : 0.35 }); }
       this.avoid(dt, ctx);
+    } else if (this.speed > 0.05) {
+      // Sem destino, ainda dá os últimos passos em vez de travar no lugar.
+      const x = this.pos.x + this.dirX * this.speed * dt, z = this.pos.z + this.dirZ * this.speed * dt;
+      if (ctx.nav.walkable(x, this.pos.y, z) && !ctx.waits(this.pos, this.dirX, this.dirZ)) { this.pos.x = x; this.pos.z = z; } else this.speed = 0;
     }
     if (ctx.phys.raycast(this.pos.x, this.pos.y + 0.6, this.pos.z, 0, -1, 0, 1.6, SOLID_MASK, hit)) {
       const y = this.pos.y + 0.6 - hit.dist;
@@ -600,6 +608,8 @@ export class Enemy implements Vitals, TargetView {
     if (this.stuck > 1.5) { this.stuck = 0; this.repath = 0; }
   }
 
+  /** Velocidade do giro, em rad/s. */
+  private turn = 0;
   private readonly t = { x: 0, y: 0, z: 0 };
   private readonly last = { x: 0, z: 0 };
   private sync(dt = 0): void {

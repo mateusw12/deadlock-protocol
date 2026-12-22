@@ -57,7 +57,14 @@ export class EnemyView {
   private readonly push = new Vector3();
   /** Rolamento do corpo nas curvas. */
   private bank = 0;
-  private readonly prev = new Vector3();
+  /** Giro mostrado, suavizado, e a velocidade dele. */
+  private yaw = 0;
+  private spin = 0;
+  /** Quadril virado para o rumo da passada, em relação ao tronco. */
+  private hipYaw = 0;
+  private back = false;
+  /** 0–1: passos no lugar ao virar parado. */
+  private pivot = 0;
   private readonly moveDir = new Vector3(0, 0, -1);
   private sinceProbe = 9;
   private hipY = 0.95;
@@ -104,7 +111,8 @@ export class EnemyView {
     this.shadow = new Mesh(new PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.55, color: 0x000000 }));
     this.shadow.renderOrder = 1;
     this.root.add(this.shadow);
-    this.prev.set(enemy.pos.x, enemy.pos.y, enemy.pos.z);
+    this.yaw = enemy.yaw;
+    this.root.position.set(enemy.pos.x, enemy.pos.y, enemy.pos.z);
   }
 
   static async create(enemy: Enemy, assets: AssetManager, blob: Texture): Promise<EnemyView> {
@@ -134,7 +142,13 @@ export class EnemyView {
     const e = this.enemy;
     const dist = v1.set(e.pos.x, e.pos.y + 1, e.pos.z).distanceTo(eye);
     // A simulação anda em passos fixos; o corpo suaviza entre eles.
-    if (this.deadFor < 0) this.root.position.lerp(v2.set(e.pos.x, e.pos.y, e.pos.z), this.root.position.distanceToSquared(v2) > 1 ? 1 : 1 - Math.exp(-dt * 28));
+    // Avança na velocidade dele e corrige aos poucos, sem atraso nem tremor.
+    if (this.deadFor < 0) {
+      const p = this.root.position;
+      v2.set(e.pos.x, e.pos.y, e.pos.z);
+      if (p.distanceToSquared(v2) > 1) { p.copy(v2); this.yaw = e.yaw; }
+      else { p.x += e.vel.x * dt; p.z += e.vel.z * dt; const y = MathUtils.damp(p.y, v2.y, 16, dt); p.lerp(v2, 1 - Math.exp(-dt * 5)); p.y = y; }
+    }
     // Fora da tela ou longe: anima menos.
     const behind = v1.sub(eye).dot(forward) < -2 && dist > 6;
     // Atrás da câmera nem o corpo nem a sombra aparecem.
@@ -148,7 +162,7 @@ export class EnemyView {
     if (this.sinceProbe > 0.15) { this.sinceProbe = 0; probes.sample(e.pos.x, e.pos.y + 1.1, e.pos.z, this.target); this.cube.set(this.target, 0.5); }
     this.skip += dt;
     if (this.ragdoll) { if (this.root.visible && !this.posed) { this.poseDead(this.ragdoll); this.posed = true; } return; }
-    if (behind || (dist > 45 && this.skip < 0.05)) { this.prev.set(e.pos.x, e.pos.y, e.pos.z); return; }
+    if (behind || (dist > 60 && this.skip < 0.03)) return;
     dt = Math.min(0.1, this.skip);
     this.skip = 0;
     this.poseAlive(dt);
@@ -156,18 +170,32 @@ export class EnemyView {
 
   private poseAlive(dt: number): void {
     const e = this.enemy;
-    this.root.rotation.set(0, e.yaw, 0);
-    v1.set(e.pos.x - this.prev.x, 0, e.pos.z - this.prev.z).divideScalar(Math.max(dt, 1e-3));
-    this.prev.set(e.pos.x, e.pos.y, e.pos.z);
+    let off = e.yaw - this.yaw;
+    off = Math.atan2(Math.sin(off), Math.cos(off));
+    const step = off * (1 - Math.exp(-dt * 22));
+    this.yaw += step;
+    this.spin = MathUtils.damp(this.spin, step / Math.max(dt, 1e-3), 10, dt);
+    this.root.rotation.set(0, this.yaw, 0);
+    v1.set(e.vel.x, 0, e.vel.z);
     if (v1.length() > 8) v1.setLength(8);
     v2.copy(this.vel);
     this.vel.lerp(v1, 1 - Math.exp(-dt * 12));
     // O corpo se inclina contra a mudança de velocidade: arranca para a frente, freia para trás, deita na curva.
-    v2.subVectors(this.vel, v2).divideScalar(Math.max(dt, 1e-3)).applyAxisAngle(Y, -e.yaw);
-    this.push.lerp(v2, 1 - Math.exp(-dt * 7));
+    v2.subVectors(this.vel, v2).divideScalar(Math.max(dt, 1e-3)).applyAxisAngle(Y, -this.yaw);
+    this.push.lerp(v2, 1 - Math.exp(-dt * 6));
     this.bank = MathUtils.clamp(-this.push.x * 0.022, -0.2, 0.2);
     const speed = Math.min(6.5, this.vel.length());
-    if (speed > 0.25) { v1.copy(this.vel).normalize().applyAxisAngle(Y, -e.yaw); this.moveDir.lerp(v1, Math.min(1, dt * 10)).normalize(); }
+    if (speed > 0.2) {
+      // Gira o rumo pelo caminho mais curto; andando de lado ou para trás, o quadril vira junto e o tronco segue na mira.
+      const to = Math.atan2(this.vel.x, this.vel.z) - this.yaw, now = Math.atan2(this.moveDir.x, this.moveDir.z), d = Math.atan2(Math.sin(to - now), Math.cos(to - now));
+      const a = now + d * (1 - Math.exp(-dt * 11));
+      this.moveDir.set(Math.sin(a), 0, Math.cos(a));
+    }
+    if (this.moveDir.z > 0.25) this.back = true; else if (this.moveDir.z < 0.05) this.back = false;
+    const side = this.back ? Math.atan2(this.moveDir.x, this.moveDir.z) : Math.atan2(-this.moveDir.x, -this.moveDir.z);
+    this.hipYaw = MathUtils.damp(this.hipYaw, MathUtils.clamp(side, -1.35, 1.35) * 0.62 * Math.min(1, speed / 0.9), 9, dt);
+    // Virando parado, dá passos curtos no lugar.
+    this.pivot = MathUtils.damp(this.pivot, speed < 0.5 ? MathUtils.clamp((Math.abs(this.spin) - 0.5) / 2, 0, 1) : 0, 9, dt);
     const combat = e.state === 'attack' || e.state === 'alert' || e.state === 'chase' || e.state === 'search';
     this.aimK = MathUtils.damp(this.aimK, e.state === 'attack' || e.state === 'alert' ? 1 : combat ? 0.45 : 0, 7, dt);
     this.crouch = MathUtils.damp(this.crouch, e.crouched ? 1 : 0, 8, dt);
@@ -176,7 +204,7 @@ export class EnemyView {
     this.breath += dt;
     // Um ciclo são dois passos: andando dura 1 s, correndo 0,62 s.
     const run = MathUtils.smoothstep(speed, 2, 4);
-    this.phase = (this.phase + (speed < 0.12 ? 0 : dt / MathUtils.lerp(MathUtils.lerp(1.35, 0.98, Math.min(1, speed / 1.5)), 0.62, run))) % 1;
+    this.phase = (this.phase + (speed < 0.12 && this.pivot < 0.05 ? 0 : dt / MathUtils.lerp(MathUtils.lerp(1.35, 0.98, Math.min(1, speed / 1.5)), 0.62, run))) % 1;
     this.pose(speed, run);
   }
 
@@ -195,10 +223,12 @@ export class EnemyView {
     // O osso raiz pode estar em outro espaço: desloca em mundo.
     hips.parent!.updateWorldMatrix(true, false);
     const swayX = -side; // apoio da esquerda no meio do ciclo: o peso vai para ela
-    v1.set(swayX, scale - drop + bob, 0).applyAxisAngle(Y, e.yaw).add(this.root.position);
+    v1.set(swayX, scale - drop + bob, 0).applyAxisAngle(Y, this.yaw).add(this.root.position);
     hips.parent!.worldToLocal(v1);
     hips.position.copy(v1);
     const ahead = -this.moveDir.z, lean = run * 0.21 * ahead + this.crouch * 0.28 + this.aimK * 0.08 + MathUtils.clamp(-this.push.z * 0.02, -0.16, 0.2) * (1 - this.aimK * 0.5);
+    // Quanto a passada segue a ponta do pé: 1 para a frente, -1 de costas.
+    const toe = -this.moveDir.x * Math.sin(this.hipYaw) - this.moveDir.z * Math.cos(this.hipYaw);
     const blade = -0.34 * this.aimK - 0.12;
     // Quadril e ombros giram em sentidos opostos a cada passo.
     const twist = Math.cos(TAU * this.phase) * MathUtils.lerp(0.1, 0.2, run) * go * (1 - this.aimK * 0.6), tilt = Math.cos(TAU * mid) * 0.045 * go;
@@ -207,7 +237,7 @@ export class EnemyView {
       // Rotação no referencial do corpo aplicada sobre a pose de descanso.
       b.parent!.updateWorldMatrix(true, false);
       b.parent!.getWorldQuaternion(q1);
-      q2.setFromAxisAngle(Y, e.yaw);
+      q2.setFromAxisAngle(Y, this.yaw);
       q3.copy(q1).invert().multiply(q2); // pai <- corpo
       const d = q2.setFromAxisAngle(X, pitch).premultiply(new Quaternion().setFromAxisAngle(Y, yaw));
       if (roll) d.multiply(new Quaternion().setFromAxisAngle(v5.set(0, 0, 1), roll));
@@ -215,9 +245,9 @@ export class EnemyView {
       b.quaternion.copy(q3).multiply(d).multiply(inv).multiply(this.rest.get(name)!.q);
     };
     const roll = this.bank + strafe;
-    local(hips, 'hips', -lean * 0.4, blade * 0.5 - twist, roll * 0.5 + tilt);
-    local(spine, 'spine', -lean * 0.5 + e.aimPitch * 0.35 * this.aimK, blade * 0.3 + twist * 1.1, roll * 0.3 - tilt * 0.8);
-    local(chest, 'chest', -lean * 0.3 + e.aimPitch * 0.4 * this.aimK + this.flinch * 0.22 + Math.sin(this.breath * 1.7) * 0.012, blade * 0.4 + twist * 0.9, this.flinch * 0.12 + roll * 0.2 - tilt * 0.4);
+    local(hips, 'hips', -lean * 0.4, blade * 0.5 * (1 - go * 0.7) - twist + this.hipYaw, roll * 0.5 + tilt);
+    local(spine, 'spine', -lean * 0.5 + e.aimPitch * 0.35 * this.aimK, blade * (0.3 + go * 0.2) + twist * 1.1 - this.hipYaw * 0.55, roll * 0.3 - tilt * 0.8);
+    local(chest, 'chest', -lean * 0.3 + e.aimPitch * 0.4 * this.aimK + this.flinch * 0.22 + Math.sin(this.breath * 1.7) * 0.012, blade * (0.4 + go * 0.15) + twist * 0.9 - this.hipYaw * 0.45, this.flinch * 0.12 + roll * 0.2 - tilt * 0.4);
     local(neck, 'neck', lean * 0.6, -blade * 0.5 - twist * 0.5, -roll * 0.4);
     local(head, 'head', lean * 0.5 + e.aimPitch * 0.2, -blade * 0.6 - twist * 0.5 + (1 - this.aimK) * Math.sin(this.breath * 0.7 + e.id) * 0.25, -roll * 0.4);
 
@@ -239,15 +269,16 @@ export class EnemyView {
         up = MathUtils.lerp(0.07, 0.17, run) * (1 - t) ** 2 + Math.sin(Math.PI * Math.min(1, t * 1.06) ** 0.8) * MathUtils.lerp(0.085, 0.33, run);
         tip = MathUtils.lerp(-MathUtils.lerp(0.55, 0.95, run), 0.28 * (1 - run * 0.7), w);
       }
-      along *= go; up *= go; tip *= go;
+      along *= go; up = up * go + Math.max(0, Math.sin(TAU * u)) * 0.055 * this.pivot * (1 - go); tip *= go;
       const stance = (1 - go) * (k > 0 ? 0.12 : -0.14) * (0.4 + this.aimK * 0.6 + this.crouch);
       const width = k * MathUtils.lerp(0.1 + 0.03 * this.aimK + 0.03 * this.crouch, 0.055, run * Math.abs(this.moveDir.z));
-      v3.set(width + this.moveDir.x * along, ankle + up, 0.02 + stance + this.moveDir.z * along);
-      v3.applyAxisAngle(Y, e.yaw).add(this.root.position);
-      v4.set(k * 0.12, 0, -1).applyAxisAngle(Y, e.yaw);
+      v3.set(width, 0, stance).applyAxisAngle(Y, this.hipYaw);
+      v3.set(v3.x + this.moveDir.x * along, ankle + up, 0.02 + v3.z + this.moveDir.z * along);
+      v3.applyAxisAngle(Y, this.yaw).add(this.root.position);
+      v4.set(k * 0.12, 0, -1).applyAxisAngle(Y, this.yaw + this.hipYaw);
       this.ik(`thigh_${s}`, `shin_${s}`, v3, v4);
       const foot = B(`foot_${s}`);
-      if (foot) local(foot, `foot_${s}`, tip * ahead, blade * 0.3 * k);
+      if (foot) local(foot, `foot_${s}`, tip * toe, blade * 0.3 * k * (1 - go) + this.hipYaw * 0.9);
     }
 
     // Arma: relaxada na frente do corpo ou no ombro.
@@ -271,13 +302,12 @@ export class EnemyView {
   }
 
   private arms(): void {
-    const e = this.enemy;
     // O punho fica um pouco atrás e abaixo da empunhadura.
     v3.set(0.015, -0.02, 0.085); this.weapon.localToWorld(v3);
-    v4.set(0.75, -0.9, 0.25).applyAxisAngle(Y, e.yaw);
+    v4.set(0.75, -0.9, 0.25).applyAxisAngle(Y, this.yaw);
     this.ik('upper_arm_r', 'forearm_r', v3, v4);
     v3.copy(this.gripL).add(v2.set(-0.03, -0.055, 0.075)); this.weapon.localToWorld(v3);
-    v4.set(-0.6, -1, 0.1).applyAxisAngle(Y, e.yaw);
+    v4.set(-0.6, -1, 0.1).applyAxisAngle(Y, this.yaw);
     this.ik('upper_arm_l', 'forearm_l', v3, v4);
     this.point('hand_r', v3.set(0, 0, -1).applyQuaternion(this.weapon.getWorldQuaternion(q3)), 0.55);
     this.point('hand_l', v3.set(0.15, 0.35, -1).applyQuaternion(q3.copy(this.weapon.getWorldQuaternion(q3))), 0.5);
