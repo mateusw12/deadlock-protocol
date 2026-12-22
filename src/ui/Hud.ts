@@ -8,6 +8,7 @@ import type { TeamMatch } from '../match/TeamMatch';
 import { clock, h } from './dom';
 import { MatchHud } from './MatchHud';
 import { Minimap } from './Minimap';
+import { tint } from './scoreTable';
 
 const v = new Vector3();
 
@@ -52,7 +53,7 @@ export class Hud {
       h('div', { class: 'vitals' }, h('div', { class: 'vital hp' }, mk('hp', 'b'), h('span', {}, 'Vida'), h('div', { class: 'bar' }, mk('hpBar', 'div', 'fill'))), h('div', { class: 'vital ar' }, mk('ar', 'b'), h('span', {}, 'Proteção'), h('div', { class: 'bar' }, mk('arBar', 'div', 'fill')))),
       h('div', { class: 'gun' }, mk('gunName', 'span', 'gun-name'), h('div', { class: 'ammo' }, mk('ammo', 'b'), mk('reserve', 'span')), h('div', { class: 'bar' }, mk('reload', 'div', 'fill')), h('ol', { class: 'slots' }, ...this.slots, this.nades), h('div', { class: 'nade-tip' }, h('span', {}, 'Esquerdo: longe'), h('span', {}, 'Direito: perto'))),
       h('div', { class: 'prompt' }, h('kbd', {}, 'E'), mk('promptText', 'span', 'prompt-text'), h('div', { class: 'bar' }, mk('promptBar', 'div', 'fill'))), this.feed, this.banner, mk('fps'));
-    if (this.versus) { this.el.classList.add('match'); this.el.append(...this.versus.parts); }
+    if (this.versus) { this.el.classList.add('match'); this.el.style.cssText = tint(match!.board.sides); this.el.append(...this.versus.parts); }
   }
 
   private text(k: string, s: string): void { if (this.cache.get(k) !== s) { this.cache.set(k, s); this.t[k]!.textContent = s; } }
@@ -61,9 +62,9 @@ export class Hud {
 
   options(o: { minimap: boolean; fps: boolean }): void { this.map.el.hidden = !o.minimap; this.t.fps!.hidden = !o.fps; }
 
-  hit(kill: boolean, head: boolean): void {
+  hit(kill: boolean, head: boolean, mate = false): void {
     this.hitT = kill ? 0.32 : 0.14;
-    this.t.hitmark!.className = `hitmark on${kill ? ' kill' : ''}${head ? ' head' : ''}`;
+    this.t.hitmark!.className = `hitmark on${mate ? ' mate' : `${kill ? ' kill' : ''}${head ? ' head' : ''}`}`;
   }
   hurt(x: number, z: number): void {
     const d = this.dirs.reduce((a, b) => (b.t < a.t ? b : a));

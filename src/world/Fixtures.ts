@@ -126,10 +126,10 @@ export class Fixtures<A> {
   // ---------------------------------------------------------------- tiros
 
   /** Raio de um tiro. Vidro no caminho quebra e a bala segue; o que ela atinge reage. */
-  shot(o: P3, d: P3, max: number, filter: number, out: RayHit, power: number, by: A): boolean {
+  shot(o: P3, d: P3, max: number, filter: number, out: RayHit, power: number, by: A, skip?: RapierNs.RigidBody): boolean {
     let from = 0, got = false;
     for (let i = 0; i < 6 && from < max; i++) {
-      got = this.phys.raycast(o.x + d.x * from, o.y + d.y * from, o.z + d.z * from, d.x, d.y, d.z, max - from, (filter | G.GLASS | G.DOOR | G.LOOSE) >>> 0, out);
+      got = this.phys.raycast(o.x + d.x * from, o.y + d.y * from, o.z + d.z * from, d.x, d.y, d.z, max - from, (filter | G.GLASS | G.DOOR | G.LOOSE) >>> 0, out, true, skip);
       if (!got) break;
       out.dist += from;
       if (out.tag.pane === undefined) break;

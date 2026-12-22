@@ -1,4 +1,5 @@
 import type { LevelDef } from '../levels/types';
+import { SQUAD_IDS, type SquadId } from './squads';
 
 export type BotSkill = 'easy' | 'normal' | 'hard';
 export const MINUTES = [3, 5, 10, 15] as const;
@@ -13,9 +14,13 @@ export interface MatchConfig {
   perTeam: number;
   minutes: (typeof MINUTES)[number];
   skill: BotSkill;
+  /** Time do jogador; os rivais ficam com o outro. */
+  squad: SquadId;
+  /** Ligado, tiro, faca e explosão também ferem quem é do mesmo time. Pode mudar no meio da partida. */
+  friendlyFire: boolean;
 }
 
-export const defaultMatch = (): MatchConfig => ({ level: 0, perTeam: 5, minutes: 5, skill: 'normal' });
+export const defaultMatch = (): MatchConfig => ({ level: 0, perTeam: 5, minutes: 5, skill: 'normal', squad: 'police', friendlyFire: false });
 
 /** Aceita qualquer coisa guardada e troca o que não serve pelo padrão. */
 export function parseMatch(raw: string | null, levels: number): MatchConfig {
@@ -29,6 +34,8 @@ export function parseMatch(raw: string | null, levels: number): MatchConfig {
   if (whole(o.perTeam, 1, MAX_TEAM)) out.perTeam = o.perTeam;
   out.minutes = MINUTES.find((m) => m === o.minutes) ?? out.minutes;
   out.skill = SKILLS.find((s) => s === o.skill) ?? out.skill;
+  out.squad = SQUAD_IDS.find((s) => s === o.squad) ?? out.squad;
+  out.friendlyFire = o.friendlyFire === true;
   return out;
 }
 

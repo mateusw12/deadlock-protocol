@@ -34,6 +34,8 @@ export interface EnemyDef {
   radius: number;
   bounty: number;
   weapon: GunId;
+  /** Modelo do corpo em `models/enemies`; sem ele vale o da função. */
+  body?: string;
   /** Só na Partida Livre: circula pelo mapa atrás de combate, procura cobertura e se recupera. */
   roams?: boolean;
   /** Segundos parado em cada ponto da ronda. */

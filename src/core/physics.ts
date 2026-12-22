@@ -107,12 +107,12 @@ export class PhysicsWorld {
     this.gates[i] = null;
   }
 
-  /** `solid=false` ignora o volume em que o raio começa. */
-  raycast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number, filter: number, out: RayHit, solid = true): boolean {
+  /** `solid=false` ignora o volume em que o raio começa; `skip` é um corpo que o raio atravessa. */
+  raycast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number, filter: number, out: RayHit, solid = true, skip?: RAPIER.RigidBody): boolean {
     const r = this.ray;
     r.origin.x = ox; r.origin.y = oy; r.origin.z = oz;
     r.dir.x = dx; r.dir.y = dy; r.dir.z = dz;
-    const hit = this.world.castRayAndGetNormal(r, max, solid, undefined, filter);
+    const hit = this.world.castRayAndGetNormal(r, max, solid, undefined, filter, undefined, skip);
     if (!hit) return false;
     out.dist = hit.timeOfImpact;
     out.nx = hit.normal.x; out.ny = hit.normal.y; out.nz = hit.normal.z;

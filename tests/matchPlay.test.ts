@@ -4,12 +4,12 @@ import { initPhysics } from '../src/core/physics';
 import { FIXED_DT, Simulation } from '../src/core/Simulation';
 import { computeStats } from '../src/data/stats';
 import { getLevel } from '../src/levels';
-import { freeLevel } from '../src/match/config';
+import { defaultMatch, freeLevel } from '../src/match/config';
 
 /** Partidas inteiras só com bots lutando; o jogador fica parado. */
 it.each([[0, 5], [1, 8], [2, 5], [3, 3], [4, 5]])('cenário %i, %i por time: a partida vai até o fim e ninguém fica preso', async (level, perTeam) => {
   await initPhysics();
-  const sim = new Simulation(freeLevel(getLevel(level), 'normal'), { primary: 'smg', stats: computeStats({}) }, 21 + level, { level, perTeam, minutes: 3, skill: 'normal' });
+  const sim = new Simulation(freeLevel(getLevel(level), 'normal'), { primary: 'smg', stats: computeStats({}) }, 21 + level, { level, perTeam, minutes: 3, skill: 'normal', squad: level % 2 ? 'rust' : 'police', friendlyFire: false });
   const input = emptyInput(), rest = new Map<number, { x: number; z: number; t: number }>(), dead = new Map<number, number>(), astray = new Set<number>();
   let still = 0, off = 0, kills = 0, botKills = 0, late = 0, alone = 0;
   for (let i = 0; sim.status === 'running'; i++) {
@@ -42,5 +42,21 @@ it.each([[0, 5], [1, 8], [2, 5], [3, 3], [4, 5]])('cenário %i, %i por time: a p
   expect(still).toBeLessThan(14);
   expect(botKills).toBeGreaterThan(perTeam * 2);
   expect(Math.min(...board.score)).toBeGreaterThan(0);
+  sim.dispose();
+}, 60_000);
+
+it('com fogo amigo, os bots seguem lutando e quase nunca derrubam alguém do próprio time', async () => {
+  await initPhysics();
+  const sim = new Simulation(freeLevel(getLevel(1), 'normal'), { primary: 'smg', stats: computeStats({}) }, 5, { ...defaultMatch(), level: 1, perTeam: 8, minutes: 3, friendlyFire: true });
+  const input = emptyInput(), { members, score } = sim.match!.board;
+  let kills = 0, own = 0;
+  while (sim.status === 'running') {
+    sim.step(input);
+    for (const e of sim.drain()) if (e.type === 'kill') { kills++; if (e.by !== null && members[e.by]!.team === members[e.victim]!.team) own++; }
+    for (const e of sim.enemies) if (e.target) expect(e.target.team).not.toBe(e.team);
+  }
+  expect(kills).toBeGreaterThan(16);
+  expect(own / kills).toBeLessThan(0.08);
+  expect(score[0] + score[1]).toBe(kills - 2 * own);
   sim.dispose();
 }, 60_000);

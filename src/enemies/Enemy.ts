@@ -61,9 +61,11 @@ export interface AIContext {
   /** Abre a porta à frente e diz se ainda é preciso esperar. */
   waits: (at: P3, dx: number, dz: number) => boolean;
   /** Escudo do jogador no caminho do tiro: onde ele parou, ou nulo. */
-  deflect: (from: P3, dir: P3, max: number) => P3 | null;
+  deflect: (from: P3, dir: P3, max: number, by: Enemy) => P3 | null;
   /** Limita quantos atiram ao mesmo tempo. */
   requestToken: (id: number) => boolean;
+  /** Fogo amigo ligado: aliado no caminho também se fere. */
+  friendly: boolean;
 }
 
 const THINK_NEAR = 0.12;
@@ -117,7 +119,7 @@ export class Enemy implements Vitals, TargetView {
   private dirX = 0;
   private dirZ = -1;
   private readonly hunter: boolean;
-  private readonly body: RapierNs.RigidBody;
+  readonly body: RapierNs.RigidBody;
 
   constructor(readonly id: number, readonly spawn: EnemySpawn, phys: PhysicsWorld, nav: NavGrid, private readonly level: LevelDef, rng: Rng, o: { team?: Team; def?: EnemyDef } = {}) {
     this.def = o.def ?? ENEMIES[spawn.kind];
@@ -251,7 +253,7 @@ export class Enemy implements Vitals, TargetView {
       this.perceive(step, ctx);
       const t = this.focus.who, d = t ? Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) : Infinity;
       // Granada do próprio time não fere: não há por que correr dela.
-      const g = this.fleeing > 0 || this.team === 0 ? null : ctx.grenades.threat({ x: this.pos.x, y: this.eyeY, z: this.pos.z });
+      const g = this.fleeing > 0 || (this.team === 0 && !ctx.friendly) ? null : ctx.grenades.threat({ x: this.pos.x, y: this.eyeY, z: this.pos.z });
       if (g) this.flee(g, ctx);
       if (this.fleeing <= 0) this.decide(step, d, ctx);
     }
@@ -432,7 +434,8 @@ export class Enemy implements Vitals, TargetView {
     for (const o of ctx.targets) {
       if (o === this || o.team !== this.team || !o.alive) continue;
       const ox = o.pos.x - this.pos.x, oz = o.pos.z - this.pos.z, k = (ox * dx + oz * dz) / l;
-      if (k > 0.3 && k < l && Math.abs(ox * dz - oz * dx) / l < 0.4 && Math.abs(o.pos.y - this.pos.y) < 1.2) return true;
+      // Com fogo amigo a bala que erra também conta: a folga cresce com a distância e vai além do alvo.
+      if (k > 0.3 && k < l + (ctx.friendly ? 6 : 0) && Math.abs(ox * dz - oz * dx) / l < (ctx.friendly ? 0.6 + k * 0.05 : 0.4) && Math.abs(o.pos.y - this.pos.y) < 1.2) return true;
     }
     return false;
   }
@@ -466,6 +469,7 @@ export class Enemy implements Vitals, TargetView {
     if (this.reactIn > 0 || !t?.alive || t.safe) return;
     this.nextShot -= dt;
     if (this.nextShot > 0) return;
+    if (ctx.friendly && this.burstLeft > 0 && this.blocked(t, ctx)) this.burstLeft = 0;
     if (this.burstLeft <= 0) {
       if (!this.seesTarget || !ctx.requestToken(this.id)) { this.nextShot = 0.25; return; }
       if (this.def.roams && this.blocked(t, ctx)) { this.nextShot = 0.2; if (this.arrived()) this.strafeIn = 0; return; }
@@ -490,7 +494,7 @@ export class Enemy implements Vitals, TargetView {
     const dist = got ? hit.dist : max;
     const to = { x: from.x + dx * dist, y: from.y + dy * dist, z: from.z + dz * dist };
     const { kind, enemyId, head } = hit.tag, struck = got && (kind === 'player' || kind === 'enemy'), n = { x: hit.nx, y: hit.ny, z: hit.nz }, surface = hit.tag.surface;
-    const dir = { x: dx, y: dy, z: dz }, stop = this.team === 0 ? null : ctx.deflect(from, dir, dist);
+    const dir = { x: dx, y: dy, z: dz }, stop = ctx.deflect(from, dir, dist, this);
     ctx.emit({ type: 'enemyShot', id: this.id, from, to: stop ?? to, hit: struck || stop !== null });
     if (stop === null && struck) ctx.hurt(kind === 'player' ? PLAYER_ID : enemyId, this.def.damage * (d > 25 && this.def.kind !== 'marksman' ? 0.7 : 1) * (kind === 'enemy' && head ? HEAD_BONUS : 1), head, from, to, dir, this);
     else if (stop === null && got) ctx.emit({ type: 'impact', p: to, n, surface, byPlayer: false });

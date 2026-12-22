@@ -15,7 +15,7 @@ import { TeamMatch } from '../match/TeamMatch';
 import { Player, type Loadout } from '../player/Player';
 import { Fixtures } from '../world/Fixtures';
 import type { P3, PlayerInput, SimEvent } from './events';
-import { newHit, PhysicsWorld, PLAYER_SHOT_MASK, SOLID_MASK } from './physics';
+import { G, newHit, PhysicsWorld, PLAYER_SHOT_MASK, SOLID_MASK } from './physics';
 import { Rng } from './rng';
 
 export const FIXED_DT = 1 / 60;
@@ -92,10 +92,11 @@ export class Simulation {
       },
       heard: (by) => { by.safe = false; this.noise(Infinity, by.pos, 1, by); },
       goal: (e) => this.match?.goal(e) ?? null,
-      shoot: (from, dir, max, filter, out, by) => this.fixtures.shot(from, dir, max, filter, out, by.def.damage, { who: by, weapon: by.def.weapon }),
+      shoot: (from, dir, max, filter, out, by) => this.fixtures.shot(from, dir, max, this.friendly ? (filter | (by.team === 0 ? G.ALLY | G.PLAYER : G.ENEMY)) >>> 0 : filter, out, by.def.damage, { who: by, weapon: by.def.weapon }, by.body),
       waits: (at, dx, dz) => this.fixtures.waits(at, dx, dz),
-      deflect: (from, dir, max) => this.deflect(from, dir, max),
+      deflect: (from, dir, max, by) => (this.harms(by, this.me.team) ? this.deflect(from, dir, max) : null),
       requestToken: (id) => this.match !== null || this.token(id),
+      friendly: false,
     };
     this.objectives = new ObjectiveTracker(level, {
       aliveIn: (g) => this.enemies.reduce((n, e) => n + (e.alive && g.includes(e.spawn.group) ? 1 : 0), 0),
@@ -116,6 +117,12 @@ export class Simulation {
     }
     this.phys.step();
   }
+
+  private get friendly(): boolean { return this.match?.config.friendlyFire ?? false; }
+  /** Quem ataca pode ferir alguém deste time. */
+  private harms(by: TargetView, team: Team): boolean { return by.team !== team || this.friendly; }
+  /** O que barra o tiro e a faca do jogador. */
+  private get aimMask(): number { return this.friendly ? (PLAYER_SHOT_MASK | G.ALLY) >>> 0 : PLAYER_SHOT_MASK; }
 
   private spawnGroup(group: string): void {
     const placed: P3[] = [], p = this.player, eye = { x: p.pos.x, y: p.eyeY, z: p.pos.z };
@@ -167,6 +174,7 @@ export class Simulation {
     this.nearUse = p.alive && this.nearTerminal === null ? this.fixtures.prompt(p.pos, p.yaw) : null;
     this.syncMe();
     this.ctx.time = this.time;
+    this.ctx.friendly = this.friendly;
     for (const e of this.enemies) e.update(dt, this.ctx);
     this.phys.step();
     this.objectives.update(dt);
@@ -220,14 +228,14 @@ export class Simulation {
     const p = this.player;
     this.fixtures.blast(at, by);
     for (const e of this.enemies) {
-      // O time de quem detonou não se fere.
-      const dmg = e.alive && e.team !== by.who.team ? blastOn(this.phys, at, e.body3) : 0;
+      // Sem fogo amigo, o time de quem detonou não se fere.
+      const dmg = e.alive && this.harms(by.who, e.team) ? blastOn(this.phys, at, e.body3) : 0;
       if (dmg <= 0) continue;
       const c = { x: e.pos.x, y: e.pos.y + e.def.height * 0.55, z: e.pos.z };
       const dx = c.x - at.x, dy = c.y - at.y, dz = c.z - at.z, l = Math.hypot(dx, dy, dz) || 1;
       this.hurtEnemy(e.id, dmg, false, c, { x: dx / l, y: dy / l, z: dz / l }, false, by);
     }
-    const own = p.alive ? blastOn(this.phys, at, p) * (by.who.team === this.me.team ? SELF_BLAST : 1) : 0;
+    const own = p.alive ? blastOn(this.phys, at, p) * (by.who === this.me ? SELF_BLAST : 1) : 0;
     const covered = p.guarding && facing(p.yaw, 0, p.pos, { x: at.x, y: p.pos.y, z: at.z }) > 0.35;
     if (own > 0) this.hurtPlayer(own * (covered ? GUARD_BLAST : 1), at, undefined, by);
   }
@@ -236,7 +244,7 @@ export class Simulation {
   private flash(at: P3): void {
     const p = this.player, seen = (yaw: number, pitch: number, eye: P3): number => (this.grenades.sees(eye, at) ? flashStrength(Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z), facing(yaw, pitch, eye, at)) : 0);
     for (const e of this.enemies) {
-      const seconds = e.alive && e.team !== this.me.team ? stunSeconds(seen(e.yaw, 0, { x: e.pos.x, y: e.eyeY, z: e.pos.z })) : 0;
+      const seconds = e.alive && this.harms(this.me, e.team) ? stunSeconds(seen(e.yaw, 0, { x: e.pos.x, y: e.eyeY, z: e.pos.z })) : 0;
       if (seconds > 0) { e.stun(seconds); this.emit({ type: 'enemyStunned', id: e.id, seconds }); }
     }
     const strength = p.alive ? seen(p.yaw, p.pitch, { x: p.pos.x, y: p.eyeY, z: p.pos.z }) : 0;
@@ -259,7 +267,7 @@ export class Simulation {
       let dx = f.x + (r.x * sx + u.x * sy) * k, dy = f.y + u.y * sy * k, dz = f.z + (r.z * sx + u.z * sy) * k;
       const l = Math.hypot(dx, dy, dz);
       dx /= l; dy /= l; dz /= l;
-      if (!this.phys.raycast(p.pos.x, p.eyeY, p.pos.z, dx, dy, dz, a.reach, PLAYER_SHOT_MASK, h)) continue;
+      if (!this.phys.raycast(p.pos.x, p.eyeY, p.pos.z, dx, dy, dz, a.reach, this.aimMask, h)) continue;
       const at = { x: p.pos.x + dx * h.dist, y: p.eyeY + dy * h.dist, z: p.pos.z + dz * h.dist };
       const e = h.tag.kind === 'enemy' ? this.enemies[h.tag.enemyId] : undefined;
       if (e?.alive) {
@@ -301,11 +309,11 @@ export class Simulation {
       const l = Math.hypot(dx, dy, dz);
       dx /= l; dy /= l; dz /= l;
       dirs.push({ x: dx, y: dy, z: dz });
-      if (!this.fixtures.shot({ x: p.pos.x, y: p.eyeY, z: p.pos.z }, { x: dx, y: dy, z: dz }, w.def.rangeMax * 1.5, PLAYER_SHOT_MASK, this.hit, w.def.damage, { who: this.me, weapon: w.def.id })) continue;
+      if (!this.fixtures.shot({ x: p.pos.x, y: p.eyeY, z: p.pos.z }, { x: dx, y: dy, z: dz }, w.def.rangeMax * 1.5, this.aimMask, this.hit, w.def.damage, { who: this.me, weapon: w.def.id })) continue;
       const h = this.hit;
       const at = { x: p.pos.x + dx * h.dist, y: p.eyeY + dy * h.dist, z: p.pos.z + dz * h.dist };
       if (h.tag.kind === 'enemy') {
-        landed = true;
+        if (this.enemies[h.tag.enemyId]?.team !== this.me.team) landed = true;
         const acc = total.get(h.tag.enemyId) ?? { dmg: 0, head: false, p: at };
         acc.dmg += damageAtDistance(w.def, h.dist) * (h.tag.head ? w.def.headshot : 1);
         acc.head ||= h.tag.head;
@@ -321,14 +329,15 @@ export class Simulation {
 
   hurtEnemy(id: number, amount: number, head: boolean, at: P3, dir: P3, blade = false, by: Author = { who: this.me, weapon: this.player.weapon.def.id }): void {
     const e = this.enemies[id];
-    if (!e?.alive || e.safe || e.team === by.who.team) return;
+    if (!e?.alive || e.safe || !this.harms(by.who, e.team)) return;
     const armored = e.armor > 0, stealth = blade && e.awareness < 1;
     const res = applyDamage(e, amount);
     this.emit({ type: 'enemyHit', id, p: at, head, killed: res.killed, armored, blade, by: by.who.id });
-    if (!res.killed) { e.onDamaged(by.who); return; }
+    // Bala de aliado dói, mas não vira briga.
+    if (!res.killed) { if (e.team !== by.who.team) e.onDamaged(by.who); return; }
     e.die(this.phys);
     this.match?.fell(e, by, head);
-    const mine = by.who === this.me;
+    const mine = by.who === this.me && e.team !== this.me.team;
     if (mine) {
       this.kills++;
       // Munição recolhida do inimigo.
@@ -342,7 +351,7 @@ export class Simulation {
   /** `at` é o ponto do corpo atingido por tiro; explosão não tem. */
   private hurtPlayer(amount: number, from: P3, at: P3 | undefined, by: Author): void {
     const p = this.player;
-    if (!p.alive || this.me.safe) return;
+    if (!p.alive || this.me.safe || (by.who !== this.me && !this.harms(by.who, this.me.team))) return;
     const head = at !== undefined && p.isHead(at);
     this.emit({ type: 'playerHit', amount: p.damage(amount, head), from });
     if (p.alive || !this.match) return;

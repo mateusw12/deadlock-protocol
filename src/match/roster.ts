@@ -1,12 +1,5 @@
 import { ENEMIES, type EnemyDef, type EnemyKind } from '../data/enemies';
-
-/** Nomes dos dois lados: quem segue a linha e o consórcio que a explora. */
-export const TEAM_NAMES = ['Maquinistas', 'Hélix'] as const;
-/** Um por personagem do time, na ordem; o jogador ocupa o lugar do primeiro maquinista. */
-export const BOT_NAMES: readonly [readonly string[], readonly string[]] = [
-  ['Lastro', 'Fagulha', 'Bitola', 'Manivela', 'Dormente', 'Apito', 'Brita', 'Vagonete'],
-  ['Cláusula', 'Recibo', 'Lacre', 'Auditor', 'Protocolo', 'Fiador', 'Dividendo', 'Carimbo'],
-];
+import { bodyOf, type SquadId } from './squads';
 
 const make = (kind: EnemyKind, o: Partial<EnemyDef>): EnemyDef => ({ ...ENEMIES[kind], health: 100, armor: 0, holdsPosition: false, roams: true, sightHalfAngle: 70, reaction: 0.45, ...o });
 
@@ -23,5 +16,8 @@ const PROFILES = {
 } satisfies Record<string, EnemyDef>;
 
 const ORDER: readonly (keyof typeof PROFILES)[] = ['rifle', 'rush', 'sniper', 'flank', 'tank', 'breach', 'compact', 'spotter'];
-/** Mesma mistura nos dois times. */
-export const profileOf = (seat: number): EnemyDef => PROFILES[ORDER[seat % ORDER.length]!];
+/** Mesma mistura nos dois times; o que muda é a roupa. */
+export function profileOf(seat: number, squad: SquadId): EnemyDef {
+  const def = PROFILES[ORDER[seat % ORDER.length]!];
+  return { ...def, body: bodyOf(squad, def.kind) };
+}

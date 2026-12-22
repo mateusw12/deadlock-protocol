@@ -14,6 +14,7 @@ import { LevelView } from '../levels/LevelView';
 import type { LevelDef } from '../levels/types';
 import { freeLevel, type MatchConfig } from '../match/config';
 import { profileOf } from '../match/roster';
+import { sidesOf } from '../match/squads';
 import { RESPAWN } from '../match/TeamMatch';
 import type { LevelOutcome } from '../persistence/economy';
 import type { SaveData } from '../persistence/save';
@@ -147,14 +148,16 @@ export class Game {
     await pause();
     this.assets.resetProgress();
     this.assets.onProgress = (r) => say(0.1 + r * 0.7, 'Carregando cenário');
-    const bots = match ? Array.from({ length: match.perTeam }, (_, i) => profileOf(i)) : [];
-    const kinds = [...new Set([...level.spawns, ...bots].map((s) => s.kind))] as EnemyKind[];
+    const bots = match ? sidesOf(match.squad).flatMap((s) => Array.from({ length: match.perTeam }, (_, i) => profileOf(i, s.id))) : [];
+    const kinds = [...new Set(level.spawns.map((s) => s.kind))] as EnemyKind[];
+    const bodies = [...new Set([...kinds, ...bots.map((b) => b.body ?? b.kind)])];
     const guns: WeaponId[] = primary ? [save.sidearm, save.melee, primary] : [save.sidearm, save.melee];
     const models = {} as Record<GrenadeId, Object3D>;
     await Promise.all([
       view.load(this.renderer.gl), vm.load(this.assets, guns, GRENADE_LIST.map((g) => g.id), save.shield),
       ...GRENADE_LIST.map(async ({ id }) => { models[id] = await this.assets.model(`models/grenades/${id}.glb`, true); }),
-      ...kinds.flatMap((k) => [this.assets.model(`models/enemies/${k}.glb`, true), this.assets.model(`models/weapons/${ENEMY_WEAPON[k]}.glb`, true)]),
+      ...bodies.map((b) => this.assets.model(`models/enemies/${b}.glb`, !match)),
+      ...kinds.map((k) => this.assets.model(`models/weapons/${ENEMY_WEAPON[k]}.glb`, true)),
       ...bots.map((b) => this.assets.model(`models/weapons/${b.weapon}.glb`, true)),
     ]);
     this.assets.onProgress = null;
@@ -417,7 +420,11 @@ export class Game {
       case 'switch': vm.setWeapon(e.weapon); a.play(p.weapon.def.melee ? 'bladeDraw' : 'switch', { gain: 0.6 }); break;
       case 'enemyHit':
         if (e.by !== PLAYER_ID) { fx.bodyHit(e.p, e.armored, e.head); r.enemies.get(e.id)?.hit(); break; }
-        hud.hit(e.killed, e.head);
+        {
+          const mate = sim.enemies[e.id]?.team === 0;
+          hud.hit(e.killed, e.head, mate);
+          if (mate && e.killed) hud.note('Fogo amigo  −1');
+        }
         fx.bodyHit(e.p, e.armored, e.head);
         r.enemies.get(e.id)?.hit();
         if (e.blade) { vm.jolt(); a.play('bladeFlesh', { gain: 0.8, rate: 0.92 + Math.random() * 0.16 }); }

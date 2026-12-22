@@ -10,6 +10,7 @@ import type { MatchConfig } from './config';
 import { profileOf } from './roster';
 import { Scoreboard, type Member } from './Scoreboard';
 import { around, openYaw, pickBases, pickSpawn } from './spawns';
+import { sidesOf } from './squads';
 
 /** Segundos no chão antes de voltar e protegido depois. */
 export const RESPAWN = 4;
@@ -36,8 +37,10 @@ interface Push { at: P3; until: number; who: Set<number> }
 /** Mata-mata em times: nascer, cair, voltar, contar e mandar os bots atrás de combate. */
 export class TeamMatch {
   readonly board: Scoreboard;
+  /** Cópia da escolha do jogador; `friendlyFire` pode mudar a qualquer momento. */
+  readonly config: MatchConfig;
   /** Quem derrubou o jogador por último. */
-  killer: { name: string; weapon: Author['weapon'] } | null = null;
+  killer: { name: string; team: Team; weapon: Author['weapon'] } | null = null;
   private readonly seats: Seat[];
   private readonly byBody = new Map<number, Seat>();
   private readonly push: [Push | null, Push | null] = [null, null];
@@ -45,8 +48,9 @@ export class TeamMatch {
   private time = 0;
   private warned = false;
 
-  constructor(readonly config: MatchConfig, private readonly w: MatchWorld) {
-    this.board = new Scoreboard(config.perTeam, config.minutes * 60);
+  constructor(config: MatchConfig, private readonly w: MatchWorld) {
+    this.config = { ...config };
+    this.board = new Scoreboard(config.perTeam, config.minutes * 60, sidesOf(config.squad));
     this.seats = this.board.members.map((member) => ({ member, body: null, downFor: 0, safeFor: 0, last: null }));
     this.nextPush = [w.rng.range(8, 16), w.rng.range(8, 16)];
     const bases = pickBases(w.nav, w.phys, w.rng);
@@ -73,7 +77,7 @@ export class TeamMatch {
       w.me.safe = true;
       if (!w.targets.includes(w.me)) w.targets.push(w.me);
     } else {
-      const def = profileOf(m.seat), e = w.spawn({ kind: def.kind, p: [at.x, at.y, at.z], yaw, patrol: [], group: 'match', alerted: false }, m.team, def);
+      const def = profileOf(m.seat, this.board.sides[m.team].id), e = w.spawn({ kind: def.kind, p: [at.x, at.y, at.z], yaw, patrol: [], group: 'match', alerted: false }, m.team, def);
       e.safe = true;
       s.body = e;
     }
@@ -90,7 +94,7 @@ export class TeamMatch {
     const i = this.w.targets.indexOf(victim);
     if (i >= 0) this.w.targets.splice(i, 1);
     this.board.kill(k?.id ?? null, s.member.id);
-    if (s.member.human) this.killer = k ? { name: k.name, weapon: by.weapon } : null;
+    if (s.member.human) this.killer = k ? { name: k.name, team: k.team, weapon: by.weapon } : null;
     this.w.emit({ type: 'kill', by: k?.id ?? null, victim: s.member.id, weapon: by.weapon, head });
   }
 

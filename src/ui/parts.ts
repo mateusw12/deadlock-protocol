@@ -11,6 +11,11 @@ export function segment<T extends string | number>(label: string, options: reado
   for (const [v, text] of options) el.append(h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === value), onclick: (e) => { for (const c of el.children) c.setAttribute('aria-checked', String(c === e.currentTarget)); pick(v); } }, text));
   return el;
 }
+/** Liga e desliga, com explicação ao lado. */
+export function toggle(label: string, note: string, value: boolean, pick: (v: boolean) => void): HTMLElement {
+  const b = h('button', { type: 'button', role: 'switch', class: 'switch', 'aria-checked': String(value), 'aria-label': label, onclick: () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(v)); pick(v); } }, h('i'));
+  return h('div', { class: 'opt' }, h('span', {}, label, h('small', {}, note)), b);
+}
 /** Placa de estação: nome da fase em esmalte. */
 export const sign = (l: LevelDef, tag: 'h1' | 'h2' = 'h2'): HTMLElement => h('div', { class: 'sign' }, h(tag, {}, l.name), h('p', {}, l.place));
 export const coins = (n: string): HTMLElement => h('span', { class: 'coins' }, h('i', { 'aria-hidden': 'true' }), h('b', {}, n), h('span', { class: 'sr' }, ' créditos'));

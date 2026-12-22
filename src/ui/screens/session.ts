@@ -3,12 +3,13 @@ import { GEAR_LIST } from '../../data/gear';
 import { WEAPON_LIST } from '../../data/weapons';
 import { getLevel, LEVEL_COUNT } from '../../levels';
 import type { LevelDef } from '../../levels/types';
-import { TEAM_NAMES } from '../../match/roster';
+import { storeMatch } from '../../match/config';
 import type { RewardBreakdown } from '../../persistence/economy';
 import type { SaveData } from '../../persistence/save';
 import { clock, fmt, h } from '../dom';
 import type { Host, ScreenDef } from '../host';
-import { button, coins, photo, sign } from '../parts';
+import { button, coins, photo, sign, toggle } from '../parts';
+import { tint } from '../scoreTable';
 
 export const key = (k: string, what: string): HTMLElement => h('li', {}, h('kbd', {}, k), what);
 
@@ -38,9 +39,11 @@ export function boarding(app: Host, l: LevelDef, back: () => void, brief: HTMLEl
 
 export function pauseScreen(app: Host): ScreenDef {
   const r = app.game.run!, m = r.sim.match, what = m ? 'partida' : 'fase', again = m ? () => app.playMatch(m.config) : () => app.play(r.level.index);
-  const el = h('div', { class: 'screen pause', role: 'dialog', 'aria-label': 'Jogo pausado' }, h('div', { class: 'pause-box' }, sign(r.level, 'h1'), h('p', { class: 'brief' }, m ? `${TEAM_NAMES[0]} ${m.board.score[0]}, ${TEAM_NAMES[1]} ${m.board.score[1]}. Faltam ${clock(Math.ceil(m.board.left))}.` : r.sim.objectives.current?.label ?? ''),
+  const el = h('div', { class: 'screen pause', role: 'dialog', 'aria-label': 'Jogo pausado' }, h('div', { class: 'pause-box' }, sign(r.level, 'h1'), h('p', { class: 'brief' }, m ? `Faltam ${clock(Math.ceil(m.board.left))}.` : r.sim.objectives.current?.label ?? ''),
+    m ? h('div', { class: 'pause-score', style: tint(m.board.sides) }, ...([0, 1] as const).map((t) => h('p', { class: t === 0 ? 'ours' : 'theirs' }, h('span', {}, m.board.sides[t].name, t === 0 ? h('small', {}, 'Seu time') : null), h('b', {}, String(m.board.score[t]))))) : null,
     h('nav', { class: 'menu-list' }, button('Continuar', () => { void app.resume(); }, { cls: 'item main', first: true }),
       button('Configurações', () => app.openSettings(), { cls: 'item' }),
+      m ? toggle('Fogo amigo', 'Vale na hora; abater aliado tira um ponto', m.config.friendlyFire, (v) => { m.config.friendlyFire = v; storeMatch(m.config); }) : null,
       button(`Reiniciar ${what}`, () => app.confirm({ title: `Reiniciar a ${what}?`, text: m ? 'O placar volta a zero.' : 'O progresso desta tentativa será perdido.', yes: `Reiniciar ${what}`, run: again }), { cls: 'item' }),
       button('Sair para o menu', () => app.confirm({ title: 'Sair para o menu?', text: m ? 'A partida termina aqui, sem vencedor.' : 'O progresso desta tentativa será perdido. Créditos e melhorias continuam salvos.', yes: 'Sair para o menu', run: () => app.quit() }), { cls: 'item' }))));
   return { el, overlay: true, back: () => { void app.resume(); } };

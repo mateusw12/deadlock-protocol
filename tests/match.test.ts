@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { emptyInput, type SimEvent } from '../src/core/events';
 import { initPhysics } from '../src/core/physics';
@@ -10,6 +11,7 @@ import { LevelBuilder } from '../src/levels/builder';
 import type { LevelDef, V3 } from '../src/levels/types';
 import { defaultMatch, freeLevel, parseMatch, type MatchConfig } from '../src/match/config';
 import { Scoreboard } from '../src/match/Scoreboard';
+import { bodyOf } from '../src/match/squads';
 import { exposed, FAR, pickSpawn } from '../src/match/spawns';
 import { RESPAWN, SHIELDED } from '../src/match/TeamMatch';
 
@@ -65,19 +67,101 @@ describe('placar', () => {
     b.kill(0, 1); b.kill(1, 0);
     expect(b.winner).toBeNull();
   });
-  it('queda sem autor ou por aliado não dá ponto', () => {
+  it('queda sozinho não muda o placar; abater aliado tira um ponto do time', () => {
     const b = new Scoreboard(2, 1);
-    b.kill(null, 0); b.kill(1, 0);
-    expect([b.score, b.members[0]!.deaths, b.members[1]!.kills]).toEqual([[0, 0], 2, 0]);
+    b.kill(null, 0); b.kill(0, 0);
+    expect([b.score, b.members[0]!.deaths, b.members[0]!.kills]).toEqual([[0, 0], 2, 0]);
+    b.kill(1, 0); b.kill(2, 3); b.kill(2, 0);
+    expect([b.score, b.members[1]!.kills, b.members[2]!.kills]).toEqual([[-1, 0], -1, 0]);
+    expect(b.winner).toBe(1);
   });
   it('oito por time têm nomes diferentes', () => { expect(new Set(new Scoreboard(8, 1).members.map((m) => m.name)).size).toBe(16); });
 });
 
 describe('configuração guardada', () => {
   it('volta igual e conserta o que não serve', () => {
-    const c: MatchConfig = { level: 3, perTeam: 8, minutes: 15, skill: 'hard' };
+    const c: MatchConfig = { level: 3, perTeam: 8, minutes: 15, skill: 'hard', squad: 'rust', friendlyFire: true };
     expect(parseMatch(JSON.stringify(c), 5)).toEqual(c);
     for (const bad of [null, '', '{', '[]', '7', '{"level":9,"perTeam":0,"minutes":4,"skill":"x"}', '{"perTeam":2.5}']) expect(parseMatch(bad, 5)).toEqual(defaultMatch());
+  });
+  it('save antigo, sem time nem fogo amigo, abre como polícia e desligado', () => {
+    expect(parseMatch('{"level":2,"perTeam":3,"minutes":10,"skill":"easy"}', 5)).toEqual({ level: 2, perTeam: 3, minutes: 10, skill: 'easy', squad: 'police', friendlyFire: false });
+    expect(parseMatch('{"squad":"gang","friendlyFire":"sim"}', 5)).toEqual(defaultMatch());
+  });
+});
+
+describe('escolha de time', () => {
+  it.each([['police', 'rust'], ['rust', 'police']] as const)('jogando por %s, os aliados vestem o mesmo e os rivais, %s', (mine, other) => {
+    const f = new Field({ perTeam: 8, squad: mine }), { board } = f.sim.match!, bodies = [new Set<string>(), new Set<string>()];
+    for (const e of f.sim.enemies) {
+      expect(e.def.body).toBe(bodyOf(e.team === 0 ? mine : other, e.def.kind));
+      expect(existsSync(`public/assets/models/enemies/${e.def.body!}.glb`)).toBe(true);
+      bodies[e.team]!.add(e.def.body!);
+    }
+    expect(bodies.map((b) => b.size)).toEqual([3, 3]);
+    expect(board.sides.map((s) => s.id)).toEqual([mine, other]);
+    expect(board.members[0]).toMatchObject({ human: true, team: 0 });
+    for (const m of board.members) if (!m.human) expect(board.sides[m.team].names).toContain(m.name);
+  });
+});
+
+describe('fogo amigo', () => {
+  type Inner = { blast(p: object, by?: object): void; ctx: { hurt(id: number, a: number, head: boolean, from: object, at: object, dir: object, by: Enemy): void } };
+  const inner = (f: Field): Inner => f.sim as unknown as Inner;
+  /** Um aliado a 4 m na mira e os adversários longe. */
+  const facing = (on: boolean, d = 4): Field => {
+    const f = new Field({ friendlyFire: on }).open(), [a, b] = f.foes as [Enemy, Enemy];
+    f.stand(0, 10); f.place(f.ally, 0, 10 - d); f.place(a, 15, -15); f.place(b, -15, -15);
+    return f;
+  };
+  it.each([[false, 0], [true, 1]])('ligado=%s: tiro, faca e granada do jogador', (on) => {
+    const shot = facing(on), full = shot.ally.health;
+    shot.input.fire = true; shot.run(0.3); shot.input.fire = false;
+    expect(shot.ally.health < full).toBe(on);
+    expect(shot.events.some((e) => e.type === 'enemyHit' && e.id === shot.ally.id)).toBe(on);
+    expect([shot.sim.player.hits, shot.ally.target]).toEqual([0, null]);
+
+    const blade = facing(on, 1.2);
+    blade.input.slot = 3; blade.run(1); blade.input.fire = true; blade.run(0.6);
+    expect(blade.sim.player.weapon.def.melee).toBeDefined();
+    expect(blade.ally.health < full).toBe(on);
+
+    const nade = facing(on);
+    inner(nade).blast({ x: 1, y: 0.5, z: 6 });
+    expect(nade.ally.health < full).toBe(on);
+  });
+  it('desligado, aliado não fere o jogador nem com explosão; ligado, fere', () => {
+    for (const on of [false, true]) {
+      const f = facing(on), p = f.sim.player, full = p.health + p.armor;
+      inner(f).ctx.hurt(PLAYER_ID, 20, false, f.ally.pos, p.pos, { x: 0, y: 0, z: 1 }, f.ally);
+      expect(p.health + p.armor < full).toBe(on);
+      const mid = p.health + p.armor;
+      inner(f).blast({ x: p.pos.x + 2.5, y: 0.5, z: p.pos.z }, { who: f.ally, weapon: 'frag' });
+      expect(p.health + p.armor < mid).toBe(on);
+    }
+  });
+  it('abater aliado tira um ponto, vai para o aviso e não vira abate do jogador', () => {
+    const f = facing(true);
+    f.slay(f.ally); f.run(0.1);
+    expect([f.ally.alive, [...f.score], f.sim.kills, f.sim.match!.board.members[0]!.kills]).toEqual([false, [-1, 0], 0, -1]);
+    expect(f.events.find((e) => e.type === 'kill')).toMatchObject({ by: 0, victim: 1 });
+  });
+  it('ligar e desligar no meio da partida vale na hora', () => {
+    const f = facing(false), c = f.sim.match!.config, hurt = (): boolean => { const h = f.ally.health; inner(f).blast({ x: 2.5, y: 0.5, z: 6 }); return f.ally.health < h; };
+    f.ally.health = 1000;
+    expect(hurt()).toBe(false);
+    c.friendlyFire = true; expect(hurt()).toBe(true);
+    c.friendlyFire = false; expect(hurt()).toBe(false);
+  });
+  it('bot não atira com aliado na frente, nem acerta a si mesmo', () => {
+    const f = facing(true), [a, b] = f.foes as [Enemy, Enemy];
+    f.stand(0, 4); f.place(f.ally, 0, 8, 0); f.place(a, 0, -8, Math.PI); f.place(b, 18, 18);
+    a.health = 1e6; f.sim.player.health = 1000;
+    f.wake(f.ally);
+    const full = f.ally.health;
+    f.run(8);
+    expect([f.sim.player.health, f.ally.health]).toEqual([1000, full]);
+    expect(a.health, 'achou outro ângulo').toBeLessThan(1e6);
   });
 });
 
@@ -160,7 +244,7 @@ describe('renascimento', () => {
     expect(p.belt.total).toBe(1);
     const s = f.sim as unknown as { ctx: { hurt(id: number, a: number, head: boolean, from: object, at: object, dir: object, by: Enemy): void } };
     s.ctx.hurt(PLAYER_ID, 9999, false, f.foes[0]!.pos, p.pos, { x: 0, y: 0, z: 1 }, f.foes[0]!);
-    expect([p.alive, f.score[1], f.sim.match!.killer?.name]).toEqual([false, 1, 'Cláusula']);
+    expect([p.alive, f.score[1], f.sim.match!.killer?.name]).toEqual([false, 1, 'Lastro']);
     f.run(RESPAWN + 0.05);
     expect([p.alive, p.health, p.belt.total, p.weapon.def.id, p.weapon.ammo, f.sim.status]).toEqual([true, p.loadout.stats.maxHealth, 2, 'carbine', 30, 'running']);
     s.ctx.hurt(PLAYER_ID, 50, false, f.foes[0]!.pos, p.pos, { x: 0, y: 0, z: 1 }, f.foes[0]!);

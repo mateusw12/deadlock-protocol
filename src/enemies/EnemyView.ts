@@ -116,7 +116,7 @@ export class EnemyView {
   }
 
   static async create(enemy: Enemy, assets: AssetManager, blob: Texture): Promise<EnemyView> {
-    const [body, gun] = await Promise.all([assets.model(`models/enemies/${enemy.def.kind}.glb`, true), assets.model(`models/weapons/${enemy.def.weapon}.glb`, true)]);
+    const [body, gun] = await Promise.all([assets.model(`models/enemies/${enemy.def.body ?? enemy.def.kind}.glb`, true), assets.model(`models/weapons/${enemy.def.weapon}.glb`, true)]);
     return new EnemyView(enemy, body, gun, blob);
   }
 
