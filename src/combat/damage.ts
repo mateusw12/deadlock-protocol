@@ -15,9 +15,9 @@ export function damageAtDistance(w: Pick<WeaponDef, 'damage' | 'minDamage' | 'ra
 
 export interface DamageResult { dealt: number; absorbed: number; killed: boolean }
 
-export function applyDamage(v: Vitals, amount: number): DamageResult {
+export function applyDamage(v: Vitals, amount: number, absorb = ARMOR_ABSORB): DamageResult {
   if (v.health <= 0 || !(amount > 0)) return { dealt: 0, absorbed: 0, killed: false };
-  const absorbed = Math.min(v.armor, amount * ARMOR_ABSORB);
+  const absorbed = Math.min(v.armor, amount * absorb);
   const dealt = Math.min(v.health, amount - absorbed);
   v.armor = Math.max(0, v.armor - absorbed);
   v.health = Math.max(0, v.health - dealt);

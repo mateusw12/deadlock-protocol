@@ -23,7 +23,9 @@ export interface AIContext {
   level: LevelDef;
   time: number;
   emit: (e: SimEvent) => void;
-  hurtPlayer: (amount: number, from: P3) => void;
+  hurtPlayer: (amount: number, from: P3, at: P3) => void;
+  /** Escudo do jogador no caminho do tiro: onde ele parou, ou nulo. */
+  deflect: (from: P3, dir: P3, max: number) => P3 | null;
   /** Limita quantos atiram ao mesmo tempo. */
   requestToken: (id: number) => boolean;
 }
@@ -329,10 +331,11 @@ export class Enemy implements Vitals {
     const got = ctx.phys.raycast(from.x, from.y, from.z, dx, dy, dz, max, ENEMY_SHOT_MASK, hit);
     const dist = got ? hit.dist : max;
     const to = { x: from.x + dx * dist, y: from.y + dy * dist, z: from.z + dz * dist };
-    const struck = got && hit.tag.kind === 'player';
-    ctx.emit({ type: 'enemyShot', id: this.id, from, to, hit: struck });
-    if (struck) ctx.hurtPlayer(this.def.damage * (d > 25 && this.def.kind !== 'marksman' ? 0.7 : 1), from);
-    else if (got) ctx.emit({ type: 'impact', p: to, n: { x: hit.nx, y: hit.ny, z: hit.nz }, surface: hit.tag.surface, byPlayer: false });
+    const struck = got && hit.tag.kind === 'player', n = { x: hit.nx, y: hit.ny, z: hit.nz }, surface = hit.tag.surface;
+    const stop = ctx.deflect(from, { x: dx, y: dy, z: dz }, dist);
+    ctx.emit({ type: 'enemyShot', id: this.id, from, to: stop ?? to, hit: struck || stop !== null });
+    if (stop === null && struck) ctx.hurtPlayer(this.def.damage * (d > 25 && this.def.kind !== 'marksman' ? 0.7 : 1), from, to);
+    else if (stop === null && got) ctx.emit({ type: 'impact', p: to, n, surface, byPlayer: false });
     this.firing = 0.12;
     this.burstLeft--;
     this.nextShot = this.burstLeft > 0 ? this.def.shotInterval : ctx.rng.range(this.def.burstPause[0], this.def.burstPause[1]);

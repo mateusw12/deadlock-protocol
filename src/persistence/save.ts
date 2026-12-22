@@ -1,9 +1,10 @@
+import { GEAR, GEAR_LIST, isVest, type GearId, type VestId } from '../data/gear';
 import { GRENADE_LIST, noGrenades, type GrenadeCounts } from '../data/grenades';
 import { STARTING_WEAPONS, WEAPONS, type WeaponId, type WeaponSlot } from '../data/weapons';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import type { UpgradeLevels } from '../data/stats';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 const KEY = 'linha-morta:save';
 
 export interface LevelRecord { bestTime: number; bestAccuracy: number }
@@ -18,6 +19,10 @@ export interface SaveData {
   melee: WeaponId;
   /** Granadas compradas e ainda não usadas. */
   grenades: GrenadeCounts;
+  /** Coletes e escudo comprados, e o que está em uso. O escudo ocupa o lugar da arma principal. */
+  gear: GearId[];
+  vest: VestId | null;
+  shield: boolean;
   upgrades: UpgradeLevels;
   /** Quantas fases foram concluídas em sequência (a próxima está desbloqueada). */
   completed: number;
@@ -25,7 +30,7 @@ export interface SaveData {
 }
 
 export function newSave(): SaveData {
-  return { version: SAVE_VERSION, credits: 900, weapons: [...STARTING_WEAPONS], primary: null, sidearm: 'pistol', melee: 'knife', grenades: noGrenades(), upgrades: {}, completed: 0, records: {} };
+  return { version: SAVE_VERSION, credits: 900, weapons: [...STARTING_WEAPONS], primary: null, sidearm: 'pistol', melee: 'knife', grenades: noGrenades(), gear: [], vest: null, shield: false, upgrades: {}, completed: 0, records: {} };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -58,6 +63,13 @@ export function parseSave(raw: string | null, levelCount: number): SaveData {
   save.melee = owns(data.melee, 'melee') ?? 'knife';
   // Saves até a v4 não tinham granadas.
   if (isObj(data.grenades)) for (const g of GRENADE_LIST) save.grenades[g.id] = count(data.grenades[g.id], g.max);
+  // Saves até a v5 não tinham coletes nem escudo.
+  const gear = Array.isArray(data.gear) ? (data.gear as unknown[]) : [];
+  save.gear = GEAR_LIST.map((g) => g.id).filter((id) => gear.includes(id));
+  const vest = save.gear.find((id) => id === data.vest);
+  save.vest = vest && isVest(vest) ? vest : null;
+  save.shield = data.shield === true && save.gear.includes(GEAR.shield.id);
+  if (save.shield) save.primary = null;
   if (isObj(data.records)) {
     for (const [k, r] of Object.entries(data.records)) if (isObj(r) && typeof r.bestTime === 'number' && typeof r.bestAccuracy === 'number') save.records[Number(k)] = { bestTime: r.bestTime, bestAccuracy: r.bestAccuracy };
   }

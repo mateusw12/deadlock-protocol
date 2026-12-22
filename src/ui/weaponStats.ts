@@ -1,4 +1,7 @@
+import { ARMOR_ABSORB } from '../combat/damage';
 import { blastDamage, stunSeconds } from '../combat/grenades';
+import { GUARD_BLAST, GUARD_SPEED, GUARD_TIME, HEAD_BONUS } from '../combat/shield';
+import type { GearDef } from '../data/gear';
 import type { GrenadeDef } from '../data/grenades';
 import type { PlayerStats } from '../data/stats';
 import type { WeaponDef } from '../data/weapons';
@@ -47,3 +50,23 @@ export function grenadeStats(g: GrenadeDef): StatRow[] {
   if (g.id === 'flash') return [row('Cegueira', `até ${n1(g.duration)} s`, g.duration / 5), row('Atordoa por', `até ${n1(stunSeconds(1))} s`, stunSeconds(1) / 5), reach, fuse, max, own];
   return [row('Dano perto', String(Math.round(blastDamage(0))), 1), row('Dano a 4 m', String(Math.round(blastDamage(4))), blastDamage(4) / blastDamage(0)), reach, fuse, max, own];
 }
+
+/** Coletes e escudo nos mesmos medidores. */
+export function gearStats(g: GearDef, s: PlayerStats): StatRow[] {
+  const pct = (v: number): string => `${Math.round(v * 100)}%`;
+  const row = (label: string, text: string, ratio: number, score: number): StatRow => ({ label, text, ratio: Math.max(0.03, Math.min(1, ratio)), score });
+  const mobility = row('Mobilidade', pct(g.mobility), (g.mobility - 0.6) / 0.55, g.mobility);
+  if (g.id === 'shield') {
+    const up = g.mobility * GUARD_SPEED;
+    return [row('Tiros de frente', 'repele todos', 1, 1), row('Explosão de frente', `segura ${pct(1 - GUARD_BLAST)}`, 1 - GUARD_BLAST, 1), row('Levanta em', `${GUARD_TIME.toFixed(2).replace('.', ',')} s`, 1 - GUARD_TIME, 1), mobility, row('Mobilidade levantado', pct(up), (up - 0.3) / 0.8, up)];
+  }
+  const total = s.startArmor + g.armor;
+  return [
+    row('Proteção ao entrar', String(total), total / 200, total),
+    row('Dano que ela segura', pct(g.absorb), g.absorb, g.absorb),
+    row('Tiro na cabeça', g.helmet ? 'dano normal' : `+${pct(HEAD_BONUS - 1)} de dano`, g.helmet ? 1 : 0.3, g.helmet ? 1 : 0),
+    mobility,
+  ];
+}
+/** Sem colete, para a comparação da loja. */
+export const NO_VEST: Pick<GearDef, 'armor' | 'absorb' | 'helmet' | 'mobility'> = { armor: 0, absorb: ARMOR_ABSORB, helmet: false, mobility: 1 };

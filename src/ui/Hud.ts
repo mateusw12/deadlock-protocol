@@ -1,5 +1,6 @@
 import { Vector3, type PerspectiveCamera } from 'three';
 import type { Simulation } from '../core/Simulation';
+import { GEAR } from '../data/gear';
 import { GRENADE_LIST, GRENADES } from '../data/grenades';
 import type { LevelDef } from '../levels/types';
 import { clock, h } from './dom';
@@ -85,8 +86,9 @@ export class Hud {
     this.flag('blade', blade);
     this.flag('dry', !blade && w.ammo <= w.capacity * 0.25);
     this.slots.forEach((el, i) => {
-      this.text(`slot${i}`, p.slots[i]?.def.name ?? 'Vazio');
-      const cls = i === p.active && !holding ? 'on' : p.slots[i] ? '' : 'none';
+      const guard = i === 0 && p.shield;
+      this.text(`slot${i}`, guard ? GEAR.shield.name : (p.slots[i]?.def.name ?? 'Vazio'));
+      const cls = guard ? (p.guarding ? 'on' : '') : i === p.active && !holding && !p.guarding ? 'on' : p.slots[i] ? '' : 'none';
       if (el.className !== cls) el.className = cls;
     });
     for (const { id } of GRENADE_LIST) {
@@ -104,7 +106,7 @@ export class Hud {
     // Retículo: abertura proporcional à dispersão real.
     const px = (Math.tan((p.spread * Math.PI) / 180) / Math.tan((cam.fov * Math.PI) / 360)) * (window.innerHeight / 2);
     this.style('cross', '--gap', `${blade ? 7 : Math.round(Math.max(3, px))}px`, this.el);
-    this.flag('aiming', p.aim > 0.6);
+    this.flag('aiming', p.aim > 0.6 || p.guarding);
     this.flag('scoped', w.def.scope && p.aim > 0.8);
     this.flag('running', p.sprinting);
     // Interação.

@@ -27,10 +27,14 @@ export type SimEvent =
   | { type: 'switch'; weapon: WeaponId }
   | { type: 'enemyHit'; id: number; p: P3; head: boolean; killed: boolean; armored: boolean; blade: boolean }
   | { type: 'enemyDeath'; id: number; p: P3; dir: P3; bounty: number; stealth: boolean }
+  /** `hit` vale para o corpo e para o escudo do jogador. */
   | { type: 'enemyShot'; id: number; from: P3; to: P3; hit: boolean }
   | { type: 'enemySpotted'; id: number; p: P3 }
   | { type: 'enemySpawn'; id: number }
   | { type: 'playerHit'; amount: number; from: P3 }
+  /** Tiro repelido pelo escudo: ponto na placa (`u`, `v` de -1 a 1) e onde o ricochete termina. */
+  | { type: 'shieldHit'; p: P3; to: P3; from: P3; u: number; v: number; raised: boolean }
+  | { type: 'guard'; up: boolean }
   | { type: 'playerDeath' }
   | { type: 'footstep'; player: boolean; p: P3; surface: SurfaceKind; loud: number }
   | { type: 'jump' }

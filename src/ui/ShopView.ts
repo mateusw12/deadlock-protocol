@@ -1,6 +1,7 @@
 import { AdditiveBlending, Box3, BufferGeometry, Color, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, MathUtils, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, RingGeometry, Scene, Vector3, type SkinnedMesh } from 'three';
 import type { AssetManager } from '../assets/AssetManager';
 import type { GameRenderer } from '../core/Renderer';
+import type { GearId } from '../data/gear';
 import type { GrenadeId } from '../data/grenades';
 import type { UpgradeId } from '../data/upgrades';
 import type { WeaponId } from '../data/weapons';
@@ -10,7 +11,7 @@ const SPOT: Record<UpgradeId, string> = { reserve: 'hips', armor: 'chest', mobil
 /** Para onde cada peça se afasta na vista explodida. */
 const EXPLODE: Record<string, readonly [number, number, number]> = { mag: [0, -0.16, 0.02], bolt: [0, 0.09, 0.04], lens: [0, 0.07, 0], lever: [0, -0.12, 0], barrels: [0, 0, -0.18], pin: [-0.05, 0.02, 0] };
 
-interface Plan { root: Group; parts: { o: Object3D; dir: Vector3 }[]; size: Vector3; spots: Map<string, Vector3> }
+interface Plan { root: Group; parts: { o: Object3D; dir: Vector3 }[]; size: Vector3; spots: Map<string, Vector3>; /** Mostrada de frente, e não de perfil como as armas. */ front: boolean }
 
 /** Planta técnica: o mesmo modelo 3D da partida desenhado em linhas. */
 export class ShopView {
@@ -40,15 +41,15 @@ export class ShopView {
     this.scene.add(this.ring);
   }
 
-  private plan(path: string): Promise<Plan> {
+  private plan(path: string, front: boolean): Promise<Plan> {
     const hit = this.plans.get(path);
     if (hit) return hit;
-    const p = this.assets.model(path, true).then((src) => this.build(src));
+    const p = this.assets.model(path, true).then((src) => this.build(src, front));
     this.plans.set(path, p);
     return p;
   }
 
-  private build(src: Object3D): Plan {
+  private build(src: Object3D, front: boolean): Plan {
     const root = new Group();
     const parts: Plan['parts'] = [];
     const spots = new Map<string, Vector3>();
@@ -75,7 +76,7 @@ export class ShopView {
     const mid = box.getCenter(new Vector3()), size = box.getSize(new Vector3());
     for (const c of root.children) c.children[0]!.position.sub(mid);
     for (const s of spots.values()) s.sub(mid);
-    return { root, parts, size, spots };
+    return { root, parts, size, spots, front };
   }
 
   /** Eixo com marcas de medida embaixo da peça. */
@@ -90,11 +91,12 @@ export class ShopView {
 
   async showWeapon(id: WeaponId): Promise<void> { await this.swap(`models/weapons/${id}.glb`, null); }
   async showGrenade(id: GrenadeId): Promise<void> { await this.swap(`models/grenades/${id}.glb`, null); }
-  async showUpgrade(id: UpgradeId): Promise<void> { await this.swap('models/enemies/scout.glb', SPOT[id]); }
+  async showGear(id: GearId): Promise<void> { await this.swap(`models/gear/${id}.glb`, null, true); }
+  async showUpgrade(id: UpgradeId): Promise<void> { await this.swap('models/enemies/scout.glb', SPOT[id], true); }
 
-  private async swap(path: string, spot: string | null): Promise<void> {
+  private async swap(path: string, spot: string | null, front = false): Promise<void> {
     this.wanted = path;
-    const p = await this.plan(path);
+    const p = await this.plan(path, front);
     if (this.wanted !== path) return;
     this.focus = spot ? (p.spots.get(spot) ?? null) : null;
     if (this.current === p) return;
@@ -103,7 +105,7 @@ export class ShopView {
     this.spin = 0;
     this.pivot.clear();
     this.pivot.add(p.root);
-    if (!spot) { const r = this.ruler(p.size.z, -p.size.y / 2 - 0.07); r.rotation.y = Math.PI / 2; this.pivot.add(r); }
+    if (!front) { const r = this.ruler(p.size.z, -p.size.y / 2 - 0.07); r.rotation.y = Math.PI / 2; this.pivot.add(r); }
   }
 
   rotate(px: number): void { this.drag += px * 0.006; }
@@ -119,10 +121,9 @@ export class ShopView {
       this.open = MathUtils.damp(this.open, 0, 3.2, dt);
       for (const q of p.parts) q.o.position.copy(q.dir).multiplyScalar(this.open);
       this.spin = MathUtils.damp(this.spin, this.drag, 8, dt);
-      const person = p.spots.size > 0;
       const idle = this.reduce ? 0 : Math.sin(this.time * 0.35) * 0.22;
-      this.pivot.rotation.set(person ? 0 : 0.1, (person ? Math.PI + 0.35 : Math.PI / 2 - 0.12) + idle + this.spin, 0);
-      const wide = person ? p.size.x : Math.max(p.size.z, p.size.x), t = Math.tan(MathUtils.degToRad(cam.fov / 2));
+      this.pivot.rotation.set(p.front ? 0 : 0.1, (p.front ? Math.PI + 0.35 : Math.PI / 2 - 0.12) + idle + this.spin, 0);
+      const wide = p.front ? p.size.x : Math.max(p.size.z, p.size.x), t = Math.tan(MathUtils.degToRad(cam.fov / 2));
       const d = Math.max((p.size.y * 1.12) / (2 * t * (freeH / h)), (wide * 1.12) / (2 * t * (w / h) * (freeW / w)));
       cam.position.set(0, 0, d + 0.2);
       cam.updateProjectionMatrix();

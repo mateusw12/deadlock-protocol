@@ -139,11 +139,11 @@ describe('save', () => {
   });
   it('migra a versão 3: mantém créditos e armas e ganha a faca', () => {
     const s = parseSave(JSON.stringify({ version: 3, credits: 777, weapons: ['pistol', 'revolver', 'lmg'], primary: 'lmg', sidearm: 'revolver', upgrades: { armor: 2 }, completed: 4, records: {} }), 5);
-    expect(s).toEqual({ version: SAVE_VERSION, credits: 777, weapons: ['pistol', 'knife', 'revolver', 'lmg'], primary: 'lmg', sidearm: 'revolver', melee: 'knife', grenades: { frag: 0, smoke: 0, flash: 0 }, upgrades: { armor: 2 }, completed: 4, records: {} });
+    expect(s).toEqual({ version: SAVE_VERSION, credits: 777, weapons: ['pistol', 'knife', 'revolver', 'lmg'], primary: 'lmg', sidearm: 'revolver', melee: 'knife', grenades: { frag: 0, smoke: 0, flash: 0 }, gear: [], vest: null, shield: false, upgrades: { armor: 2 }, completed: 4, records: {} });
   });
   it('migra a versão 4: nada se perde e o cinto começa vazio', () => {
     const old = { version: 4, credits: 321, weapons: ['pistol', 'knife', 'smg', 'karambit'], primary: 'smg', sidearm: 'pistol', melee: 'karambit', upgrades: { reload: 1 }, completed: 2, records: { 0: { bestTime: 90, bestAccuracy: 0.5 } } };
-    expect(parseSave(JSON.stringify(old), 5)).toEqual({ ...old, version: SAVE_VERSION, grenades: { frag: 0, smoke: 0, flash: 0 } });
+    expect(parseSave(JSON.stringify(old), 5)).toEqual({ ...old, version: SAVE_VERSION, grenades: { frag: 0, smoke: 0, flash: 0 }, gear: [], vest: null, shield: false });
   });
   it('granadas adulteradas voltam ao limite do cinto', () => {
     expect(parseSave(JSON.stringify({ version: SAVE_VERSION, grenades: { frag: 99, smoke: -1, flash: 'x', bomba: 3 } }), 5).grenades).toEqual({ frag: 1, smoke: 0, flash: 0 });

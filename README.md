@@ -1,6 +1,6 @@
 # Linha Morta
 
-FPS single-player para navegador: cinco fases, três tipos de inimigo, dez armas fictícias, loja e upgrades. TypeScript, Vite, Three.js (WebGL 2) e Rapier. Sem servidor: o progresso fica no `localStorage`.
+FPS single-player para navegador: cinco fases, três tipos de inimigo, dezesseis armas de fogo e duas facas fictícias, granadas, coletes, escudo, loja e upgrades. TypeScript, Vite, Three.js (WebGL 2) e Rapier. Sem servidor: o progresso fica no `localStorage`.
 
 ## Rodar
 
@@ -23,9 +23,11 @@ npm run preview    # serve o dist/ para conferir
 | Tecla | Ação | | Tecla | Ação |
 |---|---|---|---|---|
 | W A S D | mover | | R | recarregar |
-| Mouse | olhar | | 1 / 2 | arma principal / secundária |
+| Mouse | olhar | | 1 / 2 / 3 | arma principal / secundária / faca |
 | Botão esquerdo | atirar | | E | interagir |
-| Botão direito | mirar | | Shift | correr |
+| Botão direito | mirar, estocar com a faca ou levantar o escudo | | Shift | correr |
+| 4 | sacar a granada e trocar o tipo | | G | arremesso direto |
+| Q | última arma | | Roda | trocar de arma |
 | Espaço | pular | | Ctrl | agachar |
 | Esc | pausar | | Setas, Enter | navegar nos menus e na loja |
 
@@ -36,7 +38,7 @@ No Chrome e no Firefox, `Ctrl+W` fecha a aba e a página não consegue impedir. 
 ```
 src/core         laço, renderização, entrada, configurações
 src/player       jogador e arma em primeira pessoa
-src/combat       armas, dano e projéteis
+src/combat       armas, facas, granadas, escudo e dano
 src/enemies      IA, navegação e modelos animados
 src/levels       fases em dados, peças de cenário, objetivos, luz
 src/persistence  save com versão e economia
@@ -54,6 +56,7 @@ tools            preparo de assets e luz (Python e Blender)
 
 - `npm test`: economia, progressão, inventário, combate e as cinco fases (surgimentos válidos, caminhos, conclusão e derrota).
 - `node tests/browser/flow.mjs chrome` ou `firefox`, com o `npm run dev` ligado: joga com mouse e teclado de verdade no navegador instalado (compra, tiro, recarga, pausa, reinício, progresso salvo). Para testar o build, rode `npm run preview` e defina `URL1=http://localhost:4173/`.
+- `node tests/browser/gear.mjs <pasta>`, `grenades.mjs` e `melee.mjs`: compram, usam e fotografam proteção, granadas e facas. O endereço com `?debug` vai em `URL0`.
 - Abrir com `?debug` expõe `window.app` no console e dispensa a captura do cursor. O contador de FPS fica em Configurações → Mostrar FPS.
 
 ## Assets e luz

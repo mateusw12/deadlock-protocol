@@ -1,10 +1,12 @@
 import type RapierNs from '@dimforge/rapier3d-compat';
-import { applyDamage, type Vitals } from '../combat/damage';
+import { applyDamage, ARMOR_ABSORB, type Vitals } from '../combat/damage';
 import { GrenadeBelt, GrenadeHand } from '../combat/grenades';
 import { MeleeState } from '../combat/melee';
+import { GUARD_SPEED, GUARD_TIME, GUARD_UP, HEAD_BONUS } from '../combat/shield';
 import { WeaponState } from '../combat/weapon';
 import type { P3, PlayerInput, SimEvent } from '../core/events';
 import { collisionGroups, G, mask, newHit, RAPIER, SOLID_MASK, type PhysicsWorld, type SurfaceKind } from '../core/physics';
+import { GEAR, type GearDef, type VestId } from '../data/gear';
 import type { GrenadeCounts } from '../data/grenades';
 import type { PlayerStats } from '../data/stats';
 import { WEAPONS, type WeaponId } from '../data/weapons';
@@ -14,6 +16,8 @@ const RADIUS = 0.34;
 const STAND = 1.78;
 const CROUCH = 1.22;
 const EYE_DROP = 0.14;
+/** Do topo do corpo até o queixo. */
+const HEAD = 0.26;
 const GRAVITY = 16;
 const JUMP = 5.4;
 const WALK = 4.4;
@@ -29,7 +33,7 @@ const QUICK_DRAW = 0.16;
 const BELT = 3;
 const MOVE_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.ENEMY);
 
-export interface Loadout { primary: WeaponId | null; sidearm?: WeaponId; melee?: WeaponId; grenades?: Partial<GrenadeCounts>; stats: PlayerStats }
+export interface Loadout { primary: WeaponId | null; sidearm?: WeaponId; melee?: WeaponId; grenades?: Partial<GrenadeCounts>; vest?: VestId | null; shield?: boolean; stats: PlayerStats }
 
 export class Player implements Vitals {
   /** Pés. */
@@ -48,6 +52,10 @@ export class Player implements Vitals {
   /** 0–1: transição de mira. */
   aim = 0;
   height = STAND;
+  /** Escudo: 0 abaixado, 1 levantado. */
+  guard = 0;
+  readonly shield: boolean;
+  private readonly vest: GearDef | null;
   /** Principal, secundária e faca. */
   readonly slots: (WeaponState | null)[];
   readonly melee: MeleeState;
@@ -79,8 +87,11 @@ export class Player implements Vitals {
     this.yaw = yaw;
     this.minY = level.bounds.min[1] - 4;
     this.health = loadout.stats.maxHealth;
-    this.armor = loadout.stats.startArmor;
-    this.slots = [loadout.primary ? new WeaponState(WEAPONS[loadout.primary], loadout.stats) : null, new WeaponState(WEAPONS[loadout.sidearm ?? 'pistol'], loadout.stats), new WeaponState(WEAPONS[loadout.melee ?? 'knife'], loadout.stats)];
+    this.vest = loadout.vest ? GEAR[loadout.vest] : null;
+    this.shield = loadout.shield ?? false;
+    this.armor = loadout.stats.startArmor + (this.vest?.armor ?? 0);
+    // O escudo ocupa a mão que seguraria a arma grande.
+    this.slots = [loadout.primary && !this.shield ? new WeaponState(WEAPONS[loadout.primary], loadout.stats) : null, new WeaponState(WEAPONS[loadout.sidearm ?? 'pistol'], loadout.stats), new WeaponState(WEAPONS[loadout.melee ?? 'knife'], loadout.stats)];
     this.melee = new MeleeState((this.slots[2]!.def.melee ?? WEAPONS.knife.melee)!);
     this.belt = new GrenadeBelt(loadout.grenades);
     this.active = this.slots[0] ? 0 : 1;
@@ -98,7 +109,9 @@ export class Player implements Vitals {
   get weapon(): WeaponState { return this.slots[this.active]!; }
   get alive(): boolean { return this.health > 0; }
   get eyeY(): number { return this.pos.y + this.height - EYE_DROP; }
-  get maxArmor(): number { return Math.max(100, this.loadout.stats.startArmor); }
+  get maxArmor(): number { return Math.max(100, this.loadout.stats.startArmor + (this.vest?.armor ?? 0)); }
+  /** Escudo na frente do corpo; a arma não atira. */
+  get guarding(): boolean { return this.guard >= GUARD_UP; }
   /** Dispersão atual em graus, com movimento, pulo e mira considerados. */
   get spread(): number {
     const w = this.weapon;
@@ -136,9 +149,10 @@ export class Player implements Vitals {
     const len = Math.hypot(input.right, input.forward);
     const r = len > 1 ? input.right / len : input.right;
     const f = len > 1 ? input.forward / len : input.forward;
-    this.sprinting = input.sprint && f > 0.3 && !this.crouched && this.aim < 0.3 && this.weapon.reloading <= 0 && !input.fire;
+    this.sprinting = input.sprint && f > 0.3 && !this.crouched && this.aim < 0.3 && this.guard === 0 && this.weapon.reloading <= 0 && !input.fire;
     let speed = this.crouched ? CROUCHED : this.sprinting ? SPRINT : WALK;
-    speed *= this.loadout.stats.speedMul * (this.holding ? 1 : this.weapon.def.mobility) * (1 + (AIMING - 1) * this.aim);
+    speed *= this.loadout.stats.speedMul * (this.holding ? 1 : this.weapon.def.mobility) * (1 + (AIMING - 1) * this.aim) * (this.vest?.mobility ?? 1);
+    if (this.shield) speed *= GEAR.shield.mobility * (1 + (GUARD_SPEED - 1) * this.guard);
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const wx = (c * r - s * f) * speed;
     const wz = (-s * r - c * f) * speed;
@@ -197,7 +211,8 @@ export class Player implements Vitals {
   private handle(dt: number, input: PlayerInput, emit: (e: SimEvent) => void): void {
     const w = this.weapon;
     if (w.update(dt)) emit({ type: 'reloadEnd' });
-    const canAim = input.aim && !this.holding && !w.def.melee && this.switching <= 0 && w.reloading <= 0;
+    const free = input.aim && !this.holding && this.switching <= 0 && w.reloading <= 0, canAim = free && !this.shield && !w.def.melee;
+    if (this.shield) this.cover(dt, free, emit);
     this.aim += ((canAim ? 1 : 0) - this.aim) * Math.min(1, dt * (w.def.scope ? 9 : 14));
     if (this.aim < 0.001) this.aim = 0;
     if (this.switching > 0) this.switching = Math.max(0, this.switching - dt);
@@ -208,10 +223,17 @@ export class Player implements Vitals {
       if (!this.holding) { this.raise(false, emit); this.switching = QUICK_DRAW; }
       this.hand.hurry();
     }
-    if (!this.holding && (input.reload || (w.ammo === 0 && w.cooldown <= 0 && !input.fire))) this.startReload(emit);
+    if (!this.holding && (input.reload || (w.ammo === 0 && w.cooldown <= 0 && !input.fire && this.guard === 0))) this.startReload(emit);
     if (input.inspect && !this.holding && this.weapon.def.melee && this.switching <= 0 && !this.melee.busy) emit({ type: 'inspect' });
     input.slot = 0;
     input.reload = input.inspect = input.quick = false;
+  }
+
+  /** Levanta ou abaixa o escudo. */
+  private cover(dt: number, up: boolean, emit: (e: SimEvent) => void): void {
+    const was = this.guard;
+    this.guard = up ? Math.min(1, was + dt / GUARD_TIME) : Math.max(0, was - dt / GUARD_TIME);
+    if (up ? was === 0 : was === 1) emit({ type: 'guard', up });
   }
 
   /** Empunha a arma do espaço, guardando a granada se houver. */
@@ -265,9 +287,15 @@ export class Player implements Vitals {
     this.kickYaw += yawDeg * k;
   }
 
-  damage(amount: number): boolean {
+  /** Se o ponto atingido fica na altura da cabeça. */
+  isHead(at: P3): boolean { return at.y > this.pos.y + (this.crouched ? CROUCH : STAND) - HEAD; }
+
+  /** Devolve o dano antes da proteção. */
+  damage(amount: number, head = false): number {
     this.sinceHit = 0;
-    return applyDamage(this, amount).killed;
+    const total = head && !this.vest?.helmet ? amount * HEAD_BONUS : amount;
+    applyDamage(this, total, this.vest?.absorb ?? ARMOR_ABSORB);
+    return total;
   }
 
   dispose(): void { this.phys.world.removeCharacterController(this.ctrl); }

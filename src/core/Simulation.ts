@@ -1,6 +1,7 @@
 import { applyDamage, damageAtDistance } from '../combat/damage';
 import { blastOn, facing, flashStrength, GrenadeSystem, launch, SELF_BLAST, stunSeconds, type GrenadeSignal } from '../combat/grenades';
 import { isBehind, type Swing } from '../combat/melee';
+import { GUARD_BLAST, ricochet, shieldHit } from '../combat/shield';
 import type { GunId } from '../data/weapons';
 import { Enemy, type AIContext } from '../enemies/Enemy';
 import { NavGrid } from '../enemies/nav';
@@ -8,7 +9,7 @@ import { ObjectiveTracker } from '../levels/objectives';
 import type { LevelDef } from '../levels/types';
 import { Player, type Loadout } from '../player/Player';
 import type { P3, PlayerInput, SimEvent } from './events';
-import { newHit, PhysicsWorld, PLAYER_SHOT_MASK } from './physics';
+import { newHit, PhysicsWorld, PLAYER_SHOT_MASK, SOLID_MASK } from './physics';
 import { Rng } from './rng';
 
 export const FIXED_DT = 1 / 60;
@@ -18,6 +19,7 @@ const PICKUP_RANGE = 1.1;
 /** Faca acertando corpo ou parede só chama quem está ao lado. */
 const BLADE_NOISE = 3;
 const STEALTH_BONUS = 10;
+const RICOCHET_RANGE = 30;
 /** Quique e chiado da fumaça chamam quem está perto; explosão e clarão, bem além da audição normal. */
 const BOUNCE_NOISE = 9;
 const SMOKE_NOISE = 12;
@@ -63,7 +65,8 @@ export class Simulation {
     this.ctx = {
       phys: this.phys, nav: this.nav, rng: this.rng, level, time: 0, others: this.enemies, grenades: this.grenades, emit: this.emit,
       target: { pos: p.pos, vel: p.vel, eyeY: p.eyeY, crouched: false, alive: true },
-      hurtPlayer: (a, from) => this.hurtPlayer(a, from),
+      hurtPlayer: (a, from, at) => this.hurtPlayer(a, from, at),
+      deflect: (from, dir, max) => this.deflect(from, dir, max),
       requestToken: (id) => this.token(id),
     };
     this.objectives = new ObjectiveTracker(level, {
@@ -129,8 +132,10 @@ export class Simulation {
     const p = this.player;
     if (p.switching > 0 || !p.alive) return;
     if (p.holding) { this.toss(dt, input); return; }
-    if (!p.weapon.def.melee) { this.fire(input); return; }
-    const { start, land } = p.melee.update(dt, input.fire, input.aim);
+    // Com escudo, o botão direito é dele; levantado, a outra mão espera.
+    const pull = input.fire && !p.guarding;
+    if (!p.weapon.def.melee) { this.fire(pull); return; }
+    const { start, land } = p.melee.update(dt, pull, input.aim && !p.shield);
     if (start) { const a = p.melee.def[start.kind]; this.emit({ type: 'swing', kind: start.kind, side: start.side, seconds: a.interval, windup: a.windup }); }
     if (land) this.strike(land);
   }
@@ -166,7 +171,8 @@ export class Simulation {
       this.hurtEnemy(e.id, dmg, false, c, { x: dx / l, y: dy / l, z: dz / l });
     }
     const own = p.alive ? blastOn(this.phys, at, p) * SELF_BLAST : 0;
-    if (own > 0) this.hurtPlayer(own, at);
+    const covered = p.guarding && facing(p.yaw, 0, p.pos, { x: at.x, y: p.pos.y, z: at.z }) > 0.35;
+    if (own > 0) this.hurtPlayer(own * (covered ? GUARD_BLAST : 1), at);
   }
 
   /** Clarão: quem tem linha limpa e está olhando sofre mais; de costas quase não sente. */
@@ -217,11 +223,11 @@ export class Simulation {
     for (const e of this.enemies) if (e.alive && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < Math.min(range, e.def.hearing * loud)) e.hear(p, this.ctx);
   }
 
-  private fire(input: PlayerInput): void {
+  private fire(pull: boolean): void {
     const p = this.player;
     const w = p.weapon;
     const spread = (p.spread * Math.PI) / 180;
-    const res = w.trigger(input.fire);
+    const res = w.trigger(pull);
     if (res === 'dry' || res === 'spin') this.emit({ type: res });
     if (res !== 'fire') return;
     p.shots++;
@@ -270,10 +276,23 @@ export class Simulation {
     this.emit({ type: 'enemyDeath', id, p: { ...e.pos }, dir, bounty, stealth });
   }
 
-  private hurtPlayer(amount: number, from: P3): void {
-    if (!this.player.alive) return;
-    this.player.damage(amount);
-    this.emit({ type: 'playerHit', amount, from });
+  /** `at` é o ponto do corpo atingido por tiro; explosão não tem. */
+  private hurtPlayer(amount: number, from: P3, at?: P3): void {
+    const p = this.player;
+    if (!p.alive) return;
+    this.emit({ type: 'playerHit', amount: p.damage(amount, at !== undefined && p.isHead(at)), from });
+  }
+
+  /** Tiro contra o escudo: devolve onde ele parou, ou nulo se passou por fora. */
+  private deflect(from: P3, dir: P3, max: number): P3 | null {
+    const p = this.player, s = p.shield && p.alive ? shieldHit(p, from, dir, max) : null;
+    if (!s) return null;
+    const j = (): number => this.rng.range(-1, 1), r = ricochet(dir, s.n, j(), j(), j()), h = this.hit;
+    const hit = this.phys.raycast(s.p.x, s.p.y, s.p.z, r.x, r.y, r.z, RICOCHET_RANGE, SOLID_MASK, h), d = hit ? h.dist : RICOCHET_RANGE;
+    const to = { x: s.p.x + r.x * d, y: s.p.y + r.y * d, z: s.p.z + r.z * d };
+    this.emit({ type: 'shieldHit', p: s.p, to, from, u: s.u, v: s.v, raised: p.guarding });
+    if (hit) this.emit({ type: 'impact', p: to, n: { x: h.nx, y: h.ny, z: h.nz }, surface: h.tag.surface, byPlayer: false });
+    return s.p;
   }
 
   private pickups(): void {

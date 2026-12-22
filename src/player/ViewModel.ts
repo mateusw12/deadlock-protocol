@@ -9,6 +9,7 @@ import type { ProbeGrid } from '../levels/LevelView';
 import { GrenadeHold } from './GrenadeHold';
 import { HandRig, type HandFrame } from './handPoses';
 import type { Player } from './Player';
+import { ShieldHold } from './ShieldHold';
 
 /** Peça móvel e sua posição de repouso. */
 interface Piece { o: Object3D; rest: Vector3 }
@@ -83,10 +84,14 @@ export class ViewModel {
   private drawT = 0;
   /** Granada no lugar da arma. */
   private readonly nade = new GrenadeHold();
+  /** Preso à câmera, sem o balanço da arma. */
+  private readonly carry = new Group();
+  private shield: ShieldHold | null = null;
+  private readonly toShield = new Matrix4();
   current: WeaponId = 'pistol';
 
   constructor(flashTex: Texture) {
-    this.scene.add(this.rig);
+    this.scene.add(this.rig, this.carry);
     this.flash = new Mesh(new PlaneGeometry(0.26, 0.26), new MeshBasicMaterial({ map: flashTex, transparent: true, blending: AdditiveBlending, depthWrite: false, color: 0xffd9a0 }));
     this.flash.visible = false;
     this.rig.add(this.flash);
@@ -96,7 +101,7 @@ export class ViewModel {
     this.scene.add(this.dot);
   }
 
-  async load(assets: AssetManager, ids: readonly WeaponId[], grenades: readonly GrenadeId[] = []): Promise<void> {
+  async load(assets: AssetManager, ids: readonly WeaponId[], grenades: readonly GrenadeId[] = [], shield = false): Promise<void> {
     const prep = (o: Object3D): Object3D => {
       const c = cloneTree(o);
       c.traverse((n) => {
@@ -127,6 +132,7 @@ export class ViewModel {
       this.guns.set(id, { root, mag: piece('mag'), bolt: piece('bolt'), lever: root.getObjectByName('lever'), barrels: root.getObjectByName('barrels'), sight: at('sight'), muzzle: root.getObjectByName('muzzle') ?? root, reflex });
     });
     for (const id of grenades) this.nade.add(id, prep(await assets.model(`models/grenades/${id}.glb`, true)), this.rig);
+    if (shield) this.shield = new ShieldHold(prep(await assets.model('models/gear/shield.glb', true)), this.carry);
   }
 
   /** Granada na mão, até o próximo `setWeapon`. */
@@ -154,6 +160,8 @@ export class ViewModel {
   }
   /** Tranco da lâmina ao encontrar corpo ou parede. */
   jolt(): void { this.recoilV += 1.5; this.roll += (Math.random() - 0.5) * 0.12; }
+  /** Tiro no escudo; abaixado, só o tranco aparece. */
+  shieldHit(u: number, vert: number, raised: boolean, reduce: boolean): void { if (raised) this.shield?.hit(u, vert, reduce); else this.jolt(); }
   inspect(): void { if (this.inspectT <= 0) this.inspectT = INSPECT_TIME; }
   reload(seconds: number): void { this.reloadLen = seconds; this.reloadT = seconds; }
   stopReload(): void { this.reloadT = 0; }
@@ -205,8 +213,11 @@ export class ViewModel {
     v.x -= 0.03 * s; v.y -= 0.035 * s; v.z += 0.05 * s;
     e.x -= 0.28 * s; e.y += 0.62 * s; e.z += 0.16 * s;
     v.y -= this.lower * 0.24; e.x -= this.lower * 0.7;
+    // Escudo levantado: a outra mão recolhe a arma para trás da placa.
+    const cover = p.guard * p.guard * (3 - 2 * p.guard);
+    v.x += cover * 0.06; v.y -= cover * 0.13; v.z += cover * 0.17; e.x += cover * 0.85; e.z -= cover * 0.15;
     const hf = this.handFrame;
-    hf.dt = dt; hf.reach = hf.lever = hf.spin = 0; hf.body = hf.rig = undefined;
+    hf.dt = dt; hf.reach = hf.lever = hf.spin = 0; hf.body = hf.rig = hf.shield = undefined;
     hf.grenade = this.nade.active ? this.nade.pose(dt, p.hand, hip, v, e) : undefined;
     if (p.weapon.def.melee && !hf.grenade) { hf.body = this.body.compose(v, q.setFromEuler(e), ONE); this.knife(dt, g); }
 
@@ -243,6 +254,13 @@ export class ViewModel {
     this.rig.quaternion.copy(this.camera.quaternion).multiply(q.setFromEuler(e));
     hf.mag.copy(outDir).multiplyScalar(magOut);
     if (hf.body) hf.rig = this.held.compose(v, q, ONE);
+    if (this.shield) {
+      this.carry.quaternion.copy(this.camera.quaternion);
+      this.toShield.compose(v, q, ONE).invert();
+      this.shield.update(dt, p.guard, hf.grenade !== undefined, this.sway, Math.sin(this.bob) * 0.012 * amp, this.sprint);
+      // Granada precisa das duas mãos: o escudo sai de quadro.
+      if (!hf.grenade) hf.shield = this.toShield.multiply(this.shield.matrix);
+    }
     this.hands.update(hf);
     if (hf.grenade) this.nade.pin(this.hands.pin, this.left);
     else if (this.left) this.left.visible = true;
@@ -307,6 +325,7 @@ export class ViewModel {
   }
   dispose(): void {
     for (const m of this.mats) m.dispose();
+    this.shield?.dispose();
     this.flash.geometry.dispose(); this.dot.geometry.dispose();
     (this.dot.material as MeshBasicMaterial).map?.dispose();
     this.scene.clear();

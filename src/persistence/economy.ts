@@ -1,3 +1,4 @@
+import { GEAR, type GearId } from '../data/gear';
 import { GRENADE_LIST, GRENADES, noGrenades, type GrenadeCounts, type GrenadeId } from '../data/grenades';
 import { UPGRADES, type UpgradeId } from '../data/upgrades';
 import { WEAPONS, type WeaponId } from '../data/weapons';
@@ -5,6 +6,9 @@ import type { SaveData } from './save';
 
 export type ShopResult = { ok: true; save: SaveData } | { ok: false; reason: string };
 const fail = (reason: string): ShopResult => ({ ok: false, reason });
+
+/** Arma principal e escudo disputam a mesma mão. */
+const hold = (s: SaveData, id: WeaponId): SaveData => ({ ...s, [WEAPONS[id].slot]: id, shield: s.shield && WEAPONS[id].slot !== 'primary' });
 
 export function weaponBlocker(s: SaveData, id: WeaponId): string | null {
   const w = WEAPONS[id];
@@ -18,12 +22,32 @@ export function buyWeapon(s: SaveData, id: WeaponId): ShopResult {
   const no = weaponBlocker(s, id);
   if (no) return fail(no);
   const w = WEAPONS[id];
-  return { ok: true, save: { ...s, credits: s.credits - w.cost, weapons: [...s.weapons, id], [w.slot]: id } };
+  return { ok: true, save: hold({ ...s, credits: s.credits - w.cost, weapons: [...s.weapons, id] }, id) };
 }
 
 export function equipWeapon(s: SaveData, id: WeaponId): ShopResult {
   if (!s.weapons.includes(id)) return fail('Compre antes de equipar');
-  return { ok: true, save: { ...s, [WEAPONS[id].slot]: id } };
+  return { ok: true, save: hold(s, id) };
+}
+
+export function gearBlocker(s: SaveData, id: GearId): string | null {
+  const g = GEAR[id];
+  if (s.gear.includes(id)) return 'Você já tem este equipamento';
+  if (s.completed < g.requiresLevel) return `Conclua a fase ${g.requiresLevel}`;
+  if (s.credits < g.cost) return `Faltam ${g.cost - s.credits} créditos`;
+  return null;
+}
+
+export function buyGear(s: SaveData, id: GearId): ShopResult {
+  const no = gearBlocker(s, id);
+  return no ? fail(no) : wear({ ...s, credits: s.credits - GEAR[id].cost, gear: [...s.gear, id] }, id, true);
+}
+
+/** Veste ou tira. Só um colete por vez; o escudo manda a arma principal para a base. */
+export function wear(s: SaveData, id: GearId, on: boolean): ShopResult {
+  if (!s.gear.includes(id)) return fail('Compre antes de equipar');
+  if (id === 'shield') return { ok: true, save: { ...s, shield: on, primary: on ? null : s.primary } };
+  return { ok: true, save: { ...s, vest: on ? id : s.vest === id ? null : s.vest } };
 }
 
 export function grenadeBlocker(s: SaveData, id: GrenadeId): string | null {

@@ -1,4 +1,5 @@
 import type { Simulation } from '../../core/Simulation';
+import { GEAR_LIST } from '../../data/gear';
 import { WEAPON_LIST } from '../../data/weapons';
 import { getLevel, LEVEL_COUNT } from '../../levels';
 import type { RewardBreakdown } from '../../persistence/economy';
@@ -19,7 +20,7 @@ export function loadingScreen(app: Host, index: number): LoadingScreen {
   const track = h('div', { class: 'track', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Carregando fase' }, fill);
   const el = h('main', { class: 'screen loading' }, photo(l.id),
     h('div', { class: 'sheet' }, sign(l, 'h1'), h('p', { class: 'brief' }, l.briefing), h('ol', { class: 'steps' }, ...l.objectives.map((o) => h('li', {}, o.label))),
-      h('ul', { class: 'keys', 'aria-label': 'Controles' }, key('WASD', 'mover'), key('Shift', 'correr'), key('Ctrl', 'agachar'), key('Espaço', 'pular'), key('R', 'recarregar'), key('1 2 3', 'trocar'), key('4', 'granada'), key('G', 'arremesso direto'), key('Q', 'última arma'), key('E', 'interagir'), key('Esc', 'pausar')),
+      h('ul', { class: 'keys', 'aria-label': 'Controles' }, key('WASD', 'mover'), key('Shift', 'correr'), key('Ctrl', 'agachar'), key('Espaço', 'pular'), key('R', 'recarregar'), key('1 2 3', 'trocar'), key('4', 'granada'), key('G', 'arremesso direto'), key('Q', 'última arma'), ...(app.save.shield ? [key('Botão direito', 'levantar escudo')] : []), key('E', 'interagir'), key('Esc', 'pausar')),
       h('div', { class: 'boarding' }, track, what, go)));
   return {
     el, back: () => { app.game.unload(); app.menu(); },
@@ -40,7 +41,7 @@ export function pauseScreen(app: Host): ScreenDef {
 
 export function winScreen(app: Host, sim: Simulation, reward: RewardBreakdown, before: SaveData): ScreenDef {
   const i = sim.level.index, last = i + 1 >= LEVEL_COUNT, after = app.save;
-  const opened = WEAPON_LIST.filter((d) => d.requiresLevel > before.completed && d.requiresLevel <= after.completed);
+  const opened = [...WEAPON_LIST, ...GEAR_LIST].filter((d) => d.requiresLevel > before.completed && d.requiresLevel <= after.completed);
   const row = (k: string, v: number): HTMLElement[] => [h('dt', {}, k), h('dd', {}, `+${fmt(v)}`)];
   const rec = before.records[i];
   const el = h('main', { class: 'screen result win' }, photo(sim.level.id),
@@ -57,7 +58,7 @@ export function winScreen(app: Host, sim: Simulation, reward: RewardBreakdown, b
 
 export function loseScreen(app: Host, sim: Simulation): ScreenDef {
   const i = sim.level.index, o = sim.objectives.current;
-  const tip = sim.accuracy < 0.25 && sim.player.shots > 20 ? 'Tiros curtos e parado fecham a mira. Agachar ajuda mais ainda.' : sim.player.loadout.primary === null ? 'Você está só com a pistola. A loja tem um equipamento principal ao seu alcance.' : 'Fique perto de uma cobertura: a vida volta aos poucos depois de alguns segundos sem levar tiro.';
+  const tip = sim.accuracy < 0.25 && sim.player.shots > 20 ? 'Tiros curtos e parado fecham a mira. Agachar ajuda mais ainda.' : sim.player.loadout.primary === null && !sim.player.shield ? 'Você está só com a pistola. A loja tem um equipamento principal ao seu alcance.' : 'Fique perto de uma cobertura: a vida volta aos poucos depois de alguns segundos sem levar tiro.';
   const el = h('main', { class: 'screen result lose' }, photo(sim.level.id),
     h('div', { class: 'sheet' }, sign(sim.level, 'h1'), h('p', { class: 'outcome' }, 'Você caiu'), o ? h('p', { class: 'brief' }, `Parou em: ${o.label}`) : null, h('p', { class: 'hint' }, tip),
       h('dl', { class: 'facts' }, h('dt', {}, 'Tempo'), h('dd', {}, clock(sim.time)), h('dt', {}, 'Abates'), h('dd', {}, String(sim.kills)), h('dt', {}, 'Precisão'), h('dd', {}, `${Math.round(sim.accuracy * 100)}%`)),

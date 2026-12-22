@@ -131,7 +131,7 @@ export class Game {
     const preset = QUALITY[this.settings.quality];
     const stats = computeStats(save.upgrades);
     this.fxTex ??= makeFxTextures();
-    const sim = new Simulation(level, { primary: save.primary, sidearm: save.sidearm, melee: save.melee, grenades: save.grenades, stats }, (Math.random() * 1e9) | 0);
+    const sim = new Simulation(level, { primary: save.primary, sidearm: save.sidearm, melee: save.melee, grenades: save.grenades, vest: save.vest, shield: save.shield, stats }, (Math.random() * 1e9) | 0);
     const view = new LevelView(level, this.assets, preset);
     const vm = new ViewModel(this.fxTex.flash);
     await pause();
@@ -141,7 +141,7 @@ export class Game {
     const guns: WeaponId[] = save.primary ? [save.sidearm, save.melee, save.primary] : [save.sidearm, save.melee];
     const models = {} as Record<GrenadeId, Object3D>;
     await Promise.all([
-      view.load(this.renderer.gl), vm.load(this.assets, guns, GRENADE_LIST.map((g) => g.id)),
+      view.load(this.renderer.gl), vm.load(this.assets, guns, GRENADE_LIST.map((g) => g.id), save.shield),
       ...GRENADE_LIST.map(async ({ id }) => { models[id] = await this.assets.model(`models/grenades/${id}.glb`, true); }),
       ...kinds.flatMap((k) => [this.assets.model(`models/enemies/${k}.glb`, true), this.assets.model(`models/weapons/${ENEMY_WEAPON[k]}.glb`, true)]),
     ]);
@@ -420,6 +420,13 @@ export class Game {
         hud.hurt(e.from.x, e.from.z);
         a.play('hurt', { gain: 0.6, minGap: 0.12 });
         break;
+      case 'shieldHit':
+        vm.shieldHit(e.u, e.v, e.raised, this.settings.reduceEffects);
+        fx.tracer(v.set(e.p.x, e.p.y, e.p.z), e.to);
+        a.play('impactMetal', { gain: 0.55, rate: 0.62 + Math.random() * 0.12, wet: 0.3, minGap: 0.03 });
+        a.play('impactWood', { gain: 0.7, rate: 0.5 + Math.random() * 0.08, minGap: 0.03 });
+        break;
+      case 'guard': a.play('switch', { gain: 0.4, rate: e.up ? 0.75 : 0.65 }); break;
       case 'playerDeath': break;
       case 'footstep':
         if (e.player) a.play(STEP[e.surface], { gain: 0.28 * e.loud, rate: 0.92 + Math.random() * 0.16, wet: 0.15 });
