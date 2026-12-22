@@ -5,7 +5,7 @@ import { MeleeState } from '../combat/melee';
 import { GUARD_SPEED, GUARD_TIME, GUARD_UP, HEAD_BONUS } from '../combat/shield';
 import { WeaponState } from '../combat/weapon';
 import type { P3, PlayerInput, SimEvent } from '../core/events';
-import { collisionGroups, G, mask, newHit, RAPIER, SOLID_MASK, type PhysicsWorld, type SurfaceKind } from '../core/physics';
+import { collisionGroups, G, newHit, RAPIER, SOLID_MASK, type PhysicsWorld, type SurfaceKind } from '../core/physics';
 import { GEAR, type GearDef, type VestId } from '../data/gear';
 import { GRENADE_LIST, type GrenadeCounts } from '../data/grenades';
 import type { PlayerStats } from '../data/stats';
@@ -31,7 +31,8 @@ const SWITCH_TIME = 0.42;
 const QUICK_DRAW = 0.16;
 /** Posição da granada na roda, depois das armas. */
 const BELT = 3;
-const MOVE_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.DOOR, G.GLASS, G.ENEMY);
+/** Como corpo do jogador, para a folha de porta aberta poder deixá-lo passar. */
+const MOVE_MASK = collisionGroups(G.PLAYER, G.WORLD | G.CLIP | G.GATE | G.DOOR | G.GLASS | G.ENEMY);
 
 export interface Loadout { primary: WeaponId | null; sidearm?: WeaponId; melee?: WeaponId; grenades?: Partial<GrenadeCounts>; vest?: VestId | null; shield?: boolean; stats: PlayerStats }
 

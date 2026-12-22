@@ -41,6 +41,8 @@ export interface Door {
   /** Lado para onde as folhas giram. */
   side: 1 | -1;
   held: number;
+  /** Folha já aberta: o jogador passa por ela em vez de ficar preso; bala continua batendo. */
+  soft: boolean;
 }
 export interface Pane { def: PaneDef; collider: RapierNs.Collider; broken: boolean }
 export interface Tyre { x: number; z: number; r: number; w: number; flat: boolean; /** 0 cheio, 1 vazio. */ sag: number; speed: number; leak: number }
@@ -76,7 +78,7 @@ export class Fixtures<A> {
       let g = this.doors.find((o) => o.group === d.group);
       if (!g) {
         const c = Math.cos(d.ry), s = Math.sin(d.ry), k = lift ? 0 : d.w / 2;
-        this.doors.push((g = { group: d.group, kind: d.kind, leaves: [], p: { x: d.p[0] + c * k, y: d.p[1], z: d.p[2] - s * k }, nx: s, nz: c, width: d.w, height: d.h, open: d.open, at: d.open ? 1 : 0, speed: 0, side: 1, held: 0 }));
+        this.doors.push((g = { group: d.group, kind: d.kind, leaves: [], p: { x: d.p[0] + c * k, y: d.p[1], z: d.p[2] - s * k }, nx: s, nz: c, width: d.w, height: d.h, open: d.open, at: d.open ? 1 : 0, speed: 0, side: 1, held: 0, soft: false }));
       } else {
         // Segunda folha: o meio do vão fica entre as duas dobradiças.
         const a = g.leaves[0]!.def;
@@ -315,12 +317,13 @@ export class Fixtures<A> {
       // Só quem vai atravessar mexe na porta; parado em cima dela não deixa fechar.
       if (depth * (b.vel.x * d.nx + b.vel.z * d.nz) > 0.3 * Math.abs(depth) || Math.abs(depth) < 0.6) { if (!d.open) this.toggle(d, b.pos); break; }
     }
+    this.soften(d, player);
     const goal = d.open ? 1 : 0;
     if (d.at === goal) { d.speed = 0; return; }
     const lift = d.kind === 'lift', top = lift ? 0.55 : 3.1, gap = Math.abs(goal - d.at);
     d.speed = Math.max(d.speed > top ? d.speed * (1 - dt * 4) : Math.min(top, d.speed + dt * (lift ? 1 : 14)), 0.05);
     const v = Math.min(d.speed, lift ? top : Math.max(0.35, gap * 7)), next = d.at + Math.sign(goal - d.at) * Math.min(gap, v * dt);
-    if (this.jams(d, next, player) || (lift && bots.some((b) => b.alive && this.jams(d, next, b)))) {
+    if ((!(d.soft && d.open) && this.jams(d, next, player)) || (lift && bots.some((b) => b.alive && this.jams(d, next, b)))) {
       d.speed = 0; d.held += dt;
       // Alguém no caminho da folha: gira para o outro lado; portão descendo volta a subir.
       if (d.held > 0.35) { d.held = 0; if (lift) d.open = true; else if (d.open && d.at < 0.4) d.side = d.side === 1 ? -1 : 1; }
@@ -329,6 +332,14 @@ export class Fixtures<A> {
     d.at = next;
     this.place(d);
     if (next === goal) this.emit({ type: 'doorEnd', kind: d.kind, open: d.open, p: { x: d.p.x, y: d.p.y + 1, z: d.p.z } });
+  }
+
+  /** Só volta a barrar o corpo quando ele já saiu de cima da folha. */
+  private soften(d: Door, w: Walker): void {
+    const soft = d.kind === 'swing' && ((d.open && d.at > 0.4) || (d.soft && Math.abs(w.pos.y - d.p.y) < 1.6 && d.leaves.some(({ def }) => this.gapTo(def, d, d.at, w.pos) < BODY + LEAF)));
+    if (soft === d.soft) return;
+    d.soft = soft;
+    for (const { body } of d.leaves) body.collider(0).setCollisionGroups(collisionGroups(G.DOOR, soft ? 0xffff & ~G.PLAYER : 0xffff));
   }
 
   private jams(d: Door, at: number, w: Walker): boolean {

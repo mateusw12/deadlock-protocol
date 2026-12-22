@@ -38,6 +38,19 @@ describe('portas', () => {
     const d = a.sim.fixtures.doors[0]!;
     for (const { body } of d.leaves) { const q = body.rotation(), hx = body.translation().x, yaw = 2 * Math.atan2(q.y, q.w); expect(body.translation().z - Math.sin(yaw) * 0.5).toBeLessThan(-3.2); expect(Math.abs(hx)).toBeLessThan(1); }
   });
+  it('folha aberta não prende o jogador, para bala, e só volta a barrar quando ele sai de cima', () => {
+    const a = new Arena([], {}, DOOR), p = a.sim.player.pos, d = a.sim.fixtures.doors[0]!, leaf = d.leaves[0]!.body;
+    walk(a, 1.5); press(a); a.run(1.5);
+    expect(d).toMatchObject({ open: true, soft: true });
+    const q = leaf.rotation(), yaw = 2 * Math.atan2(q.y, q.w), t = leaf.translation(), x = t.x + Math.cos(yaw) * 0.45, z = t.z - Math.sin(yaw) * 0.45;
+    // De lado contra o meio da folha.
+    expect(a.sim.phys.clear(x - 0.5, 1.2, z, x + 0.5, 1.2, z, SIGHT_MASK)).toBe(false);
+    p.x = x - 0.7; p.z = z;
+    a.input.yaw = -Math.PI / 2; walk(a, 0.6);
+    expect(p.x).toBeGreaterThan(x + 0.4);
+    p.z = 3; d.open = false; a.run(2);
+    expect(d).toMatchObject({ at: 0, soft: false });
+  });
   it('portão de enrolar sobe e, ao baixar, não esmaga quem está embaixo', () => {
     const a = new Arena([], {}, wall([{ a: 18, b: 22, y1: 3, shutter: 'closed' }])), d = a.sim.fixtures.doors[0]!;
     walk(a, 1.5); expect(a.sim.nearUse).toBe('Levantar o portão');
