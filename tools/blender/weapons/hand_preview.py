@@ -1,5 +1,5 @@
 """blender -b --factory-startup --python hand_preview.py -- <ids,comma> <views,comma> <out dir>
-Weapons with their solved hands ($WPN_SCRATCH/poses.json): hip, ads (game camera), left, right, front, under. A trailing 'm' in the id (carbine:m) shows the reload pose."""
+Weapons with their solved hands ($WPN_SCRATCH/poses.json): hip, ads (game camera), left, right, front, under. Views ending in L or C come close to the left hand or to the grip. A trailing 'm' in the id (carbine:m) shows the reload pose."""
 import bpy, sys, os, json
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -55,7 +55,8 @@ if __name__ == '__main__':
                 else: shot(f, v, fast=True, cam=c, look=c + Vector((0, 1, 0)), fov=54, res=res)
             elif v == 'ads': shot(f, v, fast=True, cam=(s.x, s.y - EYE[gid], s.z), look=(s.x, 9, s.z), fov=44, res=res)
             else:
-                d, t = {'left': ((-1, -.25, .12), None), 'right': ((1, -.25, .12), None), 'front': ((-.55, 1, .1), None), 'under': ((-.45, .35, -.9), None), 'back': ((-.35, -1, .45), None), 'ltop': ((-.8, .1, .75), None), 'rfront': ((.7, .8, .0), None)}[v.rstrip('LR')]
+                d, t = {'left': ((-1, -.25, .12), None), 'right': ((1, -.25, .12), None), 'front': ((-.55, 1, .1), None), 'under': ((-.45, .35, -.9), None), 'back': ((-.35, -1, .45), None), 'ltop': ((-.8, .1, .75), None), 'rfront': ((.7, .8, .0), None)}[v.rstrip('LC')]
                 t = Vector((0, .02, .015)) if not v.endswith('L') or not l else G2B @ (Vector(l['pos']) * Vector((-1, 1, 1)) / 100) + Vector((0, .06, .03)); dist = .52
+                if v.endswith(('L', 'C')): dist = .36 if v.endswith('L') else .33
                 if v in ('left', 'right') and l and gid not in KNIVES: t = Vector((0, (.0 - l['pos'][2] / 100) * .5 + .02, .03)); dist = .5 + abs(l['pos'][2]) / 60
                 shot(f, v, fast=True, cam=t + Vector(d).normalized() * dist, look=t, fov=32, res=res)

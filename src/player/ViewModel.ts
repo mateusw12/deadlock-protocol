@@ -24,7 +24,7 @@ const HIP: Record<WeaponId, readonly [number, number, number]> = {
 /** Distância do olho à mira. */
 const EYE: Record<WeaponId, number> = { pistol: 0.36, smg: 0.24, carbine: 0.22, shotgun: 0.24, marksman: 0.12, revolver: 0.36, bullpup: 0.22, drum: 0.24, dmr: 0.1, lmg: 0.2, autopistol: 0.36, pdw: 0.22, battle: 0.22, scout: 0.12, lever: 0.24, rotary: 0.3, knife: 0.4, karambit: 0.4 };
 /** Para onde o carregador sai na recarga; sem entrada, cai para baixo. */
-const MAG_OUT: Partial<Record<WeaponId, Vector3>> = { revolver: new Vector3(-0.1, -0.03, 0), pdw: new Vector3(0, 0.75, 0.55) };
+const MAG_OUT: Partial<Record<WeaponId, Vector3>> = { revolver: new Vector3(-0.1, -0.03, 0), pdw: new Vector3(-0.8, -0.25, 0.25) };
 const DOWN = new Vector3(0, -1, 0);
 const ONE = new Vector3(1, 1, 1);
 const SLIDE = new Set<WeaponId>(['pistol', 'autopistol']);

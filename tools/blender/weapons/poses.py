@@ -5,12 +5,12 @@ Units: cm, game axes (x right, y up, z back), origin at the grip. Left hands are
 import sys, os, json, time
 for _v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'): os.environ[_v] = '1'
 import numpy as np
-from scipy.ndimage import label, map_coordinates
+from scipy.ndimage import binary_closing, distance_transform_edt, label, map_coordinates
 from scipy.optimize import least_squares
 from scipy.spatial import cKDTree
 import hand_rig as rig
 from hand_rig import FING, NAMES, BI, unit, rad, rotvec
-from pose_specs import right, left, reload_, spin, shield, ORDER, GRENADES, EXTRA
+from pose_specs import right, left, reload_, spin, shield, ORDER, GRENADES, EXTRA, KNIVES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.normpath(os.path.join(HERE, '../../../public/assets/models/weapons'))
@@ -43,8 +43,8 @@ class Field:
     """Signed distance on a grid around a point, trilinear."""
     H = .15
 
-    def __init__(s, V, I, c, ext=(13, 13, 13), extra=None):
-        P, N = sample(V, I); s.lo = np.asarray(c, float) - ext; hi = np.asarray(c, float) + ext
+    def __init__(s, V, I, c, ext=(13, 13, 13), extra=None, solid=False):
+        P, N = sample(V, I); s.lo = np.asarray(c, float) - ext; hi = np.asarray(c, float) + ext; gun = P
         if extra is not None: P, N = np.concatenate([P, extra[0]]), np.concatenate([N, extra[1]])
         k = ((P > s.lo - 3) & (P < hi + 3)).all(1); P, N = P[k], N[k]
         n = np.ceil((hi - s.lo) / s.H).astype(int); G = np.stack(np.meshgrid(*[s.lo[i] + np.arange(n[i]) * s.H for i in range(3)], indexing='ij'), -1)
@@ -54,6 +54,11 @@ class Field:
         d, sg = d.reshape(n), sg.reshape(n); shell = d < s.H * .87
         lab, _ = label(~shell); out = np.unique(np.concatenate([f.ravel() for f in (lab[0], lab[-1], lab[:, 0], lab[:, -1], lab[:, :, 0], lab[:, :, -1])]))
         s.d = np.where(shell, d * sg, np.where(np.isin(lab, out[out > 0]), d, -d)).astype(np.float32)
+        if solid:      # a slide is a hollow shell with openings: whatever lies between its two sides is inside
+            q = np.round((gun - s.lo) / s.H).astype(int); q = q[((q >= 0) & (q < n)).all(1)]; w = np.zeros(n, bool); w[tuple(q.T)] = True
+            w = np.logical_or.accumulate(w, 0) & np.logical_or.accumulate(w[::-1], 0)[::-1]; w |= binary_closing(np.pad(w, 3), np.ones((3, 3, 3), bool))[3:-3, 3:-3, 3:-3]
+            lab, _ = label(~w); w |= (np.bincount(lab.ravel()) < 300)[lab]      # specks the samples missed
+            s.d = np.where(w, np.minimum(s.d, -distance_transform_edt(w) * s.H + s.H), s.d).astype(np.float32)
 
     def __call__(s, P):
         q = (P - s.lo) / s.H; hi = np.array(s.d.shape) - 1.001; e = np.linalg.norm((q - np.clip(q, 0, hi)) * s.H, axis=1)
@@ -153,7 +158,7 @@ def solve(field, s, log=''):
     pen = float(d.min()); fd = R @ G[BI['forearm']] @ A(0, -1, 0)
     miss = {k: round(float(np.linalg.norm(v[SG[k]].mean(0) - t)), 2) for k, (t, _) in aim.items()}
     print(f"{log:22s} cost {least_squares.__name__ and round(float((res(x) ** 2).sum()), 2)} pen {pen:.2f} at {np.round(v[d.argmin()], 1)} gaps {rep} miss {miss} fore {np.round(p['fore'])} elbow {np.round(fd, 2)}", flush=True)
-    q = {k: np.round(p[k], 2).tolist() for k in NAMES + ('fore',)}; q['pos'] = np.round(p['pos'], 3).tolist(); q['R'] = R.tolist(); return q
+    q = {k: np.round(p[k], 2).tolist() for k in NAMES + ('fore',)}; q['pos'] = np.round(p['pos'], 3).tolist(); q['R'] = R.tolist(); q['cost'] = float((res(x) ** 2).sum()); return q
 
 
 def free(s):
@@ -177,19 +182,22 @@ def run(g):
         V, I = c(1.5, -6.25, 6.25); w = A((-20, -25, -6.2), (20, -25, -6.2), (20, 25, -6.2), (-20, 25, -6.2)); I = np.concatenate([I, np.array(((0, 1, 2), (0, 2, 3))) + len(V)]); V = np.concatenate([V, w])
         return gid, dict(l=solve(Field(V, I, (0, 0, 0), (12, 12, 12)), shield(), 'shield left'))
     if not os.path.exists(model(gid)): print(gid, 'missing', flush=True); return gid, o
+    hollow = gid not in GRENADES + list(KNIVES)
     V, I, E = soup(gid); f = os.path.join(SCR, 'poses.json')
-    if part in ('', 'r', 'rl'): o['r'] = solve(Field(V, I, (0, 0, -1), (11, 12, 12)), right(gid, V, I, E), gid + ' right')
+    if part in ('', 'r', 'rl'): o['r'] = solve(Field(V, I, (0, 0, -1), (11, 12, 12), solid=hollow), right(gid, V, I, E), gid + ' right')
     if part in ('', 'l', 'rl'):
         s = left(gid, E); ex = None
         if s.pop('other', False): P, N = hand_soup(o['r'] if 'r' in o else json.load(open(f))[gid]['r']); ex = (P * MIR, N * MIR)
-        o['l'] = free(s) if s.pop('free', False) else solve(Field(V * MIR, I[:, ::-1], s['at'], (13, 13, 13), ex), s, gid + ' left')
+        o['l'] = free(s) if s.pop('free', False) else solve(Field(V * MIR, I[:, ::-1], s['at'], (13, 13, 13), ex, hollow), s, gid + ' left')
     if part in ('', 's') and gid == 'karambit':      # everything the knife sweeps while it turns around the finger
         s, ring = spin(); W = [(V - ring) @ rig.rot(rig.X, a).T + ring for a in np.arange(0, 2 * np.pi, .16)]
         o['s'] = solve(Field(np.concatenate(W), np.concatenate([I + k * len(V) for k in range(len(W))]), ring, (13, 13, 13)), s, gid + ' spin')
     if part in ('', 'm'):
         s = reload_(gid, E)
         if s:
-            V, I, E = soup(gid, only=s.pop('only', None)); o['m'] = solve(Field(V * MIR, I[:, ::-1], s['at'], (13, 13, 13)), s, gid + ' reload')
+            # the revolver's window opens as the cylinder swings out, so there the hollow is real; elsewhere several starts, best one wins
+            V, I, E = soup(gid, only=s.pop('only', None)); F = Field(V * MIR, I[:, ::-1], s['at'], (13, 13, 13), solid=gid != 'revolver')
+            o['m'] = min((solve(F, {**s, 'at': A(*s['at']) + d, 'start': {**s['start'], 'thumb': th}}, gid + ' reload') for d, th in s.pop('tries', [((0, 0, 0), s['start']['thumb'])])), key=lambda q: q['cost'])
     print('   ', g, round(time.time() - t, 1), 's', flush=True); return gid, o
 
 
