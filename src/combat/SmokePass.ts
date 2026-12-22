@@ -83,7 +83,7 @@ const FRAGMENT = /* glsl */ `
     vec3 view = v.xyz / v.w;
     float far = length(view);
     vec3 dir = normalize(mat3(uToWorld) * view);
-    float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float dither = 0.2 + 0.6 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     // A mais distante vem primeiro.
     if(uCount > 1){ vec4 m = march1(uEye, dir, far, dither); c = vec4(c.rgb * m.a + m.rgb, c.a * m.a); }
     if(uCount > 0){ vec4 m = march0(uEye, dir, far, dither); c = vec4(c.rgb * m.a + m.rgb, c.a * m.a); }
@@ -184,7 +184,11 @@ export class SmokePass extends Pass {
     (u.uToWorld!.value as Matrix4).copy(cam.matrixWorld);
     (u.uEye!.value as Vector3).setFromMatrixPosition(cam.matrixWorld);
     gl.setRenderTarget(this.swapped ? read : write);
+    // Misturada por cima da imagem pronta: limpar o alvo apagaria a cena.
+    const clear = gl.autoClear;
+    gl.autoClear = false;
     this.quad.render(gl);
+    gl.autoClear = clear;
     this.primed = true;
   }
 

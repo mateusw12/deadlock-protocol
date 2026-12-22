@@ -38,6 +38,7 @@ await p.evaluate(() => {
     for (let i = 0; i < Math.round(seconds * 60); i++) {
       g.run.sim.step({ ...g.input.state, fire: false, aim: false, slot: 0, quick: false, ...input, ...(i ? { slot: 0, quick: false } : {}) });
       for (const e of g.run.sim.drain()) { seen.push(e.type); g.on(g.run, e); }
+      const me = g.run.sim.player; g.eye0.set(me.pos.x, me.eyeY, me.pos.z); g.eye1.copy(g.eye0);
       g.draw(1 / 60);
     }
     return seen;
@@ -85,7 +86,12 @@ await until(() => p.evaluate(() => app.game.run.sim.player.switching === 0));
 await p.mouse.down({ button: 'right' }); await until(() => p.evaluate(() => app.game.run.sim.player.hand.phase === 'ready')); await shot('mao-curta'); await p.mouse.up({ button: 'right' });
 ok('fumaça abriu', await until(() => p.evaluate(() => app.game.run.sim.grenades.clouds.length === 1)));
 await until(() => p.evaluate(() => !app.game.run.sim.player.holding));
-await adv(3); await shot('fumaca'); await adv(1.8, { forward: 1 }); await shot('fumaca-dentro'); await play();
+await adv(3); await shot('fumaca');
+// A borda esquerda da tela confere que a cena continua em volta da nuvem.
+const around = () => p.evaluate(() => { const g = app.game, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 64; c.height = 36; g.draw(1 / 60); x.drawImage(g.renderer.canvas, 0, 0, 64, 36); const d = x.getImageData(0, 14, 5, 20).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4); });
+ok('a cena aparece em volta da fumaça', (await around()) > 60);
+await p.evaluate(() => { const s = app.game.run.sim, c = s.grenades.clouds[0], pos = s.player.pos; window.was = { ...pos }; pos.x = c.at.x; pos.z = c.at.z + 0.6; });
+await adv(0.1); await shot('fumaca-dentro'); await p.evaluate(() => { Object.assign(app.game.run.sim.player.pos, window.was); }); await play();
 
 ok('cinto vazio na tela', (await p.locator('.slots li').last().getAttribute('class')) === 'none');
 

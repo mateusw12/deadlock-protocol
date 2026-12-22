@@ -84,7 +84,7 @@ class Sprites {
       fragmentShader: `uniform sampler2D map; uniform vec3 fogColor; uniform vec2 fogRange; varying vec2 vUv, vQ; varying vec4 vT; varying vec3 vF; varying float vE;
         void main(){ float near = smoothstep(0.15, 0.9, vF.y), f = smoothstep(fogRange.x, fogRange.y, vF.y);
         ${spark ? 'float a = smoothstep(1.0, 0.0, length(vQ)) * vT.a; gl_FragColor = vec4(vT.rgb * (1.0 - f), a);'
-    : `vec4 t = texture2D(map, vUv); float a = smoothstep(vE, vE + 0.34, t.a) * vT.a * near * smoothstep(-0.02, 0.4, vF.x);
+    : `vec4 t = texture2D(map, vUv); float a = smoothstep(vE, vE + 0.34, t.a) * vT.a * near * smoothstep(-0.02, 0.4, vF.x)${kind === 'fire' ? ' * smoothstep(1.0, 0.3, length(vQ))' : ''};
         ${kind === 'smoke' ? 'gl_FragColor = vec4(mix(vT.rgb * (0.55 + 0.9 * t.r), fogColor, f), a);' : 'gl_FragColor = vec4(mix(vT.rgb, vT.rgb * vec3(1.0, 0.45, 0.2), vE * 1.4) * (0.4 + 1.2 * t.r) * (1.0 - f), a);'}`} }`,
     });
     this.mesh = new Mesh(geo, mat);

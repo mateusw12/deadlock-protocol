@@ -7,9 +7,9 @@ type Pose = readonly [number, number, number, number, number, number];
 const HIP = [0.1, -0.15, -0.4] as const;
 const REST: Pose = [0, 0, 0, 0.12, 0.25, -0.1];
 const PULL: Pose = [-0.05, 0.035, 0.02, 0.15, 0.35, 0.12];
-const COCK: Record<GrenadeHand['how'], Pose> = { long: [0.08, 0.1, 0.08, 0.75, 0.05, -0.3], short: [0.04, -0.03, 0.06, -0.45, 0.15, -0.1] };
-const SWING: Record<GrenadeHand['how'], Pose> = { long: [-0.09, 0.09, -0.2, -0.85, 0.2, 0.15], short: [-0.04, 0.07, -0.16, 0.6, 0.15, 0.05] };
-const AWAY: Pose = [-0.06, -0.3, 0, -1, 0.2, 0];
+const COCK: Record<GrenadeHand['how'], Pose> = { long: [0.08, 0.1, 0.08, 0.75, 0.05, -0.3], short: [0.02, 0.01, 0.02, -0.35, 0.2, -0.05] };
+const SWING: Record<GrenadeHand['how'], Pose> = { long: [-0.07, 0.05, -0.17, -0.4, 0.25, 0], short: [-0.04, 0.07, -0.16, 0.6, 0.15, 0.05] };
+const AWAY: Pose = [-0.06, -0.34, 0, -0.55, 0.2, 0];
 
 interface Model { root: Object3D; pin: Object3D | undefined; rest: Vector3 }
 
