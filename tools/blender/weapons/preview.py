@@ -40,7 +40,7 @@ def shot(path, view, fast=False, cam=None, look=None, fov=None, res=None, target
         d = {'side': (-1, 0, 0), 'sideR': (1, 0, 0), 'l34': (-1, -.55, .5), 'r34': (1, .6, .4), 'f34': (-.7, 1, .35), 'top': (-.25, -.15, 1), 'under': (-.6, .3, -1)}[view]
         d = Vector(d).normalized()
         c.type = 'ORTHO' if view.startswith('side') else 'PERSP'; c.lens = 70
-        o.location = (Vector(target) if target else ctr) + d * (dist or ln * 2.1)
+        o.location = (Vector(target) if target else ctr) + d * (dist or ln * 2.1 * max(1, (hi.z - lo.z) / (hi.y - lo.y) * 1.5))
         c.ortho_scale = ln * 1.06
         o.rotation_euler = (-d).to_track_quat('-Z', 'Z' if view == 'top' else 'Y').to_euler()
         if view == 'top': o.rotation_euler = (-d).to_track_quat('-Z', 'X').to_euler()

@@ -57,7 +57,7 @@ def grind_faces(ob, E, S, grind, blunt):
             if best is None or k < best[0]: best = (k, v, i, d.length)
         if best is None or best[0] > 4: return 0
         _, v, i, w = best; g_ = (grind(i) + grind(i + 1)) / 2
-        if abs(nrm.x) > .9995 and v > g_: return 0
+        if abs(nrm.x) > .998: return 0          # flats taper by up to 2 degrees, bevels lean 7 or more
         if v * w < .8 and i >= blunt: return 2
         return 1 if v < g_ + .01 else 0
     return paint_faces(ob, fn, ['blade', 'ground', 'edge'])
@@ -159,7 +159,7 @@ def karambit():
         for j in (3, 13, 24):
             c = cen[j]; g.screw((s * (8.9 + 1.6 * math.sin(j / (m - 1) * pi)), c.x, c.y), 2.7, s, 'steel', n=12)
         for j in range(6):
-            c = cen[5 + j * 3]; g.prism(ribbon([(c.x - 5, c.y - 3.4), (c.x + 5, c.y + .6)], 1.5), s * 8.6, s * 11.3, 'stipple', 0) if j not in (3,) else None
+            c = cen[5 + j * 3]; g.prism(ribbon([(c.x - 5, c.y - 3.4), (c.x + 5, c.y + .6)], 1.5), s * 8.6, s * 11.3, 'stipple', 0) if j not in (2, 3) else None
     g.empty('muzzle', (0, 104.2, -8.4))
     return [(T('karambit'), -1, 58, 71, 13, 5.4, (.03, .03, .03), 1), (T('karambit'), 1, 58, 71, 13, 5.4, (.03, .03, .03), 1)]
 
@@ -510,7 +510,8 @@ def rotary():
     g.empty('hand_l', (0, 292, 9))
     # cable from the pack into the motor
     cab = [(-20, 208, 24), (-30, 186, 30), (-36, 160, 48), (-43, 128, 66), (-43, 106, 80), (-34, 92, 88)]
-    for a, b in zip(cab, cab[1:]): g.rod(a, b, 5, 'rubber', 10)
+    for a, b in zip(cab, cab[1:]): g.rod(a, b, 5, 'rubber', 14)
+    g.lathe([(0, 6.6), (1.2, 7.8), (9, 7.8), (16, 9.6), (22, 9.6)], 'metal2', n=16, o=Matrix.Translation((-43, 106, 80)) @ (Vector((-26, 80, 98)) - Vector((-43, 106, 80))).to_track_quat('Z', 'Y').to_matrix().to_4x4(), axis='Z', sharp=40)      # gland where it enters the housing
     for p in cab[1:-1]: g.lathe([(-3, 6.4), (3, 6.4)], 'metal2', n=10, axis='Z', o=Matrix.Translation(p) @ (Vector(cab[-1]) - Vector(cab[1])).to_track_quat('Z', 'Y').to_matrix().to_4x4())
     # short shoulder pad
     g.lathe([(-110, 16), (-190, 16)], 'metal', (0, AZ - 6), 18)

@@ -12,7 +12,7 @@ for f in ('pistol', 'carbine', 'smg', 'shotgun', 'marksman', 'revolver', 'lmg', 
     N = j['nodes']; root = [N[i] for i in j['scenes'][0]['nodes']]; ac = j['accessors']
     ch = {N[i]['name']: N[i] for i in root[0]['children']}
     err = []
-    if len(root) != 1 or root[0]['name'] != f: err.append('root ' + str([r['name'] for r in root]))
+    if len(root) != 1 or root[0]['name'] != (f + '_gun' if f in EXTRA.values() else f): err.append('root ' + str([r['name'] for r in root]))
     need = {'arm_r', 'arm_l', 'arm_l_pistol'} if f == 'arms' else {'body', 'muzzle'} if f in BLADES else {'body', 'mag', 'bolt', 'muzzle', 'eject', 'sight', 'hand_l'} | ({'lens'} if f in OPTIC else set()) | ({EXTRA[f]} if f in EXTRA else set())
     if set(ch) != need: err.append(f'nodes {sorted(ch)}')
     T = {}; lo, hi = [9] * 3, [-9] * 3

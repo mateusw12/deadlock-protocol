@@ -518,6 +518,41 @@ def cull_hidden(o, rays=72, far=.6):
     bm.to_mesh(o.data); bm.free(); print('culled', o.name, k, flush=True)
 
 
+def split_folds(o, res=4096):
+    """Smart UV can lay an outer face and an inner wall that looks the same way on top of each other. Regrow every island face by face and move whatever would cover the island itself to an island of its own."""
+    import numpy as np
+    from collections import deque
+    me = o.data; U = np.zeros(len(me.loops) * 2); me.uv_layers.active.data.foreach_get('uv', U); U = U.reshape(-1, 2)
+    key = lambda l: (round(U[l][0], 6), round(U[l][1], 6)); E = {}
+    for p in me.polygons:
+        L = list(p.loop_indices)
+        for a, b in zip(L, L[1:] + L[:1]): E.setdefault(frozenset(((me.loops[a].vertex_index, key(a)), (me.loops[b].vertex_index, key(b)))), []).append(p.index)
+    near = [set() for _ in me.polygons]
+    for f in E.values():
+        for x in f: near[x].update(f)
+    def cover(i):
+        t = U[list(me.polygons[i].loop_indices)] * res; c = lambda a, b, x, y: (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])
+        s_ = np.sign(c(t[0], t[1], *t[2])); x0, y0 = np.maximum(np.floor(t.min(0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(t.max(0)).astype(int), res)
+        X, Y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1)); k = np.ones(X.shape, bool)
+        for a in range(3): k &= c(t[a], t[(a + 1) % 3], X + .5, Y + .5) * s_ > 1e-6
+        return Y[k], X[k]
+    own = np.full((res, res), -1, np.int32); part = {}; n = 0; todo = deque(sorted(range(len(near)), key=lambda i: -me.polygons[i].area))
+    while todo:
+        i = todo.popleft()
+        if i in part: continue
+        q = deque([i]); seen = {i}
+        while q:
+            f = q.popleft(); y, x = cover(f)
+            if (own[y, x] == n).sum() > 2: continue
+            own[y, x] = n; part[f] = n
+            for m in near[f]:
+                if m not in part and m not in seen: seen.add(m); q.append(m)
+        n += 1
+    for p in me.polygons:
+        for l in p.loop_indices: U[l] += (2 * (part[p.index] % 40), 2 * (part[p.index] // 40))      # far apart, the packing brings them back
+    me.uv_layers.active.data.foreach_set('uv', U.ravel()); return n
+
+
 def tris(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 
@@ -601,6 +636,7 @@ def finish(g, gid, out, res=2048, samples=8, max_tris=12000, decals=(), emissive
     bpy.context.view_layer.objects.active = L[0]
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=radians(60), island_margin=.0015, area_weight=.2, correct_aspect=False, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode='OBJECT'); print('ISLANDS', [split_folds(o) for o in L], flush=True); bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0022, shape_method='AABB')
     bpy.ops.object.mode_set(mode='OBJECT')
@@ -637,7 +673,7 @@ def finish(g, gid, out, res=2048, samples=8, max_tris=12000, decals=(), emissive
         lens.data.materials.clear(); lens.data.materials.append(gm)
         for p in lens.data.polygons: p.material_index = 0
         L.append(lens); lens.hide_render = False
-    root = bpy.data.objects.new(gid, None); bpy.context.collection.objects.link(root)
+    root = bpy.data.objects.new(gid + '_gun' if gid in obs else gid, None); bpy.context.collection.objects.link(root)      # names are unique: `lever` is also a moving part
     for o in L: o.parent = root
     for n, p in g.origins.items():
         v = Vector(p) * MM; obs[n].data.transform(Matrix.Translation(-v)); obs[n].location = v
