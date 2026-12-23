@@ -57,6 +57,8 @@ export type SimEvent =
   | { type: 'jump' }
   | { type: 'land'; speed: number }
   | { type: 'pickup'; kind: PickupDef['kind']; index: number }
+  /** Item recolhido voltou ao lugar. */
+  | { type: 'restock'; index: number }
   | { type: 'terminal'; id: string }
   | { type: 'gate'; index: number }
   | { type: 'objectiveStart'; index: number; label: string }

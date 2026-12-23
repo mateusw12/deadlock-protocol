@@ -22,6 +22,8 @@ export const FIXED_DT = 1 / 60;
 const MAX_SHOOTERS = 3;
 const INTERACT_RANGE = 1.9;
 const PICKUP_RANGE = 1.1;
+/** Segundos até um item recolhido voltar, só na Partida Livre. */
+export const RESTOCK = 30;
 /** Faca acertando corpo ou parede só chama quem está ao lado. */
 const BLADE_NOISE = 3;
 const STEALTH_BONUS = 10;
@@ -50,6 +52,8 @@ export class Simulation {
   readonly objectives: ObjectiveTracker;
   readonly rng: Rng;
   readonly pickupsTaken: boolean[];
+  /** Instante em que cada item recolhido volta. */
+  private readonly restockAt: number[];
   /** Só na Partida Livre. */
   readonly match: TeamMatch | null = null;
   status: SimStatus = 'running';
@@ -80,6 +84,7 @@ export class Simulation {
     this.player = new Player(this.phys, level, loadout);
     this.grenades = new GrenadeSystem(this.phys, level);
     this.pickupsTaken = level.pickups.map(() => false);
+    this.restockAt = level.pickups.map(() => 0);
     const p = this.player;
     this.me = { id: PLAYER_ID, team: 0, pos: p.pos, vel: p.vel, eyeY: p.eyeY, crouched: false, alive: true, safe: false };
     this.targets = [this.me];
@@ -170,6 +175,7 @@ export class Simulation {
       this.blast(b.p, b.by);
       this.noise(Infinity, b.p, BURST_LOUD, b.by.who);
     }
+    if (this.match) this.restock();
     if (p.alive) { this.pickups(); this.terminals(dt, input); this.fixtures.use(p.pos, p.yaw, input.interact && this.nearTerminal === null); this.emergencyAmmo(dt); }
     this.nearUse = p.alive && this.nearTerminal === null ? this.fixtures.prompt(p.pos, p.yaw) : null;
     this.syncMe();
@@ -373,6 +379,14 @@ export class Simulation {
     return s.p;
   }
 
+  private restock(): void {
+    this.pickupsTaken.forEach((taken, i) => {
+      if (!taken || this.time < this.restockAt[i]!) return;
+      this.pickupsTaken[i] = false;
+      this.emit({ type: 'restock', index: i });
+    });
+  }
+
   private pickups(): void {
     const p = this.player;
     this.level.pickups.forEach((k, i) => {
@@ -383,6 +397,7 @@ export class Simulation {
       else if (k.kind === 'armor' && p.armor < p.maxArmor) { p.armor = Math.min(p.maxArmor, p.armor + 50); used = true; }
       if (!used) return;
       this.pickupsTaken[i] = true;
+      this.restockAt[i] = this.time + RESTOCK;
       this.emit({ type: 'pickup', kind: k.kind, index: i });
     });
   }

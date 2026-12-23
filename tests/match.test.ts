@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { emptyInput, type SimEvent } from '../src/core/events';
 import { initPhysics } from '../src/core/physics';
 import { Rng } from '../src/core/rng';
-import { FIXED_DT, Simulation } from '../src/core/Simulation';
+import { FIXED_DT, RESTOCK, Simulation } from '../src/core/Simulation';
 import { computeStats } from '../src/data/stats';
 import { PLAYER_ID, type Enemy } from '../src/enemies/Enemy';
 import { getLevel } from '../src/levels';
@@ -215,6 +215,38 @@ describe('times', () => {
     expect(f.score[win]).toBe(1);
     expect(f.sim.match!.board.members.find((m) => m.id === (k?.type === 'kill' ? k.by : -1))).toMatchObject({ team: win, kills: 1, human: false });
     expect([f.sim.kills, f.sim.bounty]).toEqual([0, 0]);
+  });
+});
+
+describe('itens do cenário', () => {
+  const stage = (mode?: MatchConfig): { sim: Simulation; seen: string[]; run(seconds: number): void } => {
+    const level: LevelDef = { ...field(), pickups: [{ kind: 'health', p: [5, 0, 5] }] };
+    const sim = new Simulation(level, { primary: 'carbine', stats: computeStats({}) }, 9, mode), seen: string[] = [];
+    for (const e of sim.enemies) e.update = () => undefined;
+    const run = (seconds: number): void => { for (let t = 0; t < seconds; t += FIXED_DT) { sim.step(emptyInput()); for (const e of sim.drain()) if (e.type === 'pickup' || e.type === 'restock') seen.push(e.type); } };
+    return { sim, seen, run };
+  };
+  const take = (sim: Simulation): void => { sim.player.health = 40; Object.assign(sim.player.pos, { x: 5, y: 0.02, z: 5 }); };
+
+  it('na Partida Livre o item volta depois da espera e serve de novo', () => {
+    const { sim, seen, run } = stage({ ...defaultMatch(), perTeam: 2 });
+    take(sim); run(0.1);
+    expect(sim.player.health).toBe(90);
+    sim.player.health = 40;
+    run(RESTOCK - 1);
+    expect(seen).toEqual(['pickup']);
+    expect(sim.player.health).toBe(40);
+    run(1.2);
+    expect(seen).toEqual(['pickup', 'restock', 'pickup']);
+    expect(sim.player.health).toBe(90);
+    sim.dispose();
+  });
+
+  it('na campanha o item recolhido não volta', () => {
+    const { sim, seen, run } = stage();
+    take(sim); run(RESTOCK + 2);
+    expect(seen).toEqual(['pickup']);
+    sim.dispose();
   });
 });
 

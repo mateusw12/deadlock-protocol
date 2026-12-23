@@ -436,6 +436,7 @@ export class LevelView {
       this.gateDrop[i] = d + dt;
       const s = this.level.gates[i]!;
       g.position.y = s.p[1] + Math.min(1, (d / 1.6) ** 1.6) * s.s[1];
+  restock(i: number): void { const p = this.pickups[i]; if (p) p.visible = true; }
       if (d > 1.6) g.visible = false;
     });
     for (const s of this.shafts) s.uniforms.t!.value = time;

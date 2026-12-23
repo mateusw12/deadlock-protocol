@@ -495,6 +495,7 @@ export class Game {
         hud.note(e.index >= 0 ? PICKED[e.kind] : 'Pente de emergência');
         a.play('pickup', { gain: 0.6 });
         break;
+      case 'restock': view.restock(e.index); break;
       case 'terminal': view.terminalDone(e.id); a.play('terminal', { gain: 0.7 }); break;
       case 'gate': { view.openGate(e.index); const g = r.level.gates[e.index]; if (g) a.play('gate', { at: { x: g.p[0], y: g.p[1], z: g.p[2] }, gain: 1.4, wet: 0.5 }); break; }
       case 'objectiveStart': this.marker(); if (e.index > 0) hud.message('Novo objetivo', e.label); break;
