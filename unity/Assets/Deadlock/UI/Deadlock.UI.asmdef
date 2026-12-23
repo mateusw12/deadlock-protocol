@@ -1,0 +1,1 @@
+{ "name": "Deadlock.UI", "rootNamespace": "Deadlock.UI", "references": ["Deadlock.Contracts","Unity.InputSystem"], "includePlatforms": [], "autoReferenced": true, "noEngineReferences": false }

@@ -1,0 +1,931 @@
+{
+ "levels": [
+  {
+   "id": "warehouse",
+   "name": "Galpão 12",
+   "place": "Distrito industrial, 17h40",
+   "briefing": "O Consórcio Hélix usa este galpão para despachar carga sem registro. Atravesse o pátio de carretas, tome o galpão, pegue o manifesto na triagem e saia pelo portão norte antes que o comboio volte.",
+   "objectives": [
+    "Limpe o pátio de carretas",
+    "Neutralize a guarda do galpão",
+    "Pegue o manifesto na triagem",
+    "Contenha os reforços",
+    "Saia pelo portão norte"
+   ],
+   "reward": 1150,
+   "bomb": true,
+   "min": {
+    "x": -59,
+    "y": -43
+   },
+   "size": {
+    "x": 94,
+    "y": 122
+   },
+   "siteA": {
+    "x": 11,
+    "y": 0,
+    "z": -5
+   },
+   "siteB": {
+    "x": -40,
+    "y": 0,
+    "z": -2
+   },
+   "attack": {
+    "x": -12,
+    "y": 0,
+    "z": 33
+   },
+   "defense": {
+    "x": -15.5,
+    "y": 0,
+    "z": -26.75
+   }
+  },
+  {
+   "id": "station",
+   "name": "Estação Lameiro",
+   "place": "Linha 3, desativada, 23h15",
+   "briefing": "A carga segue por baixo da cidade. Religue os dois quadros de energia para abrir a comporta do túnel, chegue à oficina de trens e destrave o portão dos fundos.",
+   "objectives": [
+    "Religue os quadros de energia",
+    "Quebre o cerco",
+    "Destrave o portão da oficina",
+    "Saia pelos fundos da oficina"
+   ],
+   "reward": 1400,
+   "bomb": false,
+   "min": {
+    "x": -133,
+    "y": -23
+   },
+   "size": {
+    "x": 240,
+    "y": 47
+   }
+  },
+  {
+   "id": "city",
+   "name": "Avenida do Relógio",
+   "place": "Centro de Vila Aurora, 11h05",
+   "briefing": "O bairro foi evacuado e a Hélix controla da praça ao cruzamento. Atravesse a praça, suba a avenida, tome o edifício de tijolos claros, acione o rádio no segundo andar e segure a posição até a extração confirmar.",
+   "objectives": [
+    "Tome a praça do relógio",
+    "Acione o rádio no segundo andar",
+    "Segure o edifício",
+    "Vá para a extração no largo norte"
+   ],
+   "reward": 1600,
+   "bomb": true,
+   "min": {
+    "x": -57,
+    "y": -57
+   },
+   "size": {
+    "x": 110,
+    "y": 165
+   },
+   "siteA": {
+    "x": 24.5,
+    "y": 0,
+    "z": 15.5
+   },
+   "siteB": {
+    "x": -16,
+    "y": 0,
+    "z": 11.5
+   },
+   "attack": {
+    "x": 17.5,
+    "y": 0,
+    "z": 52.4
+   },
+   "defense": {
+    "x": 14.5,
+    "y": 0,
+    "z": -26
+   }
+  },
+  {
+   "id": "lab",
+   "name": "Complexo Ícaro",
+   "place": "Subsolo da Hélix, 03h30",
+   "briefing": "É aqui que a carga vira arma. Entre pela garagem, passe pela sala de segurança, desligue a quarentena na ala leste e copie os dados do núcleo.",
+   "objectives": [
+    "Libere o acesso na sala de segurança",
+    "Desligue a quarentena na ala leste",
+    "Conecte-se ao núcleo",
+    "Proteja a cópia dos dados",
+    "Saia pela doca de carga"
+   ],
+   "reward": 2180,
+   "bomb": false,
+   "min": {
+    "x": -69,
+    "y": -31
+   },
+   "size": {
+    "x": 102,
+    "y": 98
+   }
+  },
+  {
+   "id": "port",
+   "name": "Cais Morto",
+   "place": "Terminal 5, 18h55",
+   "briefing": "O navio parte ao anoitecer. Passe pela portaria, tome o armazém, sabote o guindaste, suba a bordo para parar as máquinas e derrube a elite que protege o píer. Depois disso, a linha acaba.",
+   "objectives": [
+    "Tome a portaria do terminal",
+    "Desligue o quadro do armazém",
+    "Sabote o guindaste",
+    "Pare as máquinas do navio",
+    "Derrube o destacamento de elite",
+    "Embarque na lancha do píer"
+   ],
+   "reward": 2950,
+   "bomb": false,
+   "min": {
+    "x": -45,
+    "y": -43
+   },
+   "size": {
+    "x": 98,
+    "y": 142
+   }
+  }
+ ],
+ "weapons": [
+  {
+   "id": "pistol",
+   "name": "Faísca-7",
+   "kind": "Pistola",
+   "slot": "sidearm",
+   "weight": "light",
+   "description": "Sua desde o começo. Saque rápido e precisa em tiros espaçados.",
+   "damage": 28,
+   "pellets": 1,
+   "fireRate": 360,
+   "capacity": 14,
+   "reserve": 70,
+   "reloadTime": 1.4,
+   "perShell": false,
+   "spread": 0.35,
+   "aimSpread": 0.45,
+   "range": 18,
+   "mobility": 1.04,
+   "cost": 0,
+   "requiresLevel": 0
+  },
+  {
+   "id": "autopistol",
+   "name": "Agulhão",
+   "kind": "Pistola automática",
+   "slot": "sidearm",
+   "weight": "light",
+   "description": "Esvazia o pente em um segundo. Salva quando a arma principal seca de perto.",
+   "damage": 17,
+   "pellets": 1,
+   "fireRate": 950,
+   "capacity": 18,
+   "reserve": 108,
+   "reloadTime": 1.6,
+   "perShell": false,
+   "spread": 0.9,
+   "aimSpread": 0.6,
+   "range": 10,
+   "mobility": 1.04,
+   "cost": 1000,
+   "requiresLevel": 1
+  },
+  {
+   "id": "revolver",
+   "name": "Sentença",
+   "kind": "Revólver",
+   "slot": "sidearm",
+   "weight": "light",
+   "description": "Seis tiros pesados. Substitui a pistola para quem não erra.",
+   "damage": 62,
+   "pellets": 1,
+   "fireRate": 170,
+   "capacity": 6,
+   "reserve": 36,
+   "reloadTime": 2.3,
+   "perShell": false,
+   "spread": 0.45,
+   "aimSpread": 0.3,
+   "range": 26,
+   "mobility": 1.02,
+   "cost": 1200,
+   "requiresLevel": 1
+  },
+  {
+   "id": "smg",
+   "name": "Marimbondo",
+   "kind": "Submetralhadora",
+   "slot": "primary",
+   "weight": "light",
+   "description": "Cadência altíssima para limpar salas. Perde força à distância.",
+   "damage": 19,
+   "pellets": 1,
+   "fireRate": 900,
+   "capacity": 32,
+   "reserve": 160,
+   "reloadTime": 1.9,
+   "perShell": false,
+   "spread": 0.8,
+   "aimSpread": 0.55,
+   "range": 14,
+   "mobility": 1.02,
+   "cost": 900,
+   "requiresLevel": 0
+  },
+  {
+   "id": "shotgun",
+   "name": "Trovoada",
+   "kind": "Escopeta",
+   "slot": "primary",
+   "weight": "medium",
+   "description": "Nove projéteis por disparo. Decide encontros em corredores.",
+   "damage": 15,
+   "pellets": 9,
+   "fireRate": 85,
+   "capacity": 7,
+   "reserve": 35,
+   "reloadTime": 2.6,
+   "perShell": false,
+   "spread": 3.1,
+   "aimSpread": 0.75,
+   "range": 9,
+   "mobility": 0.95,
+   "cost": 1500,
+   "requiresLevel": 1
+  },
+  {
+   "id": "lever",
+   "name": "Mandacaru",
+   "kind": "Rifle de alavanca",
+   "slot": "primary",
+   "weight": "medium",
+   "description": "Oito tiros fortes, um por vez. Barata e certeira para quem escolhe o alvo.",
+   "damage": 82,
+   "pellets": 1,
+   "fireRate": 90,
+   "capacity": 8,
+   "reserve": 40,
+   "reloadTime": 3.4,
+   "perShell": false,
+   "spread": 0.5,
+   "aimSpread": 0.15,
+   "range": 26,
+   "mobility": 0.98,
+   "cost": 1600,
+   "requiresLevel": 1
+  },
+  {
+   "id": "carbine",
+   "name": "Arraia-44",
+   "kind": "Carabina",
+   "slot": "primary",
+   "weight": "medium",
+   "description": "Equilíbrio entre controle, dano e alcance. Serve em qualquer fase.",
+   "damage": 31,
+   "pellets": 1,
+   "fireRate": 640,
+   "capacity": 30,
+   "reserve": 120,
+   "reloadTime": 2.2,
+   "perShell": false,
+   "spread": 0.4,
+   "aimSpread": 0.35,
+   "range": 32,
+   "mobility": 0.96,
+   "cost": 1800,
+   "requiresLevel": 1
+  },
+  {
+   "id": "pdw",
+   "name": "Caburé",
+   "kind": "Defesa pessoal",
+   "slot": "primary",
+   "weight": "light",
+   "description": "Cinquenta tiros no carregador de cima. Alcança mais que a Marimbondo e quase não recarrega.",
+   "damage": 18,
+   "pellets": 1,
+   "fireRate": 850,
+   "capacity": 50,
+   "reserve": 200,
+   "reloadTime": 2.6,
+   "perShell": false,
+   "spread": 0.6,
+   "aimSpread": 0.45,
+   "range": 20,
+   "mobility": 1.03,
+   "cost": 2000,
+   "requiresLevel": 2
+  },
+  {
+   "id": "pump",
+   "name": "Cascavel",
+   "kind": "Escopeta de bombear",
+   "slot": "primary",
+   "weight": "heavy",
+   "description": "Um disparo resolve de perto. Bombeia a cada tiro e recarrega cartucho a cartucho, sem travar quem precisa atirar.",
+   "damage": 22,
+   "pellets": 9,
+   "fireRate": 68,
+   "capacity": 8,
+   "reserve": 32,
+   "reloadTime": 0.55,
+   "perShell": true,
+   "spread": 2.9,
+   "aimSpread": 0.75,
+   "range": 10,
+   "mobility": 0.9,
+   "cost": 2200,
+   "requiresLevel": 2
+  },
+  {
+   "id": "bullpup",
+   "name": "Lince B3",
+   "kind": "Fuzil compacto",
+   "slot": "primary",
+   "weight": "medium",
+   "description": "Cano longo em corpo curto: rápido de girar e firme em rajadas.",
+   "damage": 25,
+   "pellets": 1,
+   "fireRate": 780,
+   "capacity": 34,
+   "reserve": 136,
+   "reloadTime": 2.5,
+   "perShell": false,
+   "spread": 0.45,
+   "aimSpread": 0.38,
+   "range": 28,
+   "mobility": 1,
+   "cost": 2300,
+   "requiresLevel": 2
+  },
+  {
+   "id": "marksman",
+   "name": "Horizonte LR",
+   "kind": "Precisão",
+   "slot": "primary",
+   "weight": "heavy",
+   "description": "Luneta de alta ampliação. Um tiro na cabeça encerra a conversa.",
+   "damage": 95,
+   "pellets": 1,
+   "fireRate": 52,
+   "capacity": 6,
+   "reserve": 30,
+   "reloadTime": 2.9,
+   "perShell": false,
+   "spread": 2.4,
+   "aimSpread": 0.02,
+   "range": 90,
+   "mobility": 0.88,
+   "cost": 2600,
+   "requiresLevel": 2
+  },
+  {
+   "id": "drum",
+   "name": "Temporal",
+   "kind": "Escopeta automática",
+   "slot": "primary",
+   "weight": "heavy",
+   "description": "Tambor de dezesseis cartuchos. Menos força por disparo, sem pausa entre eles.",
+   "damage": 11,
+   "pellets": 8,
+   "fireRate": 230,
+   "capacity": 16,
+   "reserve": 64,
+   "reloadTime": 3.2,
+   "perShell": false,
+   "spread": 3.6,
+   "aimSpread": 0.8,
+   "range": 8,
+   "mobility": 0.9,
+   "cost": 2700,
+   "requiresLevel": 3
+  },
+  {
+   "id": "battle",
+   "name": "Sucuri",
+   "kind": "Fuzil pesado",
+   "slot": "primary",
+   "weight": "medium",
+   "description": "Derruba com dois tiros o que a carabina derruba com três. Cobra isso no recuo.",
+   "damage": 41,
+   "pellets": 1,
+   "fireRate": 510,
+   "capacity": 30,
+   "reserve": 120,
+   "reloadTime": 2.7,
+   "perShell": false,
+   "spread": 0.5,
+   "aimSpread": 0.35,
+   "range": 34,
+   "mobility": 0.91,
+   "cost": 2900,
+   "requiresLevel": 3
+  },
+  {
+   "id": "dmr",
+   "name": "Gavião SM",
+   "kind": "Rifle semiautomático",
+   "slot": "primary",
+   "weight": "medium",
+   "description": "Luneta curta e tiro rápido a média distância, sem fechar a visão.",
+   "damage": 54,
+   "pellets": 1,
+   "fireRate": 260,
+   "capacity": 14,
+   "reserve": 70,
+   "reloadTime": 2.4,
+   "perShell": false,
+   "spread": 0.7,
+   "aimSpread": 0.08,
+   "range": 55,
+   "mobility": 0.93,
+   "cost": 3000,
+   "requiresLevel": 3
+  },
+  {
+   "id": "scout",
+   "name": "Carcará",
+   "kind": "Fuzil de precisão curta",
+   "slot": "primary",
+   "weight": "medium",
+   "description": "Automático com luneta de baixa ampliação. Rajadas curtas que chegam longe.",
+   "damage": 32,
+   "pellets": 1,
+   "fireRate": 560,
+   "capacity": 25,
+   "reserve": 125,
+   "reloadTime": 2.4,
+   "perShell": false,
+   "spread": 0.6,
+   "aimSpread": 0.15,
+   "range": 48,
+   "mobility": 0.94,
+   "cost": 3300,
+   "requiresLevel": 3
+  },
+  {
+   "id": "precision",
+   "name": "Tocaia",
+   "kind": "Rifle de precisão",
+   "slot": "primary",
+   "weight": "medium",
+   "description": "Semiautomático de madeira com luneta média. Dois tiros no corpo, e o segundo não demora.",
+   "damage": 72,
+   "pellets": 1,
+   "fireRate": 150,
+   "capacity": 10,
+   "reserve": 50,
+   "reloadTime": 2.7,
+   "perShell": false,
+   "spread": 1.6,
+   "aimSpread": 0.035,
+   "range": 75,
+   "mobility": 0.92,
+   "cost": 3400,
+   "requiresLevel": 3
+  },
+  {
+   "id": "lmg",
+   "name": "Colosso",
+   "kind": "Metralhadora leve",
+   "slot": "primary",
+   "weight": "heavy",
+   "description": "Caixa de noventa tiros para segurar uma posição. Pesada e lenta para recarregar.",
+   "damage": 29,
+   "pellets": 1,
+   "fireRate": 700,
+   "capacity": 90,
+   "reserve": 270,
+   "reloadTime": 4.6,
+   "perShell": false,
+   "spread": 0.9,
+   "aimSpread": 0.5,
+   "range": 30,
+   "mobility": 0.8,
+   "cost": 3600,
+   "requiresLevel": 4
+  },
+  {
+   "id": "rotary",
+   "name": "Furacão",
+   "kind": "Metralhadora rotativa",
+   "slot": "primary",
+   "weight": "heavy",
+   "description": "Seis canos e cento e cinquenta tiros. Demora a girar, depois nada fica de pé na frente dela.",
+   "damage": 21,
+   "pellets": 1,
+   "fireRate": 1200,
+   "capacity": 150,
+   "reserve": 300,
+   "reloadTime": 6,
+   "perShell": false,
+   "spread": 1.5,
+   "aimSpread": 0.6,
+   "range": 24,
+   "mobility": 0.68,
+   "cost": 4300,
+   "requiresLevel": 4
+  },
+  {
+   "id": "antimat",
+   "name": "Harpia",
+   "kind": "Fuzil antimaterial",
+   "slot": "primary",
+   "weight": "heavy",
+   "description": "Calibre .50 de ferrolho. Um tiro no corpo basta, mesmo contra colete leve. Errar custa caro.",
+   "damage": 160,
+   "pellets": 1,
+   "fireRate": 36,
+   "capacity": 5,
+   "reserve": 20,
+   "reloadTime": 3.8,
+   "perShell": false,
+   "spread": 3.2,
+   "aimSpread": 0.012,
+   "range": 120,
+   "mobility": 0.74,
+   "cost": 4500,
+   "requiresLevel": 4
+  },
+  {
+   "id": "minigun",
+   "name": "Tormenta",
+   "kind": "Metralhadora giratória",
+   "slot": "primary",
+   "weight": "heavy",
+   "description": "Caixa de cem tiros e canos grossos. Bate mais forte que a Furacão, mas pesa e demora mais a girar.",
+   "damage": 32,
+   "pellets": 1,
+   "fireRate": 900,
+   "capacity": 100,
+   "reserve": 200,
+   "reloadTime": 6.4,
+   "perShell": false,
+   "spread": 1.4,
+   "aimSpread": 0.6,
+   "range": 30,
+   "mobility": 0.62,
+   "cost": 5200,
+   "requiresLevel": 4
+  },
+  {
+   "id": "knife",
+   "name": "Ferrão",
+   "kind": "Faca de combate",
+   "slot": "melee",
+   "weight": "light",
+   "description": "Sempre no cinto. Silenciosa, e fatal na estocada pelas costas.",
+   "damage": 40,
+   "pellets": 1,
+   "fireRate": 150,
+   "capacity": 0,
+   "reserve": 0,
+   "reloadTime": 0,
+   "perShell": false,
+   "spread": 0,
+   "aimSpread": 1,
+   "range": 1.9,
+   "mobility": 1.12,
+   "cost": 0,
+   "requiresLevel": 0,
+   "slash": {
+    "damage": 40,
+    "chained": 25,
+    "interval": 0.4,
+    "windup": 0.07,
+    "reach": 1.9,
+    "arc": 22,
+    "back": 2
+   },
+   "stab": {
+    "damage": 65,
+    "chained": 65,
+    "interval": 1,
+    "windup": 0.12,
+    "reach": 1.55,
+    "arc": 14,
+    "back": 3.4
+   }
+  },
+  {
+   "id": "karambit",
+   "name": "Unha-de-Gato",
+   "kind": "Lâmina em garra",
+   "slot": "melee",
+   "weight": "light",
+   "description": "Cortes mais rápidos e cruéis pelas costas, em troca de chegar mais perto.",
+   "damage": 36,
+   "pellets": 1,
+   "fireRate": 188,
+   "capacity": 0,
+   "reserve": 0,
+   "reloadTime": 0,
+   "perShell": false,
+   "spread": 0,
+   "aimSpread": 1,
+   "range": 1.6,
+   "mobility": 1.12,
+   "cost": 1300,
+   "requiresLevel": 1,
+   "slash": {
+    "damage": 36,
+    "chained": 24,
+    "interval": 0.32,
+    "windup": 0.06,
+    "reach": 1.6,
+    "arc": 24,
+    "back": 2.8
+   },
+   "stab": {
+    "damage": 62,
+    "chained": 62,
+    "interval": 1,
+    "windup": 0.12,
+    "reach": 1.45,
+    "arc": 14,
+    "back": 3.6
+   }
+  }
+ ],
+ "grenades": [
+  {
+   "id": "frag",
+   "name": "Caroço",
+   "kind": "Granada explosiva",
+   "cost": 160,
+   "max": 1,
+   "requiresLevel": 0,
+   "fuse": 1.6,
+   "radius": 7,
+   "duration": 0,
+   "description": "Quica, rola e estoura em menos de dois segundos. Parede segura o estilhaço; você, não."
+  },
+  {
+   "id": "smoke",
+   "name": "Cerração",
+   "kind": "Granada de fumaça",
+   "cost": 110,
+   "max": 1,
+   "requiresLevel": 0,
+   "fuse": 5,
+   "radius": 4,
+   "duration": 15,
+   "description": "Abre uma nuvem de quatro metros quando para. Ninguém enxerga através dela, nem eles, nem você."
+  },
+  {
+   "id": "flash",
+   "name": "Vaga-Lume",
+   "kind": "Granada de luz",
+   "cost": 90,
+   "max": 2,
+   "requiresLevel": 0,
+   "fuse": 1.5,
+   "radius": 20,
+   "duration": 3.4,
+   "description": "Cega e atordoa quem estiver olhando. Vire o rosto antes que ela acenda."
+  }
+ ],
+ "gear": [
+  {
+   "id": "vest",
+   "name": "Tatu",
+   "kind": "Colete policial",
+   "cost": 650,
+   "requiresLevel": 0,
+   "armor": 40,
+   "absorb": 0.66,
+   "helmet": false,
+   "mobility": 1,
+   "description": "Veste por cima da roupa e não pesa. Cobre o tronco; a cabeça continua por sua conta."
+  },
+  {
+   "id": "military",
+   "name": "Jabuti",
+   "kind": "Colete militar e capacete",
+   "cost": 2100,
+   "requiresLevel": 2,
+   "armor": 90,
+   "absorb": 0.75,
+   "helmet": true,
+   "mobility": 0.95,
+   "description": "Placas rígidas na frente e nas costas e capacete balístico. Aguenta muito mais e deixa você um pouco mais lento."
+  },
+  {
+   "id": "shield",
+   "name": "Paredão",
+   "kind": "Escudo policial",
+   "cost": 1500,
+   "requiresLevel": 1,
+   "armor": 0,
+   "absorb": 0,
+   "helmet": false,
+   "mobility": 0.84,
+   "description": "Levantado, repele qualquer tiro que bater nele. Ocupa uma mão inteira: só dá para usar pistola, faca e granada."
+  }
+ ],
+ "upgrades": [
+  {
+   "id": "reserve",
+   "name": "Cinto estendido",
+   "description": "Mais munição de reserva para todos os equipamentos.",
+   "costs": [
+    400,
+    700,
+    1100
+   ],
+   "perLevel": 0.25,
+   "format": "percent",
+   "statLabel": "Reserva",
+   "base": 1,
+   "requiresUpgrade": "",
+   "requiresUpgradeLevel": 0
+  },
+  {
+   "id": "armor",
+   "name": "Placas compostas",
+   "description": "Aumenta a proteção com que você entra em cada fase.",
+   "costs": [
+    500,
+    900,
+    1400
+   ],
+   "perLevel": 25,
+   "format": "points",
+   "statLabel": "Proteção",
+   "base": 50,
+   "requiresUpgrade": "",
+   "requiresUpgradeLevel": 0
+  },
+  {
+   "id": "mobility",
+   "name": "Exo-tornozeleiras",
+   "description": "Velocidade de movimento maior em pé, correndo ou agachado.",
+   "costs": [
+    600,
+    1000
+   ],
+   "perLevel": 0.06,
+   "format": "percent",
+   "statLabel": "Velocidade",
+   "base": 1,
+   "requiresUpgrade": "",
+   "requiresUpgradeLevel": 0
+  },
+  {
+   "id": "reload",
+   "name": "Luvas de precisão",
+   "description": "Reduz o tempo de recarga de todos os equipamentos.",
+   "costs": [
+    500,
+    850,
+    1300
+   ],
+   "perLevel": -0.1,
+   "format": "percent",
+   "statLabel": "Tempo de recarga",
+   "base": 1,
+   "requiresUpgrade": "",
+   "requiresUpgradeLevel": 0
+  },
+  {
+   "id": "vitality",
+   "name": "Injetor de campo",
+   "description": "Aumenta a vida máxima.",
+   "costs": [
+    900,
+    1500
+   ],
+   "perLevel": 20,
+   "format": "points",
+   "statLabel": "Vida",
+   "base": 100,
+   "requiresUpgrade": "armor",
+   "requiresUpgradeLevel": 1
+  },
+  {
+   "id": "stability",
+   "name": "Estabilizador",
+   "description": "Reduz recuo visual e dispersão acumulada.",
+   "costs": [
+    700,
+    1200
+   ],
+   "perLevel": -0.15,
+   "format": "percent",
+   "statLabel": "Recuo",
+   "base": 1,
+   "requiresUpgrade": "reload",
+   "requiresUpgradeLevel": 1
+  }
+ ],
+ "catalog": [
+  {
+   "id": "autopistol",
+   "price": 1000
+  },
+  {
+   "id": "revolver",
+   "price": 1200
+  },
+  {
+   "id": "smg",
+   "price": 900
+  },
+  {
+   "id": "shotgun",
+   "price": 1500
+  },
+  {
+   "id": "lever",
+   "price": 1600
+  },
+  {
+   "id": "carbine",
+   "price": 1800
+  },
+  {
+   "id": "pdw",
+   "price": 2000
+  },
+  {
+   "id": "pump",
+   "price": 2200
+  },
+  {
+   "id": "bullpup",
+   "price": 2300
+  },
+  {
+   "id": "marksman",
+   "price": 2600
+  },
+  {
+   "id": "drum",
+   "price": 2700
+  },
+  {
+   "id": "battle",
+   "price": 2900
+  },
+  {
+   "id": "dmr",
+   "price": 3000
+  },
+  {
+   "id": "scout",
+   "price": 3300
+  },
+  {
+   "id": "precision",
+   "price": 3400
+  },
+  {
+   "id": "lmg",
+   "price": 3600
+  },
+  {
+   "id": "rotary",
+   "price": 4300
+  },
+  {
+   "id": "antimat",
+   "price": 4500
+  },
+  {
+   "id": "minigun",
+   "price": 5200
+  },
+  {
+   "id": "vest",
+   "price": 650
+  },
+  {
+   "id": "military",
+   "price": 2100
+  },
+  {
+   "id": "frag",
+   "price": 160
+  },
+  {
+   "id": "smoke",
+   "price": 110
+  },
+  {
+   "id": "flash",
+   "price": 90
+  },
+  {
+   "id": "kit",
+   "price": 400
+  }
+ ]
+}

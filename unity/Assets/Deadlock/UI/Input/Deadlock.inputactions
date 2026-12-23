@@ -1,0 +1,1395 @@
+{
+  "version": 1,
+  "name": "Deadlock",
+  "maps": [
+    {
+      "name": "Player",
+      "id": "52b7250e-561b-5594-aed8-04c750175ef7",
+      "actions": [
+        {
+          "name": "Move",
+          "type": "Value",
+          "id": "f118f0b2-6eec-5b56-a4ac-449569187164",
+          "expectedControlType": "Vector2",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "Look",
+          "type": "Value",
+          "id": "19b260b0-8495-5133-ab96-ad098b58418b",
+          "expectedControlType": "Vector2",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "Sprint",
+          "type": "Button",
+          "id": "7dc5a466-8a00-5a09-ba36-82eee92a37e8",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Crouch",
+          "type": "Button",
+          "id": "dbef66ff-b91e-50c8-afda-f6e649d3cf20",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "CrouchToggle",
+          "type": "Button",
+          "id": "b58cbf72-b29c-5a08-8675-2da9deb8b70a",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Jump",
+          "type": "Button",
+          "id": "eab356a4-9d89-5dca-a447-25ff4f7a2c04",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Fire",
+          "type": "Button",
+          "id": "0feac09f-4ceb-5352-80d5-05e40e8b8f61",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Aim",
+          "type": "Button",
+          "id": "eeab2b17-6363-5e11-84f2-fa9436cd4a57",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Reload",
+          "type": "Button",
+          "id": "575de4fd-d60e-5ce3-ac4a-a6010c0deaca",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Inspect",
+          "type": "Button",
+          "id": "3bb9a6a5-0cc6-5640-9476-a39de567f11e",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Interact",
+          "type": "Button",
+          "id": "6c9da383-6998-5dc3-8b68-fa6b23f66d33",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Quick",
+          "type": "Button",
+          "id": "a1b1670d-82d2-54b3-b38d-bfb6d318ea60",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Primary",
+          "type": "Button",
+          "id": "1033bfc5-61b6-5170-8262-76dd0bb66706",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Secondary",
+          "type": "Button",
+          "id": "23fc8132-afd7-5e24-b06b-3391903aaaa2",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Knife",
+          "type": "Button",
+          "id": "1cc9b1c1-f465-5a67-ba5d-3a8da53dd302",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Grenade",
+          "type": "Button",
+          "id": "bee52a61-b9e3-5c57-a971-b5fa1f6fcd9c",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Last",
+          "type": "Button",
+          "id": "2118186b-bc83-5ae7-8774-a01dc8b2409d",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "NextWeapon",
+          "type": "Button",
+          "id": "e2f9ea12-f5d0-56fb-a452-7b754e0fc794",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "PreviousWeapon",
+          "type": "Button",
+          "id": "e3b45818-3f55-5f80-a94f-52faab662b08",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Buy",
+          "type": "Button",
+          "id": "bad36fc9-2e38-5adf-a335-bd7ef31d92b0",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Scores",
+          "type": "Button",
+          "id": "1dc6eb9d-1650-55b4-aef7-45b324f11486",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Pause",
+          "type": "Button",
+          "id": "1686cb3f-b361-5e17-8d15-e2334d70f86b",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        }
+      ],
+      "bindings": [
+        {
+          "name": "WASD",
+          "id": "08f4b52c-0fa1-5e31-b9b9-2f9892739343",
+          "path": "2DVector",
+          "interactions": "",
+          "processors": "",
+          "groups": "",
+          "action": "Move",
+          "isComposite": true,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "up",
+          "id": "e8764fc6-5582-5b95-9240-74d39a817980",
+          "path": "<Keyboard>/w",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "down",
+          "id": "a4313e5e-5366-536e-87df-8dbf8ffdaa4e",
+          "path": "<Keyboard>/s",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "left",
+          "id": "78b4a3ff-22b2-5cb2-9ff3-e033068e9457",
+          "path": "<Keyboard>/a",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "right",
+          "id": "af749406-1e43-5fbe-8c0b-5bc0b7461079",
+          "path": "<Keyboard>/d",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "WASD",
+          "id": "9f0a937c-c9ae-53e5-8abf-82d80d1c0af8",
+          "path": "2DVector",
+          "interactions": "",
+          "processors": "",
+          "groups": "",
+          "action": "Move",
+          "isComposite": true,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "up",
+          "id": "615ccb19-ab96-55ce-9c17-cdf0e26d07d1",
+          "path": "<Keyboard>/upArrow",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "down",
+          "id": "0bc37f17-244a-5428-9c5e-379d4cb5f5e3",
+          "path": "<Keyboard>/downArrow",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "left",
+          "id": "6f109ff5-9165-5ffe-9cb7-952b201905c0",
+          "path": "<Keyboard>/leftArrow",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "right",
+          "id": "d8a41457-f89c-554a-82ad-0455c9af6d9b",
+          "path": "<Keyboard>/rightArrow",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "",
+          "id": "e0de1584-791b-54e1-a337-08dbae926a44",
+          "path": "<Gamepad>/leftStick",
+          "interactions": "",
+          "processors": "StickDeadzone",
+          "groups": "Controle",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "307398df-8e48-56ae-8f4b-38fdc11c6e04",
+          "path": "<Mouse>/delta",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Look",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "a3cfd6db-0dad-5464-be79-bde055f34d7d",
+          "path": "<Gamepad>/rightStick",
+          "interactions": "",
+          "processors": "StickDeadzone",
+          "groups": "Controle",
+          "action": "Look",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "94cfda30-8b80-5448-bf68-49e5537020ba",
+          "path": "<Keyboard>/leftShift",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Sprint",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "6a31b8b4-6641-5a33-aaee-6e4440305e87",
+          "path": "<Keyboard>/rightShift",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Sprint",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "eaab236c-d387-5c8d-9bfb-8fa7faef3754",
+          "path": "<Gamepad>/leftStickPress",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Sprint",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "47e85ede-6eb9-54ce-8c9e-83543545218c",
+          "path": "<Keyboard>/leftCtrl",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Crouch",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "1254f471-d457-5611-9265-828f5f74f982",
+          "path": "<Keyboard>/rightCtrl",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Crouch",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "8abb6760-225e-5891-a183-7d213191f8a4",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Crouch",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "fe93fa78-8ca7-542e-9dd3-501c9d06d528",
+          "path": "<Keyboard>/c",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "CrouchToggle",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "49e65eab-dab7-5b51-84c4-53dbbd49c03e",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "CrouchToggle",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "7ebbe29e-45c2-59fc-8866-abc3ad6f5298",
+          "path": "<Gamepad>/buttonEast",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "CrouchToggle",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "0acd74eb-cbeb-5c0a-869a-fe13fc0f4942",
+          "path": "<Keyboard>/space",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Jump",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "f5aa7a02-4d76-5358-966b-bcfffcc77f82",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Jump",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e3d17a58-4ccb-5274-9243-ac27b8593920",
+          "path": "<Gamepad>/buttonSouth",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Jump",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e62562f3-c1af-5204-8d4d-578e47640b48",
+          "path": "<Mouse>/leftButton",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Fire",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e44e68c5-010c-5518-95b4-90abf644893e",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Fire",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "0042af5e-60cf-505c-883e-55143e247da7",
+          "path": "<Gamepad>/rightTrigger",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Fire",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "ea636c42-f62e-55cb-b271-6b685f554b35",
+          "path": "<Mouse>/rightButton",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Aim",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "fd00a866-45a9-504d-9cb0-87e228628121",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Aim",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "d755305b-2fa1-5644-b426-fb0ec188676d",
+          "path": "<Gamepad>/leftTrigger",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Aim",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "03a3a0c5-d79d-58cb-9289-db2417943cbd",
+          "path": "<Keyboard>/r",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Reload",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e968466e-94db-5836-9404-629cd0442403",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Reload",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "25943344-17ae-5598-a294-f142162ee334",
+          "path": "<Gamepad>/buttonWest",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Reload",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "f2aaf29e-8f59-5d76-9d5f-0b067191c5f3",
+          "path": "<Keyboard>/f",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Inspect",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "1b1d9692-641f-56d9-9028-736a243116ae",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Inspect",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "3969c093-a8de-5daf-97d2-19c1b2a5481c",
+          "path": "<Gamepad>/dpad/right",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Inspect",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "cde2f453-9682-5aa7-a0a4-831025d63206",
+          "path": "<Keyboard>/e",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Interact",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "32f92613-65d8-5a90-97ef-7c3a75c91969",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Interact",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "2df45588-8925-51c9-9e63-b48448fde512",
+          "path": "<Gamepad>/buttonNorth",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Interact",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "5fdb77e3-0be9-51b4-95a0-7fa0c6143aa6",
+          "path": "<Keyboard>/g",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Quick",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "c7ac02b3-e41b-5257-b1e4-c5ec245718b8",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Quick",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "7e8f8049-98a5-502d-ad30-5929c4c071a2",
+          "path": "<Gamepad>/dpad/left",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Quick",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "7c7cb3d7-12ac-537a-972f-b98ef06b362b",
+          "path": "<Keyboard>/1",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Primary",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "5e5b14ed-8970-5bca-8acf-d08ceb660768",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Primary",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "361a4c77-4c85-5323-820f-3c76cef65da1",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Primary",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "2d59006f-0a7b-52fe-a962-54dae3d6b655",
+          "path": "<Keyboard>/2",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Secondary",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "99e26ecf-8d93-5469-963d-e0210ebc77f4",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Secondary",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "70192731-9680-5f70-a982-10591cbcd1e9",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Secondary",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "b23ea455-3424-500d-80b4-90dbbb3ecf04",
+          "path": "<Keyboard>/3",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Knife",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "42cf22f6-d18f-5581-a65e-7a87b11e0cff",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Knife",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "276b6886-0e9d-5a86-81da-d6cd48e2e773",
+          "path": "<Gamepad>/dpad/down",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Knife",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "b5824477-3c59-55f0-9851-eaf1084bd8aa",
+          "path": "<Keyboard>/4",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Grenade",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "350eb159-e5b2-5ac8-ac0e-3482ff0b71dd",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Grenade",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "71c9dc5b-42b2-5cb9-b3dc-ae714186510d",
+          "path": "<Gamepad>/leftShoulder",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Grenade",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "5f5a8a2d-2c53-5821-adff-85791ffa117f",
+          "path": "<Keyboard>/q",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Last",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "92b5b45b-8e5d-5dbb-9d7e-c1d287480666",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Last",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "6abd30a0-cba9-525e-bda7-85351de5e8ce",
+          "path": "<Gamepad>/rightStickPress",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Last",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "376140c9-32f2-5feb-bd6c-d076036e1d33",
+          "path": "<Mouse>/scroll/up",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "NextWeapon",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e91065d0-dfd4-5c5a-bf20-c20dde385855",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "NextWeapon",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "af8eecab-c297-5e4b-8570-f3fe50a8cfa6",
+          "path": "<Gamepad>/rightShoulder",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "NextWeapon",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "d0ee4185-2057-583c-afdd-4b20b95334c4",
+          "path": "<Mouse>/scroll/down",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "PreviousWeapon",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "33520bfc-3c4a-5f67-aa75-49bf78796ad2",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "PreviousWeapon",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "249a001c-4821-5679-9ebb-84ded1e4293d",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "PreviousWeapon",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "ecb130a9-52a5-50ec-93a3-6be3ad44ab02",
+          "path": "<Keyboard>/b",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Buy",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "62a5d741-00db-5e47-8300-7fe26439cb99",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Buy",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "71053f0e-6304-5504-a3f2-d3d39eea457c",
+          "path": "<Gamepad>/dpad/up",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Buy",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "769457a8-8ccd-5a52-ada4-b1b8ee005c37",
+          "path": "<Keyboard>/tab",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Scores",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "27a2d90e-8b3f-59ee-b8d4-d1a308aac185",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Scores",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e89d1470-de68-5bec-b4ac-9858787911dd",
+          "path": "<Gamepad>/select",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Scores",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e7b34cdc-f2a4-5067-b050-827eca298d8f",
+          "path": "<Keyboard>/escape",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Pause",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "ac983ea7-caeb-5c49-a59d-324bea1987a4",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Pause",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "815336e8-f840-5338-905a-f1bec51cb4a7",
+          "path": "<Gamepad>/start",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Pause",
+          "isComposite": false,
+          "isPartOfComposite": false
+        }
+      ]
+    },
+    {
+      "name": "UI",
+      "id": "b93b2546-1ffc-5230-a136-57018c877d98",
+      "actions": [
+        {
+          "name": "Navigate",
+          "type": "PassThrough",
+          "id": "b3141416-8529-525c-8116-72602c96786d",
+          "expectedControlType": "Vector2",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Submit",
+          "type": "Button",
+          "id": "abe76b0b-5a47-5b0d-8eca-153793ad0021",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Cancel",
+          "type": "Button",
+          "id": "898632a7-0a18-50c3-a28c-303d5041babf",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "TabPrevious",
+          "type": "Button",
+          "id": "6532f075-a89c-5397-bb88-a28102bde114",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "TabNext",
+          "type": "Button",
+          "id": "34f22e24-1f75-5b25-a389-1de0a7587eb4",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Point",
+          "type": "PassThrough",
+          "id": "4cdf1a18-3cde-5c33-aaf5-c4f2f2b35826",
+          "expectedControlType": "Vector2",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "Click",
+          "type": "PassThrough",
+          "id": "458adcd9-7d00-5554-9d21-b57bec41734b",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "RightClick",
+          "type": "PassThrough",
+          "id": "1cc44096-6332-583c-8486-fca7f272e576",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "MiddleClick",
+          "type": "PassThrough",
+          "id": "894fecca-8189-5737-bdca-c872dea7f3e4",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "ScrollWheel",
+          "type": "PassThrough",
+          "id": "81dc9937-9c54-5fc4-99f3-709614bda44e",
+          "expectedControlType": "Vector2",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        }
+      ],
+      "bindings": [
+        {
+          "name": "WASD",
+          "id": "65e3b844-c1c7-5bad-99ec-45513041d2d5",
+          "path": "2DVector",
+          "interactions": "",
+          "processors": "",
+          "groups": "",
+          "action": "Navigate",
+          "isComposite": true,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "up",
+          "id": "fb5d7ee7-78fc-58d7-a8ec-c79d9cf97142",
+          "path": "<Keyboard>/upArrow",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Navigate",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "down",
+          "id": "e0b632b5-dadb-59d7-b731-3e703909d671",
+          "path": "<Keyboard>/downArrow",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Navigate",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "left",
+          "id": "fd0361a8-bac8-5353-9c40-8457fd352c36",
+          "path": "<Keyboard>/leftArrow",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Navigate",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "right",
+          "id": "d1057469-d0de-5150-bebb-f4a4f033c523",
+          "path": "<Keyboard>/rightArrow",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Navigate",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "",
+          "id": "aebad2f8-fc0a-55ab-91e9-7f45ef62dc91",
+          "path": "<Gamepad>/leftStick",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Navigate",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "4443571f-5836-5c0f-95a1-f0c8197e8b6e",
+          "path": "<Gamepad>/dpad",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Navigate",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "16cde9c3-d744-5587-9814-5e130828daf6",
+          "path": "<Keyboard>/enter",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Submit",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "4550e21c-0a3e-5ac6-ba23-f816c684575b",
+          "path": "<Keyboard>/numpadEnter",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Submit",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "4970739e-76eb-5027-ac64-0e5ef181a105",
+          "path": "<Gamepad>/buttonSouth",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Submit",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "7ab07850-1b61-58aa-84b5-f4c405f7db9c",
+          "path": "<Keyboard>/escape",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Cancel",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "ee778ff8-a3a4-5bcb-a0c4-180fd7776646",
+          "path": "<Gamepad>/buttonEast",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Cancel",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "54dd9751-8f1b-5406-9b9b-1165e546e48a",
+          "path": "<Keyboard>/q",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "TabPrevious",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "fedc89d3-e927-5be6-a461-fc263c66a8fd",
+          "path": "<Keyboard>/pageUp",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "TabPrevious",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e06665eb-f374-5127-bfe2-b2b111529409",
+          "path": "<Gamepad>/leftShoulder",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "TabPrevious",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "90c9d760-35b8-5574-94a5-eb065da30df6",
+          "path": "<Keyboard>/e",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "TabNext",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "cae415a6-a623-55db-9ef3-93adc486a5be",
+          "path": "<Keyboard>/pageDown",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "TabNext",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "4842acac-db45-5ec2-82e1-b23dc20911f0",
+          "path": "<Gamepad>/rightShoulder",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "TabNext",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "fb669659-49bc-5165-bd63-16878f26c6c9",
+          "path": "<Mouse>/position",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Point",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "d2dfae55-60c3-5ce1-ba1c-a90597f10d0d",
+          "path": "<Mouse>/leftButton",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Click",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "95f5561c-46fb-5a79-b9bc-299420fee5af",
+          "path": "<Mouse>/rightButton",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "RightClick",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "64b3cc93-1f1b-56a6-8451-9a415b380905",
+          "path": "<Mouse>/middleButton",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "MiddleClick",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "2d69928d-33c7-55f3-8637-5ecba8b06623",
+          "path": "<Mouse>/scroll",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "ScrollWheel",
+          "isComposite": false,
+          "isPartOfComposite": false
+        }
+      ]
+    }
+  ],
+  "controlSchemes": [
+    {
+      "name": "Teclado",
+      "bindingGroup": "Teclado",
+      "devices": [
+        {
+          "devicePath": "<Keyboard>",
+          "isOptional": false,
+          "isOR": false
+        },
+        {
+          "devicePath": "<Mouse>",
+          "isOptional": true,
+          "isOR": false
+        }
+      ]
+    },
+    {
+      "name": "Controle",
+      "bindingGroup": "Controle",
+      "devices": [
+        {
+          "devicePath": "<Gamepad>",
+          "isOptional": false,
+          "isOR": false
+        }
+      ]
+    }
+  ]
+}
