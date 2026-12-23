@@ -46,6 +46,13 @@ namespace Deadlock.Core
             return winner == 0 ? new[] { BombRules.WinPrize, loss } : new[] { loss, BombRules.WinPrize };
         }
 
+        /// <summary>Rodada empatada: os dois times recebem como derrota simples e as sequências não mudam.</summary>
+        public int[] Draw()
+        {
+            for (int id = 0; id < _teams.Length; id++) Earn(id, BombRules.LossPrize);
+            return new[] { BombRules.LossPrize, BombRules.LossPrize };
+        }
+
         public bool Spend(int id, int price)
         {
             if (!Has(id) || price < 0 || price > _cash[id]) return false;

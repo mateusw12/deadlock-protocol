@@ -18,7 +18,7 @@ namespace Deadlock.Core
         public int SizeOf(int team) => team == Teams.Player || Rivals == 0 ? PerTeam : Rivals;
     }
 
-    public sealed class MatchConfig : ModeConfig
+    public class MatchConfig : ModeConfig
     {
         /// <summary>Duração; 0 é sem limite.</summary>
         public int Minutes = 5;
@@ -27,6 +27,52 @@ namespace Deadlock.Core
         /// <summary>Time do jogador; os rivais ficam com o outro.</summary>
         public SquadId Squad = SquadId.Police;
         public MatchConfig Clone() => (MatchConfig)MemberwiseClone();
+    }
+
+    /// <summary>Cada um por si: sem times, todos se ferem. Level, Skill, Minutes e KillLimit valem como no mata-mata; PerTeam, Rivals e Squad não contam.</summary>
+    public sealed class FreeForAllConfig : MatchConfig
+    {
+        /// <summary>Participantes, contando o jogador.</summary>
+        public int Players = 8;
+        public FreeForAllConfig() { Minutes = 10; KillLimit = 30; FriendlyFire = true; }
+    }
+
+    public static class FreeForAllConfigRules
+    {
+        public static readonly IReadOnlyList<int> Minutes = new[] { 5, 10, 15, 0 };
+        public static readonly IReadOnlyList<int> KillLimits = new[] { 0, 10, 20, 30, 50 };
+        public const int MinPlayers = 2, MaxPlayers = 16;
+        private const string Key = "ffa";
+
+        /// <summary>Sem tempo nem abates a partida não acabaria: volta o tempo padrão. Fogo amigo não se desliga.</summary>
+        public static void Bound(FreeForAllConfig c)
+        {
+            if (c.Minutes <= 0 && c.KillLimit <= 0) c.Minutes = new FreeForAllConfig().Minutes;
+            c.Players = Math.Min(MaxPlayers, Math.Max(MinPlayers, c.Players));
+            c.FriendlyFire = true;
+        }
+
+        /// <summary>Aceita qualquer coisa guardada e troca o que não serve pelo padrão.</summary>
+        public static FreeForAllConfig Parse(string raw, int levels)
+        {
+            var o = new FreeForAllConfig();
+            var d = Json.ParseObject(raw);
+            if (d == null) return o;
+            if (MatchConfigRules.Whole(d, "level", 0, levels - 1, out int level)) o.Level = level;
+            if (MatchConfigRules.Whole(d, "players", MinPlayers, MaxPlayers, out int players)) o.Players = players;
+            o.Minutes = MatchConfigRules.Listed(d, "minutes", Minutes, o.Minutes);
+            o.KillLimit = MatchConfigRules.Listed(d, "killLimit", KillLimits, o.KillLimit);
+            if (Names.TryParse(d.Text("skill"), out BotSkill skill)) o.Skill = skill;
+            Bound(o);
+            return o;
+        }
+
+        public static FreeForAllConfig Load(ISaveStore store, int levels) => Parse(Storage.Read(store, Key), levels);
+        public static bool Store(ISaveStore store, FreeForAllConfig c) => Storage.Write(store, Key, Write(c));
+        public static string Write(FreeForAllConfig c) => Json.Write(new JsonObject
+        {
+            ["mode"] = "ffa", ["level"] = c.Level, ["players"] = c.Players, ["minutes"] = c.Minutes, ["killLimit"] = c.KillLimit, ["skill"] = Names.Of(c.Skill),
+        });
     }
 
     public static class MatchConfigRules

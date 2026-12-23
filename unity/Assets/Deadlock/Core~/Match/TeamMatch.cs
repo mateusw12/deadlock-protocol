@@ -25,11 +25,13 @@ namespace Deadlock.Core
         Member MemberOf(int body);
     }
 
-    /// <summary>Mata-mata em times: nascer, cair, voltar, contar e mandar os bots atrás de combate.</summary>
+    /// <summary>Mata-mata, em times ou Cada um por si: nascer, cair, voltar, contar e mandar os bots atrás de combate.</summary>
     public sealed class TeamMatch : IMatchState
     {
         /// <summary>Quantos andam juntos nas dificuldades com estratégia.</summary>
         private const int Fireteam = 3;
+        /// <summary>Com adversário para todo lado, achar um lugar escondido pede mais tentativas.</summary>
+        private const int SoloTries = 400;
 
         private sealed class Seat { public Member Member; public ISafeTarget Body; public float DownFor, SafeFor; public Vec3? Last; }
         /// <summary>Wings: onde cada um se posiciona antes de entrar; Go: quando o ataque começa, prontos ou não.</summary>
@@ -61,10 +63,21 @@ namespace Deadlock.Core
             _w = w;
             crew ??= ScoreboardRules.Solo;
             Config = config.Clone();
-            MatchConfigRules.Bound(Config);
-            Board = new Scoreboard(Config.PerTeam, Config.Minutes * 60, SquadsRules.SidesOf(Config.Squad), crew, rivals: Config.Rivals, limit: Config.KillLimit);
+            var solo = Config as FreeForAllConfig;
+            if (solo != null)
+            {
+                FreeForAllConfigRules.Bound(solo);
+                Board = Scoreboard.FreeForAll(solo.Players, solo.Minutes * 60, solo.KillLimit, crew);
+            }
+            else
+            {
+                MatchConfigRules.Bound(Config);
+                Board = new Scoreboard(Config.PerTeam, Config.Minutes * 60, SquadsRules.SidesOf(Config.Squad), crew, rivals: Config.Rivals, limit: Config.KillLimit);
+            }
             Killers = new Killer[crew.Count];
             foreach (Member m in Board.Members) _seats.Add(new Seat { Member = m });
+            // Sem times não há base nem avanço em grupo: cada um nasce longe dos outros.
+            if (solo != null) { foreach (Seat s in _seats) Enter(s, Pick(s)); return; }
             _nextPush = new[] { w.Rng.Range(8, 16), w.Rng.Range(8, 16) };
             (Vec3 mine, Vec3 theirs) = SpawnsRules.PickBases(w.Nav, w.Phys, w.Rng);
             var foes = new List<Vec3> { theirs };
@@ -84,6 +97,14 @@ namespace Deadlock.Core
         public Member MemberOf(int body) => _byBody.TryGetValue(body, out Seat s) ? s.Member : null;
         private Seat SeatOf(int crew) { foreach (Seat s in _seats) if (s.Member.Crew == crew) return s; return null; }
 
+        /// <summary>Longe dos adversários de pé e fora da vista deles.</summary>
+        private Vec3 Pick(Seat s)
+        {
+            _eyes.Clear(); _taken.Clear();
+            foreach (ITargetView t in _w.Targets) { _taken.Add(t.Pos); if (t.Team != s.Member.Team) _eyes.Add(new Watcher(t)); }
+            return SpawnsRules.PickSpawn(_w.Nav, _w.Phys, _w.Rng, _eyes, _taken, s.Last, Board.Solo ? SoloTries : 90);
+        }
+
         private void Enter(Seat s, Vec3 at)
         {
             float yaw = SpawnsRules.OpenYaw(_w.Phys, at);
@@ -101,7 +122,7 @@ namespace Deadlock.Core
             }
             else
             {
-                EnemyDef def = RosterRules.ProfileOf(m.Seat, Board.Sides[m.Team].Id);
+                EnemyDef def = RosterRules.ProfileOf(m.Seat, Board.SideOf(m).Id);
                 Enemy e = _w.Spawn(new EnemySpawn { Kind = def.Kind, P = at, Yaw = yaw }, m.Team, def);
                 e.Safe = true;
                 s.Body = e;
@@ -150,9 +171,7 @@ namespace Deadlock.Core
                 if (_left.Contains(m.Crew)) continue;
                 s.DownFor += dt;
                 if (s.DownFor < TeamMatchRules.Respawn) continue;
-                _eyes.Clear(); _taken.Clear();
-                foreach (ITargetView t in _w.Targets) { _taken.Add(t.Pos); if (t.Team != m.Team) _eyes.Add(new Watcher(t)); }
-                Enter(s, SpawnsRules.PickSpawn(_w.Nav, _w.Phys, _w.Rng, _eyes, _taken, s.Last));
+                Enter(s, Pick(s));
                 if (m.Crew < 0 || m.Crew >= inputs.Count) continue;
                 PlayerInput input = inputs[m.Crew];
                 // A mira é da entrada: sem isto o jogador voltaria olhando para onde caiu.
@@ -162,7 +181,7 @@ namespace Deadlock.Core
                 input.Reload = input.Inspect = input.Quick = false;
                 _w.Emit(new PlayerSpawn(), m.Crew);
             }
-            for (int team = 0; team < 2; team++) Command(team);
+            if (!Board.Solo) for (int team = 0; team < 2; team++) Command(team);
         }
 
         /// <summary>Bots de pé, na ordem dos ids. A lista é reaproveitada na chamada seguinte.</summary>
@@ -253,7 +272,7 @@ namespace Deadlock.Core
         {
             Rng rng = _w.Rng;
             NavGrid nav = _w.Nav;
-            Push push = _push[e.Team];
+            Push push = Board.Solo ? null : _push[e.Team];
             if (push?.Wings != null && push.Wings.TryGetValue(e.Id, out Vec3 wing) && !Ready(push, e.Team)) return Vec3.Flat(e.Pos, wing) > 3 ? wing : (Vec3?)null;
             if (push != null && push.Who.Contains(e.Id) && Vec3.Flat(e.Pos, push.At) > 5) return Near(push.At, 4);
             Enemy lead = _w.Level.Difficulty.Doctrine != null ? Leader(e) : null;
@@ -274,15 +293,6 @@ namespace Deadlock.Core
             return null;
         }
 
-        private Vec3? Near(Vec3 p, float r)
-        {
-            for (int i = 0; i < 8; i++)
-            {
-                float a = _w.Rng.Range(0, Mathx.Pi * 2), k = r * (float)Math.Sqrt(_w.Rng.Next());
-                int n = _w.Nav.Nearest(p.X + MathF.Cos(a) * k, p.Y, p.Z + MathF.Sin(a) * k, 1.5f, 2.5f);
-                if (n >= 0) return _w.Nav.Point(n);
-            }
-            return null;
-        }
+        private Vec3? Near(Vec3 p, float r) => SpawnsRules.Near(_w.Nav, _w.Rng, p, r);
     }
 }

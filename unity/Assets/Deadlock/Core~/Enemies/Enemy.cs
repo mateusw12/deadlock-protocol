@@ -923,11 +923,23 @@ namespace Deadlock.Core
                 float x = _pos.X + _dirX * Speed * dt, z = _pos.Z + _dirZ * Speed * dt;
                 if (ctx.Nav.Walkable(x, _pos.Y, z) && !ctx.Waits(_pos, _dirX, _dirZ)) { _pos.X = x; _pos.Z = z; } else Speed = 0;
             }
-            if (ctx.Phys.Raycast(new Vec3(_pos.X, _pos.Y + 0.6f, _pos.Z), Down, 1.6f, G.Solid, out RayHit floor))
+            if (Floor(ctx.Phys, out float y)) _pos.Y += (y - _pos.Y) * MathF.Min(1, dt * 14);
+        }
+
+        /// <summary>Chão sob os pés. Objeto solto não conta: o bot passa por ele, e sem isto uma lixeira caída o levantava para fora da malha.</summary>
+        private bool Floor(IPhysicsWorld phys, out float y)
+        {
+            var from = new Vec3(_pos.X, _pos.Y + 0.6f, _pos.Z);
+            float left = 1.6f;
+            // Embaixo do solto o raio recomeça dentro dele e, sem ser maciço, o atravessa.
+            for (bool solid = true; left > 0 && phys.Raycast(from, Down, left, G.Solid, out RayHit hit, solid); solid = false)
             {
-                float y = _pos.Y + 0.6f - floor.Dist;
-                _pos.Y += (y - _pos.Y) * MathF.Min(1, dt * 14);
+                y = from.Y - hit.Dist;
+                if (hit.Tag.Prop < 0 || !phys.Loose(hit.Tag.Prop).Valid) return true;
+                left -= hit.Dist + 0.01f; from.Y = y - 0.01f;
             }
+            y = 0;
+            return false;
         }
 
         /// <summary>Afasta de aliados, mas só para pontos caminháveis.</summary>

@@ -251,7 +251,7 @@ namespace Deadlock.Audio
                 case PurchaseDenied _: PlayUi(UiSound.Deny); break;
                 case LastMinute _: PlayUi(UiSound.Beep); break;
                 case MatchOver m:
-                    PlayUi(m.Winner == LocalTeam ? UiSound.Win : m.Winner.HasValue && m.Winner >= 0 ? UiSound.Lose : UiSound.Objective);
+                    PlayUi(Outcome(m.Winner));
                     break;
 
                 case BombPhase p:
@@ -275,15 +275,18 @@ namespace Deadlock.Audio
                     Later(0.5f, _debris, Cat.Blast, Play.World(V(x.At), 1f, 0.7f, 10f, 200f));
                     break;
                 case BombRoundEnd r:
-                    Later(r.Reason == EndReason.Explosion ? 1.2f : 0.3f, _ui[(int)(r.Winner == LocalTeam ? UiSound.Win : UiSound.Lose)], Cat.Ui, Play.Flat(0.6f), TagRound);
+                    Later(r.Reason == EndReason.Explosion ? 1.2f : 0.3f, _ui[(int)Outcome(r.Winner)], Cat.Ui, Play.Flat(0.6f), TagRound);
                     break;
                 case BombMatchEnd m:
                     Cancel(TagRound);
-                    PlayUi(m.Winner == LocalTeam ? UiSound.Win : UiSound.Lose);
+                    PlayUi(Outcome(m.Winner));
                     break;
                 // Sem som, como na web: Kill, EnemySpawned, EnemyStunned, PropGone, PickupTaken, Restock, BombRound, BombSides.
             }
         }
+
+        /// <summary>Nulo ou -1 é empate.</summary>
+        private UiSound Outcome(int? winner) => winner == LocalTeam ? UiSound.Win : winner >= 0 ? UiSound.Lose : UiSound.Objective;
 
         // ---------- armas
 

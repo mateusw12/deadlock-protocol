@@ -35,11 +35,11 @@ namespace Deadlock.Core
         }
 
         /// <summary>Ponto de volta: longe dos adversários, fora da vista deles e diferente do último.</summary>
-        public static Vec3 PickSpawn(NavGrid nav, IPhysicsWorld phys, Rng rng, IReadOnlyList<Watcher> foes, IReadOnlyList<Vec3> taken, Vec3? last)
+        public static Vec3 PickSpawn(NavGrid nav, IPhysicsWorld phys, Rng rng, IReadOnlyList<Watcher> foes, IReadOnlyList<Vec3> taken, Vec3? last, int tries = 90)
         {
             Vec3 best = Any(nav, rng);
             float top = float.NegativeInfinity;
-            for (int i = 0; i < 90; i++)
+            for (int i = 0; i < tries; i++)
             {
                 // Achou lugar bom entre os primeiros: não precisa procurar mais.
                 if (i >= 30 && top > 0) break;
@@ -118,5 +118,17 @@ namespace Deadlock.Core
             return best;
         }
 
+
+        /// <summary>Ponto da malha a até r metros, ou nulo.</summary>
+        public static Vec3? Near(NavGrid nav, Rng rng, Vec3 p, float r)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                float a = rng.Range(0, Mathx.Pi * 2), k = r * (float)Math.Sqrt(rng.Next());
+                int n = nav.Nearest(p.X + MathF.Cos(a) * k, p.Y, p.Z + MathF.Sin(a) * k, 1.5f, 2.5f);
+                if (n >= 0) return nav.Point(n);
+            }
+            return null;
+        }
     }
 }

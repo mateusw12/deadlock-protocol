@@ -287,5 +287,15 @@ namespace Deadlock.Core.Tests
                 TestArena.Near(p.Pos.Y, 0, 1);
             }
         }
+
+        [Test]
+        public void ObjetoSoltoNaoLevantaOBot()
+        {
+            var a = new TestArena(new[] { TestArena.Foe(3, -10) }, build: b => b.Prop("trash_can", 0, 0, -10));
+            var e = a.Sim.Enemies[0];
+            e.Pos = new Vec3(0, 0, -10);
+            a.Run(0.5);
+            Assert.That(e.Pos.Y, Is.LessThan(0.05f));
+        }
     }
 }

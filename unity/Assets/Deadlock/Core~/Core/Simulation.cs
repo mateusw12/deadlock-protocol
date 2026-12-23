@@ -90,7 +90,7 @@ namespace Deadlock.Core
         /// <summary>Só na Partida Livre. Em rede, o cliente põe aqui a cópia do placar.</summary>
         public IMatchState Match;
         private readonly TeamMatch _rules;
-        /// <summary>Só no modo com bomba.</summary>
+        /// <summary>Só nos modos em rodadas (Bomba e Eliminação; ver Bomb.Rules.HasBomb).</summary>
         public BombPlay Bomb { get; }
         public SimStatus Status { get; protected set; } = SimStatus.Running;
         private double _time;
@@ -110,7 +110,7 @@ namespace Deadlock.Core
         private readonly PlayerInput[] _one = new PlayerInput[1];
         private PlayerInput[] _acts;
 
-        /// <param name="mode">Um ModeConfig (MatchConfig, BombConfig) ou nulo para um cenário solto, sem regra de fim (testes).</param>
+        /// <param name="mode">Um ModeConfig (MatchConfig, FreeForAllConfig, BombConfig, EliminationConfig) ou nulo para um cenário solto, sem regra de fim (testes).</param>
         /// <param name="physics">Outro motor no lugar do ManagedPhysics.</param>
         public Simulation(LevelDef level, Loadout loadout, int seed = 1, ModeConfig mode = null, NetCrew net = null, Func<LevelDef, IPhysicsWorld> physics = null)
         {
@@ -173,7 +173,7 @@ namespace Deadlock.Core
                 // Ponto de escolha do modo.
                 switch (mode)
                 {
-                    case BombConfig bomb: Bomb = new BombPlay(bomb, world); break;
+                    case RoundConfig round: Bomb = new BombPlay(round, world); break;
                     case MatchConfig match: Match = _rules = new TeamMatch(match, world, crew); break;
                     default: throw new ArgumentException($"Modo sem regra: {mode.GetType().Name}");
                 }
@@ -196,7 +196,7 @@ namespace Deadlock.Core
         public bool IsTeams => Match != null || Bomb != null;
         /// <summary>Regra da partida em times que roda aqui; em rede, só o servidor a tem.</summary>
         private bool InMode => _rules != null || Bomb != null;
-        private bool Friendly => _rules != null ? _rules.Config.FriendlyFire : Bomb != null && Bomb.Config.FriendlyFire;
+        private bool Friendly => _rules != null ? _rules.Config.FriendlyFire || _rules.Board.Solo : Bomb != null && Bomb.Config.FriendlyFire;
         private void Fell(ITargetView who, Author by, bool head) { if (_rules != null) _rules.Fell(who, by, head); else Bomb?.Fell(who, by, head); }
         /// <summary>Quem ataca pode ferir alguém deste time.</summary>
         private bool Harms(ITargetView by, int team) => by.Id == SimulationRules.BombId || by.Team != team || Friendly;

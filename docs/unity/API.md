@@ -32,7 +32,7 @@ Nomes públicos dos arquivos de `data`, `combat`, `persistence`, `match` (config
 
 **Partida.** `ModeConfig { Level, Skill, FriendlyFire, PerTeam, Rivals }` é a base de todo modo (opções abaixo). `Squads.Get(id)`; `SquadsRules.SidesOf/BodyOf`; `RosterRules.ProfileOf/Gunner`; `ArsenalRules.Shopping/Outfit/Unfit/FighterDef/Catalog/Armory`. `Refusal.None` é o "pode comprar". `Scoreboard.Winner` é `int?`. `Tally.On(SimEvent, BombMatch)`.
 
-**Gravação.** `SettingsStore`, `MatchConfigRules` e `BombConfigRules` recebem um `ISaveStore`. Chaves: `settings`, `match`, `bomb`.
+**Gravação.** `SettingsStore`, `MatchConfigRules` e `BombConfigRules` recebem um `ISaveStore`. Chaves: `settings`, `match`, `bomb`, `elimination`, `ffa`.
 
 **Sem campanha.** Não existem objetivos, terminais, portões, ondas, créditos, melhorias nem progresso. `SimStatus` é `Running` ou `Over`. `Simulation` sem modo é um cenário solto (testes): inimigos entram por `AddEnemy(EnemySpawn)`.
 
@@ -48,7 +48,11 @@ Nomes públicos dos arquivos de `data`, `combat`, `persistence`, `match` (config
 | `RoundConfig` | `RoundTime` | 75, **105**, 150 s |
 | `RoundConfig` | `StartMoney` | **800**, 2400, 9000 |
 
-`BombConfig : RoundConfig`; listas em `RoundConfigRules`. `Scoreboard.Timed` falso: não há relógio para mostrar. `BombMatch.Options/TeamSize(team)/SeatOf(id)`; `Tally(mine, rivals)`. Modo novo: derivar de `ModeConfig` e entrar no `switch` do construtor da `Simulation`.
+`BombConfig` e `EliminationConfig : RoundConfig` (que também tem `Side` e `Watch`); listas em `RoundConfigRules`; `EliminationConfigRules.Parse/Load/Store/Write`. `Scoreboard.Timed` falso: não há relógio para mostrar. `BombMatch.Options/TeamSize(team)/SeatOf(id)`; `Tally(mine, rivals)`. Modo novo: derivar de `ModeConfig` e entrar no `switch` do construtor da `Simulation`.
+
+**Eliminação** roda em `sim.Bomb` (`BombPlay.Config` é `RoundConfig`), em qualquer cenário. `Bomb.Rules.HasBomb` falso: `Bomb.Arena` é nulo, `Sites` não vale, `BombRound.Carrier` é -1, a loja não oferece o kit. Rodada: vence quem elimina o outro time; no fim do tempo, quem tem mais vivos; igual (ou queda dupla) é empate, `BombRoundEnd.Winner` -1, ninguém pontua e os dois times recebem `LossPrize`. A partida tem no máximo `MaxRounds` (2 × vitórias − 1) rodadas; acabando, leva quem tem mais, e igual dá `BombMatchEnd.Winner` -1.
+
+**Cada um por si** é `FreeForAllConfig : MatchConfig` em `sim.Match`: `Players` 2 a 16 (**8**), `Minutes` 5, **10**, 15, 0, `KillLimit` 10, 20, **30**, 50, 0 (um dos dois obrigatório); `FreeForAllConfigRules`. Fogo amigo sempre ligado. Cada participante tem `Team` igual ao número dele (jogador 0): `Board.Score` tem uma posição por participante, `Board.Winner`/`MatchOver.Winner` é o participante (nulo no empate), `Board.Ranking()` ordena todos, `Board.Solo` é verdadeiro. Cor e roupa: `Board.SideOf(member)`, nunca `Sides[team]`.
 
 ## Som (Deadlock.Audio)
 
@@ -85,7 +89,7 @@ rig.Fire(); rig.Reload(seg); rig.Swing(MeleeKind.Stab, seg); rig.Throw(ThrowKind
 rig.Hit(sentidoDaBala, forca, cabeca); rig.Die(sentido, cabeca, explosao); rig.Revive();
 ```
 
-- Tudo em coordenadas do Unity; `Yaw` e `Pitch` em graus, `Pitch` positivo olha para cima. Quem converte do Core é `Game`.
+- Tudo em coordenadas do Unity; `Yaw` e `Pitch` em graus, `Pitch` positivo olha para baixo, como no Unity. Quem converte do Core é `Game`.
 - Não há Animator: `SoldierPose` calcula a pose a partir de `clips.bytes` e `CharacterRig` escreve os ossos em `LateUpdate`. O passo segue a velocidade recebida, então o pé não desliza; não mova por animação.
 - Eventos: `Footstep(pe, ponto, forca)` para som e poeira; `GrenadeReleased(ponto)` quando a granada sai da mão.
 - `Weapon`, `Muzzle`, `Head`, `Shield`, `Dead` para clarão, mira e acerto. Modelo de arma com filhos `muzzle` e `mag`: a boca e o carregador são usados sozinhos.

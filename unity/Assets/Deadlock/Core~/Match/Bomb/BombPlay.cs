@@ -9,7 +9,7 @@ namespace Deadlock.Core
         public const int Human = 0;
     }
 
-    /// <summary>Partida com bomba dentro da simulação: monta as rodadas, avisa quedas à regra e entrega as ordens aos bots.</summary>
+    /// <summary>Partida em rodadas (Bomba ou Eliminação) dentro da simulação: monta as rodadas, avisa quedas à regra e entrega as ordens aos bots.</summary>
     public sealed class BombPlay
     {
         private const int Human = BombPlayRules.Human;
@@ -23,14 +23,18 @@ namespace Deadlock.Core
 
         public BombMatch Rules { get; }
         /// <summary>Cópia da escolha do jogador; o fogo amigo pode mudar no meio da partida.</summary>
-        public BombConfig Config { get; }
+        public RoundConfig Config { get; }
         /// <summary>Números da partida para o placar.</summary>
         public Tally Tally { get; }
         /// <summary>Meio de cada ponto.</summary>
         public BySite<Vec3> Sites { get; }
         public Arena Arena { get; }
         private readonly MatchWorld _w;
+        /// <summary>Ordens da Bomba; nula na Eliminação, em que os bots só caçam.</summary>
         private readonly Tactics _tactics;
+        /// <summary>Bases da Eliminação, sorteadas uma vez: a do ataque e a da defesa.</summary>
+        private readonly Vec3 _attackBase, _defenseBase;
+        private readonly List<ITargetView> _prey = new List<ITargetView>();
         /// <summary>Quem está em campo nesta rodada, por lugar na partida.</summary>
         private readonly Dictionary<int, ITargetView> _bodies = new Dictionary<int, ITargetView>();
         /// <summary>Lugar na partida de cada corpo, inclusive de quem já caiu.</summary>
@@ -46,15 +50,19 @@ namespace Deadlock.Core
         private float? _facing;
         private readonly List<Enemy> _view = new List<Enemy>();
 
-        public BombPlay(BombConfig config, MatchWorld w)
+        public BombPlay(RoundConfig config, MatchWorld w)
         {
             _w = w;
-            Arena = ArenaRules.Get(w.Level.Id) ?? throw new ArgumentException($"Cenário sem pontos de bomba: {w.Level.Id}");
-            Sites = new BySite<Vec3>(Arena.Sites.A.Center, Arena.Sites.B.Center);
-            Config = config.Clone();
+            Config = config is BombConfig b ? b.Clone() : (RoundConfig)((EliminationConfig)config).Clone();
             Rules = new BombMatch(w.Rng, config.Side, Config);
             Tally = new Tally(Config.SizeOf(0), Config.SizeOf(1));
-            _tactics = new Tactics(w, Rules, Arena, config.Skill);
+            if (Rules.HasBomb)
+            {
+                Arena = ArenaRules.Get(w.Level.Id) ?? throw new ArgumentException($"Cenário sem pontos de bomba: {w.Level.Id}");
+                Sites = new BySite<Vec3>(Arena.Sites.A.Center, Arena.Sites.B.Center);
+                _tactics = new Tactics(w, Rules, Arena, config.Skill);
+            }
+            else (_attackBase, _defenseBase) = SpawnsRules.PickBases(w.Nav, w.Phys, w.Rng);
             if (config.Watch) w.Bench();
             Relay();
         }
@@ -66,7 +74,23 @@ namespace Deadlock.Core
 
         public Vec3? Goal(Enemy e)
         {
-            foreach (Bot b in _bots) if (b.Body == e) return _tactics.Goal(e, b);
+            foreach (Bot b in _bots) if (b.Body == e) return _tactics != null ? _tactics.Goal(e, b) : Hunt(e);
+            return null;
+        }
+
+        /// <summary>Sem pontos para atacar ou defender: vai atrás da briga, com uma ideia vaga de onde ela está.</summary>
+        private Vec3? Hunt(Enemy e)
+        {
+            if (Rules.Phase != Phase.Live) return null;
+            _prey.Clear();
+            foreach (ITargetView t in _w.Targets) if (t.Team != e.Team) _prey.Add(t);
+            if (_prey.Count > 0 && _w.Rng.Next() < 0.8) return SpawnsRules.Near(_w.Nav, _w.Rng, _w.Rng.Pick(_prey).Pos, 13);
+            for (int i = 0; i < 8; i++)
+            {
+                Vec3 p = _w.Nav.Point(_w.Nav.Open[_w.Rng.Int(0, _w.Nav.Open.Length - 1)]);
+                float d = Vec3.Flat(p, e.Pos);
+                if (d > 12 && d < 60) return p;
+            }
             return null;
         }
 
@@ -77,7 +101,7 @@ namespace Deadlock.Core
             Remove(id);
             Tally.Kill(killer, id, head, Rules);
             Rules.Kill(killer, id, victim.Pos);
-            _tactics.Fell(id);
+            _tactics?.Fell(id);
             _w.Emit(new Kill { By = killer, Victim = id, Weapon = by.Weapon, Head = head });
         }
 
@@ -87,7 +111,7 @@ namespace Deadlock.Core
             get
             {
                 var list = new List<Offer>();
-                foreach (Purchase p in ArsenalRules.Catalog) list.Add(new Offer(p.Id, p.Price, Refuse(p)));
+                foreach (Purchase p in ArsenalRules.Catalog) if (Rules.HasBomb || p.Id != BombRules.Kit) list.Add(new Offer(p.Id, p.Price, Refuse(p)));
                 return list;
             }
         }
@@ -103,7 +127,7 @@ namespace Deadlock.Core
         {
             foreach (Purchase p in ArsenalRules.Catalog)
             {
-                if (p.Id != id) continue;
+                if (p.Id != id || (!Rules.HasBomb && id == BombRules.Kit)) continue;
                 if (Refuse(p) != Refusal.None || !Rules.Buy(Human, id, p.Price)) return false;
                 _w.Equip(ArsenalRules.Outfit(Rules.Members[Human].Items));
                 return true;
@@ -208,6 +232,7 @@ namespace Deadlock.Core
             Act(input);
             Spectate(dt, input);
             Bomb bomb = Rules.Bomb;
+            if (_tactics == null) return;
             _tactics.Carrier = bomb.State == BombState.Carried ? BodyOf(bomb.By) : null;
             _tactics.Update(dt, _bots);
         }
@@ -223,7 +248,7 @@ namespace Deadlock.Core
                 case BombRound _: Deploy(); break;
                 case BombPhase p when p.Phase == Phase.Live:
                     foreach (ITargetView b in _bodies.Values) ((ISafeTarget)b).Safe = false;
-                    _tactics.Go(_bots);
+                    _tactics?.Go(_bots);
                     break;
                 case BombMatchEnd _: _w.Finish(); break;
             }
@@ -244,16 +269,26 @@ namespace Deadlock.Core
             foreach (int id in new List<int>(_bodies.Keys)) Remove(id);
             _seats.Clear();
             for (int team = 0; team < 2; team++) Enter(team);
-            _tactics.Plan(_bots);
+            _tactics?.Plan(_bots);
         }
 
         private void Enter(int team)
         {
             Side side = Rules.SideOf(team);
-            Area home = Arena.Bases[side], a = Arena.Sites.A, b = Arena.Sites.B;
-            List<Vec3> spots = ArenaRules.BaseSpots(_w.Nav, _w.Rng, home, Rules.TeamSize(team));
-            // De frente para o meio do mapa.
-            float yaw = MathF.Atan2(-((a.X0 + b.X1) / 2 - (home.X0 + home.X1) / 2), -((a.Z0 + b.Z1) / 2 - (home.Z0 + home.Z1) / 2));
+            List<Vec3> spots; float yaw;
+            if (Arena != null)
+            {
+                Area home = Arena.Bases[side], a = Arena.Sites.A, b = Arena.Sites.B;
+                spots = ArenaRules.BaseSpots(_w.Nav, _w.Rng, home, Rules.TeamSize(team));
+                // De frente para o meio do mapa.
+                yaw = MathF.Atan2(-((a.X0 + b.X1) / 2 - (home.X0 + home.X1) / 2), -((a.Z0 + b.Z1) / 2 - (home.Z0 + home.Z1) / 2));
+            }
+            else
+            {
+                Vec3 mine = side == Side.Attack ? _attackBase : _defenseBase, theirs = side == Side.Attack ? _defenseBase : _attackBase;
+                spots = SpawnsRules.Around(_w.Nav, _w.Phys, _w.Rng, mine, new[] { theirs }, Rules.TeamSize(team));
+                yaw = SpawnsRules.OpenYaw(_w.Phys, mine);
+            }
             int seat = 0;
             foreach (Fighter f in Rules.Members)
             {

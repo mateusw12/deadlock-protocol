@@ -28,7 +28,12 @@ namespace Deadlock.Core
     {
         public readonly List<Member> Members = new List<Member>();
         /// <summary>Abates de cada time, menos os de fogo amigo.</summary>
-        public readonly int[] Score = new int[2];
+        /// <summary>Em Cada um por si há uma posição por participante.</summary>
+        public readonly int[] Score;
+        /// <summary>Cada um por si: cada participante tem o seu número de time, igual ao lugar na lista.</summary>
+        public readonly bool Solo;
+        /// <summary>Roupa e cor de alguém; use isto em vez de Sides[m.Team].</summary>
+        public SquadDef SideOf(Member m) => Sides[Solo ? m.Id % Sides.Length : m.Team];
         public bool Over;
         public float Left;
         /// <summary>Falso é sem limite de tempo; Left fica em 0.</summary>
@@ -40,7 +45,7 @@ namespace Deadlock.Core
 
         public Scoreboard(int perTeam, float left, SquadDef[] sides = null, IReadOnlyList<Crew> crew = null, Crew mine = null, int rivals = 0, int limit = 0)
         {
-            Left = left; Timed = left > 0; Limit = limit; Sides = sides ?? SquadsRules.SidesOf(SquadId.Police);
+            Left = left; Timed = left > 0; Limit = limit; Score = new int[2]; Sides = sides ?? SquadsRules.SidesOf(SquadId.Police);
             crew ??= ScoreboardRules.Solo;
             for (int team = 0; team < 2; team++)
             {
@@ -55,6 +60,26 @@ namespace Deadlock.Core
                     Members.Add(new Member { Id = Members.Count, Team = team, Seat = seat, Name = who != null ? who.Name : names[seat % names.Count], Human = who != null && (mine == null || who == mine), Crew = at });
                 }
             }
+        }
+
+        private Scoreboard(float left, int limit, int players)
+        {
+            Left = left; Timed = left > 0; Limit = limit; Score = new int[players]; Solo = true;
+            Sides = SquadsRules.SidesOf(SquadId.Police);
+        }
+
+        /// <summary>Todos contra todos: a primeira pessoa é a de número 0; os bots alternam a roupa dos dois esquadrões.</summary>
+        public static Scoreboard FreeForAll(int players, float left, int limit, IReadOnlyList<Crew> crew = null)
+        {
+            var b = new Scoreboard(left, limit, players);
+            crew ??= ScoreboardRules.Solo;
+            for (int i = 0; i < players; i++)
+            {
+                var who = i < crew.Count ? crew[i] : null;
+                var names = b.Sides[i % 2].Names;
+                b.Members.Add(new Member { Id = i, Team = i, Seat = i, Name = who != null ? who.Name : names[i / 2 % names.Count], Human = who != null, Crew = who != null ? i : -1 });
+            }
+            return b;
         }
 
         /// <summary>Adversário vale um ponto, aliado tira um; cair sozinho ou pela própria granada não muda o placar.</summary>
@@ -80,12 +105,24 @@ namespace Deadlock.Core
             return Over;
         }
 
-        /// <summary>Time na frente, ou nulo no empate.</summary>
-        public int? Winner => Score[0] == Score[1] ? (int?)null : Score[0] > Score[1] ? 0 : 1;
-        /// <summary>Time ordenado por abates e, no empate, por menos quedas.</summary>
-        public List<Member> Ranking(int team)
+        /// <summary>Time (em Cada um por si, participante) na frente, ou nulo se há empate no topo.</summary>
+        public int? Winner
         {
-            var list = Members.FindAll(m => m.Team == team);
+            get
+            {
+                int best = 0; bool tie = false;
+                for (int i = 1; i < Score.Length; i++)
+                    if (Score[i] > Score[best]) { best = i; tie = false; }
+                    else if (Score[i] == Score[best]) tie = true;
+                return tie ? (int?)null : best;
+            }
+        }
+        /// <summary>Time ordenado por abates e, no empate, por menos quedas.</summary>
+        public List<Member> Ranking(int team) => Ranking().FindAll(m => m.Team == team);
+        /// <summary>Todos os participantes, na mesma ordem.</summary>
+        public List<Member> Ranking()
+        {
+            var list = new List<Member>(Members);
             list.Sort((a, b) => b.Kills != a.Kills ? b.Kills - a.Kills : a.Deaths != b.Deaths ? a.Deaths - b.Deaths : a.Id - b.Id);
             return list;
         }

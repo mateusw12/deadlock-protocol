@@ -92,8 +92,15 @@ namespace Deadlock.Core
         }
 
         public IReadOnlyList<Fighter> Members => _crew;
+        /// <summary>Falso na Eliminação: não há o que plantar nem desarmar, e a rodada pode empatar.</summary>
+        public bool HasBomb => !(Options is EliminationConfig);
+        /// <summary>Sem bomba há empate; para a partida não ser infinita, ela tem no máximo as rodadas de uma sem empates.</summary>
+        public int MaxRounds => Options.WinRounds * 2 - 1;
+        /// <summary>Acabaram as rodadas da Eliminação: leva quem tem mais, e igual é empate da partida.</summary>
+        private bool Spent => !HasBomb && Round >= MaxRounds && (Phase == Phase.Ended || Phase == Phase.Over);
         /// <summary>Quem fechou a partida; já vale durante a pausa da última rodada.</summary>
-        public int? Winner => Score[0] >= Options.WinRounds ? 0 : Score[1] >= Options.WinRounds ? 1 : (int?)null;
+        public int? Winner => Score[0] >= Options.WinRounds ? 0 : Score[1] >= Options.WinRounds ? 1
+            : Spent && Score[0] != Score[1] ? (Score[0] > Score[1] ? 0 : 1) : (int?)null;
         /// <summary>Quem está plantando ou desarmando, ou nulo.</summary>
         public BombAction? Action => _act == null ? (BombAction?)null : new BombAction(_act.Kind, _act.By, (float)Math.Min(1, Math.Max(0, 1 - _act.Left / _act.Total)));
         /// <summary>Chão onde a bomba está sendo posta, ou nulo.</summary>
@@ -231,7 +238,7 @@ namespace Deadlock.Core
                 _events.Add(new BombSides { Attacker = Attacker, Decisive = decisive });
             }
             foreach (Fighter m in _crew) m.Alive = true;
-            int carrier = _rng.Pick(_crew.FindAll(m => m.Team == Attacker)).Id;
+            int carrier = HasBomb ? _rng.Pick(_crew.FindAll(m => m.Team == Attacker)).Id : -1;
             Bomb = Bomb.Carried(carrier);
             _events.Add(new BombRound { Round = Round, Attacker = Attacker, Carrier = carrier });
             Enter(Phase.Buy, BombRules.BuyTime);
@@ -242,6 +249,7 @@ namespace Deadlock.Core
         {
             if (!Fighting) return;
             int attack = Alive(Attacker), defense = Alive(Rival(Attacker));
+            if (!HasBomb && attack == 0 && defense == 0) { EndRound(Side.Defense, EndReason.Elimination, true); return; }
             if (Phase == Phase.Live && attack == 0) EndRound(Side.Defense, EndReason.Elimination);
             else if (defense == 0 && attack > 0) EndRound(Side.Attack, EndReason.Elimination);
         }
@@ -266,25 +274,31 @@ namespace Deadlock.Core
         private void Timeout()
         {
             if (Phase == Phase.Buy) Enter(Phase.Live, Options.RoundTime);
-            else if (Phase == Phase.Live) EndRound(Side.Defense, EndReason.Time);
+            else if (Phase == Phase.Live && HasBomb) EndRound(Side.Defense, EndReason.Time);
+            else if (Phase == Phase.Live)
+            {
+                int attack = Alive(Attacker), defense = Alive(Rival(Attacker));
+                EndRound(attack > defense ? Side.Attack : Side.Defense, EndReason.Time, attack == defense);
+            }
             else if (Phase == Phase.Planted)
             {
                 if (Bomb.State == BombState.Planted) _events.Add(new BombExploded { Site = Bomb.Site, At = Bomb.At });
                 EndRound(Side.Attack, EndReason.Explosion);
             }
-            else if (Winner == null) StartRound();
+            else if (Winner == null && !Spent) StartRound();
             else
             {
                 Enter(Phase.Over, 0);
-                _events.Add(new BombMatchEnd { Winner = Winner.Value, Score = (int[])Score.Clone() });
+                _events.Add(new BombMatchEnd { Winner = Winner ?? -1, Score = (int[])Score.Clone() });
             }
         }
 
-        private void EndRound(Side side, EndReason reason)
+        /// <param name="draw">Empate: ninguém pontua, o vencedor vai como -1.</param>
+        private void EndRound(Side side, EndReason reason, bool draw = false)
         {
-            int winner = side == Side.Attack ? Attacker : Rival(Attacker);
-            Score[winner]++;
-            Prizes = _wallet.Round(winner);
+            int winner = draw ? -1 : side == Side.Attack ? Attacker : Rival(Attacker);
+            if (!draw) Score[winner]++;
+            Prizes = draw ? _wallet.Draw() : _wallet.Round(winner);
             _events.Add(new BombRoundEnd { Round = Round, Winner = winner, Side = side, Reason = reason });
             Enter(Phase.Ended, BombRules.EndTime);
         }

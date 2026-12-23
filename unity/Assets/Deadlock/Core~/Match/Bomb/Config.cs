@@ -10,6 +10,44 @@ namespace Deadlock.Core
         /// <summary>Segundos de rodada, fora a compra.</summary>
         public int RoundTime = (int)BombRules.LiveTime;
         public int StartMoney = BombRules.StartMoney;
+        /// <summary>Lado em que o time do jogador começa.</summary>
+        public Side Side = Side.Attack;
+        /// <summary>Só bots; o jogador fica fora de campo.</summary>
+        public bool Watch;
+    }
+
+    /// <summary>Rodadas sem bomba e sem renascer: leva quem derrubar o outro time ou tiver mais vivos no fim do tempo.</summary>
+    public sealed class EliminationConfig : RoundConfig
+    {
+        public EliminationConfig Clone() => (EliminationConfig)MemberwiseClone();
+    }
+
+    public static class EliminationConfigRules
+    {
+        private const string Key = "elimination";
+
+        /// <summary>Aceita qualquer coisa guardada e troca o que não serve pelo padrão.</summary>
+        public static EliminationConfig Parse(string raw, int levels)
+        {
+            var o = new EliminationConfig();
+            var d = Json.ParseObject(raw);
+            if (d == null) return o;
+            if (MatchConfigRules.Whole(d, "level", 0, levels - 1, out int level)) o.Level = level;
+            if (Names.TryParse(d.Text("skill"), out BotSkill skill)) o.Skill = skill;
+            if (d.Text("side") == "defense") o.Side = Side.Defense;
+            o.FriendlyFire = d.Is("friendlyFire");
+            RoundConfigRules.Read(d, o);
+            return o;
+        }
+
+        public static EliminationConfig Load(ISaveStore store, int levels) => Parse(Storage.Read(store, Key), levels);
+        public static bool Store(ISaveStore store, EliminationConfig c) => Storage.Write(store, Key, Write(c));
+        public static string Write(EliminationConfig c)
+        {
+            var d = new JsonObject { ["mode"] = "elimination", ["level"] = c.Level, ["skill"] = Names.Of(c.Skill), ["side"] = Names.Of(c.Side), ["friendlyFire"] = c.FriendlyFire, ["watch"] = c.Watch };
+            RoundConfigRules.Write(d, c);
+            return Json.Write(d);
+        }
     }
 
     public static class RoundConfigRules
@@ -32,10 +70,6 @@ namespace Deadlock.Core
 
     public sealed class BombConfig : RoundConfig
     {
-        /// <summary>Lado em que o time do jogador começa.</summary>
-        public Side Side = Side.Attack;
-        /// <summary>Só bots; o jogador fica fora de campo.</summary>
-        public bool Watch;
         public BombConfig Clone() => (BombConfig)MemberwiseClone();
     }
 
