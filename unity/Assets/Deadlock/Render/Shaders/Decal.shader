@@ -1,0 +1,115 @@
+// Marca projetada pela profundidade: furos, riscos, queimado e sangue. Todas saem em poucas chamadas instanciadas, sem DBuffer.
+Shader "Deadlock/Decal"
+{
+    Properties
+    {
+        _MapA("Cor e alfa", 2D) = "white" {}
+        _MapB("Normal XY, lisura, calor", 2D) = "gray" {}
+        [Toggle(_BLOOD)] _Blood("Sangue: brilho molhado", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderType" = "Transparent" "Queue" = "Transparent-60" "RenderPipeline" = "UniversalPipeline" }
+        Pass
+        {
+            Tags { "LightMode" = "UniversalForward" }
+            Blend One OneMinusSrcAlpha
+            ZWrite Off
+            ZTest GEqual
+            Cull Front
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ DL_MED DL_HIGH
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "FxLight.hlsl"
+            TEXTURE2D(_MapA); SAMPLER(sampler_MapA);
+            TEXTURE2D(_MapB); SAMPLER(sampler_MapB);
+            CBUFFER_START(UnityPerMaterial)
+            float _Blood;
+            CBUFFER_END
+            UNITY_INSTANCING_BUFFER_START(P)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Cell)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Look)  // x opacidade, y calor, z mancha grande, w semente
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Dye)
+            UNITY_INSTANCING_BUFFER_END(P)
+            struct V { float4 cs : SV_POSITION; float4 sp : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct A { float4 p : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            V vert(A i)
+            {
+                V o; UNITY_SETUP_INSTANCE_ID(i); UNITY_TRANSFER_INSTANCE_ID(i, o);
+                o.cs = TransformObjectToHClip(i.p.xyz); o.sp = ComputeScreenPos(o.cs); return o;
+            }
+            half4 frag(V i) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(i);
+                float2 suv = i.sp.xy / i.sp.w;
+                float raw = SampleSceneDepth(suv);
+            #if !UNITY_REVERSED_Z
+                raw = lerp(UNITY_NEAR_CLIP_VALUE, 1, raw);
+            #endif
+                float3 p = ComputeWorldSpacePosition(suv, raw, UNITY_MATRIX_I_VP);
+                float3 q = TransformWorldToObject(p);
+                float4 look = UNITY_ACCESS_INSTANCED_PROP(P, _Look), cell = UNITY_ACCESS_INSTANCED_PROP(P, _Cell);
+                clip(0.5 - abs(q));
+                float3 X = normalize(TransformObjectToWorldDir(float3(1, 0, 0), false)), Y = normalize(TransformObjectToWorldDir(float3(0, 1, 0), false)), Z = normalize(TransformObjectToWorldDir(float3(0, 0, 1), false));
+                float2 u = q.xy + 0.5;
+                // Derivada da própria caixa: na quina de dois objetos a da profundidade salta e pinta um risco.
+                float2 dx = ddx(u), dy = ddy(u); float lim = 0.08; dx = clamp(dx, -lim, lim); dy = clamp(dy, -lim, lim);
+                float3 ng = normalize(cross(ddy(p), ddx(p))); ng *= sign(dot(ng, _WorldSpaceCameraPos - p)); 
+                float face = abs(dot(ng, Z));
+                u = u * cell.xy + cell.zw; dx *= cell.xy; dy *= cell.xy;
+                half4 a = SAMPLE_TEXTURE2D_GRAD(_MapA, sampler_MapA, u, dx, dy), b = SAMPLE_TEXTURE2D_GRAD(_MapB, sampler_MapB, u, dx, dy);
+                float al = a.a * look.x;
+                float3 n = Z;
+                if (look.z > 0.5)
+                {
+                    // Mancha grande: segue o que houver na caixa, com borda roída pelo ruído do mundo.
+                    float3 an = abs(ng); float2 w = an.y > 0.6 ? p.xz : an.x > an.z ? p.zy : p.xy;
+                    float k = SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, w * 0.55, 0).g * 0.6 + SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, w * 2.3, 0).r * 0.4;
+                    al = saturate(al * 1.25 - (1.0 - al) * (k - 0.35) * 1.3) * smoothstep(0.5, 0.25, abs(q.z));
+                    n = ng;
+                }
+                else al *= smoothstep(0.25, 0.6, face) * smoothstep(0.5, 0.35, abs(q.z));
+                clip(al - 0.004);
+                half3 dye = UNITY_ACCESS_INSTANCED_PROP(P, _Dye).rgb;
+                half3 albedo = a.rgb * dye;
+                float2 nt = b.rg * 2.0 - 1.0;
+            #if defined(DL_MED) || defined(DL_HIGH)
+                n = normalize(n + (X * nt.x + Y * nt.y) * 1.3);
+            #endif
+                half rough = 1.0 - b.b;
+                float3 v = normalize(_WorldSpaceCameraPos - p);
+                half3 col = albedo * AmbientAt(p, n);
+                BRDFData brdf; half alpha1 = 1; InitializeBRDFData(albedo, 0, half3(0, 0, 0), 1.0 - rough, alpha1, brdf);
+                Light sun = GetMainLight(TransformWorldToShadowCoord(p));
+                col += LightingPhysicallyBased(brdf, sun, n, v);
+            #if defined(_ADDITIONAL_LIGHTS)
+                InputData inputData = (InputData)0; inputData.positionWS = p; inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs);
+                uint count = GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(count)
+                    Light l = GetAdditionalPerObjectLight(lightIndex, p);
+                    col += LightingPhysicallyBased(brdf, l, n, v);
+                LIGHT_LOOP_END
+            #endif
+                if (_Blood > 0.5)
+                {
+                    half3 r = reflect(-v, n); half fr = 0.04 + 0.6 * Pow4(1.0 - saturate(dot(n, v)));
+                    col += GlossyEnvironmentReflection(r, rough, 1.0h) * fr * saturate(DLLum(AmbientAt(p, n)) * _DL_SpecOcc);
+                }
+                col += HeatRamp(b.a * look.y) * b.a * look.y * 1.6;
+                float fog = ComputeFogFactor(i.cs.z);
+                col = MixFog(col, InitializeInputDataFog(float4(p, 1), fog));
+                return half4(min(col, 60.0) * al, al);
+            }
+            ENDHLSL
+        }
+    }
+}

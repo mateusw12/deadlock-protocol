@@ -1,0 +1,38 @@
+#ifndef DEADLOCK_COMMON_INCLUDED
+#define DEADLOCK_COMMON_INCLUDED
+
+// Valores globais, escritos por Atmosphere, Weather e Fx.
+TEXTURE2D(_DL_Noise);       SAMPLER(sampler_DL_Noise);
+TEXTURE2D(_DL_Shelter);     SAMPLER(sampler_DL_Shelter);
+/// x molhado, y chuva caindo, z relâmpago, w força do vento
+float4 _DL_Weather;
+/// xz mínimo da área, y altura de base, w 1 se há mapa
+float4 _DL_ShelterMin;
+/// 1/tamanho em xz e escala da altura
+float4 _DL_ShelterScale;
+float4 _DL_Wind;            // xyz direção no mundo, w fase
+float _DL_SpecOcc;          // 1 / brilho do ambiente aberto
+#define DL_MAX_BURNS 12
+float4 _DL_Burns[DL_MAX_BURNS];     // xyz centro, w raio
+float4 _DL_BurnHeat[DL_MAX_BURNS];  // x brasa
+int _DL_BurnCount;
+
+float DLHash(float n) { return frac(sin(n) * 43758.5453); }
+float3 DLHash3(float n) { return frac(sin(float3(n, n + 1.7, n + 3.1)) * float3(43758.5453, 22578.1459, 19642.3490)); }
+float DLLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
+
+/// Altura do teto mais alto sobre o ponto; muito baixa onde não há mapa.
+float DLRoofLod(float2 xz)
+{
+    float2 uv = (xz - _DL_ShelterMin.xz) * _DL_ShelterScale.xy;
+    float h = SAMPLE_TEXTURE2D_LOD(_DL_Shelter, sampler_DL_Shelter, uv, 0).r;
+    bool inside = all(uv > 0.0) && all(uv < 1.0) && _DL_ShelterMin.w > 0.5;
+    return inside ? h : -1000.0;
+}
+/// 1 a céu aberto, 0 debaixo de teto.
+float DLOpenSky(float3 p, float3 n)
+{
+    float roof = DLRoofLod(p.xz + n.xz * 0.3);
+    return smoothstep(-0.55, -0.15, p.y + 0.05 - roof);
+}
+#endif

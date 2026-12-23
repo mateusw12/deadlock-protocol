@@ -1,0 +1,29 @@
+# Render e efeitos (frente 9)
+
+## Shader de superfície: `Deadlock/Surface`
+
+Nomes iguais aos do URP Lit: trocar `material.shader` conserva texturas e valores. Metal, oclusão, altura e lisura vão em **uma textura só**.
+
+| Propriedade | O que é |
+|---|---|
+| `_BaseMap`, `_BaseColor` | Cor (BC7, sRGB) e tinta. Alfa só com recorte |
+| `_BumpMap`, `_BumpScale` | Normal (BC5). Ligue a keyword `_NORMALMAP` |
+| `_MetallicGlossMap` | Máscara linear (BC7): **R metal, G oclusão, B altura, A lisura**. Keyword `_METALLICSPECGLOSSMAP`. Enquanto usar URP Lit, ponha a mesma textura em `_OcclusionMap` |
+| `_Metallic`, `_Smoothness` | Valem sem máscara |
+| `_RoughScale` | Multiplica a aspereza da máscara (`rough` de materials.ts). Padrão 1 |
+| `_MetalScale` | Multiplica o metal da máscara. Padrão 1 |
+| `_OcclusionStrength` | 0 a 1 |
+| `_EmissionMap`, `_EmissionColor` | Keyword `_EMISSION` |
+| `_Tile` | Metros por repetição. UV0 da malha **em metros**; objeto com UV própria (0 a 1) usa 1 |
+| `_WorldUV` (`_WORLDUV`) | UV projetada pela posição no mundo, em metros: dispensa UV na malha |
+| `_Breakup` (`_BREAKUP`) | Quebra a repetição misturando duas amostras. Médio em diante; use em piso e parede grandes |
+| `_Wear` | Vetor: x manchas, y sujeira junto ao piso e escorridos, z quinas gastas, w = 1 mostra metal nu na quina. É o `wearOf()` de materials.ts |
+| `_WearMode` (`_WEAR_FACE`, `_WEAR_COLOR`) | 0: altura medida do pivô do objeto (origem no pé), sem quinas. 1: por face, no UV3. 2: máscara na cor do vértice, R quina, G sujeira, B abrigo da chuva (1 = seco), A queimado |
+| `_WetResponse` | Quanto o material reage à chuva: 1 concreto e asfalto, 0,5 metal, 0 interior sempre seco |
+| `_Puddles` | 0 a 1: poças nas faces viradas para cima |
+| `_Burn` | 0 a 1: queimado do objeto inteiro. Explosões queimam sozinhas o que está no raio |
+| `_Cutoff`, `_AlphaClip` (`_ALPHATEST_ON`), `_Cull` | Recorte e face dupla |
+
+UV3 do modo 1 (mesma convenção da web): `x, y` posição na face a partir do centro, em metros; `z` meia largura; `w` meia altura, positiva se a base da face encosta no piso, negativa se não.
+
+O nível Low usa sozinho a versão barata (sem normal, desgaste só de cor). Não crie material por nível.

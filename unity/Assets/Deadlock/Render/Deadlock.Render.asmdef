@@ -1,0 +1,1 @@
+{ "name": "Deadlock.Render", "rootNamespace": "Deadlock.Render", "references": ["Deadlock.Contracts","Unity.RenderPipelines.Core.Runtime","Unity.RenderPipelines.Universal.Runtime","Unity.Mathematics","Unity.Collections","Unity.Burst"], "includePlatforms": [], "autoReferenced": true, "noEngineReferences": false }
