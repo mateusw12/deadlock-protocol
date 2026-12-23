@@ -1,7 +1,8 @@
 import { applyDamage, damageAtDistance } from '../combat/damage';
-import { blastOn, facing, flashStrength, GrenadeSystem, launch, SELF_BLAST, stunSeconds, type GrenadeSignal } from '../combat/grenades';
+import { blastDamage, exposure, facing, flashStrength, GrenadeSystem, launch, SELF_BLAST, stunSeconds, type GrenadeSignal } from '../combat/grenades';
 import { isBehind, type Swing } from '../combat/melee';
 import { GUARD_BLAST, ricochet, shieldHit } from '../combat/shield';
+import { blastDir, dazeSeconds, shockStrength, shoveSpeed, staggerSeconds, throwSpeed } from '../combat/shock';
 import type { GrenadeId } from '../data/grenades';
 import type { GunId, WeaponId } from '../data/weapons';
 import type { EnemyDef } from '../data/enemies';
@@ -245,15 +246,29 @@ export class Simulation {
     this.fixtures.blast(at, by);
     for (const e of this.enemies) {
       // Sem fogo amigo, o time de quem detonou não se fere.
-      const dmg = e.alive && this.harms(by.who, e.team) ? blastOn(this.phys, at, e.body3) : 0;
-      if (dmg <= 0) continue;
-      const c = { x: e.pos.x, y: e.pos.y + e.def.height * 0.55, z: e.pos.z };
-      const dx = c.x - at.x, dy = c.y - at.y, dz = c.z - at.z, l = Math.hypot(dx, dy, dz) || 1;
-      this.hurtEnemy(e.id, dmg, false, c, { x: dx / l, y: dy / l, z: dz / l }, false, by);
+      if (!e.alive || e.safe || !this.harms(by.who, e.team)) continue;
+      const { near, shown } = exposure(this.phys, at, e.body3), dmg = blastDamage(near) * shown;
+      // Parede inteira na frente: nem estilhaço nem sopro.
+      if (!shown) continue;
+      const c = { x: e.pos.x, y: e.pos.y + e.def.height * 0.55, z: e.pos.z }, dir = blastDir(at, c), bulk = e.def.kind === 'heavy' ? 0.7 : 1;
+      if (dmg > 0) this.hurtEnemy(e.id, dmg, false, c, dir, false, by, throwSpeed(near) * bulk);
+      const s = e.alive ? shockStrength(near, shown) : 0, seconds = staggerSeconds(s), v = shoveSpeed(s) * bulk;
+      if (seconds > 0) { e.shove(dir.x * v, dir.z * v, seconds); this.emit({ type: 'enemyStunned', id: e.id, seconds }); }
     }
-    const own = p.alive ? blastOn(this.phys, at, p) * (by.who === this.me ? SELF_BLAST : 1) : 0;
+    if (p.alive) this.blastPlayer(at, by);
+  }
+
+  /** Dano, empurrão e atordoamento. Atrás de parede sobra só o abalo. */
+  private blastPlayer(at: P3, by: Author): void {
+    const p = this.player, { near, shown } = exposure(this.phys, at, p), own = blastDamage(near) * shown * (by.who === this.me ? SELF_BLAST : 1);
     const covered = p.guarding && facing(p.yaw, 0, p.pos, { x: at.x, y: p.pos.y, z: at.z }) > 0.35;
     if (own > 0) this.hurtPlayer(own * (covered ? GUARD_BLAST : 1), at, undefined, by);
+    if (!p.alive || this.me.safe || (by.who !== this.me && !this.harms(by.who, this.me.team))) return;
+    const c = { x: p.pos.x, y: p.pos.y + p.height * 0.55, z: p.pos.z }, dist = shown ? near : Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z);
+    const strength = shockStrength(dist, shown) * (covered ? 0.6 : 1), dir = blastDir(at, c), v = shown ? shoveSpeed(strength) : 0;
+    if (dazeSeconds(strength) <= 0) return;
+    if (v > 0) p.shove(dir.x * v, dir.y * v, dir.z * v);
+    this.emit({ type: 'shocked', strength, from: { ...at } });
   }
 
   /** Clarão: quem tem linha limpa e está olhando sofre mais; de costas quase não sente. */
@@ -346,7 +361,8 @@ export class Simulation {
     this.noise();
   }
 
-  hurtEnemy(id: number, amount: number, head: boolean, at: P3, dir: P3, blade = false, by: Author = { who: this.me, weapon: this.player.weapon.def.id }): void {
+  /** `thrown`: velocidade do arremesso quando a causa é explosão. */
+  hurtEnemy(id: number, amount: number, head: boolean, at: P3, dir: P3, blade = false, by: Author = { who: this.me, weapon: this.player.weapon.def.id }, thrown = 0): void {
     const e = this.enemies[id];
     if (!e?.alive || e.safe || !this.harms(by.who, e.team)) return;
     const armored = e.armor > 0, stealth = blade && e.awareness < 1;
@@ -364,7 +380,7 @@ export class Simulation {
     }
     const bounty = mine && !this.mode ? e.def.bounty + (stealth ? STEALTH_BONUS : 0) : 0;
     this.bounty += bounty;
-    this.emit({ type: 'enemyDeath', id, p: { ...e.pos }, dir, bounty, stealth, head, by: by.who.id, power: blade ? 1.2 : Math.min(4.5, Math.max(1.5, amount / 24)) });
+    this.emit({ type: 'enemyDeath', id, p: { ...e.pos }, dir, bounty, stealth, head, by: by.who.id, power: thrown || (blade ? 1.2 : Math.min(4.5, Math.max(1.5, amount / 24))), blast: thrown > 0 });
   }
 
   /** `at` é o ponto do corpo atingido por tiro; explosão não tem. */

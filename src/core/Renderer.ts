@@ -23,30 +23,37 @@ class SolidGTAOPass extends GTAOPass {
   }
 }
 
-/** Tone mapping, gradação, vinheta, dano e suavização de bordas numa passada só. */
+/** Tone mapping, gradação, vinheta, dano, atordoamento e suavização de bordas numa passada só. */
 const FINAL = {
   name: 'Final',
-  uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uHurt: { value: 0 }, uLow: { value: 0 }, uTime: { value: 0 }, uPx: { value: new Vector2() }, uFxaa: { value: 1 }, uGrain: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, uExposure: { value: 1 }, uHurt: { value: 0 }, uLow: { value: 0 }, uTime: { value: 0 }, uPx: { value: new Vector2() }, uFxaa: { value: 1 }, uGrain: { value: 1 }, uDaze: { value: new Vector2() } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: /* glsl */ `
-    varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uExposure, uHurt, uLow, uTime, uFxaa, uGrain; uniform vec2 uPx;
+    varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uExposure, uHurt, uLow, uTime, uFxaa, uGrain; uniform vec2 uPx, uDaze;
     vec3 aces(vec3 v){ mat3 a = mat3(0.59719,0.076,0.0284,0.35458,0.90834,0.13383,0.04823,0.01566,0.83777); mat3 b = mat3(1.60475,-0.10208,-0.00327,-0.53108,1.10813,-0.07276,-0.07367,-0.00605,1.07602);
       v = a*v; vec3 n = v*(v+0.0245786)-0.000090537; vec3 d = v*(0.983729*v+0.4329510)+0.238081; return clamp(b*(n/d),0.0,1.0); }
-    vec3 tone(vec2 u){ vec3 c = aces(texture2D(tDiffuse,u).rgb*uExposure/0.75); return mix(c*12.92, 1.055*pow(c,vec3(1.0/2.4))-0.055, step(0.0031308,c)); }
+    vec3 tone(vec3 l){ vec3 c = aces(l*uExposure/0.75); return mix(c*12.92, 1.055*pow(c,vec3(1.0/2.4))-0.055, step(0.0031308,c)); }
+    vec3 tone(vec2 u){ return tone(texture2D(tDiffuse,u).rgb); }
     float lum(vec3 c){ return dot(c, vec3(0.299,0.587,0.114)); }
     void main(){
-      vec3 c = tone(vUv);
-      if(uFxaa > 0.5){
+      vec2 q = vUv-0.5; float v = dot(q,q); vec3 c;
+      // Vista turva no lugar da suavização de bordas: custo parecido, e nenhum quando não há atordoamento.
+      if(uDaze.y > 0.01){
+        vec2 r = vec2(uPx.x/uPx.y,1.0)*uDaze.y*(0.003+0.026*smoothstep(0.0,0.4,v)); c = texture2D(tDiffuse,vUv).rgb;
+        for(int i=1;i<12;i++){ float k = float(i); c += min(texture2D(tDiffuse,vUv+vec2(cos(k*2.4),sin(k*2.4))*sqrt(k/11.0)*r).rgb, 8.0); }
+        c = tone(c/12.0);
+      } else c = tone(vUv);
+      if(uFxaa > 0.5 && uDaze.y <= 0.01){
         vec3 a = tone(vUv+vec2(-1.0,-1.0)*uPx), b = tone(vUv+vec2(1.0,-1.0)*uPx), d = tone(vUv+vec2(-1.0,1.0)*uPx), e = tone(vUv+vec2(1.0,1.0)*uPx);
         float la=lum(a), lb=lum(b), ld=lum(d), le=lum(e), lc=lum(c); float mn=min(lc,min(min(la,lb),min(ld,le))), mx=max(lc,max(max(la,lb),max(ld,le)));
         if(mx-mn > max(0.04, mx*0.12)){ vec2 dir = vec2(-((la+lb)-(ld+le)), (la+ld)-(lb+le)); float r = max((la+lb+ld+le)*0.03, 0.008); dir = clamp(dir/(min(abs(dir.x),abs(dir.y))+r), -6.0, 6.0)*uPx;
           vec3 s1 = 0.5*(tone(vUv+dir*(1.0/3.0-0.5))+tone(vUv+dir*(2.0/3.0-0.5))); vec3 s2 = s1*0.5+0.25*(tone(vUv-dir*0.5)+tone(vUv+dir*0.5)); float l2=lum(s2); c = (l2<mn||l2>mx)?s1:s2; }
       }
-      vec2 q = vUv-0.5; float v = dot(q,q);
       float g = lum(c);
       c = mix(vec3(g), c, mix(1.06, 0.35, uLow));
       c = mix(c, c*vec3(0.95,1.0,1.03)+vec3(0.0,0.006,0.008), 1.0-smoothstep(0.0,0.5,g));
-      c *= 1.0 - v*0.75;
+      c = mix(c, vec3(g)*0.85+0.05, uDaze.x*0.6);
+      c *= (1.0 - v*0.75)*(1.0 - uDaze.x*smoothstep(0.03,0.42,v)*0.85);
       c = mix(c, vec3(0.5,0.05,0.02), clamp(uHurt*smoothstep(0.05,0.5,v)*1.3,0.0,0.85));
       float n = fract(sin(dot(vUv*vec2(1920.0,1080.0)+uTime*61.0, vec2(12.9898,78.233)))*43758.5453);
       c += (n-0.5)*0.022*uGrain;
@@ -158,6 +165,9 @@ export class GameRenderer {
     u.uExposure!.value = this.exposure * adapt;
     u.uHurt!.value = hurt; u.uLow!.value = low; u.uTime!.value = time % 10;
   }
+
+  /** Atordoamento, 0–1: cor lavada com bordas escuras, e embaçado. */
+  daze(haze: number, blur: number): void { (this.final?.uniforms.uDaze!.value as Vector2 | undefined)?.set(haze, blur); }
 
   render(dt: number): void {
     this.gl.info.reset();

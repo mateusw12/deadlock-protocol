@@ -6,6 +6,7 @@ import type { EnemyKind } from '../data/enemies';
 import type { WeaponId } from '../data/weapons';
 import type { ProbeGrid } from '../levels/LevelView';
 import type { SquadId } from '../match/squads';
+import { blastDir, throwSpeed } from '../combat/shock';
 import type { P3 } from '../core/events';
 import type { PhysicsWorld } from '../core/physics';
 import type { Enemy } from './Enemy';
@@ -59,6 +60,8 @@ export class EnemyView {
   private aimK = 0;
   private crouch = 0;
   private flinch = 0;
+  /** Cambaleio mostrado. */
+  private reel = 0;
   private kick = 0;
   private deadFor = -1;
   private ragdoll: Ragdoll | null = null;
@@ -138,7 +141,7 @@ export class EnemyView {
   hit(): void { this.flinch = 1; }
   shoot(): void { this.kick = this.barrelSpin = 1; this.pumpT = 0.55; }
   /** Solta o corpo na pose em que estava, com o empurrão do tiro. */
-  die(shot: { dir: P3; head: boolean; power: number }, phys: PhysicsWorld): void {
+  die(shot: { dir: P3; head: boolean; power: number; blast?: boolean }, phys: PhysicsWorld): void {
     this.deadFor = 0;
     this.shadow.visible = false;
     if (this.skip > 0) { this.skip = 0; this.poseAlive(1 / 60); }
@@ -159,6 +162,14 @@ export class EnemyView {
     this.ragdoll.at('hips', v1); this.ragdoll.at('neck', v2);
     out.x = (v1.x + v2.x) / 2; out.y = (v1.y + v2.y) / 2; out.z = (v1.z + v2.z) / 2;
     return true;
+  }
+
+  /** Corpo caído perto de outra explosão. Quem está sumindo no chão fica quieto. */
+  blown(at: P3): void {
+    if (!this.ragdoll || this.deadFor > 13) return;
+    const p = this.ragdoll.at('hips', v1), speed = throwSpeed(Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z)) * 0.6;
+    // Menos que isto só gastaria conta: o corpo mal se mexeria.
+    if (speed > 2.4 && this.ragdoll.blow(at, blastDir(at, p), speed)) this.deadFor = Math.min(this.deadFor, 8);
   }
 
   update(dt: number, probes: ProbeGrid, eye: Vector3, forward: Vector3): void {
@@ -182,7 +193,7 @@ export class EnemyView {
     for (const m of this.lod0) m.visible = near || !this.lod1.length;
     for (const m of this.lod1) m.visible = !near;
     this.sinceProbe += dt;
-    if (this.sinceProbe > 0.15) { this.sinceProbe = 0; probes.sample(e.pos.x, e.pos.y + 1.1, e.pos.z, this.target); this.lift(dist); this.cube.set(this.target, 0.5); }
+    if (this.sinceProbe > 0.15) { this.sinceProbe = 0; const o = this.ragdoll?.at('hips', v3); if (o) probes.sample(o.x, o.y + 0.3, o.z, this.target); else probes.sample(e.pos.x, e.pos.y + 1.1, e.pos.z, this.target); this.lift(dist); this.cube.set(this.target, 0.5); }
     this.skip += dt;
     if (this.ragdoll) { if (this.root.visible && !this.posed) { this.poseDead(this.ragdoll); this.posed = true; } return; }
     if (behind || (dist > 60 && this.skip < 0.03)) return;
@@ -226,9 +237,10 @@ export class EnemyView {
     // Virando parado, dá passos curtos no lugar.
     this.pivot = MathUtils.damp(this.pivot, speed < 0.5 ? MathUtils.clamp((Math.abs(this.spin) - 0.5) / 2, 0, 1) : 0, 9, dt);
     const combat = e.state === 'attack' || e.state === 'alert' || e.state === 'chase' || e.state === 'search';
-    this.aimK = MathUtils.damp(this.aimK, e.state === 'attack' || e.state === 'alert' ? 1 : combat ? 0.45 : 0, 7, dt);
+    this.aimK = MathUtils.damp(this.aimK, e.reel > 0.2 ? 0.25 : e.state === 'attack' || e.state === 'alert' ? 1 : combat ? 0.45 : 0, 7, dt);
     this.crouch = MathUtils.damp(this.crouch, e.crouched ? 1 : 0, 8, dt);
     this.flinch = Math.max(0, this.flinch - dt * 4);
+    this.reel = MathUtils.damp(this.reel, e.reel, 9, dt);
     this.kick = Math.max(0, this.kick - dt * 9);
     if (this.barrels) { this.barrelSpin = Math.max(0, this.barrelSpin - dt * 1.4); this.barrels.rotation.z -= this.barrelSpin * 40 * dt; }
     if (this.pump) {
@@ -280,12 +292,14 @@ export class EnemyView {
       const inv = q3.clone().invert();
       b.quaternion.copy(q3).multiply(d).multiply(inv).multiply(this.rest.get(name)!.q);
     };
-    const roll = this.bank + strafe;
+    // Atordoado por explosão: curvado, o tronco balança e a cabeça pende.
+    const reel = this.reel, wob = reel * Math.sin(this.breath * 6.3);
+    const roll = this.bank + strafe + wob * 0.3;
     local(hips, 'hips', -lean * 0.4, blade * 0.5 * (1 - go * 0.7) - twist + this.hipYaw, roll * 0.5 + tilt);
-    local(spine, 'spine', -lean * 0.5 + e.aimPitch * 0.35 * this.aimK, blade * (0.3 + go * 0.2) + twist * 1.1 - this.hipYaw * 0.55, roll * 0.3 - tilt * 0.8);
-    local(chest, 'chest', -lean * 0.3 + e.aimPitch * 0.4 * this.aimK + this.flinch * 0.22 + Math.sin(this.breath * 1.7) * 0.012, blade * (0.4 + go * 0.15) + twist * 0.9 - this.hipYaw * 0.45, this.flinch * 0.12 + roll * 0.2 - tilt * 0.4);
+    local(spine, 'spine', -lean * 0.5 - reel * 0.24 + e.aimPitch * 0.35 * this.aimK, blade * (0.3 + go * 0.2) + twist * 1.1 - this.hipYaw * 0.55, roll * 0.3 - tilt * 0.8);
+    local(chest, 'chest', -lean * 0.3 - reel * 0.3 + e.aimPitch * 0.4 * this.aimK + this.flinch * 0.22 + Math.sin(this.breath * 1.7) * 0.012, blade * (0.4 + go * 0.15) + twist * 0.9 - this.hipYaw * 0.45, this.flinch * 0.12 + roll * 0.2 - tilt * 0.4);
     local(neck, 'neck', lean * 0.6, -blade * 0.5 - twist * 0.5, -roll * 0.4);
-    local(head, 'head', lean * 0.5 + e.aimPitch * 0.2, -blade * 0.6 - twist * 0.5 + (1 - this.aimK) * Math.sin(this.breath * 0.7 + e.id) * 0.25, -roll * 0.4);
+    local(head, 'head', lean * 0.5 - reel * 0.3 + e.aimPitch * 0.2, -blade * 0.6 - twist * 0.5 + (1 - this.aimK) * Math.sin(this.breath * 0.7 + e.id) * 0.25, -roll * 0.4);
 
     // Pernas: caminho dos tornozelos e IK de dois ossos.
     for (const [s, k] of [['l', -1], ['r', 1]] as const) {

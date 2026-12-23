@@ -165,8 +165,8 @@ export interface Body { pos: P3; height: number }
 const PARTS = [0.15, 0.55, 0.92] as const;
 const SHOWN = [0, 0.55, 0.85, 1] as const;
 
-/** Dano da explosão em um corpo: vale a parte exposta mais próxima, e cobertura parcial reduz. */
-export function blastOn(phys: PhysicsWorld, at: P3, b: Body): number {
+/** Quanto do corpo a explosão enxerga, 0–1, e a distância até a parte exposta mais próxima. */
+export function exposure(phys: PhysicsWorld, at: P3, b: Body): { near: number; shown: number } {
   let near = Infinity, shown = 0;
   for (const k of PARTS) {
     const y = b.pos.y + b.height * k;
@@ -174,7 +174,12 @@ export function blastOn(phys: PhysicsWorld, at: P3, b: Body): number {
     shown++;
     near = Math.min(near, Math.hypot(b.pos.x - at.x, y - at.y, b.pos.z - at.z));
   }
-  return shown ? blastDamage(near) * SHOWN[shown]! : 0;
+  return { near, shown: SHOWN[shown]! };
+}
+/** Dano da explosão em um corpo: vale a parte exposta mais próxima, e cobertura parcial reduz. */
+export function blastOn(phys: PhysicsWorld, at: P3, b: Body): number {
+  const { near, shown } = exposure(phys, at, b);
+  return blastDamage(near) * shown;
 }
 
 /** 0–1. `facing` é o cosseno entre o olhar e a direção do clarão. */

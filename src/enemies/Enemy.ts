@@ -89,6 +89,7 @@ const THINK_FAR = 0.35;
 /** Distância em que percebe alguém fora do campo de visão: de pé e agachado. */
 const SENSE = 2.2;
 const SENSE_CROUCHED = 0.9;
+const MAX_KNOCK = 8;
 const hit = newHit();
 
 export class Enemy implements Vitals, TargetView {
@@ -111,6 +112,9 @@ export class Enemy implements Vitals, TargetView {
   /** Segundos restantes atordoado pelo clarão e fugindo de uma granada. */
   stunned = 0;
   fleeing = 0;
+  /** 0–1: desequilíbrio depois de uma explosão. */
+  reel = 0;
+  private readonly knock = { x: 0, z: 0 };
   /** Adversário da vez e tudo o que se sabe dos outros. */
   private focus: Contact = nobody();
   private readonly contacts = new Map<number, Contact>();
@@ -191,6 +195,31 @@ export class Enemy implements Vitals, TargetView {
     this.path.length = 0;
   }
 
+  /** Sopro de explosão: arrasta e tira o equilíbrio. Recupera-se sozinho. */
+  shove(x: number, z: number, seconds: number): void {
+    if (!this.alive) return;
+    this.stun(seconds);
+    this.speed = 0;
+    this.reel = Math.min(1, seconds / 1.4);
+    this.knock.x += x; this.knock.z += z;
+    const k = Math.min(1, MAX_KNOCK / (Math.hypot(this.knock.x, this.knock.z) || 1));
+    this.knock.x *= k; this.knock.z *= k;
+  }
+  /** Só avança para piso caminhável e sem nada no caminho; contra a parede, escorrega de lado. */
+  private slide(dt: number, ctx: AIContext): void {
+    const { pos: p, knock: v } = this;
+    if (!v.x && !v.z) return;
+    const open = (dx: number, dz: number): boolean => {
+      const l = Math.hypot(dx, dz), k = l ? (l + this.def.radius) / l : 0;
+      return l > 0 && ctx.nav.walkable(p.x + dx, p.y, p.z + dz) && ctx.phys.clear(p.x, p.y + 0.9, p.z, p.x + dx * k, p.y + 0.9, p.z + dz * k, SOLID_MASK);
+    };
+    const dx = v.x * dt, dz = v.z * dt;
+    if (open(dx, dz)) { p.x += dx; p.z += dz; } else if (open(dx, 0)) { p.x += dx; v.z = 0; } else if (open(0, dz)) { p.z += dz; v.x = 0; } else v.x = v.z = 0;
+    const k = Math.exp(-dt * 4.5);
+    v.x *= k; v.z *= k;
+    if (Math.hypot(v.x, v.z) < 0.15) v.x = v.z = 0;
+  }
+
   /** Corre para o ponto mais longe da granada, de preferência atrás de algo. */
   private flee(g: LiveGrenade, ctx: AIContext): void {
     const away = Math.atan2(this.pos.z - g.pos.z, this.pos.x - g.pos.x);
@@ -252,7 +281,9 @@ export class Enemy implements Vitals, TargetView {
     this.sinceHit += dt;
     if (this.def.roams && this.sinceHit > 5 && this.health < this.def.health * 0.6) this.health += dt * 9;
     this.firing = Math.max(0, this.firing - dt);
+    this.reel = Math.max(0, this.reel - dt * 0.75);
     if (this.stunned > 0) {
+      this.slide(dt, ctx);
       this.stunned = Math.max(0, this.stunned - dt);
       this.path.length = 0;
       this.walk(dt, ctx);

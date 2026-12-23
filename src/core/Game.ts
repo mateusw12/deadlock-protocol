@@ -19,13 +19,14 @@ import { sidesOf, SQUADS } from '../match/squads';
 import { RESPAWN } from '../match/TeamMatch';
 import type { LevelOutcome } from '../persistence/economy';
 import type { SaveData } from '../persistence/save';
+import { Daze } from '../player/Daze';
 import { ViewModel } from '../player/ViewModel';
 import { FlashOverlay } from '../ui/FlashOverlay';
 import { Hud } from '../ui/Hud';
 import { FixtureView } from '../world/FixtureView';
 import type { SimEvent } from './events';
 import { Input } from './Input';
-import { initPhysics, type SurfaceKind } from './physics';
+import { initPhysics, SIGHT_MASK, type SurfaceKind } from './physics';
 import { GameRenderer } from './Renderer';
 import { QUALITY, type Settings } from './settings';
 import { FIXED_DT, Simulation } from './Simulation';
@@ -85,6 +86,7 @@ export class Game {
   private acc = 0;
   private clock = 0;
   private hurt = 0;
+  private readonly daze = new Daze();
   private endIn = 0;
   /** Adaptação do olho: multiplica a exposição conforme a luz em volta. */
   private adapt = 1;
@@ -181,6 +183,7 @@ export class Game {
     this.input.state.yaw = sim.player.yaw;
     this.input.state.pitch = 0;
     this.acc = this.hurt = 0;
+    this.daze.clear();
     this.eye0.set(sim.player.pos.x, sim.player.eyeY, sim.player.pos.z);
     this.eye1.copy(this.eye0);
     say(0.85, 'Compilando materiais');
@@ -278,7 +281,11 @@ export class Game {
       this.acc -= FIXED_DT;
       this.eye0.copy(this.eye1);
       this.kick0 = { p: p.kickPitch, y: p.kickYaw };
-      r.sim.step(this.input.state);
+      // O balanço do atordoamento entra na mira do passo: a bala vai para onde a tela aponta.
+      const s = this.input.state, { yaw, pitch } = s;
+      s.yaw += this.daze.yaw; s.pitch += this.daze.pitch;
+      r.sim.step(s);
+      s.yaw = yaw; s.pitch = pitch;
       this.eye1.set(p.pos.x, p.eyeY, p.pos.z);
       for (const e of r.sim.drain()) this.on(r, e);
       if (r.sim.status !== 'running' && this.phase === 'playing') this.finish(r);
@@ -328,6 +335,9 @@ export class Game {
     cam.rotation.order = 'YXZ';
     cam.rotation.set(this.input.state.pitch + (this.kick0.p + (p.kickPitch - this.kick0.p) * k) * sway, this.input.state.yaw + (this.kick0.y + (p.kickYaw - this.kick0.y) * k) * sway, 0);
     cam.rotation.x += gfx.shake.pitch; cam.rotation.y += gfx.shake.yaw; cam.rotation.z += gfx.shake.roll;
+    const daze = this.daze;
+    daze.update(dt, reduce);
+    cam.rotation.x += daze.pitch; cam.rotation.y += daze.yaw; cam.rotation.z += daze.roll;
     // Caído: na campanha a partida acaba; na partida livre a câmera espera no chão.
     const down = !!sim.match && !p.alive;
     if (down || sim.status === 'lost') {
@@ -366,7 +376,8 @@ export class Game {
     this.hurt = Math.max(0, this.hurt - dt * 1.7);
     const ratio = p.health / p.loadout.stats.maxHealth;
     this.renderer.grade(Math.min(1, this.hurt + (ratio < 0.3 ? 0.35 : 0)), Math.max(0, 1 - ratio / 0.3), this.clock, this.adapt);
-    if (this.phase === 'playing') this.audio.listener(cam.position, fwd.x, fwd.y, fwd.z, ratio);
+    this.renderer.daze(daze.haze, daze.blur);
+    if (this.phase === 'playing') this.audio.listener(cam.position, fwd.x, fwd.y, fwd.z, ratio, daze.muffle);
     this.renderer.render(dt);
   }
 
@@ -403,7 +414,13 @@ export class Game {
         if (e.id === 'flash') { a.play('flashBang', { at: e.p, gain: 1.6, wet: 0.7 }); break; }
         a.play('blast', { at: e.p, gain: 2.2, wet: 0.8 });
         this.later(r, 0.35, () => a.play('blastDebris', { at: e.p, gain: 0.7, wet: 0.3 }));
-        r.gfx.jolt(Math.hypot(near(e.p), e.p.y - p.eyeY));
+        r.gfx.jolt(Math.hypot(near(e.p), e.p.y - p.eyeY), sim.phys.clear(e.p.x, e.p.y, e.p.z, p.pos.x, p.eyeY, p.pos.z, SIGHT_MASK));
+        for (const c of r.enemies.values()) c.blown(e.p);
+        break;
+      case 'shocked':
+        this.daze.hit(e.strength, e.from, p.pos, p.yaw);
+        vm.jolt();
+        a.play('ringing', { bus: 'ear', gain: 0.6 * e.strength, minGap: 0.4 });
         break;
       case 'flashed': r.flash.hit(e.strength); if (e.strength > 0.15) a.play('ringing', { gain: 0.5 * e.strength }); break;
       case 'enemyStunned': r.enemies.get(e.id)?.hit(); break;
@@ -446,7 +463,7 @@ export class Game {
         break;
       case 'enemyDeath': {
         const ev = r.enemies.get(e.id);
-        ev?.die({ dir: e.dir, head: e.head, power: e.power }, sim.phys);
+        ev?.die(e, sim.phys);
         if (ev) r.blood.body(ev);
         if (!sim.match) hud.note(`${e.stealth ? 'Abate furtivo · ' : ''}${ENEMIES[sim.enemies[e.id]!.def.kind].name}  +${e.bounty}`);
         break;
@@ -483,6 +500,7 @@ export class Game {
         // Teletransporte: sem isto a câmera atravessaria o mapa num quadro.
         this.eye0.copy(this.eye1);
         this.hurt = 0;
+        this.daze.clear();
         vm.setWeapon(p.weapon.def.id);
         a.play('switch', { gain: 0.6 });
         break;

@@ -291,8 +291,8 @@ export class GrenadeEffects {
     for (let i = 0; i < 10 * this.k; i++) this.smoke.emit(e.p, [rnd(-2.6, 2.6), rnd(0.6, 2.6), rnd(-2.6, 2.6)], rnd(0.6, 1.1), 0.25, rnd(1, 1.7), grey, { drag: 3, alpha: 0.6, floor, spin: rnd(-1, 1) });
   }
 
-  /** Tranco na câmera; some com a distância. Com efeitos reduzidos, quase nada. */
-  jolt(dist: number): void { this.trauma = Math.min(1, this.trauma + Math.max(0, 1 - dist / 16) ** 1.3 * (this.reduce ? 0.3 : 1)); }
+  /** Tranco na câmera; some com a distância e com parede na frente. Com efeitos reduzidos, quase nada. */
+  jolt(dist: number, open = true): void { this.trauma = Math.min(1, this.trauma + Math.max(0, 1 - dist / 16) ** 1.3 * (open ? 1 : 0.35) * (this.reduce ? 0.3 : 1)); }
 
   /** `k`: fração do passo de simulação já passada, para o voo não tremer. */
   update(dt: number, sys: GrenadeSystem, k: number): void {

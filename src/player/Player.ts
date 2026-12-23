@@ -20,6 +20,7 @@ const EYE_DROP = 0.14;
 const HEAD = 0.26;
 const GRAVITY = 16;
 const JUMP = 5.4;
+const MAX_SHOVE = 9;
 const WALK = 4.4;
 const SPRINT = 6.5;
 const CROUCHED = 2.2;
@@ -290,6 +291,16 @@ export class Player implements Vitals {
     const k = (Math.PI / 180) * this.loadout.stats.recoilMul * (this.crouched ? 0.8 : 1);
     this.kickPitch = Math.min(0.22, this.kickPitch + pitchDeg * k);
     this.kickYaw += yawDeg * k;
+  }
+
+  /** Sopro de explosão: tira do chão; no passo seguinte a colisão segura nas paredes. */
+  shove(x: number, y: number, z: number): void {
+    const k = this.crouched ? 0.6 : 1;
+    this.vel.x += x * k; this.vel.z += z * k;
+    const m = Math.min(1, MAX_SHOVE / (Math.hypot(this.vel.x, this.vel.z) || 1));
+    this.vel.x *= m; this.vel.z *= m;
+    this.vel.y = Math.min(JUMP, Math.max(0, this.vel.y) + y * k);
+    this.grounded = false;
   }
 
   /** Se o ponto atingido fica na altura da cabeça. */

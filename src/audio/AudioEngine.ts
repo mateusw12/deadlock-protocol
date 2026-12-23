@@ -3,7 +3,8 @@ import type { P3 } from '../core/events';
 import type { LevelEnv } from '../levels/types';
 import { ambience, impulse, renderSounds, type SoundId } from './synth';
 
-type Bus = 'sfx' | 'ui';
+/** `ear` soa dentro da cabeça: não passa pelo abafador. */
+type Bus = 'sfx' | 'ui' | 'ear';
 
 /** Web Audio com barramentos separados. Só nasce depois de um gesto do usuário. */
 export class AudioEngine {
@@ -11,6 +12,7 @@ export class AudioEngine {
   private master!: GainNode;
   private sfx!: GainNode;
   private ui!: GainNode;
+  private ear!: GainNode;
   private amb!: GainNode;
   private wet!: GainNode;
   private conv!: ConvolverNode;
@@ -36,7 +38,7 @@ export class AudioEngine {
       limiter.connect(c.destination);
       this.master = g(limiter);
       this.duck = c.createBiquadFilter(); this.duck.type = 'lowpass'; this.duck.frequency.value = 20000; this.duck.connect(this.master);
-      this.sfx = g(this.duck); this.amb = g(this.duck); this.ui = g(this.master);
+      this.sfx = g(this.duck); this.amb = g(this.duck); this.ui = g(this.master); this.ear = g(this.master);
       this.wet = g(this.duck); this.wet.gain.value = 0.35;
       this.conv = c.createConvolver(); this.conv.buffer = impulse(c, 1.2); this.conv.connect(this.wet);
       this.sounds = renderSounds(c);
@@ -50,6 +52,7 @@ export class AudioEngine {
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(s.volMaster, t, 0.02);
     this.sfx.gain.setTargetAtTime(s.volSfx, t, 0.02);
+    this.ear.gain.setTargetAtTime(s.volSfx, t, 0.02);
     this.wet.gain.setTargetAtTime(s.volSfx * 0.35, t, 0.02);
     this.amb.gain.setTargetAtTime(s.volAmbience * 0.55, t, 0.02);
     this.ui.gain.setTargetAtTime(s.volUi, t, 0.02);
@@ -89,14 +92,14 @@ export class AudioEngine {
       g.connect(p);
       out = p;
     }
-    out.connect(o.bus === 'ui' ? this.ui : this.sfx);
-    if (o.wet && o.bus !== 'ui') { const w = c.createGain(); w.gain.value = o.wet; out.connect(w); w.connect(this.conv); }
+    out.connect(o.bus === 'ui' ? this.ui : o.bus === 'ear' ? this.ear : this.sfx);
+    if (o.wet && !o.bus) { const w = c.createGain(); w.gain.value = o.wet; out.connect(w); w.connect(this.conv); }
     this.live.add(s);
     s.onended = () => { this.live.delete(s); s.disconnect(); g.disconnect(); };
     s.start();
   }
 
-  listener(p: P3, fx: number, fy: number, fz: number, health: number): void {
+  listener(p: P3, fx: number, fy: number, fz: number, health: number, muffle = 0): void {
     const c = this.ctx;
     if (!c) return;
     const l = c.listener;
@@ -104,8 +107,8 @@ export class AudioEngine {
       l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z;
       l.forwardX.value = fx; l.forwardY.value = fy; l.forwardZ.value = fz; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0;
     } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(fx, fy, fz, 0, 1, 0); }
-    // Vida baixa abafa o som.
-    this.duck.frequency.setTargetAtTime(health < 0.25 ? 1100 : 20000, c.currentTime, 0.15);
+    // Vida baixa e explosão perto abafam o som.
+    this.duck.frequency.setTargetAtTime(Math.min(health < 0.25 ? 1100 : 20000, 20000 * 0.018 ** muffle), c.currentTime, 0.15);
     if (this.bed && c.currentTime > this.distant) {
       this.distant = c.currentTime + 9 + Math.random() * 16;
       const a = Math.random() * 6.28;

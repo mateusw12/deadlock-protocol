@@ -17,6 +17,8 @@ export type SimEvent =
   /** O clarão pegou o jogador; `strength` de 0 a 1. */
   | { type: 'flashed'; strength: number }
   | { type: 'enemyStunned'; id: number; seconds: number }
+  /** Onda de choque no jogador; `strength` de 0 a 1. */
+  | { type: 'shocked'; strength: number; from: P3 }
   | { type: 'playerShot'; weapon: GunId; dirs: P3[] }
   /** Começo do golpe de faca; o acerto chega depois, como `enemyHit` ou `impact`. */
   | { type: 'swing'; kind: MeleeKind; side: SwingSide; seconds: number; windup: number }
@@ -30,8 +32,8 @@ export type SimEvent =
   | { type: 'reloadEnd'; cut?: boolean }
   | { type: 'switch'; weapon: WeaponId }
   | { type: 'enemyHit'; id: number; p: P3; head: boolean; killed: boolean; armored: boolean; blade: boolean; /** Rumo do disparo. */ dir: P3; /** Vida perdida. */ dealt: number; /** Quem acertou; -1 é o jogador. */ by: number }
-  /** `power`: empurrão no corpo, em m/s. */
-  | { type: 'enemyDeath'; id: number; p: P3; dir: P3; bounty: number; stealth: boolean; head: boolean; power: number; by: number }
+  /** `power`: empurrão no corpo, em m/s. Explosão arremessa o corpo inteiro. */
+  | { type: 'enemyDeath'; id: number; p: P3; dir: P3; bounty: number; stealth: boolean; head: boolean; power: number; blast: boolean; by: number }
   /** `hit` vale para o corpo e para o escudo do jogador. */
   | { type: 'enemyShot'; id: number; from: P3; to: P3; hit: boolean }
   | { type: 'enemySpotted'; id: number; p: P3 }

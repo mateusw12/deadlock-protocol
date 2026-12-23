@@ -1,5 +1,5 @@
 import type { P3 } from '../core/events';
-import { newHit, SOLID_MASK, type PhysicsWorld } from '../core/physics';
+import { newHit, SIGHT_MASK, SOLID_MASK, type PhysicsWorld } from '../core/physics';
 
 /** Juntas do corpo solto, na ordem usada por `Ragdoll.at`. */
 export const JOINTS = ['hips', 'neck', 'head', 'upper_arm_l', 'forearm_l', 'hand_l', 'upper_arm_r', 'forearm_r', 'hand_r', 'thigh_l', 'shin_l', 'foot_l', 'thigh_r', 'shin_r', 'foot_r', 'gun_stock', 'gun_muzzle', 'gun_top'] as const;
@@ -39,7 +39,7 @@ export class Ragdoll {
   private still = 0;
 
   /** `joints`: posições de mundo na pose do instante da morte. `vel`: velocidade do corpo. */
-  constructor(joints: readonly P3[], vel: P3, shot: { dir: P3; head: boolean; power: number }, private readonly phys: PhysicsWorld, seed: number) {
+  constructor(joints: readonly P3[], vel: P3, shot: { dir: P3; head: boolean; power: number; blast?: boolean }, private readonly phys: PhysicsWorld, seed: number) {
     this.p = new Float64Array(JOINTS.length * 3);
     this.q = new Float64Array(JOINTS.length * 3);
     joints.forEach((j, i) => { this.p[i * 3] = j.x; this.p[i * 3 + 1] = j.y; this.p[i * 3 + 2] = j.z; });
@@ -51,10 +51,22 @@ export class Ragdoll {
     const push = (j: Joint): number => (j === 'head' ? (shot.head ? 1.5 : 0.7) : j === 'neck' || j.startsWith('upper_arm') ? 1 : j === 'hips' ? 0.45 : j.startsWith('gun') ? 0.25 : j.startsWith('foot') ? -0.1 : 0.3);
     const twist = ((seed * 37) % 11) / 11 - 0.5;
     JOINTS.forEach((n, i) => {
-      const k = push(n) * shot.power, side = n.endsWith('_l') ? 1 : n.endsWith('_r') ? -1 : 0;
-      const v = [vel.x * 0.9 + shot.dir.x * k - shot.dir.z * side * twist * 1.6, vel.y + shot.dir.y * k * 0.3 - (n.startsWith('shin') ? 0 : 0.3), vel.z * 0.9 + shot.dir.z * k + shot.dir.x * side * twist * 1.6];
+      // A explosão pega o corpo inteiro; a diferença entre as partes faz ele girar no ar.
+      const k = (shot.blast ? this.uneven(i, seed) : push(n)) * shot.power, side = n.endsWith('_l') ? 1 : n.endsWith('_r') ? -1 : 0;
+      const v = [vel.x * 0.9 + shot.dir.x * k - shot.dir.z * side * twist * 1.6, vel.y + shot.dir.y * k * (shot.blast ? 1 : 0.3) - (n.startsWith('shin') ? 0 : 0.3), vel.z * 0.9 + shot.dir.z * k + shot.dir.x * side * twist * 1.6];
       for (let c = 0; c < 3; c++) this.q[i * 3 + c] = this.p[i * 3 + c]! - v[c]! * STEP;
     });
+  }
+
+  private uneven(i: number, seed: number): number { return 1 + 0.16 * Math.sin(i * 2.3 + seed * 1.7); }
+
+  /** Outra explosão sacode o corpo já caído. Falso se havia parede no caminho. */
+  blow(at: P3, dir: P3, speed: number): boolean {
+    const { p, q } = this, y = p[1]! + 0.15;
+    if (!this.phys.clear(at.x, at.y, at.z, p[0]!, y, p[2]!, SIGHT_MASK)) return false;
+    JOINTS.forEach((_, i) => { const k = speed * this.uneven(i, this.time) * STEP; q[i * 3]! -= dir.x * k; q[i * 3 + 1]! -= dir.y * k; q[i * 3 + 2]! -= dir.z * k; });
+    this.time = this.still = 0;
+    return true;
   }
 
   get settled(): boolean { return this.still > 0.5 || this.time > MAX_TIME; }
