@@ -46,8 +46,8 @@ export function storeMatch(c: MatchConfig): void { try { localStorage.setItem(KE
 const DIFFICULTY: Record<BotSkill, LevelDef['difficulty']> = {
   easy: { reaction: 1.7, accuracy: 0.6, health: 1 },
   normal: { reaction: 1, accuracy: 1, health: 1 },
-  hard: { reaction: 0.6, accuracy: 1.45, health: 1 },
-  extreme: { reaction: 0.35, accuracy: 2, health: 1 },
+  hard: { reaction: 0.6, accuracy: 1.45, health: 1, doctrine: { radio: 24, suppress: 1.8, flank: 0.34, caution: 0.6, nades: { frag: 1, smoke: 0, flash: 1 }, regroup: true, push: [14, 24] } },
+  extreme: { reaction: 0.35, accuracy: 2, health: 1, doctrine: { radio: 34, suppress: 2.6, flank: 0.5, caution: 0.75, nades: { frag: 1, smoke: 1, flash: 2 }, regroup: false, push: [8, 16] } },
 };
 
 /** O cenário sem nada da campanha: portões abertos, sem objetivos, terminais nem inimigos marcados. */

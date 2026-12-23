@@ -510,7 +510,7 @@ export class Game {
       }
       case 'grenadeDraw': vm.holdGrenade(e.id); a.play('switch', { gain: 0.45, rate: 1.15 }); break;
       case 'grenadePin': a.play('pin', { gain: 0.6 }); break;
-      case 'grenadeThrow': r.gfx.thrown(e.id, e.uid); a.play('toss', { gain: 0.5, rate: e.how === 'long' ? 1 : 0.8 }); break;
+      case 'grenadeThrow': r.gfx.thrown(e.id, e.uid); a.play('toss', { at: e.from, gain: 0.5, rate: e.how === 'long' ? 1 : 0.8 }); break;
       case 'grenadeBounce': a.play(e.surface === 'dirt' || e.surface === 'wood' ? 'grenadeSoft' : 'grenadeHard', { at: e.p, gain: Math.min(1, 0.2 + e.speed / 11), rate: 0.92 + Math.random() * 0.16, wet: 0.3, minGap: 0.04 }); break;
       case 'grenadeBurst':
         r.gfx.burst(e);

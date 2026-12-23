@@ -1,5 +1,6 @@
 import type { P3 } from '../../core/events';
 import { SIGHT_MASK } from '../../core/physics';
+import type { Lob } from '../../enemies/doctrine';
 import type { Enemy, Orders, TargetView, Team } from '../../enemies/Enemy';
 import type { BotSkill } from '../config';
 import type { MatchWorld } from '../TeamMatch';
@@ -11,10 +12,10 @@ import { DEFUSE_RANGE } from './rules';
 export interface Bot { readonly id: number; readonly team: Team; readonly body: Enemy }
 
 interface Task extends Orders { at: P3 }
-/** Onde esperar, por onde passar (nulo depois de passar) e aonde chegar. */
-interface Plan { wait: P3; via: P3 | null; spot: P3; delay: number }
-/** Os dois caminhos até um ponto: a metade de cada um, para separar o time, e a entrada que ele usa. */
-interface Approach { halves: P3[]; doors: P3[] }
+/** Onde esperar, por onde passar (nulo depois de passar) e aonde chegar. Com estratégia, `stage` é onde o time se reúne antes de entrar (nulo depois), e `door`, a entrada que ele usa. */
+interface Plan { wait: P3; via: P3 | null; spot: P3; delay: number; stage?: P3 | null; door?: P3 }
+/** Os dois caminhos até um ponto: a metade de cada um, para separar o time, a entrada que ele usa e o último lugar fora da vista de quem está lá dentro. */
+interface Approach { halves: P3[]; doors: P3[]; stages: P3[] }
 
 const SITES: readonly Site[] = ['A', 'B'];
 const other = (s: Site): Site => (s === 'A' ? 'B' : 'A');
@@ -26,9 +27,9 @@ const PACES: readonly number[] = [3, 11, 16, 22];
 /** Espera máxima da defesa para retomar o ponto junta. */
 const REGROUP = 22;
 /** Atraso de cada um ao sair, em segundos. Cinco juntos passariam por cima de qualquer defesa, tanto mais quanto pior a pontaria dela: por isso entram espalhados. */
-const STAGGER: Record<BotSkill, number> = { easy: 18, normal: 11, hard: 8, extreme: 0 };
-/** Chance de o ataque ler a defesa e entrar inteiro pelo lado fraco. Com pontaria boa, quem espera leva vantagem, e isto a compensa; no extremo não: juntos, caem todos na mesma mira. */
-const READ: Record<BotSkill, number> = { easy: 0, normal: 0, hard: 0.8, extreme: 0 };
+const STAGGER: Record<BotSkill, number> = { easy: 18, normal: 11, hard: 2, extreme: 2 };
+/** Chance de o ataque ler a defesa e entrar inteiro pelo lado fraco. Com pontaria boa, quem espera leva vantagem, e isto a compensa. */
+const READ: Record<BotSkill, number> = { easy: 0, normal: 0, hard: 0.8, extreme: 1 };
 /** Quem leva a bomba espera tanto tempo sem ninguém do time ver adversário, mas não mais que o limite. */
 const CLEAR = 1.5;
 const CLEAR_MAX = 9;
@@ -43,6 +44,13 @@ const LEAD = 20;
 const ALARM = 26;
 /** Segundos sem notícia até a defesa voltar a se dividir. */
 const CALM = 12;
+
+/** Distâncias em que as granadas de entrada saem: nem do outro lado do mapa, nem em cima do ponto. */
+const ENTRY_MIN = 9;
+const ENTRY_MAX = 24;
+/** Espera máxima pelo time na reunião e, reunido, até as granadas fazerem efeito. */
+const GATHER = 9;
+const POP = 1.7;
 
 /** O que cada bot faz pelo objetivo. Combate, mira e abrigo continuam com o próprio bot. */
 export class Tactics {
@@ -66,6 +74,9 @@ export class Tactics {
   private pushing = false;
   private pushedAt = 0;
   private planted = false;
+  /** Quando o primeiro chegou à reunião e quando o time entra. */
+  private gathered = Infinity;
+  private entered = Infinity;
 
   constructor(private readonly w: MatchWorld, private readonly m: BombMatch, private readonly arena: Arena, private readonly skill: BotSkill) {
     const { nav } = w, sites = arena.sites;
@@ -76,12 +87,21 @@ export class Tactics {
     this.area = { A: around(this.mid.A), B: around(this.mid.B) };
     const way = (side: Side, site: Site): Approach => {
       const paths = routes(nav, arena.bases[side], sites[site]).filter((p) => p.length);
-      return { halves: paths.map((p) => p[Math.floor(p.length / 2)]!), doors: paths.map((p) => p[Math.max(0, p.length - 16)]!) };
+      const inner = this.area[site].filter((p) => flat(p, this.mid[site]) < 9), watch = inner.filter((_, i) => i % Math.ceil(inner.length / 16) === 0);
+      const stage = (p: P3[]): P3 => [...p.entries()].reverse().find(([i, q]) => i > p.length / 2 && flat(q, this.mid[site]) > ENTRY_MIN && !watch.some((o) => this.sees(o, q)))?.[1] ?? p[Math.floor(p.length / 2)]!;
+      return { halves: paths.map((p) => p[Math.floor(p.length / 2)]!), doors: paths.map((p) => p[Math.max(0, p.length - 16)]!), stages: paths.map(stage) };
     };
     this.ways = { attack: { A: way('attack', 'A'), B: way('attack', 'B') }, defense: { A: way('defense', 'A'), B: way('defense', 'B') } };
   }
 
   private sees(a: P3, b: P3): boolean { return this.w.phys.clear(a.x, a.y + 1.5, a.z, b.x, b.y + 1.3, b.z, SIGHT_MASK); }
+
+  /** Granadas para tomar um lugar: a luz cega quem o guarda e a fumaça fecha as portas por onde chega ajuda. */
+  private entry(b: Bot, at: P3, doors: readonly P3[]): readonly Lob[] {
+    const d = flat(b.body.pos, at);
+    if (!this.w.level.difficulty.doctrine || d < ENTRY_MIN || d > ENTRY_MAX) return [];
+    return [{ id: 'flash', at }, ...doors.map((p): Lob => ({ id: 'smoke', at: p }))];
+  }
 
   /** Sorteia o plano da rodada para os dois lados. */
   plan(bots: readonly Bot[]): void {
@@ -90,18 +110,19 @@ export class Tactics {
     this.alarm.A = this.alarm.B = -99;
     this.pushing = this.planted = false;
     this.clock = this.next = this.started = 0;
+    this.gathered = this.entered = Infinity;
     // Dois defensores em cada ponto; o quinto reforça um deles. Os melhores atacantes escolhem quase sempre o outro.
     const extra = rng.pick(SITES), smart = rng.next() < READ[this.skill];
     this.target = smart ? other(extra) : rng.pick(SITES);
     this.goAt = rng.pick(PACES);
-    const { halves } = this.ways.attack[this.target], split = halves.length > 1 && !smart && rng.next() < 0.5, main = rng.int(0, halves.length - 1);
+    const { halves, doors, stages } = this.ways.attack[this.target], regroup = this.w.level.difficulty.doctrine?.regroup === true, split = halves.length > 1 && !smart && rng.next() < 0.5, main = rng.int(0, halves.length - 1);
     const spots: P3[] = [];
     attack.forEach((b, i) => {
       // Dividido, dois vão pelo outro caminho; a bomba segue com o grupo maior.
-      const minor = split && attack.length > 3 && i % 2 === 1 && !this.carries(b.id), via = halves[minor ? (main + 1) % halves.length : main]!;
+      const minor = split && attack.length > 3 && i % 2 === 1 && !this.carries(b.id), way = minor ? (main + 1) % halves.length : main, via = halves[way]!;
       const spot = this.pick(this.area[this.target], this.mid[this.target], 3, 11, null, spots);
       spots.push(spot);
-      this.plans.set(b.id, { wait: { ...b.body.pos }, via, spot, delay: rng.range(0, STAGGER[this.skill]) });
+      this.plans.set(b.id, { wait: { ...b.body.pos }, via, spot, delay: rng.range(0, STAGGER[this.skill]), stage: regroup ? stages[way]! : null, door: doors[way]! });
     });
     rng.pick([defense, [...defense].reverse()]).forEach((b, i) => this.post(b.id, i === 4 ? extra : SITES[i % 2]!));
   }
@@ -193,17 +214,30 @@ export class Tactics {
       if (this.clock - this.started > this.goAt || m.left < HURRY) { this.pushing = true; this.pushedAt = this.contactAt = this.clock; }
     }
     if (bots.some((b) => b.body.seesTarget)) this.contactAt = this.clock;
+    if (this.pushing) this.gather(bots);
     const late = m.left < HURRY / 2, look = this.ways.defense[this.target].doors;
     for (const b of bots) {
       const p = this.plans.get(b.id)!;
       if (!this.pushing || (this.clock - this.pushedAt < p.delay && !late)) { this.order(b, p.wait, { focus: true, look: p.via }); continue; }
       if (p.via && flat(b.body.pos, p.via) < 3) p.via = null;
       if (p.via && !late) { this.order(b, p.via, { run: true, focus: true, far: ESCORT }); continue; }
-      if (!this.carries(b.id)) { this.order(b, p.spot, { run: true, focus: true, far: ESCORT, look: look[b.id % look.length]! }); continue; }
+      if (p.stage && !late) {
+        if (this.clock < this.entered) { this.order(b, p.stage, { run: true, focus: true, far: ESCORT, look: p.door, lobs: this.entered < Infinity ? this.entry(b, p.door!, look) : [] }); continue; }
+        p.stage = null;
+      }
+      if (!this.carries(b.id)) { this.order(b, p.spot, { run: true, focus: true, far: ESCORT, look: look[b.id % look.length]!, lobs: this.entry(b, this.mid[this.target], look) }); continue; }
       // Quem leva a bomba para no meio do caminho até os outros abrirem espaço.
       const wait = !late && bots.length > 1 && this.clock - this.contactAt < CLEAR && this.clock - this.pushedAt < CLEAR_MAX;
       this.order(b, wait ? { ...b.body.pos } : this.plantSpot(b), { run: true, focus: true, far: wait ? Infinity : late ? 6 : DRIVEN, look: this.mid[this.target] });
     }
+  }
+
+  /** Reunido o time, ou esgotada a espera, marca a hora de entrar. Contato antes disso adianta a entrada. */
+  private gather(bots: readonly Bot[]): void {
+    if (this.entered < Infinity) return;
+    const there = bots.filter((b) => { const p = this.plans.get(b.id)!; return p.stage && !p.via && flat(b.body.pos, p.stage) < 4; });
+    if (there.length && this.gathered === Infinity) this.gathered = this.clock;
+    if (there.length === bots.length || this.clock - this.gathered > GATHER) this.entered = this.clock + POP;
   }
 
   /** O jogador leva a bomba: o time entra com ele no ponto de que ele se aproximar. */
@@ -216,7 +250,7 @@ export class Tactics {
     for (const b of bots) {
       const p = this.plans.get(b.id)!;
       // Ninguém mais espera a vez nem dá a volta.
-      p.delay = 0; p.via = null;
+      p.delay = 0; p.via = p.stage = null;
       if (moved) p.spot = this.pick(this.area[site], this.mid[site], 3, 11, null, spots);
       spots.push(p.spot);
     }
@@ -248,7 +282,7 @@ export class Tactics {
     const { bomb, action } = this.m, doors = this.ways.defense[this.target].doors;
     if (bomb.state !== 'planted') return;
     const rush = action?.kind === 'defuse';
-    for (const b of bots) this.order(b, rush ? bomb.at : this.plans.get(b.id)!.spot, { run: true, focus: true, stay: !rush, look: rush || b.id % 2 ? bomb.at : doors[b.id % doors.length]! });
+    for (const b of bots) this.order(b, rush ? bomb.at : this.plans.get(b.id)!.spot, { run: true, focus: true, stay: !rush, look: rush || b.id % 2 ? bomb.at : doors[b.id % doors.length]!, lobs: rush && this.w.level.difficulty.doctrine ? [{ id: 'frag', at: bomb.at }, { id: 'flash', at: bomb.at }] : [] });
   }
 
   /** Defesa depois de plantada: junta quem sobrou, entra e desarma. Sem tempo para isso, vai embora. */
@@ -263,7 +297,7 @@ export class Tactics {
       const p = this.plans.get(b.id)!;
       if (lost) this.order(b, middle(this.w.nav, this.arena.bases.defense), { run: true });
       else if (!this.pushing) this.order(b, p.wait, { run: true, focus: true, look: bomb.at });
-      else this.order(b, b === first ? bomb.at : p.spot, { run: true, focus: true, far: b !== first ? Infinity : left < work + travel + 3 ? 0 : DRIVEN, look: this.ways.attack[this.target].doors[b.id % 2] ?? bomb.at });
+      else this.order(b, b === first ? bomb.at : p.spot, { run: true, focus: true, far: b !== first ? Infinity : left < work + travel + 3 ? 0 : DRIVEN, look: this.ways.attack[this.target].doors[b.id % 2] ?? bomb.at, lobs: this.entry(b, bomb.at, [bomb.at]) });
     }
   }
 

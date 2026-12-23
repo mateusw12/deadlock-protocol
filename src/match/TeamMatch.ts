@@ -1,8 +1,9 @@
 import type { Author } from '../core/Simulation';
 import type { P3, PlayerInput, SimEvent } from '../core/events';
-import type { PhysicsWorld } from '../core/physics';
+import { SIGHT_MASK, type PhysicsWorld } from '../core/physics';
 import type { Rng } from '../core/rng';
 import type { EnemyDef } from '../data/enemies';
+import { angle } from '../enemies/doctrine';
 import type { Enemy, TargetView, Team } from '../enemies/Enemy';
 import type { NavGrid } from '../enemies/nav';
 import type { EnemySpawn, LevelDef } from '../levels/types';
@@ -15,6 +16,8 @@ import { sidesOf } from './squads';
 /** Segundos no chão antes de voltar e protegido depois. */
 export const RESPAWN = 4;
 export const SHIELDED = 2;
+/** Quantos andam juntos nas dificuldades com estratégia. */
+const FIRETEAM = 3;
 
 /** O que a partida usa da simulação. */
 export interface MatchWorld {
@@ -46,7 +49,8 @@ export interface MatchState {
   readonly killer: Killer;
   memberOf(body: number): Member | null;
 }
-interface Push { at: P3; until: number; who: Set<number> }
+/** `wings`: onde cada um se posiciona antes de entrar; `go`: quando o ataque começa, prontos ou não. */
+interface Push { at: P3; until: number; who: Set<number>; wings?: Map<number, P3>; go: number }
 
 /** Mata-mata em times: nascer, cair, voltar, contar e mandar os bots atrás de combate. */
 export class TeamMatch implements MatchState {
@@ -164,21 +168,58 @@ export class TeamMatch implements MatchState {
     const p = this.push[team];
     if (p && this.time > p.until) this.push[team] = null;
     if (this.time < this.nextPush[team]) return;
-    this.nextPush[team] = this.time + this.w.rng.range(18, 36);
+    const plan = this.w.level.difficulty.doctrine;
+    this.nextPush[team] = this.time + this.w.rng.range(...(plan?.push ?? [18, 36] as const));
     const bots = this.bots(team), foe = this.foe(team);
     if (bots.length < 2 || !foe) return;
+    if (plan) { this.pincer(team, bots.filter((e) => !e.seesTarget), foe); return; }
     const lead = this.w.rng.pick(bots), at = this.near(foe.pos, 8);
     if (!at) return;
     const d = (e: Enemy): number => Math.hypot(e.pos.x - lead.pos.x, e.pos.z - lead.pos.z);
     const who = bots.sort((a, b) => d(a) - d(b)).slice(0, this.w.rng.int(2, 4));
-    this.push[team] = { at, until: this.time + 18, who: new Set(who.map((e) => e.id)) };
+    this.push[team] = { at, until: this.time + 18, who: new Set(who.map((e) => e.id)), go: 0 };
     for (const e of who) e.reroute();
+  }
+
+  /** Ataque combinado: duas alas se posicionam em lados diferentes, fora da vista, e entram juntas. */
+  private pincer(team: Team, bots: readonly Enemy[], foe: TargetView): void {
+    const { rng, phys } = this.w, at = this.near(foe.pos, 5);
+    if (bots.length < 2 || !at) return;
+    const hidden = (p: P3): boolean => !phys.clear(p.x, p.y + 1.5, p.z, foe.pos.x, foe.eyeY, foe.pos.z, SIGHT_MASK);
+    const dist = (e: Enemy, p: P3): number => Math.hypot(e.pos.x - p.x, e.pos.z - p.z);
+    const spots: P3[] = [];
+    for (let i = 0; i < 24 && spots.length < 2; i++) {
+      const a = rng.range(0, Math.PI * 2), r = rng.range(13, 20), p = this.near({ x: at.x + Math.cos(a) * r, y: at.y, z: at.z + Math.sin(a) * r }, 2);
+      if (p && (hidden(p) || i > 15) && spots.every((q) => angle(p, q, at) > 1.2)) spots.push(p);
+    }
+    const [one, two] = spots;
+    if (!one || !two) return;
+    // Cada um vai pela ala mais próxima, sem deixar nenhuma vazia.
+    const order = [...bots].sort((p, q) => dist(p, one) - dist(p, two) - (dist(q, one) - dist(q, two))), half = Math.ceil(order.length / 2);
+    const wings = new Map(order.map((e, i) => [e.id, i < half ? one : two]));
+    this.push[team] = { at, until: this.time + 28, who: new Set(wings.keys()), wings, go: this.time + 12 };
+    for (const e of bots) e.reroute();
+  }
+  /** Todos os que restam já estão na posição combinada, ou o tempo de espera acabou. */
+  private ready(p: Push, team: Team): boolean {
+    if (this.time < p.go && this.bots(team).some((e) => { const w = p.wings?.get(e.id); return w && !e.seesTarget && Math.hypot(e.pos.x - w.x, e.pos.z - w.z) > 5; })) return false;
+    p.go = 0;
+    return true;
+  }
+
+  /** Com estratégia, ninguém anda sozinho: cada trio segue o primeiro dele, ou nulo se este é quem guia. */
+  private leader(e: Enemy): Enemy | null {
+    const bots = this.bots(e.team).sort((a, b) => a.id - b.id), i = bots.indexOf(e), lead = bots[i - (i % FIRETEAM)];
+    return lead && lead !== e ? lead : null;
   }
 
   /** Para onde um bot sem alvo vai agora. */
   goal(e: Enemy): P3 | null {
-    const { rng, nav, people } = this.w, mates = people.filter((p) => p.team === e.team && p.alive), push = this.push[e.team];
+    const { rng, nav, people } = this.w, mates = people.filter((p) => p.team === e.team && p.alive), push = this.push[e.team], wing = push?.wings?.get(e.id);
+    if (push && wing && !this.ready(push, e.team)) return Math.hypot(e.pos.x - wing.x, e.pos.z - wing.z) > 3 ? wing : null;
     if (push?.who.has(e.id) && Math.hypot(e.pos.x - push.at.x, e.pos.z - push.at.z) > 5) return this.near(push.at, 4);
+    const lead = this.w.level.difficulty.doctrine ? this.leader(e) : null;
+    if (lead) return Math.hypot(e.pos.x - lead.pos.x, e.pos.z - lead.pos.z) > 6 ? this.near(lead.pos, 5) : null;
     const luck = rng.next();
     if (mates.length && luck < 0.2) return this.near(mates[e.id % mates.length]!.pos, 7);
     const foe = this.foe(e.team);

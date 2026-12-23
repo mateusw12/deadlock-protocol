@@ -6,9 +6,10 @@ import { HEAD_BONUS } from '../combat/shield';
 import { ENEMY_SHOT_MASK, G, newHit, PLAYER_SHOT_MASK, SIGHT_MASK, SOLID_MASK, type PhysicsWorld, type RayHit } from '../core/physics';
 import type { Rng } from '../core/rng';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
-import type { GrenadeId } from '../data/grenades';
+import { noGrenades, type GrenadeCounts, type GrenadeId } from '../data/grenades';
 import type { GunId, WeaponId } from '../data/weapons';
 import type { EnemySpawn, LevelDef } from '../levels/types';
+import { arc, fightingSpot, flankSpot, frontLine, type Doctrine, type Lob } from './doctrine';
 import type { NavGrid, Point } from './nav';
 
 export type AIState = 'patrol' | 'alert' | 'chase' | 'attack' | 'search' | 'return' | 'dead';
@@ -56,6 +57,8 @@ export interface Orders {
   stay: boolean;
   /** Para onde olhar enquanto espera. */
   look: P3 | null;
+  /** Granadas que ajudam o plano, da mais útil à menos. */
+  lobs?: readonly Lob[];
 }
 
 export interface AIContext {
@@ -84,6 +87,10 @@ export interface AIContext {
   requestToken: (id: number) => boolean;
   /** Fogo amigo ligado: aliado no caminho também se fere. */
   friendly: boolean;
+  /** Explosiva à vista que pode ferir este personagem. */
+  threat: (e: Enemy) => LiveGrenade | null;
+  /** Solta a granada da mão. */
+  toss: (by: Enemy, id: GrenadeId, from: P3, v: P3) => void;
 }
 
 const THINK_NEAR = 0.12;
@@ -92,6 +99,18 @@ const THINK_FAR = 0.35;
 const SENSE = 2.2;
 const SENSE_CROUCHED = 0.9;
 const MAX_KNOCK = 8;
+/** Granada: segundos até sair da mão, até a mão voltar à arma e entre duas ideias de arremesso. */
+const WINDUP = 0.5;
+const FOLLOW = 0.85;
+const NADE_EVERY = 0.5;
+/** Aliado mais perto que isto de onde a explosiva vai cair cancela o arremesso. */
+const DANGER_CLOSE = 8.5;
+/** Aliados até esta distância lutam como um grupo. */
+const SQUAD = 30;
+/** Até onde vale correr para se abrigar no meio da briga. */
+const DASH = 5;
+/** Quem dá a volta só para por adversário mais perto que isto. */
+const AMBUSH = 14;
 const hit = newHit();
 /** O jogador deste aparelho, do ponto de vista de uma cópia de rede. */
 const VIEWER: TargetView = { id: PLAYER_ID, team: 0, pos: { x: 0, y: 0, z: 0 }, eyeY: 0, vel: { x: 0, y: 0, z: 0 }, crouched: false, alive: true, safe: false };
@@ -163,6 +182,18 @@ export class Enemy implements Vitals, TargetView {
   private dirZ = -1;
   private readonly hunter: boolean;
   readonly body: RapierNs.RigidBody;
+  /** Estratégia em equipe; nula nas dificuldades baixas e na campanha. */
+  doctrine: Doctrine | null;
+  /** Granadas que leva. */
+  readonly nades: GrenadeCounts;
+  /** Arremesso em andamento. */
+  private lobbing: (Lob & { t: number }) | null = null;
+  private nadeIn = 0;
+  /** Segundos que restam dando a volta no adversário, e até poder tentar de novo. */
+  private flanking = 0;
+  private flankIn = 0;
+  /** Agachado aqui, some da vista do adversário: levanta só para atirar. */
+  private dug = false;
 
   constructor(readonly id: number, readonly spawn: EnemySpawn, phys: PhysicsWorld, nav: NavGrid, private readonly level: LevelDef, rng: Rng, o: { team?: Team; def?: EnemyDef } = {}) {
     this.def = o.def ?? ENEMIES[spawn.kind];
@@ -176,6 +207,8 @@ export class Enemy implements Vitals, TargetView {
     this.health = this.def.health * level.difficulty.health;
     this.armor = this.def.armor;
     this.hunter = spawn.alerted;
+    this.doctrine = level.difficulty.doctrine ?? null;
+    this.nades = { ...(this.doctrine?.nades ?? noGrenades()) };
     this.thinkIn = rng.range(0, THINK_FAR);
     this.body = phys.createEnemyColliders(id, this.def.height, this.def.headY, this.def.radius, this.team === 0 ? G.ALLY : G.ENEMY).body;
     this.sync();
@@ -213,7 +246,8 @@ export class Enemy implements Vitals, TargetView {
   stun(seconds: number): void {
     if (!this.alive) return;
     this.stunned = Math.max(this.stunned, seconds);
-    this.fleeing = this.firing = this.burstLeft = 0;
+    this.fleeing = this.firing = this.burstLeft = this.flanking = 0;
+    this.unhand();
     this.focus.seen = false;
     this.awareness = Math.max(this.awareness, 0.6);
     this.set('alert');
@@ -257,7 +291,8 @@ export class Enemy implements Vitals, TargetView {
       if (score > top) { top = score; best = n; }
     }
     this.fleeing = g.fuse + 0.5;
-    this.burstLeft = 0;
+    this.burstLeft = this.flanking = 0;
+    this.unhand();
     this.crouched = false;
     if (this.awareness < 0.6) { this.awareness = 0.6; Object.assign(this.lastSeen, g.pos); }
     if (this.state !== 'attack' && this.state !== 'chase') this.set('alert');
@@ -269,6 +304,7 @@ export class Enemy implements Vitals, TargetView {
     if (state === 'return' && this.def.roams) state = 'patrol';
     if (this.state === state || this.state === 'dead') return;
     this.state = state;
+    this.dug = false;
     this.stateTime = 0;
     this.path.length = 0;
     this.repath = 0;
@@ -282,7 +318,8 @@ export class Enemy implements Vitals, TargetView {
     else if (this.focus.who !== from) return;
     Object.assign(this.lastSeen, p);
     this.awareness = Math.max(this.awareness, 0.6);
-    if (this.state !== 'alert') { this.set('alert'); this.wait = ctx.rng.range(0.25, 0.7); }
+    // Com estratégia, parte do grupo segura o ângulo por mais tempo, enquanto os outros vão conferir.
+    if (this.state !== 'alert') { this.set('alert'); this.wait = this.doctrine && ctx.rng.next() < 0.5 ? ctx.rng.range(2.5, 5) : ctx.rng.range(0.25, 0.7); }
   }
 
   onDamaged(by: TargetView): void {
@@ -316,6 +353,7 @@ export class Enemy implements Vitals, TargetView {
       return;
     }
     this.fleeing = Math.max(0, this.fleeing - dt);
+    if (this.lobbing) this.lob(dt, this.lobbing, ctx);
     this.thinkIn -= dt;
     if (this.thinkIn <= 0) {
       let near = Infinity;
@@ -325,12 +363,11 @@ export class Enemy implements Vitals, TargetView {
       if (this.thinkIn < 0) this.thinkIn = 0;
       this.perceive(step, ctx);
       const t = this.focus.who, d = t ? Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) : Infinity;
-      // Granada do próprio time não fere: não há por que correr dela.
-      const g = this.fleeing > 0 || (this.team === 0 && !ctx.friendly) ? null : ctx.grenades.threat({ x: this.pos.x, y: this.eyeY, z: this.pos.z });
+      const g = this.fleeing > 0 ? null : ctx.threat(this);
       if (g) this.flee(g, ctx);
       if (this.fleeing <= 0) this.decide(step, d, ctx);
     }
-    if (this.state === 'attack' && this.fleeing <= 0) this.shoot(dt, ctx);
+    if (this.state === 'attack' && this.fleeing <= 0 && !this.lobbing) this.shoot(dt, ctx);
     this.walk(dt, ctx);
     this.sync(dt);
   }
@@ -345,16 +382,22 @@ export class Enemy implements Vitals, TargetView {
       if (this.state !== 'patrol') this.set('return');
     }
     for (const t of ctx.targets) if (t.team !== this.team && t.alive) this.look(dt, t, ctx);
-    this.choose();
+    this.choose(ctx);
+    // Quem não vê o adversário sabe dele pelo rádio de quem vê.
+    const { who, seen, awareness } = this.focus;
+    if (this.doctrine && who && !seen && awareness >= 1 && this.squad(ctx).some((o) => o.focus.seen && o.focus.who === who)) Object.assign(this.focus.at, who.pos);
   }
 
   /** Fica com o adversário à vista mais próximo, sem trocar por diferença pequena. */
-  private choose(): void {
+  private choose(ctx: AIContext): void {
     if (this.contacts.size < 2) return;
+    const squad = this.doctrine ? this.squad(ctx) : [];
     let best: Contact | null = null, top = Infinity;
     for (const c of this.contacts.values()) {
       if (!c.seen || (c !== this.focus && this.engaged && c.awareness < 1)) continue;
-      const s = Math.hypot(c.at.x - this.pos.x, c.at.z - this.pos.z) - (c === this.focus ? 6 : 0) + (c.awareness < 1 ? 10 : 0);
+      const s = Math.hypot(c.at.x - this.pos.x, c.at.z - this.pos.z) - (c === this.focus ? 6 : 0) + (c.awareness < 1 ? 10 : 0)
+        // Fogo concentrado: dois atirando no mesmo derrubam mais rápido.
+        - 4 * Math.min(2, squad.reduce((n, o) => n + (o.focus.who === c.who ? 1 : 0), 0));
       if (s < top) { top = s; best = c; }
     }
     if (!best || best === this.focus) return;
@@ -400,16 +443,24 @@ export class Enemy implements Vitals, TargetView {
   private spot(t: TargetView, ctx: AIContext): void {
     if (this.ignores(Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z))) return;
     // Quem esperava parado, de arma apontada, reage antes.
-    const ready = this.orders?.look && this.state === 'patrol' && this.speed < 0.3 ? 0.4 : 1;
+    const ready = (this.orders?.look && this.state === 'patrol' && this.speed < 0.3) || this.holdsAngle(t) ? 0.4 : 1;
     this.reactIn = this.def.reaction * ctx.level.difficulty.reaction * ctx.rng.range(0.8, 1.25) * ready;
     this.warmup = ready;
     this.set('attack');
     ctx.emit({ type: 'enemySpotted', id: this.id, p: { ...this.pos } });
-    for (const o of ctx.others) if (o !== this && o.team === this.team && Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) < 15 && Math.abs(o.pos.y - this.pos.y) < 5) o.hear(t.pos, ctx, t);
+    const radio = this.doctrine?.radio ?? 15;
+    for (const o of ctx.others) if (o !== this && o.team === this.team && Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) < radio && Math.abs(o.pos.y - this.pos.y) < 5) o.hear(t.pos, ctx, t);
+  }
+
+  /** Com estratégia: já esperava alguém dali, parado e com a arma apontada para lá. */
+  private holdsAngle(t: TargetView): boolean {
+    const a = Math.atan2(-(t.pos.x - this.pos.x), -(t.pos.z - this.pos.z)) - this.yaw;
+    return this.doctrine !== null && this.speed < 0.6 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.35;
   }
 
   private decide(dt: number, d: number, ctx: AIContext): void {
     const pass = this.ignores(d);
+    if (this.doctrine && this.strategy(dt, d, this.doctrine, ctx)) return;
     if (pass && this.engaged) { this.burstLeft = 0; this.set('patrol'); }
     if (!pass && this.seesTarget && this.awareness >= 1 && this.state !== 'attack') {
       this.reactIn = Math.max(this.reactIn, 0.18);
@@ -447,7 +498,7 @@ export class Enemy implements Vitals, TargetView {
         if (!this.path.length && this.stateTime > 3 && !this.hunter) this.set('return');
         break;
       case 'attack': {
-        if (!this.seesTarget && this.focus.lostFor > (this.def.holdsPosition ? 3.5 : 1.3)) { this.set('chase'); break; }
+        if (!this.seesTarget && this.focus.lostFor > (this.def.holdsPosition ? 3.5 : this.doctrine?.suppress ?? 1.3)) { this.set('chase'); break; }
         this.maneuver(dt, d, ctx);
         break;
       }
@@ -500,9 +551,9 @@ export class Enemy implements Vitals, TargetView {
     if (!best) return false;
     this.set('alert');
     this.go(best, ctx);
-    let len = 0;
-    for (let i = 1; i < this.path.length; i++) len += Math.hypot(this.path[i]!.x - this.path[i - 1]!.x, this.path[i]!.z - this.path[i - 1]!.z);
-    if (!len || len > 16) { this.path.length = 0; this.set('attack'); return false; }
+    const len = this.pathLength();
+    // Com estratégia, abrigo longe não serve: atravessar o campo de costas é pior que seguir lutando.
+    if (!len || len > (this.doctrine ? DASH : 16)) { this.path.length = 0; this.set('attack'); return false; }
     this.coverIn = 10;
     this.crouched = false;
     this.burstLeft = 0;
@@ -510,6 +561,128 @@ export class Enemy implements Vitals, TargetView {
     this.wait = ctx.rng.range(2, 4.5);
     return true;
   }
+
+  /** Aliados de pé por perto. */
+  private squad(ctx: AIContext): Enemy[] {
+    return ctx.others.filter((o) => o !== this && o.team === this.team && o.alive && Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) < SQUAD);
+  }
+
+  /** Decisões de quem luta em equipe; verdadeiro quando elas já ocuparam este instante. */
+  private strategy(dt: number, d: number, k: Doctrine, ctx: AIContext): boolean {
+    this.nadeIn -= dt;
+    this.flankIn -= dt;
+    if (this.flanking > 0) {
+      this.flanking -= dt;
+      const surprise = this.seesTarget && this.awareness >= 1 && d < AMBUSH;
+      if (!surprise && this.sinceHit > 0.4 && !this.arrived() && this.flanking > 0) return true;
+      this.flanking = 0;
+      this.repath = 0;
+    }
+    if (!this.lobbing && this.nadeIn <= 0) {
+      this.nadeIn = NADE_EVERY;
+      const lob = this.orders?.hold ? undefined : [...(this.orders?.lobs ?? []), ...this.ideas(d, ctx)].find((l) => this.fits(l, ctx));
+      if (lob) { this.lobbing = { ...lob, at: { ...lob.at }, t: 0 }; this.burstLeft = 0; }
+    }
+    if (!this.engaged) return false;
+    const squad = this.squad(ctx).filter((o) => o.engaged);
+    if (this.state === 'attack' && this.coverIn <= 0 && this.health < this.def.health * k.caution) {
+      const facing = [...this.contacts.values()].filter((c) => c.seen && c.awareness >= 1).length;
+      if (facing > 1 + squad.length && this.hide(ctx)) return true;
+    }
+    return this.outflank(k, squad, ctx);
+  }
+
+  /** Parte do grupo larga a frente e dá a volta, fora da linha de tiro de quem segura o adversário. */
+  private outflank(k: Doctrine, squad: readonly Enemy[], ctx: AIContext): boolean {
+    const t = this.focus.who, front = squad.filter((o) => o.focus.who === t && o.flanking <= 0);
+    if (!t || this.orders || this.lobbing || this.flankIn > 0 || this.def.kind !== 'scout' || this.awareness < 1) return false;
+    // Quem está na mira não vira as costas; e a volta só vale com alguém segurando o adversário.
+    if (this.seesTarget || !front.some((o) => o.focus.seen)) return false;
+    this.flankIn = ctx.rng.range(1, 2);
+    if (squad.filter((o) => o.flanking > 0).length + 1 > (squad.length + 1) * k.flank) return false;
+    const mid = { x: 0, y: this.pos.y, z: 0 }, at = this.lastSeen;
+    for (const o of front) { mid.x += o.pos.x / front.length; mid.z += o.pos.z / front.length; }
+    const p = flankSpot(ctx.nav, ctx.phys, ctx.rng, this.pos, { pos: at, eyeY: at.y + 1.55 }, mid, Math.max(6, Math.min(12, this.def.preferred[1] * 0.7)));
+    if (!p) return false;
+    this.set('chase');
+    this.go(p, ctx, frontLine(ctx.nav, { ...at }, mid));
+    const len = this.pathLength();
+    this.flankIn = ctx.rng.range(8, 14);
+    // Volta longa demais: quando chegasse, a briga já teria acabado.
+    if (len < 4 || len > 45) { this.path.length = 0; return false; }
+    this.crouched = this.dug = false;
+    this.burstLeft = 0;
+    this.flanking = len / this.def.runSpeed + 2;
+    return true;
+  }
+
+  /** Vai para a melhor posição de tiro por perto e confere se ela serve de trincheira. */
+  private takeCover(t: TargetView, ctx: AIContext): void {
+    const others = [...this.contacts.values()].filter((c) => c !== this.focus && c.awareness >= 1 && c.lostFor < 4).map((c) => ({ pos: c.at, eyeY: c.at.y + 1.55 }));
+    const p = fightingSpot(ctx.nav, ctx.phys, ctx.rng, { me: this.pos, target: { pos: t.pos, eyeY: t.eyeY }, others, mates: this.squad(ctx).filter((o) => o.focus.who === t).map((o) => o.pos), preferred: this.def.preferred, reach: this.orders?.stay ? 2.5 : 7 });
+    this.crouched = false;
+    if (p && Math.hypot(p.x - this.pos.x, p.z - this.pos.z) > 0.7) { this.dug = false; this.go(p, ctx); return; }
+    this.dug = this.def.kind !== 'heavy' && !ctx.phys.clear(this.pos.x, this.eyeY - 0.45, this.pos.z, t.pos.x, t.eyeY, t.pos.z, SIGHT_MASK);
+  }
+
+  /** Vale atirar às cegas: ele acabou de sumir e nada barra a bala logo na saída. */
+  private suppresses(ctx: AIContext): boolean {
+    const { lostFor, awareness, at } = this.focus;
+    if (!this.doctrine || awareness < 1 || lostFor > this.doctrine.suppress) return false;
+    const m = this.muzzle(), k = 0.7;
+    return ctx.phys.clear(m.x, m.y, m.z, m.x + (at.x - m.x) * k, m.y + (at.y + 1.18 - m.y) * k, m.z + (at.z - m.z) * k, SIGHT_MASK);
+  }
+
+  /** Granadas que esta briga pede, da mais útil à menos. */
+  private ideas(d: number, ctx: AIContext): Lob[] {
+    const { who, seen, lostFor, awareness, at } = this.focus, out: Lob[] = [];
+    if (!who || awareness < 1 || who.safe) return out;
+    const known = [...this.contacts.values()].filter((c) => c.awareness >= 1 && c.lostFor < 3);
+    const pair = known.find((c) => c.who !== who && Math.hypot(c.at.x - at.x, c.at.z - at.z) < 5);
+    if (pair) out.push({ id: 'frag', at: { x: (at.x + pair.at.x) / 2, y: at.y, z: (at.z + pair.at.z) / 2 } });
+    // Com alguém na mira, trocar a arma pela granada é entregar a briga: só a fumaça, para sair dela.
+    if (known.some((c) => c.seen)) out.length = 0;
+    // Atrás da cobertura: a explosiva o tira de lá, a luz cobre a entrada.
+    if (!seen && lostFor > 0.4 && lostFor < 5) out.push({ id: 'frag', at }, { id: 'flash', at });
+    if (known.filter((c) => c.seen).length > 1 + this.squad(ctx).filter((o) => o.engaged).length && d > 9) out.push({ id: 'smoke', at: { x: this.pos.x + (at.x - this.pos.x) * 0.4, y: this.pos.y, z: this.pos.z + (at.z - this.pos.z) * 0.4 } });
+    return out;
+  }
+
+  /** Tem a granada, alcança o lugar, ninguém já cuidou dele e nenhum aliado se machuca. */
+  private fits({ id, at }: Lob, ctx: AIContext): boolean {
+    if (this.nades[id] <= 0) return false;
+    const near = (p: P3, r: number): boolean => Math.hypot(p.x - at.x, p.z - at.z) < r, squad = this.squad(ctx);
+    if (near(this.pos, id === 'frag' ? DANGER_CLOSE : 4) || !near(this.pos, 22)) return false;
+    if (id === 'frag' && ctx.targets.some((t) => t.team === this.team && t.alive && near(t.pos, DANGER_CLOSE))) return false;
+    if (id === 'flash' && ctx.friendly) return false;
+    if (ctx.grenades.live.some((g) => near(g.pos, 6)) || (id === 'smoke' && ctx.grenades.clouds.some((c) => near(c.at, 5))) || squad.some((o) => o.lobbing && near(o.lobbing.at, 6))) return false;
+    return this.aimLob({ id, at }, ctx) !== null;
+  }
+  private hand(at: P3): P3 {
+    const yaw = Math.atan2(-(at.x - this.pos.x), -(at.z - this.pos.z)), s = Math.sin(yaw), c = Math.cos(yaw);
+    return { x: this.pos.x - s * 0.3 + c * 0.16, y: this.eyeY - 0.06, z: this.pos.z - c * 0.3 - s * 0.16 };
+  }
+  /** O arremesso cai um pouco antes do alvo: a granada ainda rola. */
+  private aimLob({ id, at }: Lob, ctx: AIContext): P3 | null {
+    const from = this.hand(at), d = Math.hypot(at.x - from.x, at.z - from.z) || 1, k = Math.max(0.5, 1 - 1.2 / d);
+    return arc(ctx.phys, from, { x: from.x + (at.x - from.x) * k, y: at.y + 0.1, z: from.z + (at.z - from.z) * k }, id === 'smoke' ? 2.5 : 1.45);
+  }
+  /** Arma o braço, solta e volta à arma. */
+  private lob(dt: number, l: Lob & { t: number }, ctx: AIContext): void {
+    const was = l.t;
+    l.t += dt;
+    this.gear = { ...NO_GEAR, nade: l.id, armed: l.t < WINDUP, thrown: l.t >= WINDUP };
+    if (was < WINDUP && l.t >= WINDUP) {
+      // Andou enquanto armava o braço: confere o arco de novo.
+      const v = this.aimLob(l, ctx);
+      if (!v) { this.unhand(); return; }
+      this.nades[l.id]--;
+      this.nadeIn = ctx.rng.range(3, 6);
+      ctx.toss(this, l.id, this.hand(l.at), v);
+    }
+    if (l.t >= FOLLOW) this.unhand();
+  }
+  private unhand(): void { if (this.lobbing) { this.lobbing = null; this.gear = NO_GEAR; } }
 
   /** Alguém do mesmo time entre a arma e o alvo. */
   private blocked(t: TargetView, ctx: AIContext): boolean {
@@ -530,6 +703,7 @@ export class Enemy implements Vitals, TargetView {
     this.strafeIn -= dt;
     if (this.strafeIn > 0 || (this.def.holdsPosition && d > near * 0.5)) return;
     this.strafeIn = ctx.rng.range(1.1, 2.6);
+    if (this.doctrine) { this.takeCover(t, ctx); return; }
     const dx = (this.lastSeen.x - this.pos.x) / (d || 1), dz = (this.lastSeen.z - this.pos.z) / (d || 1);
     let along = 0;
     if (d > far) along = Math.min(6, d - far + 2);
@@ -553,19 +727,23 @@ export class Enemy implements Vitals, TargetView {
     if (this.seesTarget) this.warmup = Math.max(0, this.warmup - dt * 0.7);
     if (this.reactIn > 0 || !t?.alive || t.safe) return;
     this.nextShot -= dt;
+    // Entrincheirado, abaixa entre as rajadas e levanta para a próxima.
+    if (this.dug) this.crouched = this.burstLeft <= 0 && this.nextShot > 0.3;
     if (this.nextShot > 0) return;
     if (ctx.friendly && this.burstLeft > 0 && this.blocked(t, ctx)) this.burstLeft = 0;
     if (this.burstLeft <= 0) {
-      if (!this.seesTarget || !ctx.requestToken(this.id)) { this.nextShot = 0.25; return; }
+      if (!(this.seesTarget || this.suppresses(ctx)) || !ctx.requestToken(this.id)) { this.nextShot = 0.25; return; }
       if (this.def.roams && this.blocked(t, ctx)) { this.nextShot = 0.2; if (this.arrived()) this.strafeIn = 0; return; }
       this.burstLeft = ctx.rng.int(this.def.burst[0], this.def.burst[1]);
     }
+    // Sem ver o adversário, atira onde ele sumiu.
+    const blind = this.doctrine !== null && !this.seesTarget, spot = blind ? this.lastSeen : t.pos;
     const from = this.muzzle();
-    const aimY = t.pos.y + (t.crouched ? 0.72 : 1.18);
-    let dx = t.pos.x - from.x, dy = aimY - from.y, dz = t.pos.z - from.z;
+    const aimY = spot.y + (t.crouched && !blind ? 0.72 : 1.18);
+    let dx = spot.x - from.x, dy = aimY - from.y, dz = spot.z - from.z;
     const d = Math.hypot(dx, dy, dz) || 1;
     dx /= d; dy /= d; dz /= d;
-    const moving = Math.hypot(t.vel.x, t.vel.z);
+    const moving = blind ? 5 : Math.hypot(t.vel.x, t.vel.z);
     const err = ((this.def.aimError / ctx.level.difficulty.accuracy) * (1 + this.warmup * 1.6 + moving * 0.16 + (this.speed > 1 ? 0.5 : 0)) * Math.PI) / 180;
     // Desvio em dois eixos perpendiculares à linha de tiro.
     const h = Math.hypot(dx, dz) || 1;
@@ -604,9 +782,14 @@ export class Enemy implements Vitals, TargetView {
     return null;
   }
 
-  private go(p: P3, ctx: AIContext): void {
-    this.path = ctx.nav.findPath(this.pos, p);
+  private go(p: P3, ctx: AIContext, avoid?: Pick<ReadonlySet<number>, 'has'>): void {
+    this.path = ctx.nav.findPath(this.pos, p, avoid);
     this.pathI = 1;
+  }
+  private pathLength(): number {
+    let len = 0;
+    for (let i = 1; i < this.path.length; i++) len += Math.hypot(this.path[i]!.x - this.path[i - 1]!.x, this.path[i]!.z - this.path[i - 1]!.z);
+    return len;
   }
   private arrived(): boolean { return this.pathI >= this.path.length; }
 
@@ -639,6 +822,7 @@ export class Enemy implements Vitals, TargetView {
     // Rotação: encara o jogador em combate, senão a direção do passo.
     let face = this.yaw;
     if (this.stunned > 0) face = this.yaw;
+    else if (this.lobbing) face = Math.atan2(-(this.lobbing.at.x - this.pos.x), -(this.lobbing.at.z - this.pos.z));
     else if (flee && want > 0) face = Math.atan2(-dx, -dz);
     else if (this.state === 'attack' || this.state === 'alert' || (this.def.holdsPosition && this.state === 'chase')) face = Math.atan2(-(this.lastSeen.x - this.pos.x), -(this.lastSeen.z - this.pos.z));
     else if (want > 0) face = Math.atan2(-dx, -dz);

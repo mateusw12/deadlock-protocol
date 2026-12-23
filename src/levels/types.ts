@@ -1,6 +1,7 @@
 import type { MaterialId } from '../data/materials';
 import type { PropId } from '../data/props';
 import type { EnemyKind } from '../data/enemies';
+import type { Doctrine } from '../enemies/doctrine';
 
 export type V3 = readonly [number, number, number];
 
@@ -169,6 +170,6 @@ export interface LevelDef {
   start: { p: V3; yaw: number };
   exit: { p: V3; r: number };
   reward: number;
-  /** Multiplicadores de dificuldade. */
-  difficulty: { reaction: number; accuracy: number; health: number };
+  /** Multiplicadores de dificuldade e, nas mais altas da partida com bots, a estratégia deles. */
+  difficulty: { reaction: number; accuracy: number; health: number; doctrine?: Doctrine };
 }

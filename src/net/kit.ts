@@ -14,6 +14,8 @@ export function packGear({ holding, hand, belt, shield }: Player): number {
   const throwing = (hand.phase === 'pin' || hand.phase === 'ready' ? 4 : 0) | (hand.how === 'short' ? 8 : 0) | (hand.phase === 'throw' && hand.t >= RELEASE_TIME ? 16 : 0);
   return nade | (nade ? throwing : 0) | (shield ? 32 : 0);
 }
+/** O mesmo para um bot, que só leva granada na mão. */
+export const packBotGear = ({ nade, armed, thrown }: Gear): number => (nade ? GRENADE_LIST.findIndex((g) => g.id === nade) + 1 + (armed ? 4 : 0) + (thrown ? 16 : 0) : 0);
 export const unpackGear = (k: number, guard: number): Gear => (k ? { nade: GRENADE_LIST[(k & 3) - 1]?.id ?? null, armed: (k & 4) !== 0, low: (k & 8) !== 0, thrown: (k & 16) !== 0, shield: (k & 32) !== 0, guard } : NO_GEAR);
 
 /** Tudo o que se conta no jogador, numa ordem só para os dois lados: por arma, munição e reserva; granadas; disparos. */

@@ -105,6 +105,9 @@ export class BombPlay {
     return true;
   }
 
+  /** Um bot gastou uma granada. */
+  spend(body: number, item: string): void { const id = this.memberOf(body); if (id !== null) this.rules.use(id, item); }
+
   /** O que o jogador pode fazer com a bomba de onde está. */
   get chance(): 'plant' | 'defuse' | null {
     const { me } = this.w, { bomb, phase, action } = this.rules;
@@ -229,8 +232,9 @@ export class BombPlay {
         w.targets.push(w.me);
         body = w.me;
       } else {
-        for (const p of shopping(seat, rules.money(id), rules.members[id]!.items, side)) rules.buy(id, p.id, p.price);
+        for (const p of shopping(seat, rules.money(id), rules.members[id]!.items, side, w.level.difficulty.doctrine !== undefined)) rules.buy(id, p.id, p.price);
         const def = fighterDef(rules.members[id]!.items, rules.squads[team]), e = w.spawn({ kind: def.kind, p: [at.x, at.y, at.z], yaw, patrol: [], group: 'match', alerted: false }, team, def);
+        Object.assign(e.nades, outfit(rules.members[id]!.items).grenades);
         e.safe = true;
         this.bots.push({ id, team, body: e });
         body = e;

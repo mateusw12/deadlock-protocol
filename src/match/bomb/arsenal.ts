@@ -31,8 +31,11 @@ const gunOf = (items: readonly string[]): GunId => [...items].reverse().find(isG
 /** Na defesa, estes lugares garantem o kit de desarme antes do colete; os outros só com o que sobrar. */
 const DEFUSERS: readonly number[] = [0, 3];
 
-/** Compras de um bot no começo da rodada: a melhor arma que o dinheiro alcança e, com o que sobrar, kit e colete. */
-export function shopping(seat: number, money: number, items: readonly string[], side: Side): Purchase[] {
+/** Granadas de cada lugar do time, na ordem de compra. */
+const POUCH: readonly (readonly GrenadeId[])[] = [['smoke', 'flash'], ['flash', 'frag'], ['smoke', 'flash'], ['frag', 'flash'], ['flash', 'frag']];
+
+/** Compras de um bot no começo da rodada: a melhor arma que o dinheiro alcança e, com o que sobrar, kit e colete; quem segue estratégia (`tactical`) leva também granadas. */
+export function shopping(seat: number, money: number, items: readonly string[], side: Side, tactical = false): Purchase[] {
   const out: Purchase[] = [], wish = side === 'defense' && seat % PER_TEAM === GUARD_SEAT ? GUARD_WISH : WISH[seat % PER_TEAM]!, owned = wish.indexOf(gunOf(items));
   const take = (id: string, price: number): void => { out.push({ id, price }); money -= price; };
   const gun = wish.find((w, i) => (owned < 0 || i < owned) && WEAPONS[w].cost <= money);
@@ -42,6 +45,7 @@ export function shopping(seat: number, money: number, items: readonly string[], 
   if (!items.includes('military') && GEAR.military.cost <= money) take('military', GEAR.military.cost);
   else if (!items.includes('military') && !items.includes('vest') && GEAR.vest.cost <= money) take('vest', GEAR.vest.cost);
   kit();
+  if (tactical) for (const id of POUCH[seat % PER_TEAM]!) if (!items.includes(id) && GRENADES[id].cost <= money) take(id, GRENADES[id].cost);
   return out;
 }
 

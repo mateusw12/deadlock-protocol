@@ -164,7 +164,7 @@ export class Replica extends Simulation {
       case 'lob': {
         const g = this.grenades.throw(e.id, e.p, e.p, e.v);
         g.fuse = e.fuse;
-        this.emit({ type: 'grenadeThrow', id: e.id, uid: g.uid, how: e.how });
+        this.emit({ type: 'grenadeThrow', id: e.id, uid: g.uid, how: e.how, from: e.mine ? undefined : e.p });
         return;
       }
       case 'enemyHit': if (e.id !== PLAYER_ID - this.mine) this.emit({ ...e, id: body(e.id), by: author(e.by) }); return;

@@ -182,7 +182,7 @@ export class NavGrid {
   }
 
   /** Caminho simplificado. Vazio quando não há rota. `avoid` soma custo perto de um caminho anterior. */
-  findPath(from: Point, to: Point, avoid?: ReadonlySet<number>): Point[] {
+  findPath(from: Point, to: Point, avoid?: Pick<ReadonlySet<number>, 'has'>): Point[] {
     const a = this.nearest(from.x, from.y, from.z, 2);
     const b = this.nearest(to.x, to.y, to.z, 2.5);
     if (a < 0 || b < 0) return [];
@@ -191,7 +191,7 @@ export class NavGrid {
   }
 
   /** A* bruto: lista de nós, ou vazia. */
-  search(a: number, b: number, avoid?: ReadonlySet<number>): number[] {
+  search(a: number, b: number, avoid?: Pick<ReadonlySet<number>, 'has'>): number[] {
     const { g, f, from, stamp, closed, heap, links } = this;
     if (this.region[a] !== this.region[b]) return [];
     const round = ++this.round;

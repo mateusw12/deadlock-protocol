@@ -6,7 +6,7 @@ import { getLevel } from '../levels';
 import { freeLevel, type MatchConfig } from '../match/config';
 import { gunner } from '../match/roster';
 import type { TeamMatch } from '../match/TeamMatch';
-import { matchLoadout, packGear, tally } from './kit';
+import { matchLoadout, packBotGear, packGear, tally } from './kit';
 import { STATES, unpackInput, type Body, type NetEvent, type Tick } from './protocol';
 import type { Seat, Session } from './Room';
 
@@ -145,7 +145,7 @@ export class ServerMatch implements Session {
       const h = sim.humans[i]!, p = h.player, bodies: Body[] = [];
       for (const e of sim.enemies) if (e.alive) {
         const sees = e.seesTarget && e.target === h.me;
-        bodies.push([e.id, e.pos.x, e.pos.y, e.pos.z, e.yaw, e.aimPitch, e.vel.x, e.vel.z, STATES.indexOf(e.state) | (e.crouched ? 8 : 0) | (sees ? 16 : 0), e.reel, sees ? e.awareness : 0, WEAPON_LIST.indexOf(WEAPONS[e.held]), 0, 0]);
+        bodies.push([e.id, e.pos.x, e.pos.y, e.pos.z, e.yaw, e.aimPitch, e.vel.x, e.vel.z, STATES.indexOf(e.state) | (e.crouched ? 8 : 0) | (sees ? 16 : 0), e.reel, sees ? e.awareness : 0, WEAPON_LIST.indexOf(WEAPONS[e.held]), packBotGear(e.gear), 0]);
       }
       for (const { player: q, me } of sim.humans) if (me !== h.me && q.alive) bodies.push([me.id, q.pos.x, q.pos.y, q.pos.z, q.yaw, q.pitch, q.vel.x, q.vel.z, STATES.indexOf(q.sprinting ? 'patrol' : 'attack') | (q.crouched ? 8 : 0), 0, 0, WEAPON_LIST.indexOf(q.weapon.def), packGear(q), q.guard]);
       const events = l.out;

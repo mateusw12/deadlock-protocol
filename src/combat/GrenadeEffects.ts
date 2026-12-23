@@ -49,6 +49,8 @@ const TRAIL_STEP = 0.02;
 const PLUMES = 2;
 const PLUME_TIME = 1.5;
 const MARKS = 6;
+/** Granadas do mesmo tipo desenhadas ao mesmo tempo. */
+const AIRBORNE = 5;
 /** Radianos do tranco mais forte da câmera. */
 const SHAKE = 0.034;
 const DUST = new Color(0x7c776f), SOOT = new Color(0x2b2826), FIRE = new Color(1, 0.42, 0.12), HOT = new Color(1, 0.86, 0.6), WHITE = new Color(0.92, 0.96, 1);
@@ -114,7 +116,10 @@ export class GrenadeEffects {
 
   /** Granada saiu da mão. */
   thrown(id: GrenadeId, uid: number): void {
-    const f = this.pool.find((g) => g.id === id && g.uid === 0) ?? this.pool.find((g) => g.id === id)!;
+    const same = this.pool.filter((g) => g.id === id);
+    let f = same.find((g) => g.uid === 0) ?? same[0]!;
+    // Vários bots lançando ao mesmo tempo: a reserva cresce até o limite.
+    if (f.uid && same.length < AIRBORNE) this.pool.push(f = this.flying(id));
     f.uid = uid; f.left = 0; f.probe = 0;
     f.q.setFromAxisAngle(a3.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), rnd(0.3, 1));
   }

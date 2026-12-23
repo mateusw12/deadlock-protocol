@@ -9,7 +9,7 @@ export type ThrowKind = 'long' | 'short';
 /** Parte dos avisos da simulação que nasce aqui. */
 export type GrenadeEvent =
   | { type: 'grenadePin'; id: GrenadeId }
-  | { type: 'grenadeThrow'; id: GrenadeId; uid: number; how: ThrowKind }
+  | { type: 'grenadeThrow'; id: GrenadeId; uid: number; how: ThrowKind; /** De onde saiu, quando foi outra pessoa. */ from?: P3 }
   | { type: 'grenadeBounce'; id: GrenadeId; uid: number; p: P3; speed: number; surface: SurfaceKind }
   /** `n` é a superfície onde ela estava encostada, ou zero se estourou no ar. */
   | { type: 'grenadeBurst'; id: GrenadeId; uid: number; p: P3; n: P3 };
@@ -101,7 +101,7 @@ export class GrenadeHand {
 // ---------------------------------------------------------------- arremesso e voo
 
 export const GRENADE_R = 0.034;
-const GRAVITY = 11;
+export const THROW_GRAVITY = 11;
 const THROW: Record<ThrowKind, { speed: number; lift: number; drop: number }> = { long: { speed: 16.5, lift: 0.13, drop: 0.06 }, short: { speed: 6.8, lift: 0.24, drop: 0.45 } };
 /** Parte da velocidade do jogador que vai junto. */
 const INHERIT = 0.6;
@@ -112,7 +112,7 @@ const ROLL = 5.5;
 /** Telhados e vigas só decorativos para o resto do jogo: seguram granada e fumaça. */
 export const SHELL = 32;
 const FLY_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.DOOR, SHELL, G.ENEMY);
-const REST_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.DOOR, SHELL);
+export const REST_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.DOOR, SHELL);
 const PUFF_MASK = mask(G.WORLD, G.GATE, G.DOOR, SHELL);
 const SKIN = 0.002;
 const IDENT = { x: 0, y: 0, z: 0, w: 1 };
@@ -358,7 +358,7 @@ export class GrenadeSystem {
   /** Varre a esfera pelo passo inteiro: não atravessa parede fina em velocidade nenhuma. */
   private fly(g: LiveGrenade, dt: number): void {
     const { pos: p, vel: v, floor } = g;
-    v.y -= GRAVITY * dt;
+    v.y -= THROW_GRAVITY * dt;
     let left = dt, touched = false;
     for (let i = 0; i < 4 && left > 1e-6; i++) {
       const sp = Math.hypot(v.x, v.y, v.z);
@@ -416,9 +416,9 @@ export class GrenadeSystem {
   /** Há linha limpa, sem parede nem fumaça. */
   sees(a: P3, b: P3): boolean { return this.phys.clear(a.x, a.y, a.z, b.x, b.y, b.z, SIGHT_MASK) && !this.blocksSight(a, b); }
 
-  /** Explosiva por perto que estes olhos enxergam. */
-  threat(eye: P3): LiveGrenade | null {
-    for (const g of this.live) if (g.id === 'frag' && g.age > NOTICE && Math.hypot(g.pos.x - eye.x, g.pos.y - eye.y, g.pos.z - eye.z) < DANGER && this.sees(eye, g.pos)) return g;
+  /** Explosiva por perto que estes olhos enxergam; `harms` diz se ela fere quem olha. */
+  threat(eye: P3, harms: (g: LiveGrenade) => boolean = () => true): LiveGrenade | null {
+    for (const g of this.live) if (g.id === 'frag' && harms(g) && g.age > NOTICE && Math.hypot(g.pos.x - eye.x, g.pos.y - eye.y, g.pos.z - eye.z) < DANGER && this.sees(eye, g.pos)) return g;
     return null;
   }
 }

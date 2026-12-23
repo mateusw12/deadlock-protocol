@@ -96,7 +96,7 @@ export class Simulation {
   private owners: number[] = [];
   private spareOwners: number[] = [];
   /** Quem lançou cada granada no ar. */
-  private readonly throwers = new Map<number, Human>();
+  private readonly throwers = new Map<number, TargetView>();
   private readonly shooters = new Map<number, number>();
   private readonly hit = newHit();
   private readonly ctx: AIContext;
@@ -136,6 +136,15 @@ export class Simulation {
       deflect: (from, dir, max, by) => this.deflect(from, dir, max, by),
       requestToken: (id) => this.mode !== null || this.token(id),
       friendly: false,
+      // Granada do próprio time não fere: não há por que correr dela.
+      threat: (e) => this.grenades.threat({ x: e.pos.x, y: e.eyeY, z: e.pos.z }, (g) => this.harms(this.throwers.get(g.uid) ?? this.me, e.team)),
+      toss: (by, id, from, v) => {
+        const g = this.grenades.throw(id, { x: by.pos.x, y: by.eyeY, z: by.pos.z }, from, v);
+        by.safe = false;
+        this.throwers.set(g.uid, by);
+        this.bomb?.spend(by.id, id);
+        this.emit({ type: 'grenadeThrow', id, uid: g.uid, how: 'long', from: { ...from } });
+      },
     };
     this.objectives = new ObjectiveTracker(level, {
       aliveIn: (g) => this.enemies.reduce((n, e) => n + (e.alive && g.includes(e.spawn.group) ? 1 : 0), 0),
@@ -299,12 +308,12 @@ export class Simulation {
   }
   protected lob(h: Human, id: GrenadeId, how: ThrowKind): void {
     const p = h.player, { p: at, v } = launch(p, how), g = this.grenades.throw(id, { x: p.pos.x, y: p.eyeY, z: p.pos.z }, at, v);
-    this.throwers.set(g.uid, h);
+    this.throwers.set(g.uid, h.me);
     h.emit({ type: 'grenadeThrow', id, uid: g.uid, how });
   }
 
   private signal(s: GrenadeSignal): void {
-    const { me } = this.throwers.get(s.uid) ?? this.humans[0]!;
+    const me = this.throwers.get(s.uid) ?? this.me;
     this.emit(s);
     if (s.type === 'grenadeBounce') { this.noise(me, BOUNCE_NOISE, s.p); return; }
     this.throwers.delete(s.uid);
