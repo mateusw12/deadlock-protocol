@@ -310,14 +310,8 @@ export class Game {
       this.eye0.copy(this.eye1);
       this.kick0 = { p: p.kickPitch, y: p.kickYaw };
       this.aim0 = p.aim; this.guard0 = p.guard;
-      // O balanço do atordoamento entra na mira do passo: a bala vai para onde a tela aponta.
-      const s = this.input.state, { yaw, pitch } = s;
-      s.yaw += this.daze.yaw; s.pitch += this.daze.pitch;
-      const dazed = { yaw: s.yaw, pitch: s.pitch }, waiting = r.net?.live === false;
-      r.sim.step(s);
-      // Só desfaz o balanço: ao voltar ao campo, a simulação é que escolhe para onde olhar.
-      if (s.yaw === dazed.yaw) s.yaw = yaw;
-      if (s.pitch === dazed.pitch) s.pitch = pitch;
+      const waiting = r.net?.live === false;
+      this.daze.through(this.input.state, () => r.sim.step(this.input.state));
       if (waiting && r.net?.live) this.intro(r);
       this.eye1.set(p.pos.x, p.eyeY, p.pos.z);
       // Trocar de arma zera a mira de uma vez: a arma nova não pode aparecer mirando.

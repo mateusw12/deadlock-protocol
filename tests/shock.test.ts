@@ -194,4 +194,16 @@ describe('atordoamento', () => {
     expect(run(soft, 0.8, true)).toBeLessThan(run(full, 0.8) * 0.25);
     expect(soft.blur).toBe(0);
   });
+  it('o balanço só entra na mira durante o passo, e quem renasce fica com a mira nova', () => {
+    const d = new Daze(), aim = { yaw: 1, pitch: 0.2 };
+    d.through(aim, () => { aim.yaw = 3; aim.pitch = 0; });
+    expect(aim).toEqual({ yaw: 3, pitch: 0 });
+    d.hit(1, { x: 2, y: 0, z: -2 }, ZERO, 0); run(d, 0.1);
+    let seen = 0;
+    d.through(aim, () => { seen = aim.yaw; });
+    expect(seen).not.toBe(3);
+    expect(aim).toEqual({ yaw: 3, pitch: 0 });
+    d.through(aim, () => { aim.yaw = -1; });
+    expect(aim).toEqual({ yaw: -1, pitch: 0 });
+  });
 });

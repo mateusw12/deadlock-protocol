@@ -48,6 +48,15 @@ export class Daze {
     this.moving = false;
   }
 
+  /** Dá o passo com o balanço somado à mira, para a bala ir aonde a tela aponta. Se o passo virar o jogador, como ao renascer, vale a mira nova. */
+  through(aim: { yaw: number; pitch: number }, step: () => void): void {
+    const { yaw, pitch } = aim, y = yaw + this.yaw, p = pitch + this.pitch;
+    aim.yaw = y; aim.pitch = p;
+    step();
+    if (aim.yaw === y) aim.yaw = yaw;
+    if (aim.pitch === p) aim.pitch = pitch;
+  }
+
   update(dt: number, reduce: boolean): void {
     if (!this.moving || dt <= 0) return;
     this.t += dt; this.clock += dt;
