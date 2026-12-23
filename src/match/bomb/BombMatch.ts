@@ -41,6 +41,9 @@ export type BombEvent =
 type Act = { by: number; left: number } & ({ kind: 'plant'; site: Site; at: P3 } | { kind: 'defuse' });
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
+/** Quem ataca é sempre a Ferrugem: na troca de lado, os jogadores trocam também de roupa. */
+export const SQUAD_OF: Readonly<Record<Side, SquadId>> = { attack: 'rust', defense: 'police' };
+
 /** Folga para somas de dt: passos pequenos e um passo grande precisam cair no mesmo instante. */
 const EPS = 1e-6;
 const rival = (t: Team): Team => (t === 0 ? 1 : 0);
@@ -59,17 +62,15 @@ export class BombMatch {
   bomb: Bomb = { state: 'carried', by: 0 };
   /** Rodadas vencidas por time. */
   readonly score: [number, number] = [0, 0];
-  readonly squads: readonly [SquadId, SquadId];
   private readonly crew: Mutable<Fighter>[] = [];
   private readonly wallet: Wallet;
   private act: Act | null = null;
   private events: BombEvent[] = [];
 
-  /** `side` é o lado inicial do time 0, e `squad` a identidade dele. */
-  constructor(private readonly rng: Rng, side: Side = 'attack', squad: SquadId = 'police') {
+  /** `side` é o lado inicial do time 0. */
+  constructor(private readonly rng: Rng, side: Side = 'attack') {
     for (const team of [0, 1] as const) for (let i = 0; i < PER_TEAM; i++) this.crew.push({ id: this.crew.length, team, alive: true, items: [] });
     this.wallet = new Wallet(this.crew.map((m) => m.team));
-    this.squads = [squad, squad === 'police' ? 'rust' : 'police'];
     this.attacker = side === 'attack' ? 0 : 1;
     this.startRound();
   }
@@ -82,6 +83,8 @@ export class BombMatch {
     const a = this.act;
     return a && { kind: a.kind, by: a.by, progress: Math.min(1, Math.max(0, 1 - a.left / (a.kind === 'plant' ? PLANT_TIME : DEFUSE_TIME))) };
   }
+  /** Identidade atual de cada time. */
+  get squads(): readonly [SquadId, SquadId] { return [SQUAD_OF[this.sideOf(0)], SQUAD_OF[this.sideOf(1)]]; }
   sideOf(team: Team): Side { return team === this.attacker ? 'attack' : 'defense'; }
   money(id: number): number { return this.wallet.of(id); }
   alive(team: Team): number { return this.crew.filter((m) => m.team === team && m.alive).length; }

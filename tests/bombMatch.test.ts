@@ -44,9 +44,9 @@ describe('fases', () => {
     m.update(END_TIME);
     expect([m.phase, m.left, m.round]).toEqual(['buy', 15, 2]);
   });
-  it('o lado inicial do time 0 é escolhido e não depende de ser Polícia ou Ferrugem', () => {
-    const m = new BombMatch(new Rng(1), 'defense', 'rust');
-    expect([m.sideOf(0), m.attacker, m.squads]).toEqual(['defense', 1, ['rust', 'police']]);
+  it('o lado inicial do time 0 é escolhido, e quem ataca é a Ferrugem', () => {
+    const m = new BombMatch(new Rng(1), 'defense');
+    expect([m.sideOf(0), m.attacker, m.squads]).toEqual(['defense', 1, ['police', 'rust']]);
     expect(ids(m, 'attack')).toContain(carrier(m));
   });
   it('um dt grande gasta a sobra nas fases seguintes, sem pular nenhuma', () => {
