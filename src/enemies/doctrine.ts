@@ -19,6 +19,8 @@ export interface Doctrine {
   nades: GrenadeCounts;
   /** No modo com bomba, o ataque se reúne fora da vista antes de entrar. Medido em séries de bots: ajuda no difícil e atrapalha no muito difícil. */
   regroup: boolean;
+  /** No modo com bomba, os dois lados lutam de esconderijos e o ataque entra por dois lados com a arma apontada. */
+  siege: boolean;
   /** Segundos entre dois ataques combinados na Partida Livre. */
   push: [number, number];
 }

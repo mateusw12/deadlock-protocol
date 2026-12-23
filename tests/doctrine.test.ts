@@ -8,6 +8,7 @@ import { computeStats } from '../src/data/stats';
 import { angle, arc, fightingSpot, flankSpot } from '../src/enemies/doctrine';
 import { getLevel } from '../src/levels';
 import { shopping } from '../src/match/bomb/arsenal';
+import { bombLevel } from '../src/match/bomb/config';
 import { MAX_MONEY, START_MONEY } from '../src/match/bomb/rules';
 import { defaultMatch, freeLevel, type BotSkill } from '../src/match/config';
 import { Arena, foe } from './helpers/arena';
@@ -16,9 +17,15 @@ beforeAll(() => initPhysics());
 
 const at = (x: number, z: number, y = 0): { x: number; y: number; z: number } => ({ x, y, z });
 const play = (skill: BotSkill, seed: number, friendlyFire = false): Simulation => new Simulation(freeLevel(getLevel(1), skill), { primary: 'smg', stats: computeStats({}) }, seed, { ...defaultMatch(), level: 1, perTeam: 6, minutes: 3, skill, friendlyFire });
-function run(sim: Simulation, seconds: number, each: (e: SimEvent) => void = () => undefined, step: () => void = () => undefined): void {
+async function run(sim: Simulation, seconds: number, each: (e: SimEvent) => void = () => undefined, step: () => void = () => undefined): Promise<void> {
   const input = emptyInput();
-  for (let i = 0; i < seconds * 60 && sim.status === 'running'; i++) { sim.step(input); sim.drain().forEach(each); step(); }
+  for (let i = 0; i < seconds * 60 && sim.status === 'running'; i++) {
+    // Devolve a vez ao vitest: minutos de partida de uma vez travam a comunicação dele.
+    if (i % 1200 === 0) await new Promise((r) => { setImmediate(r); });
+    sim.step(input);
+    sim.drain().forEach(each);
+    step();
+  }
 }
 
 describe('quem usa estratégia', () => {
@@ -67,10 +74,10 @@ describe('posições', () => {
 });
 
 describe('em campo', () => {
-  it.each(['hard', 'extreme'] as const)('%s: lançam granadas, atacam em alas e dão a volta; o normal não', (skill) => {
+  it.each(['hard', 'extreme'] as const)('%s: lançam granadas, atacam em alas e dão a volta; o normal não', async (skill) => {
     const seen = { thrown: 0, wings: 0, flank: 0 };
     const sim = play(skill, 9), inner = sim.match as unknown as { push: ({ wings?: Map<number, object> } | null)[] };
-    run(sim, 120, (e) => { if (e.type === 'grenadeThrow') { seen.thrown++; expect(e.from).toBeDefined(); } }, () => {
+    await run(sim, 120, (e) => { if (e.type === 'grenadeThrow') { seen.thrown++; expect(e.from).toBeDefined(); } }, () => {
       if (inner.push.some((p) => new Set(p?.wings?.values()).size === 2)) seen.wings++;
       if (sim.enemies.some((e) => e.alive && (e as unknown as { flanking: number }).flanking > 0)) seen.flank++;
     });
@@ -78,17 +85,43 @@ describe('em campo', () => {
     sim.dispose();
     const plain = play('normal', 9);
     let thrown = 0;
-    run(plain, 60, (e) => { if (e.type === 'grenadeThrow') thrown++; });
+    await run(plain, 60, (e) => { if (e.type === 'grenadeThrow') thrown++; });
     expect(thrown).toBe(0);
     plain.dispose();
   }, 60_000);
 
-  it('com fogo amigo, granada e fogo de supressão quase nunca derrubam alguém do próprio time', () => {
+  it('com fogo amigo, granada e fogo de supressão quase nunca derrubam alguém do próprio time', async () => {
     const sim = play('extreme', 5, true), { members } = sim.match!.board;
     let kills = 0, own = 0;
-    run(sim, 180, (e) => { if (e.type === 'kill') { kills++; if (e.by !== null && members[e.by]!.team === members[e.victim]!.team) own++; } });
+    await run(sim, 180, (e) => { if (e.type === 'kill') { kills++; if (e.by !== null && members[e.by]!.team === members[e.victim]!.team) own++; } });
     expect(kills).toBeGreaterThan(12);
     expect(own / kills).toBeLessThan(0.12);
     sim.dispose();
+  }, 60_000);
+});
+
+describe('cerco no modo com bomba', () => {
+  /** Uma rodada só de bots: quem espera parado no posto e quantos deles agachados, antes e depois de plantar. */
+  const siege = async (skill: BotSkill): Promise<{ waiting: number; low: number; after: number }> => {
+    const sim = new Simulation(bombLevel(getLevel(0), skill), { primary: null, stats: computeStats({}) }, 3, { mode: 'bomb', skill, side: 'attack', friendlyFire: false, watch: true });
+    const out = { waiting: 0, low: 0, after: 0 };
+    await run(sim, 420, () => undefined, () => {
+      const { rules } = sim.bomb!;
+      if (rules.phase !== 'live' && rules.phase !== 'planted') return;
+      for (const e of sim.enemies) {
+        if (!e.alive || e.state !== 'patrol' || e.speed > 0.1 || (e.team === rules.attacker) !== (rules.phase === 'planted')) continue;
+        out.waiting++;
+        if (e.crouched) { out.low++; if (rules.phase === 'planted') out.after++; }
+      }
+    });
+    sim.dispose();
+    return out;
+  };
+  it('no muito difícil, a defesa e quem plantou se escondem; no difícil, ninguém espera agachado', async () => {
+    const [extreme, hard] = [await siege('extreme'), await siege('hard')];
+    expect(extreme.low / extreme.waiting).toBeGreaterThan(0.25);
+    expect(extreme.after).toBeGreaterThan(0);
+    expect(hard.waiting).toBeGreaterThan(0);
+    expect(hard.low).toBe(0);
   }, 60_000);
 });

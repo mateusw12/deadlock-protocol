@@ -57,6 +57,10 @@ export interface Orders {
   stay: boolean;
   /** Para onde olhar enquanto espera. */
   look: P3 | null;
+  /** Parado no posto, fica agachado: `peek` levanta de vez em quando para espiar, `low` só quando a briga começa por perto. */
+  hide?: 'peek' | 'low' | null;
+  /** Avança de arma apontada: reage como quem já esperava, mesmo andando. */
+  assault?: boolean;
   /** Granadas que ajudam o plano, da mais útil à menos. */
   lobs?: readonly Lob[];
 }
@@ -109,6 +113,11 @@ const DANGER_CLOSE = 8.5;
 const SQUAD = 30;
 /** Até onde vale correr para se abrigar no meio da briga. */
 const DASH = 5;
+/** Quem espia do posto: a cada quantos segundos levanta, e por quantos fica olhando. */
+const PEEK_EVERY = 4.5;
+const PEEK = 2.8;
+/** Tiroteio de aliado a esta distância tira os escondidos do lugar. */
+const RALLY = 30;
 /** Quem dá a volta só para por adversário mais perto que isto. */
 const AMBUSH = 14;
 const hit = newHit();
@@ -455,7 +464,7 @@ export class Enemy implements Vitals, TargetView {
   /** Com estratégia: já esperava alguém dali, parado e com a arma apontada para lá. */
   private holdsAngle(t: TargetView): boolean {
     const a = Math.atan2(-(t.pos.x - this.pos.x), -(t.pos.z - this.pos.z)) - this.yaw;
-    return this.doctrine !== null && this.speed < 0.6 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.35;
+    return this.doctrine !== null && (this.speed < 0.6 || this.orders?.assault === true) && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.35;
   }
 
   private decide(dt: number, d: number, ctx: AIContext): void {
@@ -526,7 +535,7 @@ export class Enemy implements Vitals, TargetView {
 
   /** Vai de ponto em ponto; destino que demora demais é trocado. */
   private roam(dt: number, ctx: AIContext): void {
-    this.crouched = false;
+    this.crouched = this.hides(ctx);
     if (this.orders?.hold) { this.path.length = 0; return; }
     if (!this.arrived()) { this.roamLeft -= dt; if (this.roamLeft <= 0) this.path.length = 0; return; }
     this.wait -= dt;
@@ -535,6 +544,15 @@ export class Enemy implements Vitals, TargetView {
     if (p) this.go(p, ctx);
     this.wait = this.orders ? 0.3 : ctx.rng.range(a, b);
     this.roamLeft = 30;
+  }
+
+  /** Escondido no posto agora; cada um espia no seu tempo. */
+  private hides(ctx: AIContext): boolean {
+    const o = this.orders;
+    if (!o?.hide || o.hold || !this.arrived() || this.speed > 0.3 || this.def.kind === 'heavy') return false;
+    // Aliado ao lado trocando tiro: a emboscada acabou, todos levantam.
+    if (this.squad(ctx).some((p) => p.state === 'attack' && Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < RALLY)) return false;
+    return o.hide === 'low' || (ctx.time + this.id * 1.7) % PEEK_EVERY > PEEK;
   }
 
   /** Ferido, corre para o ponto próximo que ninguém à vista enxerga e espera um pouco. */
