@@ -30,7 +30,7 @@ await p.evaluate(() => document.exitPointerLock()); await p.waitForTimeout(400);
 ok('pausou ao soltar o cursor', await has('Continuar'));
 const t0 = await p.locator('.goal-row span').innerText().catch(() => ''); await p.waitForTimeout(1500);
 ok('tempo parado na pausa', t0 === (await p.locator('.goal-row span').innerText().catch(() => '')));
-await p.getByRole('button', { name: 'Configurações' }).click(); await p.waitForTimeout(150); await p.getByRole('switch', { name: 'Mostrar FPS' }).click(); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+await p.getByRole('button', { name: 'Configurações' }).click(); await p.waitForTimeout(150); await p.getByRole('tab', { name: 'Tela de jogo' }).click(); await p.getByRole('switch', { name: 'Mostrar FPS' }).click(); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
 await p.getByRole('button', { name: 'Continuar' }).click(); await p.waitForTimeout(2200);
 ok('voltou ao jogo', await p.evaluate(() => document.pointerLockElement !== null));
 console.log('   ', await p.locator('.fps').innerText());

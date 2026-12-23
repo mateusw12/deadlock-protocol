@@ -1,13 +1,17 @@
-import { ACTIONS, keyName, moveName, readLayout, type Action, type Bindings } from '../../core/keys';
+import { ACTIONS, type Bindings } from '../../core/keys';
 import type { QualityId, Settings } from '../../core/settings';
 import { newSave } from '../../persistence/save';
 import { h } from '../dom';
 import type { Host, ScreenDef } from '../host';
 import { button } from '../parts';
-import { keysScreen } from './keys';
+import { keysPanel } from './keys';
 
 type Num = 'resolution' | 'fov' | 'sensitivity' | 'volMaster' | 'volSfx' | 'volAmbience' | 'volUi';
 type Bool = 'autoResolution' | 'reduceEffects' | 'invertY' | 'minimap' | 'showFps';
+const TABS = ['video', 'audio', 'hud', 'mouse', 'keys', 'progress'] as const;
+type Tab = (typeof TABS)[number];
+/** Reabre na parte em que o jogador estava. */
+let last: Tab = 'video';
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 
 export function settingsScreen(app: Host): ScreenDef {
@@ -29,25 +33,37 @@ export function settingsScreen(app: Host): ScreenDef {
   const full = h('button', { type: 'button', class: 'btn small', onclick: () => { void toggleFullscreen(app.settings.keys).then(label); } });
   const label = (): void => { full.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Entrar em tela cheia'; };
   label();
-  const list = h('dl', { class: 'keylist' });
-  const fill = (): void => {
-    const b = app.settings.keys, k = (...a: Action[]): string => a.map((x) => keyName(b, x)).join(', ');
-    const rows: [string, string][] = [[moveName(b), 'Mover'], ['Mouse', 'Olhar'], [k('fire'), 'Disparar'], [k('aim'), 'Mirar'], [k('sprint'), 'Correr'], [k('crouch', 'crouchToggle'), 'Agachar'], [k('jump'), 'Pular'], [k('reload'), 'Recarregar'], [k('primary', 'secondary', 'knife'), 'Principal, secundária e faca'], [k('grenade', 'quick'), 'Granada e arremesso direto'], [k('interact'), 'Interagir'], ['Esc', 'Pausar']];
-    list.replaceChildren(...rows.flatMap(([key, what]) => [h('dt', {}, key), h('dd', {}, what)]));
+  const keys = keysPanel(app);
+  const tabs: Record<Tab, readonly [string, ...HTMLElement[]] | null> = {
+    video: ['Vídeo', h('div', { class: 'opt' }, h('span', {}, 'Qualidade', inGame ? h('small', {}, 'Texturas e sombras mudam na próxima fase') : null), quality),
+      range('Resolução', 'resolution', 0.5, 1, 0.05, pct, false), toggle('Resolução automática', 'autoResolution', 'Reduz a nitidez para manter 60 FPS'), toggle('Reduzir efeitos', 'reduceEffects', 'Menos balanço, brilho, partículas e granulado'),
+      range('Campo de visão', 'fov', 60, 100, 1, (v) => `${v}°`), h('div', { class: 'opt' }, h('span', {}, 'Tela cheia', h('small', {}, 'Também impede Ctrl+W de fechar a aba')), full)],
+    audio: ['Áudio', range('Geral', 'volMaster', 0, 1, 0.05, pct), range('Efeitos', 'volSfx', 0, 1, 0.05, pct), range('Ambiente', 'volAmbience', 0, 1, 0.05, pct), range('Interface', 'volUi', 0, 1, 0.05, pct)],
+    hud: ['Tela de jogo', toggle('Minimapa', 'minimap'), toggle('Mostrar FPS', 'showFps')],
+    mouse: ['Mouse', range('Sensibilidade', 'sensitivity', 0.1, 4, 0.05, (v) => v.toFixed(2).replace('.', ',')), toggle('Inverter eixo vertical', 'invertY')],
+    keys: ['Teclas', keys.el],
+    // Apagar o progresso com uma fase aberta deixaria a partida sem save.
+    progress: inGame ? null : ['Progresso', h('div', { class: 'opt' }, h('span', {}, 'Apagar campanha, créditos e equipamentos'), h('button', { type: 'button', class: 'btn small danger', onclick: () => app.confirm({ title: 'Apagar todo o progresso?', text: 'Fases, créditos, equipamentos e melhorias voltam ao início. Não dá para desfazer.', yes: 'Apagar progresso', run: () => { app.commit(newSave()); app.toast('Progresso apagado'); app.menu(); } }) }, 'Apagar progresso'))],
   };
-  fill();
-  void readLayout().then(fill);
-  const el = h('main', { class: 'screen settings' }, h('header', { class: 'bar-top' }, button('Voltar', () => app.pop(), { cls: 'btn quiet', first: true }), h('h1', {}, 'Configurações')),
-    h('div', { class: 'cols' },
-      h('section', {}, h('h2', {}, 'Vídeo'), h('div', { class: 'opt' }, h('span', {}, 'Qualidade', inGame ? h('small', {}, 'Texturas e sombras mudam na próxima fase') : null), quality),
-        range('Resolução', 'resolution', 0.5, 1, 0.05, pct, false), toggle('Resolução automática', 'autoResolution', 'Reduz a nitidez para manter 60 FPS'), toggle('Reduzir efeitos', 'reduceEffects', 'Menos balanço, brilho, partículas e granulado'),
-        range('Campo de visão', 'fov', 60, 100, 1, (v) => `${v}°`), h('div', { class: 'opt' }, h('span', {}, 'Tela cheia', h('small', {}, 'Também impede Ctrl+W de fechar a aba')), full)),
-      h('section', {}, h('h2', {}, 'Áudio'), range('Geral', 'volMaster', 0, 1, 0.05, pct), range('Efeitos', 'volSfx', 0, 1, 0.05, pct), range('Ambiente', 'volAmbience', 0, 1, 0.05, pct), range('Interface', 'volUi', 0, 1, 0.05, pct),
-        h('h2', {}, 'Tela de jogo'), toggle('Minimapa', 'minimap'), toggle('Mostrar FPS', 'showFps'),
-        inGame ? null : h('h2', {}, 'Progresso'), inGame ? null : h('div', { class: 'opt' }, h('span', {}, 'Apagar campanha, créditos e equipamentos'), h('button', { type: 'button', class: 'btn small danger', onclick: () => app.confirm({ title: 'Apagar todo o progresso?', text: 'Fases, créditos, equipamentos e melhorias voltam ao início. Não dá para desfazer.', yes: 'Apagar progresso', run: () => { app.commit(newSave()); app.toast('Progresso apagado'); app.menu(); } }) }, 'Apagar progresso'))),
-      h('section', {}, h('h2', {}, 'Controles'), range('Sensibilidade', 'sensitivity', 0.1, 4, 0.05, (v) => v.toFixed(2).replace('.', ',')), toggle('Inverter eixo vertical', 'invertY'),
-        h('div', { class: 'opt' }, h('span', {}, 'Teclas', h('small', {}, 'Teclado e botões do mouse')), h('button', { type: 'button', class: 'btn small', onclick: () => app.push(keysScreen(app, () => { fill(); void lockKeys(app.settings.keys); })) }, 'Configurar teclas')), list)));
-  return { el, back: () => app.pop() };
+  const nav = h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Partes das configurações', 'aria-orientation': 'vertical' }), body = h('div', { class: 'tab-body' });
+  const parts = TABS.flatMap((id) => {
+    const t = tabs[id];
+    if (!t) return [];
+    const [name, ...rows] = t;
+    const tab = h('button', { type: 'button', role: 'tab', id: `tab-${id}`, class: 'item', 'aria-controls': `panel-${id}`, onclick: () => open(id) }, name);
+    const panel = h('section', { role: 'tabpanel', id: `panel-${id}`, class: id === 'keys' ? 'wide' : '', 'aria-labelledby': `tab-${id}` }, h('h2', {}, name), ...rows);
+    nav.append(tab); body.append(panel);
+    return [{ id, tab, panel }];
+  });
+  const open = (id: Tab): void => {
+    keys.stop();
+    last = parts.some((p) => p.id === id) ? id : 'video';
+    for (const p of parts) { const on = p.id === last; p.panel.hidden = !on; p.tab.setAttribute('aria-selected', String(on)); p.tab.toggleAttribute('data-first', on); }
+    body.scrollTop = 0;
+  };
+  open(last);
+  const el = h('main', { class: 'screen settings' }, h('header', { class: 'bar-top' }, button('Voltar', () => app.pop(), { cls: 'btn quiet' }), h('h1', {}, 'Configurações')), h('div', { class: 'tabbed' }, nav, body));
+  return { el, back: () => app.pop(), leave: () => { keys.stop(); void lockKeys(app.settings.keys); } };
 }
 
 interface KeyboardLock { lock?: (keys: string[]) => Promise<void>; unlock?: () => void }

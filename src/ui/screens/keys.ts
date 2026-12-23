@@ -1,6 +1,6 @@
 import { ACTIONS, allowed, bind, codeName, defaultKeys, readLayout, type Action } from '../../core/keys';
 import { h } from '../dom';
-import type { Host, ScreenDef } from '../host';
+import type { Host } from '../host';
 import { button } from '../parts';
 
 /** Nome de cada ação na tela, com explicação quando o nome não basta. */
@@ -17,8 +17,8 @@ const GROUPS: readonly (readonly [string, readonly Action[]])[] = [
 ];
 const SLOTS = [0, 1] as const;
 
-/** Escolha das teclas. `changed` avisa a tela de baixo. */
-export function keysScreen(app: Host, changed: () => void): ScreenDef {
+/** Parte das configurações que troca as teclas. `stop` desiste da captura em andamento. */
+export function keysPanel(app: Host): { el: HTMLElement; stop: () => void } {
   const caps = new Map<string, HTMLButtonElement>();
   const say = h('p', { class: 'keys-say', role: 'status' });
   /** Encerra a captura em andamento. */
@@ -85,11 +85,10 @@ export function keysScreen(app: Host, changed: () => void): ScreenDef {
       ...SLOTS.map((s) => { const b = h('button', { type: 'button', class: 'cap', onclick: () => listen(a, s) }); caps.set(a + s, b); return b; }));
   };
   const reset = (): void => app.confirm({ title: 'Voltar às teclas padrão?', text: 'As suas escolhas de teclado e mouse serão trocadas pelas originais.', yes: 'Restaurar', run: () => { app.setSettings({ keys: defaultKeys() }); paint(); say.textContent = 'Teclas padrão restauradas.'; } });
-  const el = h('main', { class: 'screen settings keys-screen' },
-    h('header', { class: 'bar-top' }, button('Voltar', () => app.pop(), { cls: 'btn quiet', first: true }), h('h1', {}, 'Teclas'), button('Restaurar padrão', reset, { cls: 'btn small' })),
-    say, h('div', { class: 'cols' }, ...GROUPS.map(([title, actions]) => h('section', {}, h('h2', {}, title), ...actions.map(row)))));
+  const el = h('div', {}, h('div', { class: 'keys-top' }, say, button('Restaurar padrão', reset, { cls: 'btn small' })),
+    h('div', { class: 'key-cols' }, ...GROUPS.map(([title, actions]) => h('div', {}, h('h3', {}, title), ...actions.map(row)))));
   say.textContent = HINT;
   paint();
   void readLayout().then(() => { if (!stop) paint(); });
-  return { el, back: () => app.pop(), leave: () => { stop?.(); changed(); } };
+  return { el, stop: () => stop?.() };
 }

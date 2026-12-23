@@ -11,8 +11,9 @@ const keys = () => p.evaluate(() => JSON.parse(localStorage.getItem('linha-morta
 const cap = (n) => p.getByRole('button', { name: n });
 const state = (k) => p.evaluate((k) => app.game.input.state[k], k);
 await p.evaluate(() => app.setSettings({ quality: 'low' }));
-await p.getByRole('button', { name: 'Configurações' }).click(); await p.waitForTimeout(150); await p.screenshot({ path: `${out}/1-config.png` });
-await p.getByRole('button', { name: 'Configurar teclas' }).click(); await p.waitForTimeout(200); await p.screenshot({ path: `${out}/2-teclas.png` });
+await p.getByRole('button', { name: 'Configurações' }).click(); await p.waitForTimeout(150);
+for (const t of ['Vídeo', 'Áudio', 'Tela de jogo', 'Mouse', 'Progresso']) { await p.getByRole('tab', { name: t }).click(); await p.screenshot({ path: `${out}/1-${t}.png` }); ok(`aba ${t}`, (await p.getByRole('tabpanel').count()) === 1 && await p.getByRole('tabpanel', { name: t }).isVisible()); }
+await p.getByRole('tab', { name: 'Teclas' }).click(); await p.waitForTimeout(200); await p.screenshot({ path: `${out}/2-teclas.png` });
 await cap(/^Pular, principal/).click(); await p.screenshot({ path: `${out}/3-esperando.png` });
 await p.keyboard.press('KeyJ'); ok('pular em J', (await keys()).jump[0] === 'KeyJ');
 await cap(/^Interagir, principal/).click(); await p.keyboard.press('KeyW');
@@ -24,10 +25,11 @@ await cap(/^Agachar fixo, principal/).click(); await p.mouse.click(900, 740, { b
 await cap(/^Correr, principal/).click(); await cap(/^Mirar, alternativa/).click(); await p.keyboard.press('KeyM');
 ok('clicar em outro campo troca a captura', (await keys()).aim[1] === 'KeyM' && (await keys()).sprint[0] === 'ShiftLeft');
 await cap(/^Disparar, alternativa/).click(); await p.keyboard.press('KeyK');
-await cap(/^Placar, principal/).click(); await p.keyboard.press('Escape'); ok('Esc cancela sem sair da tela', (await keys()).scores[0] === 'Tab' && await p.locator('.keys-screen').isVisible());
+await cap(/^Placar, principal/).click(); await p.keyboard.press('Escape'); ok('Esc cancela sem sair da tela', (await keys()).scores[0] === 'Tab' && await p.locator('#panel-keys').isVisible());
 await cap(/^Examinar a faca, principal/).click(); await p.keyboard.press('Delete'); ok('Delete limpa', (await keys()).inspect[0] === null);
 await p.waitForTimeout(400); await p.screenshot({ path: `${out}/4-trocadas.png` });
-await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('lista das configurações atualizada', (await p.locator('.keylist').innerText()).includes('IASD'));
+await cap(/^Pular, alternativa/).click(); await p.getByRole('tab', { name: 'Áudio' }).click(); await p.keyboard.press('KeyP'); ok('trocar de aba desiste da captura', (await keys()).jump[1] === null);
+await p.keyboard.press('Escape'); await p.waitForTimeout(150); await p.getByRole('button', { name: 'Configurações' }).click(); ok('reabre na última aba', await p.getByRole('tabpanel', { name: 'Áudio' }).isVisible()); await p.keyboard.press('Escape');
 // Joga com as teclas novas, depois de recarregar a página.
 await p.reload(); await p.waitForTimeout(600); await p.evaluate(() => app.play(0));
 await p.locator('.loading.ready').waitFor({ timeout: 60000 }); ok('ajuda do carregamento', (await p.locator('.keys').innerText()).includes('IASD')); await p.screenshot({ path: `${out}/5-carregando.png` });
@@ -39,7 +41,7 @@ await p.keyboard.down('KeyK'); ok('K dispara', await state('fire')); await p.key
 await p.mouse.down(); ok('o botão esquerdo continua disparando', await state('fire')); await p.mouse.up(); ok('soltou o disparo', !(await state('fire')));
 await p.mouse.click(600, 400, { button: 'middle' }); ok('botão do meio agacha e fica', await state('crouch'));
 await p.evaluate(() => app.game.pause()); await p.waitForTimeout(200);
-await p.getByRole('button', { name: 'Configurações' }).click(); await p.getByRole('button', { name: 'Configurar teclas' }).click();
+await p.getByRole('button', { name: 'Configurações' }).click(); ok('sem apagar progresso no meio da fase', (await p.getByRole('tab', { name: 'Progresso' }).count()) === 0); await p.getByRole('tab', { name: 'Teclas' }).click();
 await cap(/^Arma principal, principal/).click(); await p.keyboard.press('KeyZ'); await p.waitForTimeout(400); ok('na pausa, o aviso da tela muda na hora', (await p.locator('.slots li b').first().textContent()) === 'Z');
 await p.getByRole('button', { name: 'Restaurar padrão' }).click(); await p.getByRole('alertdialog').getByRole('button', { name: 'Restaurar' }).click(); ok('restaurou', (await keys()).forward[0] === 'KeyW' && (await keys()).primary[0] === 'Digit1');
 const l = log().filter((x) => !/deprecated/.test(x)); if (l.length) process.exitCode = 1; console.log(l.join('\n')); await b.close();
