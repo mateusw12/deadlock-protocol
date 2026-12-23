@@ -3,7 +3,7 @@ import type { SimEvent } from '../core/events';
 import type { Simulation } from '../core/Simulation';
 import { GRENADES } from '../data/grenades';
 import { WEAPONS } from '../data/weapons';
-import type { TeamMatch } from '../match/TeamMatch';
+import type { MatchState } from '../match/TeamMatch';
 import { clock, h } from './dom';
 import { scoreTable } from './scoreTable';
 
@@ -28,7 +28,7 @@ export class MatchHud {
   private readonly table = h('div', { class: 'scores', hidden: true });
   private shown = '';
 
-  constructor(private readonly match: TeamMatch) {
+  constructor(private readonly match: MatchState) {
     const [ours, theirs] = match.board.sides;
     this.bar = h('div', { class: 'versus' }, h('div', { class: 'ours' }, h('span', {}, ours.name), this.score[0]), this.time, h('div', { class: 'theirs' }, this.score[1], h('span', {}, theirs.name)), this.risk);
     for (let i = 1; i < match.config.perTeam; i++) {

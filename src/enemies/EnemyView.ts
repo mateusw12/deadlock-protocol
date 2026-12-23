@@ -37,13 +37,16 @@ export class EnemyView {
   private readonly rig: Object3D;
   private readonly bones = new Map<string, Object3D>();
   private readonly rest = new Map<string, Rest>();
-  private readonly weapon: Object3D;
+  private weapon!: Object3D;
+  /** Arma mostrada ou a caminho. */
+  private shown: WeaponId;
+  private gunMats: MeshStandardMaterial[] = [];
   private readonly gripL = new Vector3();
   readonly muzzle = new Vector3();
-  private readonly muzzleNode: Object3D | undefined;
+  private muzzleNode: Object3D | undefined;
   /** Canos que giram e telha que corre, nas armas que têm. */
-  private readonly barrels: Object3D | undefined;
-  private readonly pump: Object3D | undefined;
+  private barrels: Object3D | undefined;
+  private pump: Object3D | undefined;
   private barrelSpin = 0;
   /** Segundos que faltam da bombeada e recuo atual da telha, em metros. */
   private pumpT = 0;
@@ -85,7 +88,8 @@ export class EnemyView {
   private skip = 0;
   gone = false;
 
-  private constructor(readonly enemy: Enemy, body: Object3D, weapon: Object3D, blob: Texture) {
+  private constructor(readonly enemy: Enemy, body: Object3D, weapon: Object3D, blob: Texture, private readonly assets: AssetManager) {
+    this.shown = enemy.held;
     this.rig = cloneSkinned(body);
     const dress = enemy.def.body ?? '';
     this.farLight = dress.startsWith('police') ? FAR_LIGHT.police : dress.startsWith('rust') ? FAR_LIGHT.rust : 0;
@@ -110,22 +114,7 @@ export class EnemyView {
     }
     this.root.updateMatrixWorld(true);
     this.hipY = this.bones.get('hips')?.getWorldPosition(v1).y ?? 0.95;
-    this.weapon = weapon.clone(true);
-    this.weapon.traverse((o) => {
-      const m = o as Mesh;
-      if (!m.isMesh) return;
-      if (m.name.startsWith('lens')) { m.visible = false; return; }
-      const mat = dynamicMaterial((m.material as MeshStandardMaterial).clone(), this.cube, 1.2);
-      this.mats.push(mat);
-      m.material = mat;
-      m.castShadow = false;
-    });
-    const l = this.weapon.getObjectByName('hand_l');
-    if (l) this.gripL.copy(l.position);
-    this.muzzleNode = this.weapon.getObjectByName('muzzle');
-    this.barrels = this.weapon.getObjectByName('barrels');
-    this.pump = this.weapon.getObjectByName('pump');
-    this.root.add(this.weapon);
+    this.arm(weapon);
     this.shadow = new Mesh(new PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.55, color: 0x000000 }));
     this.shadow.renderOrder = 1;
     this.root.add(this.shadow);
@@ -134,8 +123,38 @@ export class EnemyView {
   }
 
   static async create(enemy: Enemy, assets: AssetManager, blob: Texture): Promise<EnemyView> {
-    const [body, gun] = await Promise.all([assets.model(`models/enemies/${enemy.def.body ?? enemy.def.kind}.glb`, true), assets.model(`models/weapons/${enemy.def.weapon}.glb`, true)]);
-    return new EnemyView(enemy, body, gun, blob);
+    const [body, gun] = await Promise.all([assets.model(`models/enemies/${enemy.def.body ?? enemy.def.kind}.glb`, true), assets.model(`models/weapons/${enemy.held}.glb`, true)]);
+    return new EnemyView(enemy, body, gun, blob, assets);
+  }
+
+  private arm(model: Object3D): void {
+    this.weapon?.removeFromParent();
+    for (const m of this.gunMats) m.dispose();
+    this.gunMats = [];
+    this.weapon = model.clone(true);
+    this.weapon.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh) return;
+      if (m.name.startsWith('lens')) { m.visible = false; return; }
+      const mat = dynamicMaterial((m.material as MeshStandardMaterial).clone(), this.cube, 1.2);
+      this.gunMats.push(mat);
+      m.material = mat;
+      m.castShadow = false;
+    });
+    const l = this.weapon.getObjectByName('hand_l');
+    // Faca não tem apoio: a mão esquerda fica solta à frente do corpo.
+    if (l) this.gripL.copy(l.position); else this.gripL.set(-0.2, -0.04, 0);
+    this.muzzleNode = this.weapon.getObjectByName('muzzle');
+    this.barrels = this.weapon.getObjectByName('barrels');
+    this.pump = this.weapon.getObjectByName('pump');
+    this.slide = 0;
+    this.root.add(this.weapon);
+  }
+  /** Troca o modelo quando a pessoa troca de arma; até ele chegar, fica a anterior. */
+  private async rearm(id: WeaponId): Promise<void> {
+    this.shown = id;
+    const model = await this.assets.model(`models/weapons/${id}.glb`, true);
+    if (this.shown === id && !this.gone && this.deadFor < 0 && this.root.parent) this.arm(model);
   }
 
   hit(): void { this.flinch = 1; }
@@ -178,6 +197,7 @@ export class EnemyView {
     // A simulação anda em passos fixos; o corpo suaviza entre eles.
     // Avança na velocidade dele e corrige aos poucos, sem atraso nem tremor.
     if (this.deadFor < 0) {
+      if (e.held !== this.shown) void this.rearm(e.held);
       const p = this.root.position;
       v2.set(e.pos.x, e.pos.y, e.pos.z);
       if (p.distanceToSquared(v2) > 1) { p.copy(v2); this.yaw = e.yaw; }
@@ -431,7 +451,7 @@ export class EnemyView {
   }
 
   dispose(): void {
-    for (const m of this.mats) m.dispose();
+    for (const m of [...this.mats, ...this.gunMats]) m.dispose();
     this.shadow.geometry.dispose();
     (this.shadow.material as MeshBasicMaterial).dispose();
     this.root.removeFromParent();

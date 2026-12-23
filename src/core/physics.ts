@@ -4,14 +4,14 @@ import type { MaterialId } from '../data/materials';
 import { propInfo } from '../data/props';
 import type { LevelDef } from '../levels/types';
 
-export const G = { WORLD: 1, CLIP: 2, PLAYER: 4, ENEMY: 8, GATE: 16, /** Bots do time do jogador: balas e corpo dele passam por eles. 32 é a casca das granadas. */ ALLY: 64, GLASS: 128, DOOR: 256, /** Miudeza solta: leva tiro, mas não barra ninguém. */ LOOSE: 512 } as const;
+export const G = { WORLD: 1, CLIP: 2, PLAYER: 4, ENEMY: 8, GATE: 16, /** Bots do time do jogador: balas e corpo dele passam por eles. 32 é a casca das granadas. */ ALLY: 64, GLASS: 128, DOOR: 256, /** Miudeza solta: leva tiro, mas não barra ninguém. */ LOOSE: 512, /** Pessoa no time adversário, só em rede. */ RIVAL: 1024 } as const;
 const groups = (member: number, filter: number): number => ((member << 16) | filter) >>> 0;
 /** Máscara para consultas: enxerga os grupos indicados. */
 export const mask = (...g: number[]): number => groups(0xffff, g.reduce((a, b) => a | b, 0));
 
 export const SOLID_MASK = mask(G.WORLD, G.CLIP, G.GATE, G.DOOR, G.GLASS);
 export const SIGHT_MASK = mask(G.WORLD, G.GATE, G.DOOR);
-export const PLAYER_SHOT_MASK = mask(G.WORLD, G.GATE, G.DOOR, G.GLASS, G.LOOSE, G.ENEMY);
+export const PLAYER_SHOT_MASK = mask(G.WORLD, G.GATE, G.DOOR, G.GLASS, G.LOOSE, G.ENEMY, G.RIVAL);
 export const ENEMY_SHOT_MASK = mask(G.WORLD, G.GATE, G.DOOR, G.GLASS, G.LOOSE, G.PLAYER, G.ALLY);
 export const NAV_MASK = mask(G.WORLD, G.CLIP);
 

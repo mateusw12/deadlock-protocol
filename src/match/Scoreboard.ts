@@ -1,6 +1,10 @@
 import type { Team } from '../enemies/Enemy';
 import { sidesOf, type Sides } from './squads';
 
+/** Uma pessoa na partida. */
+export interface Crew { name: string; team: Team }
+export const SOLO: readonly Crew[] = [{ name: 'Você', team: 0 }];
+
 export interface Member {
   /** Posição na lista de participantes. */
   readonly id: number;
@@ -8,7 +12,10 @@ export interface Member {
   /** Lugar dentro do time. */
   readonly seat: number;
   readonly name: string;
+  /** Pessoa; em rede, no aparelho de cada um, só ela mesma. */
   readonly human: boolean;
+  /** Qual das pessoas, ou -1 para bot. */
+  readonly crew: number;
   kills: number;
   deaths: number;
 }
@@ -20,10 +27,11 @@ export class Scoreboard {
   readonly score: [number, number] = [0, 0];
   over = false;
 
-  constructor(perTeam: number, public left: number, readonly sides: Sides = sidesOf('police'), player = 'Você') {
+  constructor(perTeam: number, public left: number, readonly sides: Sides = sidesOf('police'), crew: readonly Crew[] = SOLO, mine?: Crew) {
     for (const team of [0, 1] as const) for (let seat = 0; seat < perTeam; seat++) {
-      const human = team === 0 && seat === 0;
-      this.members.push({ id: this.members.length, team, seat, name: human ? player : sides[team].names[seat % sides[team].names.length]!, human, kills: 0, deaths: 0 });
+      // As pessoas ocupam os primeiros lugares do time delas.
+      const who = crew.filter((c) => c.team === team)[seat];
+      this.members.push({ id: this.members.length, team, seat, name: who ? who.name : sides[team].names[seat % sides[team].names.length]!, human: who !== undefined && (!mine || who === mine), crew: who ? crew.indexOf(who) : -1, kills: 0, deaths: 0 });
     }
   }
 

@@ -6,6 +6,7 @@ import { HEAD_BONUS } from '../combat/shield';
 import { ENEMY_SHOT_MASK, G, newHit, PLAYER_SHOT_MASK, SIGHT_MASK, SOLID_MASK, type PhysicsWorld, type RayHit } from '../core/physics';
 import type { Rng } from '../core/rng';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
+import type { GunId, WeaponId } from '../data/weapons';
 import type { EnemySpawn, LevelDef } from '../levels/types';
 import type { NavGrid, Point } from './nav';
 
@@ -91,6 +92,8 @@ const SENSE = 2.2;
 const SENSE_CROUCHED = 0.9;
 const MAX_KNOCK = 8;
 const hit = newHit();
+/** O jogador deste aparelho, do ponto de vista de uma cópia de rede. */
+const VIEWER: TargetView = { id: PLAYER_ID, team: 0, pos: { x: 0, y: 0, z: 0 }, eyeY: 0, vel: { x: 0, y: 0, z: 0 }, crouched: false, alive: true, safe: false };
 
 export class Enemy implements Vitals, TargetView {
   readonly def: EnemyDef;
@@ -107,6 +110,8 @@ export class Enemy implements Vitals, TargetView {
   state: AIState = 'patrol';
   crouched = false;
   firing = 0;
+  /** Arma na mão; só muda em pessoas numa partida em rede. */
+  held: WeaponId;
   safe = false;
   orders: Orders | null = null;
   /** Segundos restantes atordoado pelo clarão e fugindo de uma granada. */
@@ -144,6 +149,7 @@ export class Enemy implements Vitals, TargetView {
 
   constructor(readonly id: number, readonly spawn: EnemySpawn, phys: PhysicsWorld, nav: NavGrid, private readonly level: LevelDef, rng: Rng, o: { team?: Team; def?: EnemyDef } = {}) {
     this.def = o.def ?? ENEMIES[spawn.kind];
+    this.held = this.def.weapon;
     this.team = o.team ?? 1;
     const n = nav.nearest(spawn.p[0], spawn.p[1], spawn.p[2], 2.5);
     const p = n >= 0 ? nav.point(n) : spawn.p;
@@ -159,6 +165,8 @@ export class Enemy implements Vitals, TargetView {
   }
 
   get alive(): boolean { return this.state !== 'dead'; }
+  /** Arma de fogo que se ouve quando ele atira. */
+  get gun(): GunId { return this.held === 'knife' || this.held === 'karambit' ? this.def.weapon : this.held; }
   get eyeY(): number { return this.pos.y + this.def.headY - 0.06 - (this.crouched ? 0.45 : 0); }
 
   /** 0–1: quanto falta para identificar o adversário da vez (indicador na tela). */
@@ -556,7 +564,7 @@ export class Enemy implements Vitals, TargetView {
     const { kind, enemyId, head } = hit.tag, struck = got && (kind === 'player' || kind === 'enemy'), n = { x: hit.nx, y: hit.ny, z: hit.nz }, surface = hit.tag.surface;
     const dir = { x: dx, y: dy, z: dz }, stop = ctx.deflect(from, dir, dist, this);
     ctx.emit({ type: 'enemyShot', id: this.id, from, to: stop ?? to, hit: struck || stop !== null });
-    if (stop === null && struck) ctx.hurt(kind === 'player' ? PLAYER_ID : enemyId, this.def.damage * (d > 25 && this.def.kind !== 'marksman' ? 0.7 : 1) * (kind === 'enemy' && head ? HEAD_BONUS : 1), head, from, to, dir, this);
+    if (stop === null && struck) ctx.hurt(enemyId, this.def.damage * (d > 25 && this.def.kind !== 'marksman' ? 0.7 : 1) * (kind === 'enemy' && head ? HEAD_BONUS : 1), head, from, to, dir, this);
     else if (stop === null && got) ctx.emit({ type: 'impact', p: to, n, surface, byPlayer: false });
     ctx.heard(this);
     this.firing = 0.12;
@@ -671,6 +679,23 @@ export class Enemy implements Vitals, TargetView {
       this.pos.x = nx; this.pos.z = nz;
     }
     if (this.stuck > 1.5) { this.stuck = 0; this.repath = 0; }
+  }
+
+  /** Cópia de rede: a IA roda no servidor e aqui só chega o resultado. `aware` é quanto ele percebeu deste jogador. */
+  mirror(o: { x: number; y: number; z: number; yaw: number; pitch: number; vx: number; vz: number; state: AIState; crouched: boolean; reel: number; seen: boolean; aware: number; held: WeaponId }): void {
+    this.pos.x = o.x; this.pos.y = o.y; this.pos.z = o.z;
+    this.yaw = o.yaw; this.aimPitch = o.pitch; this.state = o.state; this.crouched = o.crouched; this.reel = o.reel; this.held = o.held;
+    this.focus.who = VIEWER; this.focus.seen = o.seen; this.focus.awareness = o.aware;
+    this.sync();
+    this.vel.x = o.vx; this.vel.z = o.vz;
+  }
+  /** Entre dois avisos do servidor, segue na última velocidade conhecida. */
+  coast(dt: number): void {
+    const { x, z } = this.vel;
+    this.pos.x += x * dt; this.pos.z += z * dt;
+    this.firing = Math.max(0, this.firing - dt);
+    this.sync();
+    this.vel.x = x; this.vel.z = z;
   }
 
   /** Velocidade do giro, em rad/s. */

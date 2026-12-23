@@ -12,7 +12,7 @@
 - Desarmar leva 15 s na mão e 7 s com o kit, que só a defesa compra (400 do dinheiro da partida). O kit se perde com quem morre.
 - A Ferrugem sempre ataca e a Polícia sempre defende: na troca de lado, os jogadores trocam também de time e de roupa.
 - Vira o modo principal do menu. Campanha e Partida Livre continuam como modos secundários.
-- Online fica para a versão em Unity. Aqui a regra já nasce separada do desenho, para poder ser portada.
+- Rede local para dois jogadores já existe na Partida Livre (`src/net`); no modo com bomba, fica para depois. Online pela internet fica para a versão em Unity. Aqui a regra já nasce separada do desenho, para poder ser portada.
 
 ### Regras propostas (valores a ajustar jogando)
 

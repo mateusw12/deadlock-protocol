@@ -5,7 +5,7 @@ import type { Simulation } from '../core/Simulation';
 import { GEAR } from '../data/gear';
 import { GRENADE_LIST, GRENADES } from '../data/grenades';
 import type { LevelDef } from '../levels/types';
-import type { TeamMatch } from '../match/TeamMatch';
+import type { MatchState } from '../match/TeamMatch';
 import { clock, h } from './dom';
 import { MatchHud } from './MatchHud';
 import { Minimap } from './Minimap';
@@ -35,7 +35,7 @@ export class Hud {
   /** Placar, abates e aliados; só na partida livre. */
   private readonly versus: MatchHud | null;
 
-  constructor(level: LevelDef, match: TeamMatch | null = null) {
+  constructor(level: LevelDef, match: MatchState | null = null) {
     this.versus = match ? new MatchHud(match) : null;
     const mk = (k: string, tag: 'div' | 'span' | 'b' | 'kbd' = 'div', cls = k): HTMLElement => (this.t[k] = h(tag, { class: cls }));
     this.map = new Minimap(level);

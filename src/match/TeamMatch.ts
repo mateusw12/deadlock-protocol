@@ -8,7 +8,7 @@ import type { NavGrid } from '../enemies/nav';
 import type { EnemySpawn, LevelDef } from '../levels/types';
 import type { MatchConfig } from './config';
 import { profileOf } from './roster';
-import { Scoreboard, type Member } from './Scoreboard';
+import { Scoreboard, SOLO, type Crew, type Member } from './Scoreboard';
 import { around, openYaw, pickBases, pickSpawn } from './spawns';
 import { sidesOf } from './squads';
 
@@ -23,24 +23,40 @@ export interface MatchWorld {
   phys: PhysicsWorld;
   rng: Rng;
   me: TargetView & { safe: boolean };
+  /** Todas as pessoas, na ordem de `Crew`; `me` é a primeira. */
+  people: readonly (TargetView & { safe: boolean })[];
   /** Lista viva de alvos: quem cai sai dela. */
   targets: TargetView[];
-  emit(e: SimEvent): void;
+  /** `crew`: assunto só dessa pessoa. */
+  emit(e: SimEvent, crew?: number): void;
   spawn(s: EnemySpawn, team: Team, def: EnemyDef): Enemy;
-  revive(at: P3, yaw: number): void;
+  revive(at: P3, yaw: number, crew?: number): void;
   finish(): void;
 }
 
 interface Seat { member: Member; body: TargetView | null; downFor: number; safeFor: number; last: P3 | null }
+export type Killer = { name: string; team: Team; weapon: Author['weapon'] } | null;
+/** O que a interface lê de uma partida, local ou em rede. */
+export interface MatchState {
+  readonly board: Scoreboard;
+  readonly config: MatchConfig;
+  /** Segundos até o jogador voltar, ou zero se está de pé. */
+  readonly wait: number;
+  /** Quem derrubou o jogador por último. */
+  readonly killer: Killer;
+  memberOf(body: number): Member | null;
+}
 interface Push { at: P3; until: number; who: Set<number> }
 
 /** Mata-mata em times: nascer, cair, voltar, contar e mandar os bots atrás de combate. */
-export class TeamMatch {
+export class TeamMatch implements MatchState {
   readonly board: Scoreboard;
   /** Cópia da escolha do jogador; `friendlyFire` pode mudar a qualquer momento. */
   readonly config: MatchConfig;
-  /** Quem derrubou o jogador por último. */
-  killer: { name: string; team: Team; weapon: Author['weapon'] } | null = null;
+  /** Quem derrubou cada pessoa por último. */
+  readonly killers: Killer[] = [];
+  /** Pessoas que saíram e não voltam ao campo. */
+  private readonly left = new Set<number>();
   private readonly seats: Seat[];
   private readonly byBody = new Map<number, Seat>();
   private readonly push: [Push | null, Push | null] = [null, null];
@@ -48,9 +64,9 @@ export class TeamMatch {
   private time = 0;
   private warned = false;
 
-  constructor(config: MatchConfig, private readonly w: MatchWorld) {
+  constructor(config: MatchConfig, private readonly w: MatchWorld, crew: readonly Crew[] = SOLO) {
     this.config = { ...config };
-    this.board = new Scoreboard(config.perTeam, config.minutes * 60, sidesOf(config.squad));
+    this.board = new Scoreboard(config.perTeam, config.minutes * 60, sidesOf(config.squad), crew);
     this.seats = this.board.members.map((member) => ({ member, body: null, downFor: 0, safeFor: 0, last: null }));
     this.nextPush = [w.rng.range(8, 16), w.rng.range(8, 16)];
     const bases = pickBases(w.nav, w.phys, w.rng);
@@ -63,7 +79,9 @@ export class TeamMatch {
   }
 
   /** Tempo até o jogador voltar, ou zero se está de pé. */
-  get wait(): number { const s = this.seats[0]!; return s.body ? 0 : Math.max(0, RESPAWN - s.downFor); }
+  get wait(): number { return this.waitOf(0); }
+  waitOf(crew: number): number { const s = this.seats.find((q) => q.member.crew === crew)!; return s.body ? 0 : Math.max(0, RESPAWN - s.downFor); }
+  get killer(): Killer { return this.killers[0] ?? null; }
   memberOf(body: number): Member | null { return this.byBody.get(body)?.member ?? null; }
 
   private enter(s: Seat, at: P3): void {
@@ -72,16 +90,25 @@ export class TeamMatch {
     s.downFor = 0;
     s.safeFor = SHIELDED;
     if (m.human) {
-      w.revive(at, yaw);
-      s.body = w.me;
-      w.me.safe = true;
-      if (!w.targets.includes(w.me)) w.targets.push(w.me);
+      const me = w.people[m.crew]!;
+      w.revive(at, yaw, m.crew);
+      s.body = me;
+      me.safe = true;
+      if (!w.targets.includes(me)) w.targets.push(me);
     } else {
       const def = profileOf(m.seat, this.board.sides[m.team].id), e = w.spawn({ kind: def.kind, p: [at.x, at.y, at.z], yaw, patrol: [], group: 'match', alerted: false }, m.team, def);
       e.safe = true;
       s.body = e;
     }
     this.byBody.set(s.body.id, s);
+  }
+
+  /** Tira uma pessoa da partida; o lugar dela fica vazio. */
+  retire(crew: number): void {
+    const s = this.seats.find((q) => q.member.crew === crew), i = s?.body ? this.w.targets.indexOf(s.body) : -1;
+    this.left.add(crew);
+    if (i >= 0) this.w.targets.splice(i, 1);
+    if (s) s.body = null;
   }
 
   /** Alguém caiu. */
@@ -94,11 +121,11 @@ export class TeamMatch {
     const i = this.w.targets.indexOf(victim);
     if (i >= 0) this.w.targets.splice(i, 1);
     this.board.kill(k?.id ?? null, s.member.id);
-    if (s.member.human) this.killer = k ? { name: k.name, team: k.team, weapon: by.weapon } : null;
+    if (s.member.human) this.killers[s.member.crew] = k ? { name: k.name, team: k.team, weapon: by.weapon } : null;
     this.w.emit({ type: 'kill', by: k?.id ?? null, victim: s.member.id, weapon: by.weapon, head });
   }
 
-  update(dt: number, input: PlayerInput): void {
+  update(dt: number, inputs: readonly PlayerInput[]): void {
     this.time += dt;
     if (this.board.tick(dt)) {
       this.w.emit({ type: 'matchOver', winner: this.board.winner });
@@ -108,23 +135,25 @@ export class TeamMatch {
     if (!this.warned && this.board.left <= 60) { this.warned = true; this.w.emit({ type: 'lastMinute' }); }
     for (const s of this.seats) {
       if (s.body) { if (s.safeFor > 0 && (s.safeFor -= dt) <= 0) this.expose(s.body); continue; }
+      if (this.left.has(s.member.crew)) continue;
       s.downFor += dt;
       if (s.downFor < RESPAWN) continue;
       const { targets, nav, phys, rng } = this.w;
       this.enter(s, pickSpawn(nav, phys, rng, targets.filter((t) => t.team !== s.member.team), targets.map((t) => t.pos), s.last));
-      if (!s.member.human) continue;
+      const input = inputs[s.member.crew];
+      if (!input) continue;
       // A mira é da entrada: sem isto o jogador voltaria olhando para onde caiu.
       input.yaw = openYaw(phys, s.last!);
       input.pitch = 0;
       input.slot = 0;
       input.reload = input.inspect = input.quick = false;
-      this.w.emit({ type: 'playerSpawn' });
+      this.w.emit({ type: 'playerSpawn' }, s.member.crew);
     }
     for (const team of [0, 1] as const) this.command(team);
   }
 
   private expose(b: TargetView): void { (b as { safe: boolean }).safe = false; }
-  private bots(team: Team): Enemy[] { return this.w.targets.filter((t) => t.team === team && t !== this.w.me) as Enemy[]; }
+  private bots(team: Team): Enemy[] { return this.w.targets.filter((t) => t.team === team && !this.w.people.includes(t as MatchWorld['me'])) as Enemy[]; }
   private foe(team: Team): TargetView | null {
     const all = this.w.targets.filter((t) => t.team !== team);
     return all.length ? this.w.rng.pick(all) : null;
@@ -148,10 +177,10 @@ export class TeamMatch {
 
   /** Para onde um bot sem alvo vai agora. */
   goal(e: Enemy): P3 | null {
-    const { rng, nav, me } = this.w, push = this.push[e.team];
+    const { rng, nav, people } = this.w, mates = people.filter((p) => p.team === e.team && p.alive), push = this.push[e.team];
     if (push?.who.has(e.id) && Math.hypot(e.pos.x - push.at.x, e.pos.z - push.at.z) > 5) return this.near(push.at, 4);
     const luck = rng.next();
-    if (e.team === me.team && me.alive && luck < 0.2) return this.near(me.pos, 7);
+    if (mates.length && luck < 0.2) return this.near(mates[e.id % mates.length]!.pos, 7);
     const foe = this.foe(e.team);
     // Uma ideia vaga de onde está a briga, nunca a posição exata.
     if (foe && luck < 0.8) return this.near(foe.pos, 13);

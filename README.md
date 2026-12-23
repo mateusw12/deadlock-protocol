@@ -1,6 +1,6 @@
 # Linha Morta
 
-FPS single-player para navegador: cinco fases, três tipos de inimigo, vinte armas de fogo e duas facas fictícias, granadas, coletes, escudo, loja e upgrades. TypeScript, Vite, Three.js (WebGL 2) e Rapier. Sem servidor: o progresso fica no `localStorage`.
+FPS single-player para navegador: cinco fases, três tipos de inimigo, vinte armas de fogo e duas facas fictícias, granadas, coletes, escudo, loja e upgrades. TypeScript, Vite, Three.js (WebGL 2) e Rapier. O progresso fica no `localStorage`.
 
 Próxima tarefa: modo principal 5 contra 5 com bomba. Plano e pendências em [docs/A_FAZER.md](docs/A_FAZER.md).
 
@@ -14,7 +14,18 @@ npm run dev        # desenvolvimento em http://localhost:5173
 npm test           # testes de regras e das cinco fases
 npm run build      # checa tipos e gera dist/
 npm run preview    # serve o dist/ para conferir
+npm run lan        # gera e abre o jogo para a rede local, na porta 5173
 ```
+
+## Jogar em rede local
+
+Dois jogadores no mesmo Wi-Fi, na Partida Livre, com bots completando os times.
+
+1. Quem hospeda roda `npm run lan`, abre `http://localhost:5173` e entra em **Rede local**. A sala mostra o endereço para o colega.
+2. O colega abre esse endereço no navegador, entra em **Rede local** e escolhe jogar junto ou contra.
+3. Quem hospeda começa a partida.
+
+Se o endereço não abrir, libere o Node.js no Firewall do Windows para esse tipo de rede. Wi-Fi de empresa ou de visitantes pode impedir um aparelho de falar com o outro.
 
 ## Publicar
 
@@ -47,6 +58,7 @@ src/player       jogador e arma em primeira pessoa
 src/combat       armas, facas, granadas, escudo, dano e sangue
 src/enemies      IA, navegação e modelos animados
 src/match        Partida Livre: times, nascimento, placar e regras
+src/net          partida em rede local: sala, servidor e previsão no navegador
 src/world        portas, vidros, pneus, objetos soltos e o que explode
 src/levels       fases em dados, peças de cenário, objetivos, luz
 src/persistence  save com versão e economia
@@ -73,6 +85,7 @@ O que aparece além do muro nas fases a céu aberto fica em `src/levels/surround
 - `npm test`: economia, progressão, inventário, combate e as cinco fases (surgimentos válidos, caminhos, conclusão e derrota).
 - `node tests/browser/flow.mjs chrome` ou `firefox`, com o `npm run dev` ligado: joga com mouse e teclado de verdade no navegador instalado (compra, tiro, recarga, pausa, reinício, progresso salvo). Para testar o build, rode `npm run preview` e defina `URL1=http://localhost:4173/`.
 - `node tests/browser/freeplay.mjs <pasta>`: configura e joga uma Partida Livre.
+- `node tests/browser/lan.mjs <pasta>`: dois navegadores na mesma partida em rede; defina `URL0=http://<ip>:5173/?debug`, com o `npm run lan` ligado.
 - `node tests/browser/gear.mjs <pasta>`, `grenades.mjs` e `melee.mjs`: compram, usam e fotografam proteção, granadas e facas. O endereço com `?debug` vai em `URL0`.
 - `node tests/browser/blood.mjs <pasta> [qualidade]`: sangue ligado e desligado, com fotos e custo por quadro.
 - Abrir com `?debug` expõe `window.app` no console e dispensa a captura do cursor. O contador de FPS fica em Configurações → Mostrar FPS.

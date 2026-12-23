@@ -7,6 +7,7 @@ import type { GrenadeId } from '../data/grenades';
 import { WEAPONS, type WeaponId } from '../data/weapons';
 import type { ProbeGrid } from '../levels/LevelView';
 import { GrenadeHold } from './GrenadeHold';
+import { RecoilSpring, TurnSway } from './gunMotion';
 import { HandRig, type HandFrame } from './handPoses';
 import type { Player } from './Player';
 import { ShieldHold } from './ShieldHold';
@@ -73,11 +74,10 @@ export class ViewModel {
   /** Força do clarão do último tiro. */
   private flare = 1;
   private bob = 0;
-  private readonly sway = { x: 0, y: 0 };
-  private lastYaw = 0;
-  private lastPitch = 0;
-  private recoil = 0;
-  private recoilV = 0;
+  /** Passada mostrada, em m/s: a da simulação muda em degraus de um passo. */
+  private pace = 0;
+  private readonly sway = new TurnSway();
+  private readonly recoil = new RecoilSpring();
   private roll = 0;
   private boltT = 0;
   private reloadT = 0;
@@ -168,18 +168,19 @@ export class ViewModel {
     this.current = id;
     this.hands?.setWeapon(id);
     this.lower = 1;
+    this.sway.rebase();
     this.reloadT = this.reloadLen = this.feed = this.leverT = this.inspectT = 0;
     this.swingT = -1;
     this.drawT = WEAPONS[id].melee ? DRAW_TIME : 0;
     for (const [k, g] of this.guns) g.root.visible = k === id;
   }
-  fire(strength: number, soft: boolean): void { this.recoilV += 1.6 + strength * 0.75; this.roll = (Math.random() - 0.5) * 0.05 * strength; this.flashT = FLASH_TIME; this.flare = soft ? 0.8 : 1.9; this.boltT = 1; this.leverT = 0.52; this.hands?.pull(); this.flash.rotation.z = Math.random() * 6.28; this.flash.scale.setScalar((0.75 + Math.random() * 0.45) * Math.min(1.4, 0.85 + strength * 0.15)); this.tongue.scale.z = 0.7 + Math.random() * 0.7; }
+  fire(strength: number, soft: boolean): void { this.recoil.v += 1.6 + strength * 0.75; this.roll = (Math.random() - 0.5) * 0.05 * strength; this.flashT = FLASH_TIME; this.flare = soft ? 0.8 : 1.9; this.boltT = 1; this.leverT = 0.52; this.hands?.pull(); this.flash.rotation.z = Math.random() * 6.28; this.flash.scale.setScalar((0.75 + Math.random() * 0.45) * Math.min(1.4, 0.85 + strength * 0.15)); this.tongue.scale.z = 0.7 + Math.random() * 0.7; }
   swing(kind: MeleeKind, side: SwingSide, seconds: number, windup: number): void {
     this.hit = { path: SWINGS[kind === 'stab' ? 'stab' : side > 0 ? 'right' : 'left'], len: seconds, windup };
     this.swingT = this.inspectT = 0;
   }
   /** Tranco da lâmina ao encontrar corpo ou parede. */
-  jolt(): void { this.recoilV += 1.5; this.roll += (Math.random() - 0.5) * 0.12; }
+  jolt(): void { this.recoil.v += 1.5; this.roll += (Math.random() - 0.5) * 0.12; }
   /** Tiro no escudo; abaixado, só o tranco aparece. */
   shieldHit(u: number, vert: number, raised: boolean, reduce: boolean): void { if (raised) this.shield?.hit(u, vert, reduce); else this.jolt(); }
   inspect(): void { if (this.inspectT <= 0) this.inspectT = INSPECT_TIME; }
@@ -189,31 +190,26 @@ export class ViewModel {
   rack(): void { this.leverT = 0.6; }
   landed(speed: number): void { this.land = Math.min(1, speed / 9); }
 
-  update(dt: number, p: Player, main: PerspectiveCamera, probes: ProbeGrid, reduce: boolean): void {
+  /** `look` é o giro do jogador; `aimed` e `guard`, a mira e o escudo entre os dois últimos passos da simulação. */
+  update(dt: number, p: Player, look: { yaw: number; pitch: number }, aimed: number, guard: number, main: PerspectiveCamera, probes: ProbeGrid, reduce: boolean): void {
     const g = this.guns.get(this.current);
     if (!g || !this.hands) return;
     this.camera.aspect = main.aspect;
-    this.camera.fov = MathUtils.lerp(54, 44, p.aim);
+    this.camera.fov = MathUtils.lerp(54, 44, aimed);
     this.camera.updateProjectionMatrix();
     this.camera.quaternion.copy(main.quaternion);
     this.sinceProbe += dt;
     if (this.sinceProbe > 0.1) { this.sinceProbe = 0; probes.sample(p.pos.x, p.pos.y + 1.3, p.pos.z, this.target); }
     this.cube.set(this.target, Math.min(1, dt * 5));
 
-    const aim = p.aim * p.aim * (3 - 2 * p.aim);
+    const aim = aimed * aimed * (3 - 2 * aimed);
     const speed = Math.hypot(p.vel.x, p.vel.z);
     const k = reduce ? 0.35 : 1;
     this.bob += dt * (p.grounded ? 2.2 + speed * 1.55 : 0.5);
-    const amp = (p.grounded ? Math.min(1, speed / 6) : 0) * (1 - aim * 0.88) * k;
-    const dYaw = Math.atan2(Math.sin(p.yaw - this.lastYaw), Math.cos(p.yaw - this.lastYaw));
-    const dPitch = p.pitch - this.lastPitch;
-    this.lastYaw = p.yaw; this.lastPitch = p.pitch;
-    this.sway.x = MathUtils.damp(this.sway.x, MathUtils.clamp(dYaw / Math.max(dt, 0.004), -6, 6), 10, dt);
-    this.sway.y = MathUtils.damp(this.sway.y, MathUtils.clamp(dPitch / Math.max(dt, 0.004), -6, 6), 10, dt);
-    // Mola do recuo; passo limitado para não divergir com poucos quadros por segundo.
-    const h = Math.min(dt, 1 / 30);
-    this.recoilV += (-190 * this.recoil - 19 * this.recoilV) * h;
-    this.recoil += this.recoilV * h;
+    this.pace = MathUtils.damp(this.pace, p.grounded ? Math.min(6, speed) : 0, 30, dt);
+    const amp = Math.min(1, this.pace / 6) * (1 - aim * 0.88) * k;
+    this.sway.update(dt, look.yaw, look.pitch);
+    this.recoil.update(dt);
     this.roll = MathUtils.damp(this.roll, 0, 12, dt);
     this.boltT = Math.max(0, this.boltT - dt * 14);
     this.lower = MathUtils.damp(this.lower, p.switching > 0.2 ? 1 : 0, 13, dt);
@@ -228,15 +224,15 @@ export class ViewModel {
     const sw = (1 - aim * 0.8) * k;
     v.x += Math.sin(this.bob) * 0.011 * amp + this.sway.x * 0.0035 * sw;
     v.y += -Math.abs(Math.cos(this.bob)) * 0.012 * amp + breathe - this.sway.y * 0.003 * sw - this.land * 0.05;
-    v.z += this.recoil * 0.075 * (1 - aim * 0.35);
-    e.set(this.recoil * 0.11 * (1 - aim * 0.75) + this.sway.y * 0.012 * sw, this.sway.x * 0.016 * sw, this.roll + this.sway.x * 0.012 * sw + Math.sin(this.bob) * 0.01 * amp);
+    v.z += this.recoil.x * 0.075 * (1 - aim * 0.35);
+    e.set(this.recoil.x * 0.11 * (1 - aim * 0.75) + this.sway.y * 0.012 * sw, this.sway.x * 0.016 * sw, this.roll + this.sway.x * 0.012 * sw + Math.sin(this.bob) * 0.01 * amp);
     // Corrida: arma cruzada junto ao corpo.
     const s = this.sprint * (1 - aim);
     v.x -= 0.03 * s; v.y -= 0.035 * s; v.z += 0.05 * s;
     e.x -= 0.28 * s; e.y += 0.62 * s; e.z += 0.16 * s;
     v.y -= this.lower * 0.24; e.x -= this.lower * 0.7;
     // Escudo levantado: a outra mão recolhe a arma para trás da placa.
-    const cover = p.guard * p.guard * (3 - 2 * p.guard);
+    const cover = guard * guard * (3 - 2 * guard);
     v.x += cover * 0.06; v.y -= cover * 0.13; v.z += cover * 0.17; e.x += cover * 0.85; e.z -= cover * 0.15;
     const hf = this.handFrame;
     hf.dt = dt; hf.reach = hf.lever = hf.pump = hf.spin = 0; hf.body = hf.rig = hf.shield = undefined;
@@ -299,13 +295,14 @@ export class ViewModel {
     if (this.shield) {
       this.carry.quaternion.copy(this.camera.quaternion);
       this.toShield.compose(v, q, ONE).invert();
-      this.shield.update(dt, p.guard, hf.grenade !== undefined, this.sway, Math.sin(this.bob) * 0.012 * amp, this.sprint);
+      this.shield.update(dt, guard, hf.grenade !== undefined, this.sway, Math.sin(this.bob) * 0.012 * amp, this.sprint);
       // Granada precisa das duas mãos: o escudo sai de quadro.
       if (!hf.grenade) hf.shield = this.toShield.multiply(this.shield.matrix);
     }
     this.hands.update(hf);
     if (hf.grenade) this.nade.pin(this.hands.pin, this.left);
     else if (this.left) this.left.visible = true;
+    // Luneta: liga no mesmo passo em que o HUD mostra a dela.
     this.rig.visible = !(p.weapon.def.scope && p.aim > 0.8);
 
     this.flashT -= dt;

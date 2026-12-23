@@ -18,7 +18,9 @@ import { profileOf } from '../match/roster';
 import { sidesOf, SQUADS } from '../match/squads';
 import { RESPAWN } from '../match/TeamMatch';
 import type { LevelOutcome } from '../persistence/economy';
+import type { Replica } from '../net/Replica';
 import type { SaveData } from '../persistence/save';
+import { CameraMotion, STILL } from '../player/CameraMotion';
 import { Daze } from '../player/Daze';
 import { ViewModel } from '../player/ViewModel';
 import { FlashOverlay } from '../ui/FlashOverlay';
@@ -47,6 +49,8 @@ export interface GameHooks {
 interface Run {
   level: LevelDef;
   sim: Simulation;
+  /** A mesma `sim` quando a partida é em rede: ela não para na pausa. */
+  net: Replica | null;
   view: LevelView;
   vm: ViewModel;
   fx: Effects;
@@ -62,6 +66,8 @@ const STEP: Record<SurfaceKind, 'stepHard' | 'stepMetal' | 'stepWood' | 'stepDir
 const IMPACT: Record<SurfaceKind, 'impactHard' | 'impactMetal' | 'impactWood'> = { concrete: 'impactHard', glass: 'impactHard', dirt: 'impactHard', metal: 'impactMetal', wood: 'impactWood' };
 const PICKED = { ammo: 'Munição', health: 'Kit médico', armor: 'Proteção' } as const;
 const MAX_STEPS = 5;
+/** Por segundo: o recuo chega à câmera em uns 50 ms, antes do tiro seguinte mesmo na arma mais rápida. */
+const KICK_RISE = 45;
 const v = new Vector3();
 const w = new Vector3();
 const fwd = new Vector3();
@@ -87,6 +93,7 @@ export class Game {
   private clock = 0;
   private hurt = 0;
   private readonly daze = new Daze();
+  private readonly motion = new CameraMotion();
   private endIn = 0;
   /** Adaptação do olho: multiplica a exposição conforme a luz em volta. */
   private adapt = 1;
@@ -94,6 +101,14 @@ export class Game {
   private readonly eye0 = new Vector3();
   private readonly eye1 = new Vector3();
   private kick0 = { p: 0, y: 0 };
+  /** Mira e escudo no passo anterior. */
+  private aim0 = 0;
+  private guard0 = 0;
+  /** Graus somados ao campo de visão além do zoom: corrida e sobra de uma mira cortada pela troca de arma. */
+  private fovEase = 0;
+  private aimCut = false;
+  /** Recuo mostrado: persegue o da simulação para subir em vez de saltar. */
+  private readonly kick = { p: 0, y: 0 };
 
   constructor(readonly canvas: HTMLCanvasElement, private readonly layer: HTMLElement, private settings: Settings, private readonly hooks: GameHooks, fakeLock: boolean) {
     this.renderer = new GameRenderer(canvas);
@@ -127,8 +142,8 @@ export class Game {
     if (this.phase === 'paused') this.draw(0);
   }
 
-  /** Carrega uma fase, ou o cenário dela para uma partida livre. Uma chamada nova cancela a anterior. */
-  async load(index: number, save: SaveData, match?: MatchConfig): Promise<boolean> {
+  /** Carrega uma fase, ou o cenário dela para uma partida livre. Uma chamada nova cancela a anterior. `join` cria a partida em rede. */
+  async load(index: number, save: SaveData, match?: MatchConfig, join?: () => Replica): Promise<boolean> {
     this.unload();
     const id = this.loadId;
     const stale = (): boolean => id !== this.loadId;
@@ -147,19 +162,22 @@ export class Game {
     const preset = QUALITY[this.settings.quality];
     const stats = computeStats(save.upgrades);
     this.fxTex ??= { ...makeFxTextures(), blood: makeBloodTexture() };
-    const sim = new Simulation(level, { primary, sidearm: save.sidearm, melee: save.melee, grenades: save.grenades, vest: save.vest, shield: save.shield, stats }, (Math.random() * 1e9) | 0, match);
+    const net = join?.() ?? null;
+    const sim = net ?? new Simulation(level, { primary, sidearm: save.sidearm, melee: save.melee, grenades: save.grenades, vest: save.vest, shield: save.shield, stats }, (Math.random() * 1e9) | 0, match);
     const view = new LevelView(level, this.assets, preset);
     const vm = new ViewModel(this.fxTex);
     await pause();
     this.assets.resetProgress();
     this.assets.onProgress = (r) => say(0.1 + r * 0.7, 'Carregando cenário');
-    const bots = match ? sidesOf(match.squad).flatMap((s) => Array.from({ length: match.perTeam }, (_, i) => profileOf(i, s.id))) : [];
+    // Em rede, o time deste aparelho pode não ser o de quem criou a partida.
+    const squad = sim.match?.config.squad;
+    const bots = match && squad ? sidesOf(squad).flatMap((s) => Array.from({ length: match.perTeam }, (_, i) => profileOf(i, s.id))) : [];
     const kinds = [...new Set(level.spawns.map((s) => s.kind))] as EnemyKind[];
     const bodies = [...new Set([...kinds, ...bots.map((b) => b.body ?? b.kind)])];
     const guns: WeaponId[] = primary ? [save.sidearm, save.melee, primary] : [save.sidearm, save.melee];
     const models = {} as Record<GrenadeId, Object3D>;
     await Promise.all([
-      view.load(this.renderer.gl), vm.load(this.assets, guns, GRENADE_LIST.map((g) => g.id), save.shield, match ? SQUADS[match.squad].sleeve : null),
+      view.load(this.renderer.gl), vm.load(this.assets, guns, GRENADE_LIST.map((g) => g.id), save.shield, squad ? SQUADS[squad].sleeve : null),
       ...GRENADE_LIST.map(async ({ id }) => { models[id] = await this.assets.model(`models/grenades/${id}.glb`, true); }),
       ...bodies.map((b) => this.assets.model(`models/enemies/${b}.glb`, !match)),
       ...kinds.map((k) => this.assets.model(`models/weapons/${ENEMY_WEAPON[k]}.glb`, true)),
@@ -178,14 +196,17 @@ export class Game {
     const hud = new Hud(level, sim.match);
     hud.el.prepend(flash.el);
     hud.options({ minimap: this.settings.minimap, fps: this.settings.showFps, keys: this.settings.keys });
-    this.run = { level, sim, view, vm, fx, gfx, blood, scenery, flash, hud, enemies: new Map() };
+    this.run = { level, sim, net, view, vm, fx, gfx, blood, scenery, flash, hud, enemies: new Map() };
     this.input.clear();
     this.input.state.yaw = sim.player.yaw;
     this.input.state.pitch = 0;
     this.acc = this.hurt = 0;
     this.daze.clear();
+    this.motion.clear();
     this.eye0.set(sim.player.pos.x, sim.player.eyeY, sim.player.pos.z);
     this.eye1.copy(this.eye0);
+    this.aim0 = this.guard0 = this.fovEase = 0;
+    this.aimCut = false;
     say(0.85, 'Compilando materiais');
     await pause();
     for (const e of sim.drain()) if (e.type === 'enemySpawn') await this.spawnView(e.id);
@@ -223,16 +244,23 @@ export class Game {
     this.phase = 'playing';
     if (first) {
       this.audio.startLevel(r.level.env);
-      r.hud.message(r.level.name, r.sim.match ? `Vence quem somar mais abates em ${r.sim.match.config.minutes} minutos` : r.sim.objectives.current?.label ?? '');
+      r.net?.ready();
+      if (r.net && !r.net.live) r.hud.message('Esperando o outro jogador', '', 120); else this.intro(r);
     }
     return true;
+  }
+
+  private intro(r: Run): void {
+    r.hud.message(r.level.name, r.sim.match ? `Vence quem somar mais abates em ${r.sim.match.config.minutes} minutos` : r.sim.objectives.current?.label ?? '');
   }
 
   pause(): void {
     if (this.phase !== 'playing') return;
     this.phase = 'paused';
     this.input.enable(false);
-    this.audio.hold(true);
+    // O clique guardado pela arma não pode sair na volta.
+    this.run?.sim.player.weapon.forget();
+    if (!this.run?.net) this.audio.hold(true);
     this.hooks.paused();
   }
 
@@ -274,21 +302,28 @@ export class Game {
     this.lastT = t;
     if (this.stage) { this.stage(Math.min(dt, 0.1)); return; }
     const r = this.run;
-    if (!r || (this.phase !== 'playing' && this.phase !== 'ending')) return;
+    if (!r || (this.phase !== 'playing' && this.phase !== 'ending' && !(r.net && this.phase === 'paused'))) return;
     this.acc = Math.min(this.acc + dt, FIXED_DT * MAX_STEPS);
     const p = r.sim.player;
     while (this.acc >= FIXED_DT) {
       this.acc -= FIXED_DT;
       this.eye0.copy(this.eye1);
       this.kick0 = { p: p.kickPitch, y: p.kickYaw };
+      this.aim0 = p.aim; this.guard0 = p.guard;
       // O balanço do atordoamento entra na mira do passo: a bala vai para onde a tela aponta.
       const s = this.input.state, { yaw, pitch } = s;
       s.yaw += this.daze.yaw; s.pitch += this.daze.pitch;
+      const dazed = { yaw: s.yaw, pitch: s.pitch }, waiting = r.net?.live === false;
       r.sim.step(s);
-      s.yaw = yaw; s.pitch = pitch;
+      // Só desfaz o balanço: ao voltar ao campo, a simulação é que escolhe para onde olhar.
+      if (s.yaw === dazed.yaw) s.yaw = yaw;
+      if (s.pitch === dazed.pitch) s.pitch = pitch;
+      if (waiting && r.net?.live) this.intro(r);
       this.eye1.set(p.pos.x, p.eyeY, p.pos.z);
+      // Trocar de arma zera a mira de uma vez: a arma nova não pode aparecer mirando.
+      if (p.aim === 0) { this.aimCut ||= this.aim0 > 0.01; this.aim0 = 0; }
       for (const e of r.sim.drain()) this.on(r, e);
-      if (r.sim.status !== 'running' && this.phase === 'playing') this.finish(r);
+      if (r.sim.status !== 'running' && (this.phase === 'playing' || this.phase === 'paused')) this.finish(r);
     }
     this.draw(dt);
     if (this.settings.showFps) r.hud.diagnostics(dt, () => { const i = this.renderer.gl.info.render; return `${i.calls} chamadas · ${Math.round(i.triangles / 1000)} mil tri · ${Math.round(window.innerHeight * this.renderer.pixelRatio)}p`; });
@@ -329,12 +364,17 @@ export class Game {
     const { sim, view, vm, fx, gfx } = r;
     const p = sim.player, cam = this.renderer.camera, reduce = this.settings.reduceEffects;
     this.clock += dt;
-    const k = this.phase === 'playing' ? this.acc / FIXED_DT : 1;
+    const k = this.phase === 'playing' || (r.net && this.phase === 'paused') ? this.acc / FIXED_DT : 1;
     cam.position.lerpVectors(this.eye0, this.eye1, k);
     const sway = reduce ? 0.4 : 1;
     cam.rotation.order = 'YXZ';
-    cam.rotation.set(this.input.state.pitch + (this.kick0.p + (p.kickPitch - this.kick0.p) * k) * sway, this.input.state.yaw + (this.kick0.y + (p.kickYaw - this.kick0.y) * k) * sway, 0);
+    this.kick.p = MathUtils.damp(this.kick.p, this.kick0.p + (p.kickPitch - this.kick0.p) * k, KICK_RISE, dt);
+    this.kick.y = MathUtils.damp(this.kick.y, this.kick0.y + (p.kickYaw - this.kick0.y) * k, KICK_RISE, dt);
+    cam.rotation.set(this.input.state.pitch + this.kick.p * sway, this.input.state.yaw + this.kick.y * sway, 0);
     cam.rotation.x += gfx.shake.pitch; cam.rotation.y += gfx.shake.yaw; cam.rotation.z += gfx.shake.roll;
+    const motion = this.motion;
+    if (!p.alive || this.freeCam) motion.clear(); else motion.update(dt, sim.status === 'running' ? p : STILL, reduce);
+    cam.position.x += motion.x; cam.position.y += motion.y; cam.position.z += motion.z; cam.rotation.z += motion.roll;
     const daze = this.daze;
     daze.update(dt, reduce);
     cam.rotation.x += daze.pitch; cam.rotation.y += daze.yaw; cam.rotation.z += daze.roll;
@@ -346,9 +386,14 @@ export class Game {
       cam.rotation.z = fall * 0.9;
     }
     const def = p.weapon.def;
-    const zoom = 1 + (def.aimZoom - 1) * (def.scope ? (p.aim > 0.8 ? 1 : 0) : p.aim);
-    let fov = this.settings.fov * zoom + (p.sprinting && !reduce ? 3 : 0);
-    if (dt > 0 && !def.scope) fov = cam.fov + (fov - cam.fov) * Math.min(1, dt * 16);
+    const aim = this.aim0 + (p.aim - this.aim0) * k;
+    const zoom = 1 + (def.aimZoom - 1) * (def.scope ? (p.aim > 0.8 ? 1 : 0) : aim * aim * (3 - 2 * aim));
+    let fov = this.settings.fov * zoom;
+    // O zoom anda junto com a arma, pela mesma curva; só o que muda de repente é amortecido aqui.
+    if (this.aimCut && !def.scope) this.fovEase = cam.fov - fov;
+    this.aimCut = false;
+    this.fovEase = MathUtils.damp(this.fovEase, p.sprinting && !reduce ? 3 : 0, 18, dt);
+    fov += this.fovEase;
     if (this.freeCam) { cam.position.set(...this.freeCam.p); cam.rotation.set(this.freeCam.pitch, this.freeCam.yaw, 0); fov = this.freeCam.fov ?? 70; }
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     this.input.zoom = 1 + (zoom - 1) * 0.85;
@@ -356,7 +401,7 @@ export class Game {
     cam.getWorldDirection(fwd);
 
     r.scenery.update(dt, this.clock);
-    view.update(dt, this.clock, cam, this.renderer.gl.shadowMap);
+    view.update(dt, this.clock, cam, this.renderer.gl.shadowMap, this.renderer.shadowStride);
     for (const [id, e] of r.enemies) {
       e.update(dt, view.probes, cam.position, fwd);
       if (e.gone) { view.scene.remove(e.root); e.dispose(); r.enemies.delete(id); }
@@ -365,7 +410,7 @@ export class Game {
     const lum = this.amb.reduce((n, c) => n + c.x * 0.21 + c.y * 0.72 + c.z * 0.07, 0) / 6 + r.level.env.fill;
     const want = MathUtils.clamp((r.level.env.sky ? 1.9 : 1.1) / lum, 0.55, 9) ** 0.5;
     this.adapt = dt > 0 ? MathUtils.damp(this.adapt, want, want > this.adapt ? 1.1 : 2.4, dt) : want;
-    vm.update(dt, p, cam, view.probes, reduce);
+    vm.update(dt, p, this.input.state, aim, this.guard0 + (p.guard - this.guard0) * k, cam, view.probes, reduce);
     vm.scene.visible = !this.freeCam && !down;
     fx.update(dt, this.clock, cam, window.innerHeight);
     gfx.update(dt, sim.grenades, k);
@@ -475,7 +520,7 @@ export class Game {
         if (from.distanceToSquared(w.set(e.from.x, e.from.y, e.from.z)) > 4) from.copy(w);
         fx.muzzle(from, 1, 0.8, w.set(e.to.x, e.to.y, e.to.z).sub(from).normalize());
         fx.tracer(from, e.to);
-        a.play(sim.match ? sim.enemies[e.id]!.def.weapon : 'enemyShot', { at: e.from, gain: 0.9, rate: 0.92 + Math.random() * 0.12, wet: 0.6 });
+        a.play(sim.match ? sim.enemies[e.id]!.gun : 'enemyShot', { at: e.from, gain: 0.9, rate: 0.92 + Math.random() * 0.12, wet: 0.6 });
         if (!e.hit && near(e.to) < 4) a.play('whiz', { gain: 0.35, rate: 0.85 + Math.random() * 0.4, minGap: 0.12 });
         break;
       }
@@ -499,14 +544,18 @@ export class Game {
       case 'playerSpawn':
         // Teletransporte: sem isto a câmera atravessaria o mapa num quadro.
         this.eye0.copy(this.eye1);
+        this.kick.p = this.kick.y = this.guard0 = this.fovEase = 0;
+        this.aimCut = false;
         this.hurt = 0;
         this.daze.clear();
+        this.motion.clear();
         vm.setWeapon(p.weapon.def.id);
         a.play('switch', { gain: 0.6 });
         break;
       case 'lastMinute': hud.message('Último minuto', '', 2.4); a.play('beep', { gain: 0.7 }); break;
       case 'matchOver': break;
       case 'footstep':
+        if (e.player) this.motion.step();
         if (e.player) a.play(STEP[e.surface], { gain: 0.28 * e.loud, rate: 0.92 + Math.random() * 0.16, wet: 0.15 });
         else if (near(e.p) < 22) a.play(STEP[e.surface], { at: e.p, gain: 0.55 * e.loud, rate: 0.85 + Math.random() * 0.16, minGap: 0.05 });
         break;
@@ -525,12 +574,13 @@ export class Game {
       case 'propGone': r.scenery.on(e); break;
       case 'belt': a.play('relay', { at: e.p, gain: 0.9, rate: e.on ? 1.05 : 0.9 }); break;
       case 'jump': a.play('jump', { gain: 0.35 }); break;
-      case 'land': vm.landed(e.speed); a.play('land', { gain: Math.min(0.8, e.speed / 10) }); break;
+      case 'land': vm.landed(e.speed); this.motion.land(e.speed, p.aim); a.play('land', { gain: Math.min(0.8, e.speed / 10) }); break;
       case 'pickup':
         if (e.index >= 0) view.takePickup(e.index);
         hud.note(e.index >= 0 ? PICKED[e.kind] : 'Pente de emergência');
         a.play('pickup', { gain: 0.6 });
         break;
+      case 'taken': view.takePickup(e.index); break;
       case 'restock': view.restock(e.index); break;
       case 'terminal': view.terminalDone(e.id); a.play('terminal', { gain: 0.7 }); break;
       case 'gate': { view.openGate(e.index); const g = r.level.gates[e.index]; if (g) a.play('gate', { at: { x: g.p[0], y: g.p[1], z: g.p[2] }, gain: 1.4, wet: 0.5 }); break; }

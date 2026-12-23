@@ -19,7 +19,7 @@ export type SimEvent =
   | { type: 'enemyStunned'; id: number; seconds: number }
   /** Onda de choque no jogador; `strength` de 0 a 1. */
   | { type: 'shocked'; strength: number; from: P3 }
-  | { type: 'playerShot'; weapon: GunId; dirs: P3[] }
+  | { type: 'playerShot'; weapon: GunId; dirs: P3[]; /** Onde cada projétil parou. */ ends: P3[] }
   /** Começo do golpe de faca; o acerto chega depois, como `enemyHit` ou `impact`. */
   | { type: 'swing'; kind: MeleeKind; side: SwingSide; seconds: number; windup: number }
   | { type: 'inspect' }
@@ -64,6 +64,8 @@ export type SimEvent =
   | { type: 'jump' }
   | { type: 'land'; speed: number }
   | { type: 'pickup'; kind: PickupDef['kind']; index: number }
+  /** Outra pessoa recolheu o item. */
+  | { type: 'taken'; index: number }
   /** Item recolhido voltou ao lugar. */
   | { type: 'restock'; index: number }
   | { type: 'terminal'; id: string }
@@ -86,6 +88,9 @@ export interface PlayerInput {
   fire: boolean;
   aim: boolean;
   interact: boolean;
+  /** Aperto novo desde o último passo, mesmo que o botão já tenha sido solto; a simulação os consome. */
+  fireTap: boolean;
+  aimTap: boolean;
   /** Ações de um toque; a simulação as consome. */
   reload: boolean;
   inspect: boolean;
@@ -94,4 +99,4 @@ export interface PlayerInput {
   slot: 0 | 1 | 2 | 3 | 4 | 'next' | 'prev' | 'last';
 }
 
-export const emptyInput = (): PlayerInput => ({ right: 0, forward: 0, yaw: 0, pitch: 0, jump: false, sprint: false, crouch: false, fire: false, aim: false, interact: false, reload: false, inspect: false, quick: false, slot: 0 });
+export const emptyInput = (): PlayerInput => ({ right: 0, forward: 0, yaw: 0, pitch: 0, jump: false, sprint: false, crouch: false, fire: false, aim: false, interact: false, fireTap: false, aimTap: false, reload: false, inspect: false, quick: false, slot: 0 });

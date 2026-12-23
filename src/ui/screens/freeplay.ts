@@ -13,7 +13,7 @@ import { boarding, key, type LoadingScreen } from './session';
 const versus = (c: MatchConfig): string => `${c.perTeam} contra ${c.perTeam}`;
 
 /** Monta a partida: cenário na linha de baixo, regras em cima. */
-export function freeplayScreen(app: Host, start: MatchConfig): ScreenDef {
+export function freeplayScreen(app: Host, start: MatchConfig, use: { label: string; run: (c: MatchConfig) => void; back: () => void } = { label: 'Começar partida', run: (c) => app.playMatch(c), back: () => app.menu() }): ScreenDef {
   const c = { ...start }, s = app.save;
   const back = h('div', { class: 'backdrop', 'aria-hidden': 'true' }), plate = h('div', { class: 'plate' });
   const rule = h('p', { class: 'brief' });
@@ -40,7 +40,7 @@ export function freeplayScreen(app: Host, start: MatchConfig): ScreenDef {
   const gear = [s.shield ? null : WEAPONS[s.primary ?? 'smg'].name, WEAPONS[s.sidearm].name, WEAPONS[s.melee].name].filter((n) => n !== null).join(', ');
   refresh();
   const el = h('main', { class: 'screen setup' }, back,
-    h('header', { class: 'bar-top' }, button('Voltar', () => app.menu(), { cls: 'btn quiet' }), h('h1', {}, 'Partida livre')),
+    h('header', { class: 'bar-top' }, button('Voltar', use.back, { cls: 'btn quiet' }), h('h1', {}, 'Partida livre')),
     h('section', { class: 'rules' }, plate, rule,
       h('div', { class: 'opts' },
         row('Personagens por time', 'Você conta como um', segment('Personagens por time', people, c.perTeam, (v) => { c.perTeam = v; refresh(); })),
@@ -48,28 +48,36 @@ export function freeplayScreen(app: Host, start: MatchConfig): ScreenDef {
         row('Bots', 'Vale para os dois times', segment('Dificuldade dos bots', SKILLS.map((k) => [k, SKILL_LABEL[k]] as const), c.skill, (v) => { c.skill = v; })),
         toggle('Fogo amigo', 'Aliado se fere, e abatê-lo tira um ponto', c.friendlyFire, (v) => { c.friendlyFire = v; })),
       h('p', { class: 'hint' }, `Você leva ${gear}.${s.primary || s.shield ? '' : ` A ${WEAPONS.smg.name} é emprestada só para este modo.`} Partida livre não rende créditos.`),
-      button('Começar partida', () => app.playMatch(c), { cls: 'btn primary go', first: true })),
+      button(use.label, () => use.run(c), { cls: 'btn primary go', first: true })),
     h('section', { class: 'squads' }, h('h2', {}, 'Escolha seu time'), h('div', { class: 'pair', role: 'radiogroup', 'aria-label': 'Seu time' }, ...sides)),
     h('div', { class: 'halts', role: 'radiogroup', 'aria-label': 'Cenário' }, ...stops));
-  return { el, back: () => app.menu() };
+  return { el, back: use.back };
 }
 
-export function matchLoading(app: Host, c: MatchConfig): LoadingScreen {
+export const matchSummary = (c: MatchConfig): string => `${versus(c)}, ${c.minutes} minutos, bots no ${SKILL_LABEL[c.skill].toLowerCase()}. Fogo amigo ${c.friendlyFire ? 'ligado' : 'desligado'}.`;
+
+export function matchLoading(app: Host, c: MatchConfig, back = (): void => app.freeplay()): LoadingScreen {
   const [ours, theirs] = sidesOf(c.squad);
-  return boarding(app, getLevel(c.level), () => app.freeplay(), [
+  return boarding(app, getLevel(c.level), back, [
     h('p', { class: 'outcome versus-line', style: tint([ours, theirs]) }, h('span', { class: 'ours' }, ours.name), ' contra ', h('span', { class: 'theirs' }, theirs.name)),
     h('p', { class: 'brief' }, `${versus(c)}, ${c.minutes} minutos, bots no ${SKILL_LABEL[c.skill].toLowerCase()}. Você joga ${ours.by}: ${ours.look.toLowerCase()}. Aliados têm uma marca sobre a cabeça. Fogo amigo ${c.friendlyFire ? 'ligado' : 'desligado'}.`),
   ], [key(keyName(app.settings.keys, 'interact'), 'abrir porta'), key(keyName(app.settings.keys, 'scores'), 'placar')]);
 }
 
 export function matchResult(app: Host, sim: Simulation): ScreenDef {
-  const { board, config } = sim.match!, w = board.winner, me = board.members[0]!;
+  const { config } = sim.match!;
+  return matchVerdict(sim, [button('Jogar de novo', () => app.playMatch(config), { cls: 'btn primary', first: true }), button('Mudar a partida', () => { app.game.unload(); app.freeplay(); }), button('Menu', () => app.quit())], () => app.quit());
+}
+
+/** Placar final com os botões de quem chama. */
+export function matchVerdict(sim: Simulation, actions: HTMLElement[], back: () => void): ScreenDef {
+  const { board } = sim.match!, w = board.winner, me = board.members.find((m) => m.human)!;
   const place = 1 + board.members.filter((m) => m.kills > me.kills).length;
   const el = h('main', { class: `screen result verdict ${w === 1 ? 'lose' : 'win'}` }, photo(sim.level.id),
     h('div', { class: 'sheet' }, sign(sim.level, 'h1'),
       h('p', { class: 'outcome' }, w === null ? 'Empate' : `Vitória ${board.sides[w].of}`),
       scoreTable(board),
       h('p', { class: 'hint' }, `Você ficou em ${place}º entre ${board.members.length}, com ${Math.round(sim.accuracy * 100)}% de precisão.`),
-      h('div', { class: 'actions' }, button('Jogar de novo', () => app.playMatch(config), { cls: 'btn primary', first: true }), button('Mudar a partida', () => { app.game.unload(); app.freeplay(); }), button('Menu', () => app.quit()))));
-  return { el, back: () => app.quit() };
+      h('div', { class: 'actions' }, ...actions)));
+  return { el, back };
 }

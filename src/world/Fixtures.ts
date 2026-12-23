@@ -67,7 +67,10 @@ export class Fixtures<A> {
   private readonly bombs = new Map<number, Bomb>();
   private readonly out: FixtureSignal<A>[] = [];
   private readonly gone: RapierNs.Collider[] = [];
-  private useHeld = false;
+  /** Cópia de uma partida em rede: quem decide o que abre, quebra ou explode é o servidor, por `apply` e `turn`. */
+  mirror = false;
+  /** Quem está com a tecla de usar apertada. */
+  private readonly held = new Set<number>();
 
   constructor(private readonly phys: PhysicsWorld, private readonly level: LevelDef, private readonly rng: Rng, private readonly emit: (e: SimEvent) => void) {
     const f = level.fixtures, world = phys.world;
@@ -138,7 +141,7 @@ export class Fixtures<A> {
       got = false;
     }
     const end = got ? out.dist : max;
-    for (const l of this.lamps) {
+    if (!this.mirror) for (const l of this.lamps) {
       const t = (l.p.x - o.x) * d.x + (l.p.y - o.y) * d.y + (l.p.z - o.z) * d.z;
       if (t < 0 || t > end || Math.hypot(o.x + d.x * t - l.p.x, o.y + d.y * t - l.p.y, o.z + d.z * t - l.p.z) > LAMP_R) continue;
       this.emit({ type: 'lamp', prop: l.prop, p: { ...l.p }, dir: { ...d }, broke: !l.broken });
@@ -147,8 +150,26 @@ export class Fixtures<A> {
     if (!got) return false;
     const at = { x: o.x + d.x * out.dist, y: o.y + d.y * out.dist, z: o.z + d.z * out.dist };
     if (out.tag.prop !== undefined) this.strike(out.tag.prop, at, d, power, by);
-    else if (out.tag.kind === 'world') this.puncture(at, 0.09);
+    else if (out.tag.kind === 'world' && !this.mirror) this.puncture(at, 0.09);
     return true;
+  }
+
+  /** Repete aqui o que aconteceu no servidor; o que já foi visto neste aparelho não se repete. */
+  apply(e: SimEvent): void {
+    switch (e.type) {
+      case 'glass': this.shatter(e.pane, e.p, e.dir); break;
+      case 'tyre': { const t = this.vehicles[e.vehicle]?.tyres[e.tyre]; if (t && !t.flat) { t.flat = true; t.speed = 0.6; this.emit(e); } break; }
+      case 'lamp': { const l = this.lamps.find((q) => q.prop === e.prop); if (l) l.broken = true; this.emit(e); break; }
+      case 'propGone': { const o = this.loose.get(e.prop); if (o) { this.loose.delete(e.prop); this.phys.removeBody(o.body); this.emit(e); } break; }
+      case 'belt': { const b = this.belts.find((q) => Math.hypot(q.def.panel[0] - e.p.x, q.def.panel[2] - e.p.z) < 0.1); if (b) b.on = e.on; this.emit(e); break; }
+    }
+  }
+  /** Porta na posição do servidor; diferença pequena se resolve no próprio movimento. */
+  turn(i: number, open: boolean, side: 1 | -1, at: number): void {
+    const d = this.doors[i];
+    if (!d) return;
+    d.open = open; d.side = side;
+    if (Math.abs(d.at - at) > 0.2) { d.at = at; this.place(d); }
   }
 
   /** Golpe de faca na parede: vidro e pneu também cedem. */
@@ -175,7 +196,7 @@ export class Fixtures<A> {
     o.body.applyImpulseAtPoint({ x: d.x * k, y: d.y * k + k * 0.25, z: d.z * k }, at, true);
     o.moving = true; o.quiet = 0;
     const b = this.bombs.get(i);
-    if (!b || b.fuse >= 0) return;
+    if (!b || b.fuse >= 0 || this.mirror) return;
     b.left -= power;
     if (b.left <= 0) { b.fuse = 0.04; b.by = by; }
   }
@@ -201,12 +222,13 @@ export class Fixtures<A> {
       const p = o.body.translation(), dx = p.x - at.x, dy = p.y - at.y, dz = p.z - at.z, d = Math.hypot(dx, dy, dz);
       if (d > BLAST_REACH) continue;
       const b = this.bombs.get(o.prop);
-      if (b && b.fuse < 0 && d < 4.2 && this.reaches(at, p, d)) { b.fuse = this.rng.range(0.12, 0.38); b.by = by; }
+      if (b && b.fuse < 0 && d < 4.2 && !this.mirror && this.reaches(at, p, d)) { b.fuse = this.rng.range(0.12, 0.38); b.by = by; }
       const k = o.mass * 9 * (1 - d / BLAST_REACH) ** 1.5 * Math.min(1, 14 / o.mass), l = d || 1;
       o.body.applyImpulse({ x: (dx / l) * k, y: (dy / l) * k + k * 0.55, z: (dz / l) * k }, true);
       o.body.applyTorqueImpulse({ x: this.rng.range(-1, 1) * k * 0.06, y: this.rng.range(-1, 1) * k * 0.06, z: this.rng.range(-1, 1) * k * 0.06 }, true);
       o.moving = true; o.quiet = 0;
     }
+    if (this.mirror) return;
     this.panes.forEach((g, i) => {
       const [x, y, z] = g.def.p, d = Math.hypot(x - at.x, y - at.y, z - at.z);
       if (!g.broken && d < BLAST_REACH) this.shatter(i, { x, y, z }, { x: (x - at.x) / (d || 1), y: (y - at.y) / (d || 1), z: (z - at.z) / (d || 1) });
@@ -254,9 +276,9 @@ export class Fixtures<A> {
     return t.door.kind === 'lift' ? (t.door.open ? 'Baixar o portão' : 'Levantar o portão') : t.door.open ? 'Fechar a porta' : 'Abrir a porta';
   }
   /** `down` é a tecla; só o aperto conta. */
-  use(p: P3, yaw: number, down: boolean): void {
-    const press = down && !this.useHeld;
-    this.useHeld = down;
+  use(p: P3, yaw: number, down: boolean, who = 0): void {
+    const press = down && !this.held.has(who) && !this.mirror;
+    if (down) this.held.add(who); else this.held.delete(who);
     const t = press ? this.target(p, yaw) : null;
     if (!t) return;
     if ('belt' in t) { t.belt.on = !t.belt.on; this.emit({ type: 'belt', on: t.belt.on, p: { x: t.belt.def.panel[0], y: t.belt.def.panel[1], z: t.belt.def.panel[2] } }); } else this.toggle(t.door, p);
@@ -283,14 +305,14 @@ export class Fixtures<A> {
   // ---------------------------------------------------------------- passo
 
   /** Avança um passo. Devolve os tambores que estouraram; o array é reaproveitado. */
-  update(dt: number, player: Walker, bots: readonly Walker[], grenades: readonly { pos: P3; vel: P3 }[]): readonly FixtureSignal<A>[] {
+  update(dt: number, players: readonly Walker[], bots: readonly Walker[], grenades: readonly { pos: P3; vel: P3 }[]): readonly FixtureSignal<A>[] {
     this.out.length = 0;
     for (const c of this.gone) this.phys.world.removeCollider(c, false);
     this.gone.length = 0;
-    for (const d of this.doors) this.swing(d, dt, player, bots);
+    for (const d of this.doors) this.swing(d, dt, players, bots);
     for (const v of this.vehicles) this.sag(v, dt);
-    this.push(dt, player, bots);
-    for (const b of this.belts) this.carry(b, dt, player.pos);
+    this.push(dt, players, bots);
+    for (const b of this.belts) this.carry(b, dt, players);
     for (const g of grenades) if (Math.hypot(g.vel.x, g.vel.y, g.vel.z) > 3) this.panes.forEach((n, i) => { if (!n.broken && this.crosses(n.def, g.pos)) this.shatter(i, g.pos, g.vel); });
     for (const [i, b] of this.bombs) {
       if (b.fuse < 0 || (b.fuse -= dt) > 0) continue;
@@ -309,21 +331,21 @@ export class Fixtures<A> {
     return Math.abs(p.y - d.p[1]) < d.s[1] / 2 && Math.abs(x * c - z * s) < d.s[0] / 2 && Math.abs(x * s + z * c) < 0.2;
   }
 
-  private swing(d: Door, dt: number, player: Walker, bots: readonly Walker[]): void {
-    if (!d.open || (d.at < 0.3 && d.speed <= 0)) for (const b of bots) {
+  private swing(d: Door, dt: number, players: readonly Walker[], bots: readonly Walker[]): void {
+    if (!this.mirror && (!d.open || (d.at < 0.3 && d.speed <= 0))) for (const b of bots) {
       if (!b.alive || Math.abs(b.pos.y - d.p.y) > 1.2) continue;
       const x = d.p.x - b.pos.x, z = d.p.z - b.pos.z, depth = x * d.nx + z * d.nz;
       if (Math.abs(depth) > (d.kind === 'lift' ? 3.2 : 1.7) || Math.abs(x * d.nz - z * d.nx) > d.width / 2 + 0.2) continue;
       // Só quem vai atravessar mexe na porta; parado em cima dela não deixa fechar.
       if (depth * (b.vel.x * d.nx + b.vel.z * d.nz) > 0.3 * Math.abs(depth) || Math.abs(depth) < 0.6) { if (!d.open) this.toggle(d, b.pos); break; }
     }
-    this.soften(d, player);
+    this.soften(d, players);
     const goal = d.open ? 1 : 0;
     if (d.at === goal) { d.speed = 0; return; }
     const lift = d.kind === 'lift', top = lift ? 0.55 : 3.1, gap = Math.abs(goal - d.at);
     d.speed = Math.max(d.speed > top ? d.speed * (1 - dt * 4) : Math.min(top, d.speed + dt * (lift ? 1 : 14)), 0.05);
     const v = Math.min(d.speed, lift ? top : Math.max(0.35, gap * 7)), next = d.at + Math.sign(goal - d.at) * Math.min(gap, v * dt);
-    if ((!(d.soft && d.open) && this.jams(d, next, player)) || (lift && bots.some((b) => b.alive && this.jams(d, next, b)))) {
+    if (!this.mirror && ((!(d.soft && d.open) && players.some((p) => this.jams(d, next, p))) || (lift && bots.some((b) => b.alive && this.jams(d, next, b))))) {
       d.speed = 0; d.held += dt;
       // Alguém no caminho da folha: gira para o outro lado; portão descendo volta a subir.
       if (d.held > 0.35) { d.held = 0; if (lift) d.open = true; else if (d.open && d.at < 0.4) d.side = d.side === 1 ? -1 : 1; }
@@ -335,8 +357,8 @@ export class Fixtures<A> {
   }
 
   /** Só volta a barrar o corpo quando ele já saiu de cima da folha. */
-  private soften(d: Door, w: Walker): void {
-    const soft = d.kind === 'swing' && ((d.open && d.at > 0.4) || (d.soft && Math.abs(w.pos.y - d.p.y) < 1.6 && d.leaves.some(({ def }) => this.gapTo(def, d, d.at, w.pos) < BODY + LEAF)));
+  private soften(d: Door, players: readonly Walker[]): void {
+    const soft = d.kind === 'swing' && ((d.open && d.at > 0.4) || (d.soft && players.some((w) => Math.abs(w.pos.y - d.p.y) < 1.6 && d.leaves.some(({ def }) => this.gapTo(def, d, d.at, w.pos) < BODY + LEAF))));
     if (soft === d.soft) return;
     d.soft = soft;
     for (const { body } of d.leaves) body.collider(0).setCollisionGroups(collisionGroups(G.DOOR, soft ? 0xffff & ~G.PLAYER : 0xffff));
@@ -397,7 +419,7 @@ export class Fixtures<A> {
     v.y = -(f + ((r - f) * (0 - v.front)) / (v.rear - v.front));
   }
 
-  private push(dt: number, player: Walker, bots: readonly Walker[]): void {
+  private push(dt: number, players: readonly Walker[], bots: readonly Walker[]): void {
     for (const o of this.loose.values()) {
       const p = o.body.translation(), light = Math.min(1, 16 / o.mass);
       const nudge = (w: Walker): void => {
@@ -407,7 +429,7 @@ export class Fixtures<A> {
         o.body.applyImpulse({ x: (dx / l) * k, y: 0, z: (dz / l) * k }, true);
         o.moving = true; o.quiet = 0;
       };
-      if (player.alive) nudge(player);
+      for (const p of players) if (p.alive) nudge(p);
       for (const b of bots) if (b.alive) nudge(b);
       if (o.body.isSleeping()) { if (o.moving && (o.quiet += dt) > 0.1) o.moving = false; o.vy = 0; continue; }
       o.moving = true; o.quiet = 0;
@@ -419,9 +441,9 @@ export class Fixtures<A> {
   }
 
   /** Carga em cima da esteira anda com ela e, no fim, volta por dentro do túnel da outra ponta. */
-  private carry(b: Fixtures<A>['belts'][number], dt: number, eye: P3): void {
+  private carry(b: Fixtures<A>['belts'][number], dt: number, players: readonly Walker[]): void {
     const { x, z0, z1, y, dir } = b.def;
-    if (!b.on || Math.hypot(eye.x - x, eye.z - Math.max(z0, Math.min(z1, eye.z))) > BELT_NEAR) return;
+    if (!b.on || players.every(({ pos: p }) => Math.hypot(p.x - x, p.z - Math.max(z0, Math.min(z1, p.z))) > BELT_NEAR)) return;
     b.shift += dt * BELT_SPEED * dir;
     const a = z0 + 0.5, e = z1 - 0.5, last = dir < 0 ? a : e, first = dir < 0 ? e : a, on: Loose[] = [];
     for (const o of this.loose.values()) { const p = o.body.translation(); if (Math.abs(p.x - x) < 0.6 && p.z > z0 && p.z < z1 && p.y > y - 0.05 && p.y < y + 0.7) on.push(o); }

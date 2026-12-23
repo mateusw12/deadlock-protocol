@@ -3,6 +3,8 @@ import { actionOf, type Action } from './keys';
 import type { Settings } from './settings';
 
 const LIMIT = Math.PI / 2 - 0.02;
+/** Alguns navegadores soltam saltos enormes ao travar o cursor. Passado o começo (ms desde o primeiro movimento da captura), um valor alto é giro real: com FPS baixo, o quadro inteiro chega num evento só. */
+export const falseJump = (dx: number, dy: number, since: number): boolean => since < 100 && Math.max(Math.abs(dx), Math.abs(dy)) > 400;
 
 /** Teclado e mouse. Nunca deixa comando preso: perder foco ou cursor zera tudo. */
 export class Input {
@@ -13,6 +15,8 @@ export class Input {
   onPause: (() => void) | null = null;
   private readonly keys = new Set<string>();
   private crouchToggle = false;
+  /** Hora do primeiro movimento desta captura. */
+  private firstMove: number | null = null;
 
   constructor(private readonly canvas: HTMLElement, private settings: Settings, private readonly fakeLock: boolean) {
     document.addEventListener('keydown', this.down);
@@ -36,6 +40,7 @@ export class Input {
   /** Pede o cursor. Rejeita quando o navegador recusa (por exemplo, logo após Esc). */
   async lock(): Promise<void> {
     if (this.locked) return;
+    this.firstMove = null;
     await new Promise<void>((resolve, reject) => {
       const end = (ok: boolean) => (): void => {
         clearTimeout(timer);
@@ -46,10 +51,14 @@ export class Input {
       const yes = end(true), no = end(false);
       const timer = setTimeout(no, 1500);
       document.addEventListener('pointerlockchange', yes);
-      document.addEventListener('pointerlockerror', no);
-      // Navegadores antigos não devolvem promessa aqui.
-      const r = this.canvas.requestPointerLock() as Promise<void> | undefined;
-      r?.catch(no);
+      // Entrada direta, sem a aceleração do sistema; onde ela não existe, o pedido comum.
+      const ask = (options?: PointerLockOptions): void => {
+        const r = this.canvas.requestPointerLock(options) as Promise<void> | undefined;
+        // Navegadores antigos não devolvem promessa. Nos outros o evento de erro é ignorado: o da primeira tentativa derrubaria a segunda.
+        if (!r) document.addEventListener('pointerlockerror', no);
+        else r.catch((e: unknown) => { if (options && e instanceof DOMException && e.name === 'NotSupportedError') ask(); else no(); });
+      };
+      ask({ unadjustedMovement: true });
     });
   }
 
@@ -64,7 +73,7 @@ export class Input {
     this.crouchToggle = false;
     const s = this.state;
     s.right = s.forward = 0;
-    s.jump = s.sprint = s.crouch = s.fire = s.aim = s.interact = s.reload = s.inspect = s.quick = false;
+    s.jump = s.sprint = s.crouch = s.fire = s.aim = s.interact = s.fireTap = s.aimTap = s.reload = s.inspect = s.quick = false;
     s.slot = 0;
   }
 
@@ -86,6 +95,9 @@ export class Input {
   private press(code: string): void {
     const s = this.state;
     switch (actionOf(this.settings.keys, code)) {
+      // O botão pode subir antes do próximo passo da simulação; o toque fica marcado até ela o ver.
+      case 'fire': s.fireTap = true; break;
+      case 'aim': s.aimTap = true; break;
       case 'reload': s.reload = true; break;
       case 'primary': s.slot = 1; break;
       case 'secondary': s.slot = 2; break;
@@ -108,9 +120,9 @@ export class Input {
   };
   private readonly up = (e: KeyboardEvent): void => { this.keys.delete(e.code); if (this.active) this.refresh(); };
   private readonly move = (e: MouseEvent): void => {
-    if (!this.active || !this.locked) return;
-    // Alguns navegadores soltam saltos enormes ao travar o cursor.
-    if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
+    if (!this.locked) return;
+    this.firstMove ??= e.timeStamp;
+    if (!this.active || falseJump(e.movementX, e.movementY, e.timeStamp - this.firstMove)) return;
     const k = 0.0021 * this.settings.sensitivity * this.zoom;
     this.state.yaw -= e.movementX * k;
     this.state.pitch = Math.max(-LIMIT, Math.min(LIMIT, this.state.pitch - e.movementY * k * (this.settings.invertY ? -1 : 1)));

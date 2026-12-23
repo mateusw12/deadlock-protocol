@@ -9,6 +9,7 @@ import { collisionGroups, G, newHit, RAPIER, SOLID_MASK, type PhysicsWorld, type
 import { GEAR, type GearDef, type VestId } from '../data/gear';
 import { GRENADE_LIST, type GrenadeCounts } from '../data/grenades';
 import type { PlayerStats } from '../data/stats';
+import { PLAYER_ID, type Team } from '../enemies/Enemy';
 import { WEAPONS, type WeaponId } from '../data/weapons';
 import type { LevelDef } from '../levels/types';
 
@@ -20,6 +21,25 @@ const EYE_DROP = 0.14;
 const HEAD = 0.26;
 const GRAVITY = 16;
 const JUMP = 5.4;
+/** Segundos em que o pulo pedido antes de tocar o chão ainda vale. */
+const JUMP_ASK = 0.12;
+/** Segundos para ainda pular depois de sair andando de uma borda; a folga garante seis passos inteiros. */
+const LEDGE = 0.11;
+/** Resposta da velocidade, por segundo: arrancar, virar ou inverter, parar e no ar. */
+const GO = 16;
+const TURN = 24;
+const STOP = 19;
+const AIR = 2.2;
+/** Freada mínima em m/s²: corta o fim da curva, que parecia patinar. */
+const GRIP = 10;
+/** Rapidez com que o olho alcança os pés depois de um degrau: some em cerca de 0,15 s. */
+const EYE_CATCH = 32;
+/** Teto do atraso do olho: a altura de um degrau. */
+const EYE_LAG = 0.36;
+/** Piso mais íngreme que isto (cosseno) não conta como rampa. */
+const RAMP_MIN = 0.6;
+/** Pontos sob o corpo, ao longo do passo, onde a rampa é procurada. */
+const RAMP_PROBES = [0, RADIUS / 2, -RADIUS / 2] as const;
 const MAX_SHOVE = 9;
 const WALK = 4.4;
 const SPRINT = 6.5;
@@ -33,7 +53,9 @@ const QUICK_DRAW = 0.16;
 /** Posição da granada na roda, depois das armas. */
 const BELT = 3;
 /** Como corpo do jogador, para a folha de porta aberta poder deixá-lo passar. */
-const MOVE_MASK = collisionGroups(G.PLAYER, G.WORLD | G.CLIP | G.GATE | G.DOOR | G.GLASS | G.ENEMY);
+const SOLID = G.WORLD | G.CLIP | G.GATE | G.DOOR | G.GLASS;
+/** Só adversário barra o caminho; aliado se atravessa. */
+const MOVE_MASK: Record<Team, number> = { 0: collisionGroups(G.PLAYER, SOLID | G.ENEMY | G.RIVAL), 1: collisionGroups(G.PLAYER, SOLID | G.ALLY | G.PLAYER) };
 
 export interface Loadout { primary: WeaponId | null; sidearm?: WeaponId; melee?: WeaponId; grenades?: Partial<GrenadeCounts>; vest?: VestId | null; shield?: boolean; stats: PlayerStats }
 
@@ -54,6 +76,11 @@ export class Player implements Vitals {
   /** 0–1: transição de mira. */
   aim = 0;
   height = STAND;
+  /** Quanto o olho ainda está acima (+) ou abaixo (-) do lugar depois de um degrau, e a velocidade disso. */
+  private eyeLag = 0;
+  private eyeLagVel = 0;
+  /** Já vinha andando no chão: o passo seguinte ao pouso ainda assenta os pés e não é degrau. */
+  private walked = false;
   /** Escudo: 0 abaixado, 1 levantado. */
   guard = 0;
   readonly shield: boolean;
@@ -73,16 +100,19 @@ export class Player implements Vitals {
   hits = 0;
   private sinceHit = 99;
   private stepDist = 0;
-  private readonly body: RapierNs.RigidBody;
+  readonly body: RapierNs.RigidBody;
   private readonly collider: RapierNs.Collider;
   private readonly ctrl: RapierNs.KinematicCharacterController;
   private readonly standProbe: RapierNs.Capsule;
   private readonly hit = newHit();
   private jumpHeld = false;
+  /** Tempo que resta ao pulo pedido e à margem da borda. */
+  private jumpAsk = 0;
+  private ledge = 0;
   private readonly safe: P3 = { x: 0, y: 0, z: 0 };
   private readonly minY: number;
 
-  constructor(private readonly phys: PhysicsWorld, level: LevelDef, readonly loadout: Loadout) {
+  constructor(private readonly phys: PhysicsWorld, level: LevelDef, readonly loadout: Loadout, private readonly team: Team = 0, id = PLAYER_ID) {
     const { p, yaw } = level.start;
     this.pos.x = p[0]; this.pos.y = p[1] + 0.02; this.pos.z = p[2];
     Object.assign(this.safe, this.pos);
@@ -99,8 +129,8 @@ export class Player implements Vitals {
     this.active = this.slots[0] ? 0 : 1;
     this.previous = this.slots[0] ? 1 : 2;
     this.body = phys.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(this.pos.x, this.pos.y + STAND / 2, this.pos.z));
-    this.collider = phys.world.createCollider(RAPIER.ColliderDesc.capsule(STAND / 2 - RADIUS, RADIUS).setCollisionGroups(collisionGroups(G.PLAYER, 0xffff)), this.body);
-    phys.tag(this.collider, { kind: 'player', surface: 'dirt', enemyId: -1, head: false });
+    this.collider = phys.world.createCollider(RAPIER.ColliderDesc.capsule(STAND / 2 - RADIUS, RADIUS).setCollisionGroups(collisionGroups(team === 0 ? G.PLAYER : G.RIVAL, 0xffff)), this.body);
+    phys.tag(this.collider, { kind: 'player', surface: 'dirt', enemyId: id, head: false });
     this.ctrl = phys.world.createCharacterController(0.015);
     this.ctrl.enableAutostep(0.36, 0.18, false);
     this.ctrl.enableSnapToGround(0.32);
@@ -110,7 +140,7 @@ export class Player implements Vitals {
 
   get weapon(): WeaponState { return this.slots[this.active]!; }
   get alive(): boolean { return this.health > 0; }
-  get eyeY(): number { return this.pos.y + this.height - EYE_DROP; }
+  get eyeY(): number { return this.pos.y + this.height - EYE_DROP + this.eyeLag; }
   get maxArmor(): number { return Math.max(100, this.loadout.stats.startArmor + (this.vest?.armor ?? 0)); }
   /** Escudo na frente do corpo; a arma não atira. */
   get guarding(): boolean { return this.guard >= GUARD_UP; }
@@ -160,13 +190,17 @@ export class Player implements Vitals {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const wx = (c * r - s * f) * speed;
     const wz = (-s * r - c * f) * speed;
-    const accel = 1 - Math.exp(-(this.grounded ? 13 : 2.2) * dt);
+    const accel = this.grip(wx, wz, dt);
     this.vel.x += (wx - this.vel.x) * accel;
     this.vel.z += (wz - this.vel.z) * accel;
 
-    if (input.jump && !this.jumpHeld && this.grounded && !this.crouched) {
+    // Agachado o pedido se perde, para o pulo não sair sozinho ao levantar.
+    this.jumpAsk = this.crouched ? 0 : input.jump && !this.jumpHeld ? JUMP_ASK : this.jumpAsk - dt;
+    this.ledge = this.grounded ? LEDGE : this.ledge - dt;
+    if (this.jumpAsk > 0 && this.ledge > 0) {
       this.vel.y = JUMP;
       this.grounded = false;
+      this.jumpAsk = this.ledge = 0;
       emit({ type: 'jump' });
     }
     this.jumpHeld = input.jump;
@@ -175,12 +209,13 @@ export class Player implements Vitals {
 
     // O corpo é posicionado pelos pés; a altura do colisor muda ao agachar.
     this.body.setTranslation({ x: this.pos.x, y: this.pos.y + bodyH / 2, z: this.pos.z }, false);
-    this.ctrl.computeColliderMovement(this.collider, { x: this.vel.x * dt, y: this.vel.y * dt, z: this.vel.z * dt }, undefined, MOVE_MASK);
+    this.ctrl.computeColliderMovement(this.collider, { x: this.vel.x * dt, y: this.vel.y * dt, z: this.vel.z * dt }, undefined, MOVE_MASK[this.team]);
     const m = this.ctrl.computedMovement();
     const wasGrounded = this.grounded;
     const fall = this.vel.y;
     this.grounded = this.ctrl.computedGrounded() && this.vel.y <= 0.01;
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
+    this.easeEye(dt, m, wasGrounded && this.grounded);
     if (dt > 0) {
       // Velocidade real após colisões, para não acumular contra paredes.
       const ax = m.x / dt, az = m.z / dt;
@@ -194,7 +229,7 @@ export class Player implements Vitals {
       Object.assign(this.safe, this.pos);
     } else if (this.pos.y < this.minY) {
       Object.assign(this.pos, this.safe);
-      this.vel.x = this.vel.y = this.vel.z = 0;
+      this.vel.x = this.vel.y = this.vel.z = this.jumpAsk = this.ledge = this.eyeLag = this.eyeLagVel = 0;
     }
     this.body.setTranslation({ x: this.pos.x, y: this.pos.y + bodyH / 2, z: this.pos.z }, false);
 
@@ -206,6 +241,42 @@ export class Player implements Vitals {
         emit({ type: 'footstep', player: true, p: { ...this.pos }, surface: this.ground(), loud: this.crouched ? 0.25 : this.sprinting ? 1 : 0.6 });
       }
     }
+  }
+
+  /** Fração do caminho até a velocidade desejada neste passo: quanto mais o rumo muda, mais firme. */
+  private grip(wx: number, wz: number, dt: number): number {
+    if (!this.grounded) return 1 - Math.exp(-AIR * dt);
+    const v = Math.hypot(this.vel.x, this.vel.z), w = Math.hypot(wx, wz);
+    if (v < 1e-3) return 1 - Math.exp(-GO * dt);
+    if (w < 1e-3) return Math.min(1, Math.max(1 - Math.exp(-STOP * dt), (GRIP * dt) / v));
+    const turn = (1 - (this.vel.x * wx + this.vel.z * wz) / (v * w)) / 2;
+    return 1 - Math.exp(-(GO + (TURN - GO) * turn) * dt);
+  }
+
+  /** O salto dos pés num degrau vira atraso do olho, que logo some. Fica aqui e não no desenho porque o tiro sai do olho. */
+  private easeEye(dt: number, m: P3, walked: boolean): void {
+    const h = this.hit;
+    const settled = this.walked;
+    this.walked = walked;
+    if (walked && settled) {
+      // Até onde a inclinação do piso explica é rampa e passa direto; o resto é degrau ou encaixe no chão.
+      // Na ponta da rampa o corpo a toca antes ou depois do centro: vale o ponto que mais explica.
+      const l = Math.hypot(m.x, m.z);
+      let step = m.y;
+      for (const o of l > 1e-4 && Math.abs(m.y) > 1e-3 ? RAMP_PROBES : []) {
+        const x = this.pos.x + (m.x / l) * o, z = this.pos.z + (m.z / l) * o;
+        if (!this.phys.raycast(x, this.pos.y + 0.4, z, 0, -1, 0, 1, SOLID_MASK, h) || h.ny < RAMP_MIN) continue;
+        const ramp = -(h.nx * m.x + h.nz * m.z) / h.ny;
+        if (ramp * m.y > 0) step = Math.sign(m.y) * Math.min(Math.abs(step), Math.max(0, Math.abs(m.y) - Math.abs(ramp)));
+      }
+      this.eyeLag = Math.max(-EYE_LAG, Math.min(EYE_LAG, this.eyeLag - step));
+    }
+    // Mola sem oscilação: a câmera parte e chega sem tranco.
+    const c = this.eyeLagVel + EYE_CATCH * this.eyeLag, k = Math.exp(-EYE_CATCH * dt);
+    this.eyeLag = (this.eyeLag + c * dt) * k;
+    this.eyeLagVel = (this.eyeLagVel - EYE_CATCH * c * dt) * k;
+    // Ao descer o olho fica acima do lugar: não pode entrar no teto.
+    if (this.eyeLag > 0 && this.phys.raycast(this.pos.x, this.pos.y + this.height - EYE_DROP, this.pos.z, 0, 1, 0, this.eyeLag + EYE_DROP, SOLID_MASK, h)) this.eyeLag = Math.min(this.eyeLag, Math.max(0, h.dist - EYE_DROP));
   }
 
   private ground(): SurfaceKind {
@@ -301,6 +372,7 @@ export class Player implements Vitals {
     this.vel.x *= m; this.vel.z *= m;
     this.vel.y = Math.min(JUMP, Math.max(0, this.vel.y) + y * k);
     this.grounded = false;
+    this.ledge = 0;
   }
 
   /** Se o ponto atingido fica na altura da cabeça. */
@@ -321,13 +393,13 @@ export class Player implements Vitals {
   respawn(at: P3, yaw: number): void {
     Object.assign(this.pos, { x: at.x, y: at.y + 0.02, z: at.z });
     Object.assign(this.safe, this.pos);
-    this.vel.x = this.vel.y = this.vel.z = this.kickPitch = this.kickYaw = this.pitch = this.aim = this.guard = this.switching = this.stepDist = 0;
+    this.vel.x = this.vel.y = this.vel.z = this.kickPitch = this.kickYaw = this.pitch = this.aim = this.guard = this.switching = this.stepDist = this.jumpAsk = this.ledge = this.eyeLag = this.eyeLagVel = 0;
     this.yaw = yaw;
     this.health = this.loadout.stats.maxHealth;
     this.armor = this.loadout.stats.startArmor + (this.vest?.armor ?? 0);
     this.sinceHit = 99;
     this.height = STAND;
-    this.crouched = this.sprinting = this.holding = false;
+    this.crouched = this.sprinting = this.holding = this.walked = false;
     this.grounded = true;
     for (const w of this.slots) if (w) { w.holster(); w.ammo = w.capacity; w.reserve = w.maxReserve; w.cooldown = w.bloom = 0; }
     this.melee.cancel();

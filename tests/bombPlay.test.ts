@@ -132,7 +132,7 @@ describe('rodada', () => {
     expect([sim.enemies.length, sim.player.alive, inside(arena.bases.attack, sim.player.pos)]).toEqual([9, true, true]);
     start(sim);
     const foe = side(sim, false)[0]!;
-    (sim as unknown as { hurtPlayer(n: number, from: object, at: undefined, by: object): void }).hurtPlayer(9999, foe.pos, undefined, { who: foe, weapon: foe.def.weapon });
+    (sim as unknown as { hurtPlayer(h: object, n: number, from: object, at: undefined, dir: object, by: object): void }).hurtPlayer(sim.humans[0]!, 9999, foe.pos, undefined, { x: 0, y: 0, z: 1 }, { who: foe, weapon: foe.def.weapon });
     expect([sim.player.alive, rules.members[0]!.alive]).toEqual([false, false]);
     expect(sim.drain().filter((e) => e.type === 'kill')).toMatchObject([{ victim: 0 }]);
     expect(until(sim, 'round', 160)).toMatchObject({ round: 2 });

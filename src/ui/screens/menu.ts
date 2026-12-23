@@ -22,6 +22,7 @@ export function menuScreen(app: Host): ScreenDef {
     h('div', { class: 'title' }, h('h1', {}, 'Linha Morta'), h('div', { class: 'title-line', 'aria-hidden': 'true' }), h('p', {}, 'A carga do Consórcio Hélix cruza cinco paradas até o mar. Siga a linha e feche cada uma.')),
     h('nav', { class: 'menu-list', 'aria-label': 'Menu principal' },
       button('Partida livre', () => app.freeplay(), { cls: 'item main', first: true, sub: `${m.perTeam} contra ${m.perTeam} com bots, ${getLevel(m.level).name}` }),
+      button('Rede local', () => app.lan(), { cls: 'item', sub: 'Com um colega no mesmo Wi-Fi' }),
       button('Jogar', () => app.play(next), { cls: 'item', sub: done ? `Repetir ${level.name}` : level.name }),
       button('Campanha', () => app.campaign(), { cls: 'item' }),
       button('Loja', () => app.shop(() => app.menu()), { cls: 'item' }),
