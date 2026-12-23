@@ -1,0 +1,1 @@
+{ "name": "Deadlock.Editor.Characters", "rootNamespace": "Deadlock.EditorTools", "references": ["Deadlock.Contracts","Deadlock.Art","Deadlock.Characters"], "includePlatforms": ["Editor"], "autoReferenced": true, "noEngineReferences": false }

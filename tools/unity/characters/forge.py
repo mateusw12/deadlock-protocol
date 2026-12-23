@@ -139,6 +139,7 @@ def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055),
         set_attr(me, 'rest', 'FLOAT_VECTOR', V); set_attr(me, 'col', 'FLOAT_COLOR', np.hstack([at['col'], one]))
         set_attr(me, 'surf', 'FLOAT_COLOR', np.stack([at['rough'], at['metal'], at['wear'], one[:, 0]], 1)); set_attr(me, 'misc', 'FLOAT_COLOR', np.stack([at['ao'], at['cav'], at['dirt'], one[:, 0]], 1))
         set_attr(me, 'tex', 'FLOAT_COLOR', np.hstack([at['tex'][:, :3], one])); set_attr(me, 'leather', 'FLOAT', at['tex'][:, 3]); set_attr(me, 'emis', 'FLOAT_COLOR', np.hstack([np.repeat(at['emis'][:, None], 3, 1), one]))
+        if preview: hi.hide_render = False; me.color_attributes.active_color_name = 'col'; continue
         if p.subs is None or p.keep < 1: src = hi
         else:
             Vb, Tb, _ = surface(p, p.vox * 1.3, 0.); src = new_mesh('b', Vb, Tb)
@@ -149,6 +150,7 @@ def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055),
         lo.data.polygons.foreach_set('use_smooth', np.ones(len(lo.data.polygons), bool))
         Vl, Tl = arrays(lo); W0.append(weigh(p, H, near, Vl, Tl)); unwrap(lo, p, 1.); lo.location.x = hi.location.x = i * EXP
         highs.append(hi); lows.append(lo)
+    if preview: return
     log('leves', sum(len(o.data.polygons) for o in lows))
     pack(lows); log('atlas')
     m, mode = uber(texdir)
@@ -201,7 +203,7 @@ def gpu():
 
 
 def bake(H, L, off, mode, res):
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'GPU' if gpu() else 'CPU'; sc.cycles.samples = 16; sc.cycles.use_denoising = False; sc.view_settings.view_transform = 'Standard'
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'GPU' if gpu() else 'CPU'; sc.cycles.samples = 5; sc.cycles.use_denoising = False; sc.view_settings.view_transform = 'Standard'
     tm = bpy.data.materials.new('soldier'); tm.use_nodes = True; nd = tm.node_tree.nodes.new('ShaderNodeTexImage'); tm.node_tree.nodes.active = nd; L.data.materials.clear(); L.data.materials.append(tm)
     cg = L.copy(); cg.data = L.data.copy(); cg.name = 'cage'; sc.collection.objects.link(cg); V, T = arrays(cg); V += vnormals(V, T) * off[:, None]; cg.data.vertices.foreach_set('co', V.ravel()); cg.data.update(); cg.hide_render = True
     r = {}

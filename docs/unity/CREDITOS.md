@@ -6,6 +6,14 @@ Só entra conteúdo CC0 ou próprio. Uma linha por item: item, autor, link, lice
 
 ## Personagens e animações
 
+| Item | Autor | Link | Licença |
+|---|---|---|---|
+| MakeHuman (malha base do corpo, alvos de forma, pesos do esqueleto) | MakeHuman team / Data Collection AB, Joel Palmius, Jonas Hauquier | https://github.com/makehumancommunity/mpfb2 | CC0 1.0 |
+| MakeHuman system assets (peles do rosto e das mãos) | Data Collection AB, Joel Palmius, Jonas Hauquier | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 1.0 (liberado em set/2020) |
+| Mesh2Motion, animações humanoides (andar, correr, agachar, pular, mortes, golpes) | Mesh2Motion | https://github.com/Mesh2Motion/mesh2motion-app | CC0 1.0 (arte; o código é MIT e não é usado) |
+| rough_linen, denim_fabric_04, hessian_230, fabric_leather_02 (trama dos tecidos e do couro) | Poly Haven | https://polyhaven.com | CC0 1.0 |
+| Roupas, coletes, capacetes, emblemas, mochilas, texturas finais, LODs, recarga, mira, coice, reações | Próprio (tools/unity/characters) | - | Próprio |
+
 ## Sons
 
 | Item | Autor | Link | Licença |
