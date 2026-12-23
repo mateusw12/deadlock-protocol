@@ -1,4 +1,4 @@
-import { AdditiveBlending, Color, DataTexture, DodecahedronGeometry, DoubleSide, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, NormalBlending, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, type Fog, type MeshStandardMaterial, type Object3D, type Scene } from 'three';
+import { Color, DodecahedronGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type DataTexture, type Fog, type Mesh, type MeshStandardMaterial, type Object3D, type Scene, type Texture } from 'three';
 import { AmbientCube, dynamicMaterial } from '../assets/shading';
 import type { P3 } from '../core/events';
 import { newHit, SOLID_MASK, type PhysicsWorld } from '../core/physics';
@@ -6,40 +6,12 @@ import type { QualityPreset } from '../core/settings';
 import { GRENADE_LIST, GRENADES, type GrenadeId } from '../data/grenades';
 import type { ProbeGrid } from '../levels/LevelView';
 import type { GrenadeEvent, GrenadeSystem, LiveGrenade } from './grenades';
+import { alphaTex, fbm, litBy, rnd, smooth, Sprites } from './Sprites';
 
 type Burst = Extract<GrenadeEvent, { type: 'grenadeBurst' }>;
 const m4 = new Matrix4(), q = new Quaternion(), q2 = new Quaternion(), p = new Vector3(), s = new Vector3(), n = new Vector3(), a3 = new Vector3(), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
 const ZERO = new Matrix4().makeScale(0, 0, 0);
-const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
-const smooth = (t: number): number => t * t * (3 - 2 * t);
 
-/** Ruído suave que emenda, em um quadrado de `size`. */
-function fbm(size: number, seed: number): (x: number, y: number) => number {
-  const hash = (x: number, y: number, k: number): number => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(k + seed, 1640531527); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  return (x, y) => {
-    let v = 0, g = 0.5, t = 0;
-    for (let o = 0; o < 5; o++) {
-      const c = 3 << o, u = (x / size) * c, w = (y / size) * c, i = Math.floor(u), j = Math.floor(w), a = smooth(u - i), b = smooth(w - j), i1 = (i + 1) % c, j1 = (j + 1) % c;
-      v += ((hash(i, j, o) * (1 - a) + hash(i1, j, o) * a) * (1 - b) + (hash(i, j1, o) * (1 - a) + hash(i1, j1, o) * a) * b) * g; t += g; g *= 0.6;
-    }
-    return v / t;
-  };
-}
-function alphaTex(size: number, at: (x: number, y: number) => readonly [number, number]): DataTexture {
-  const px = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const [c, a] = at(x, y), o = (y * size + x) * 4; px[o] = px[o + 1] = px[o + 2] = Math.max(0, Math.min(1, c)) * 255; px[o + 3] = Math.max(0, Math.min(1, a)) * 255; }
-  const t = new DataTexture(px, size, size);
-  t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-  return t;
-}
-/** Quatro nuvens diferentes numa folha 2 × 2: rgb é o relevo, alfa o contorno com sobra para corroer. */
-function billows(): DataTexture {
-  const S = 128, f = [1, 2, 3, 4].map((k) => fbm(S, k * 71));
-  return alphaTex(S * 2, (x, y) => {
-    const g = f[(x >= S ? 1 : 0) + (y >= S ? 2 : 0)]!, u = x % S, v = y % S, r = Math.hypot(u - S / 2 + 0.5, v - S / 2 + 0.5) / (S / 2), k = g(u, v);
-    return [0.55 + (k - g(Math.min(S - 1, u + 5), Math.min(S - 1, v + 7))) * 3.2, Math.max(0, 1 - r) ** 0.8 * (0.35 + 1.5 * (k - 0.2))];
-  });
-}
 /** Queimado no piso: miolo escuro, borda desfiada e riscos para fora. */
 function scorch(): DataTexture {
   const S = 256, f = fbm(S, 907), ray = fbm(S, 911);
@@ -51,81 +23,11 @@ function scorch(): DataTexture {
   });
 }
 
-interface Bit { life: number; max: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; drag: number; size: number; grow: number; rot: number; spin: number; alpha: number; r: number; gr: number; b: number; cool: number; floor: number; cell: number }
-
-/** Partículas instanciadas viradas para a câmera no shader. Somem perto do piso e da câmera em vez de cortar reto. */
-class Sprites {
-  readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
-  private readonly bits: Bit[] = [];
-  private readonly pos: InstancedBufferAttribute;
-  private readonly misc: InstancedBufferAttribute;
-  private readonly tint: InstancedBufferAttribute;
-  private readonly vel: InstancedBufferAttribute;
-  private next = 0;
-  private live = false;
-
-  constructor(readonly size: number, tex: DataTexture | null, private readonly kind: 'smoke' | 'fire' | 'spark', fog: Fog | null) {
-    const base = new PlaneGeometry(1, 1), geo = new InstancedBufferGeometry();
-    geo.index = base.index;
-    geo.setAttribute('position', base.getAttribute('position')); geo.setAttribute('uv', base.getAttribute('uv'));
-    const add = (name: string, k: number): InstancedBufferAttribute => { const a = new InstancedBufferAttribute(new Float32Array(size * k), k); a.setUsage(DynamicDrawUsage); geo.setAttribute(name, a); return a; };
-    this.pos = add('iPos', 4); this.misc = add('iMisc', 4); this.tint = add('iTint', 4); this.vel = add('iVel', 3);
-    geo.instanceCount = size;
-    const spark = kind === 'spark';
-    const mat = new ShaderMaterial({
-      transparent: true, depthWrite: false, side: DoubleSide, blending: kind === 'smoke' ? NormalBlending : AdditiveBlending,
-      uniforms: { map: { value: tex }, fogColor: { value: fog?.color ?? new Color() }, fogRange: { value: { x: fog?.near ?? 1e5, y: fog?.far ?? 2e5 } } },
-      vertexShader: `attribute vec4 iPos, iMisc, iTint; attribute vec3 iVel; varying vec2 vUv, vQ; varying vec4 vT; varying vec3 vF; varying float vE;
-        void main(){ vQ = position.xy * 2.0; vT = iTint; vE = iMisc.z; vec4 c = viewMatrix * vec4(iPos.xyz, 1.0);
-        ${spark ? 'vec3 v = mat3(viewMatrix) * iVel; float l = length(v.xy); vec2 d = l > 0.001 ? v.xy / l : vec2(0.0, 1.0); vec2 o = position.xy * vec2(iPos.w, iPos.w + l * 0.028); c.xy += d * o.y + vec2(d.y, -d.x) * o.x; vUv = uv;'
-    : 'float s = sin(iMisc.x), k = cos(iMisc.x); c.xy += mat2(k, s, -s, k) * position.xy * iPos.w; vUv = (uv + vec2(mod(iMisc.w, 2.0), floor(iMisc.w * 0.5))) * 0.5;'}
-        vec3 w = iPos.xyz + transpose(mat3(viewMatrix)) * (c.xyz - (viewMatrix * vec4(iPos.xyz, 1.0)).xyz); vF = vec3(w.y - iMisc.y, -c.z, 0.0);
-        gl_Position = iTint.a > 0.0 ? projectionMatrix * c : vec4(0.0, 0.0, 2.0, 1.0); }`,
-      fragmentShader: `uniform sampler2D map; uniform vec3 fogColor; uniform vec2 fogRange; varying vec2 vUv, vQ; varying vec4 vT; varying vec3 vF; varying float vE;
-        void main(){ float near = smoothstep(0.15, 0.9, vF.y), f = smoothstep(fogRange.x, fogRange.y, vF.y);
-        ${spark ? 'float a = smoothstep(1.0, 0.0, length(vQ)) * vT.a; gl_FragColor = vec4(vT.rgb * (1.0 - f), a);'
-    : `vec4 t = texture2D(map, vUv); float a = smoothstep(vE, vE + 0.34, t.a) * vT.a * near * smoothstep(-0.02, 0.4, vF.x)${kind === 'fire' ? ' * smoothstep(1.0, 0.3, length(vQ))' : ''};
-        ${kind === 'smoke' ? 'gl_FragColor = vec4(mix(vT.rgb * (0.55 + 0.9 * t.r), fogColor, f), a);' : 'gl_FragColor = vec4(mix(vT.rgb, vT.rgb * vec3(1.0, 0.45, 0.2), vE * 1.4) * (0.4 + 1.2 * t.r) * (1.0 - f), a);'}`} }`,
-    });
-    this.mesh = new Mesh(geo, mat);
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = kind === 'smoke' ? 4 : 5;
-    for (let i = 0; i < size; i++) this.bits.push({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, size: 0, grow: 0, rot: 0, spin: 0, alpha: 0, r: 0, gr: 0, b: 0, cool: 0, floor: 0, cell: 0 });
-  }
-
-  /** `cool`: quanto a cor escurece até o fim. */
-  emit(o: P3, v: readonly [number, number, number], life: number, size: number, grow: number, c: Color, o2: { g?: number; drag?: number; alpha?: number; cool?: number; floor?: number; spin?: number } = {}): void {
-    const b = this.bits[this.next]!;
-    this.next = (this.next + 1) % this.size;
-    this.live = true;
-    b.life = b.max = life; b.x = o.x; b.y = o.y; b.z = o.z; [b.vx, b.vy, b.vz] = v; b.size = size; b.grow = grow; b.r = c.r; b.gr = c.g; b.b = c.b;
-    b.g = o2.g ?? 0; b.drag = o2.drag ?? 0; b.alpha = o2.alpha ?? 1; b.cool = o2.cool ?? 0; b.floor = o2.floor ?? -1e4; b.spin = o2.spin ?? 0; b.rot = Math.random() * 6.28; b.cell = Math.floor(Math.random() * 4);
-  }
-  update(dt: number): void {
-    if (!this.live) return;
-    this.live = false;
-    this.bits.forEach((b, i) => {
-      if (b.life <= 0) { if (this.tint.getW(i) !== 0) this.tint.setW(i, 0); return; }
-      this.live = true;
-      b.life -= dt;
-      if (b.life <= 0) { this.tint.setW(i, 0); return; }
-      const d = Math.exp(-b.drag * dt), t = 1 - b.life / b.max;
-      b.vx *= d; b.vz *= d; b.vy = b.vy * d - b.g * dt;
-      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.rot += b.spin * dt;
-      if (this.kind === 'spark' && b.y < b.floor + 0.01) { b.y = b.floor + 0.01; b.vy = Math.abs(b.vy) * 0.3; b.vx *= 0.6; b.vz *= 0.6; }
-      const k = 1 - b.cool * t;
-      this.pos.setXYZW(i, b.x, b.y, b.z, b.size + b.grow * (1 - (1 - t) ** 2.4));
-      this.misc.setXYZW(i, b.rot, b.floor, 0.04 + 0.6 * t * t, b.cell);
-      this.tint.setXYZW(i, b.r * k, b.gr * k, b.b * k, b.alpha * Math.min(1, t * 14) * Math.min(1, (1 - t) * 2.6));
-      this.vel.setXYZ(i, b.vx, b.vy, b.vz);
-    });
-    this.pos.needsUpdate = this.misc.needsUpdate = this.tint.needsUpdate = true;
-    if (this.kind === 'spark') this.vel.needsUpdate = true;
-  }
-  dispose(): void { this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
-}
-
 interface Chip { t: number; p: Vector3; v: Vector3; axis: Vector3; r: number; w: number; size: number; floor: number }
+/** Pedaço em chamas que deixa um rastro de fumaça. */
+interface Trail { t: number; max: number; acc: number; p: Vector3; v: Vector3; floor: number }
+/** Coluna que continua subindo do ponto do estouro. */
+interface Plume { t: number; acc: number; p: Vector3; floor: number; soot: Color }
 interface Flying { root: Object3D; body: Object3D; cube: AmbientCube; id: GrenadeId; uid: number; q: Quaternion; probe: number; left: number }
 
 export interface GrenadeFxHost {
@@ -134,11 +36,18 @@ export interface GrenadeFxHost {
   probes: ProbeGrid;
   /** Uma cena por tipo, com os nós `body`, `pin` e `lever`. */
   models: Record<GrenadeId, Object3D>;
-  /** Clarão nas superfícies: usa uma luz que já existe na cena, para não recompilar materiais. */
-  light(at: P3, power: number): void;
+  /** Nuvens em folha 2 × 2, de `makeFxTextures`. */
+  billow: Texture;
+  /** Clarão nas superfícies: usa uma luz que já existe na cena, para não recompilar materiais. `fade`: quanto some por segundo. */
+  light(at: P3, power: number, color: number, fade: number): void;
 }
 
-const CHIPS = 28;
+const CHIPS = 64;
+const TRAILS = 14;
+/** Segundos entre as baforadas de um rastro. */
+const TRAIL_STEP = 0.02;
+const PLUMES = 2;
+const PLUME_TIME = 1.5;
 const MARKS = 6;
 /** Radianos do tranco mais forte da câmera. */
 const SHAKE = 0.034;
@@ -149,7 +58,7 @@ const c1 = new Color(), amb = Array.from({ length: 6 }, () => new Vector3());
 export class GrenadeEffects {
   /** Desvio da câmera neste quadro, em radianos. */
   readonly shake = { pitch: 0, yaw: 0, roll: 0 };
-  private readonly tex = { billow: billows(), scorch: scorch() };
+  private readonly tex = { scorch: scorch() };
   private readonly smoke: Sprites;
   private readonly fire: Sprites;
   private readonly sparks: Sprites;
@@ -158,6 +67,10 @@ export class GrenadeEffects {
   private chipI = 0;
   private readonly marks: InstancedMesh;
   private markI = 0;
+  private readonly trails: Trail[] = [];
+  private trailI = 0;
+  private readonly plumes: Plume[] = [];
+  private plumeI = 0;
   private readonly pool: Flying[] = [];
   private readonly mats: MeshStandardMaterial[] = [];
   private readonly k: number;
@@ -168,14 +81,16 @@ export class GrenadeEffects {
   constructor(private readonly host: GrenadeFxHost, preset: QualityPreset, private readonly reduce: boolean) {
     const { scene } = host, fog = scene.fog as Fog | null;
     this.k = (0.4 + 0.6 * Math.min(1, preset.particles / 420)) * (reduce ? 0.55 : 1);
-    this.smoke = new Sprites(Math.round(76 * this.k), this.tex.billow, 'smoke', fog);
-    this.fire = new Sprites(Math.round(30 * this.k), this.tex.billow, 'fire', fog);
-    this.sparks = new Sprites(Math.round(90 * this.k), null, 'spark', fog);
+    this.smoke = new Sprites(Math.round(300 * this.k), host.billow, 'smoke', fog);
+    this.fire = new Sprites(Math.round(72 * this.k), host.billow, 'fire', fog);
+    this.sparks = new Sprites(Math.round(260 * this.k), null, 'spark', fog);
     this.chips = new InstancedMesh(new DodecahedronGeometry(1, 0), new MeshBasicMaterial(), CHIPS);
     this.marks = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: this.tex.scorch, color: 0x3a3532, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), MARKS);
     this.marks.renderOrder = 1;
     for (const m of [this.chips, this.marks]) { m.frustumCulled = false; for (let i = 0; i < m.count; i++) { m.setMatrixAt(i, ZERO); if (m === this.chips) m.setColorAt(i, WHITE); } }
     for (let i = 0; i < CHIPS; i++) this.chip.push({ t: 0, p: new Vector3(), v: new Vector3(), axis: new Vector3(1, 0, 0), r: 0, w: 0, size: 0, floor: 0 });
+    for (let i = 0; i < TRAILS; i++) this.trails.push({ t: 0, max: 1, acc: 0, p: new Vector3(), v: new Vector3(), floor: 0 });
+    for (let i = 0; i < PLUMES; i++) this.plumes.push({ t: 0, acc: 0, p: new Vector3(), floor: 0, soot: new Color() });
     scene.add(this.smoke.mesh, this.fire.mesh, this.sparks.mesh, this.chips, this.marks);
     for (const { id, max } of GRENADE_LIST) for (let i = 0; i < max; i++) this.pool.push(this.flying(id));
   }
@@ -213,36 +128,43 @@ export class GrenadeEffects {
     if (e.id === 'frag') this.explode(e, floor); else if (e.id === 'flash') this.flash(e, floor); else this.pop(e, floor);
   }
   private floorAt(at: P3): number { return this.host.phys.raycast(at.x, at.y + 0.05, at.z, 0, -1, 0, 6, SOLID_MASK, this.hit) ? at.y + 0.05 - this.hit.dist : at.y - 6; }
-  /** Cor opaca sob a luz do lugar. */
-  private lit(c: Color, gain = 1): Color {
-    const k = gain / Math.PI, up = amb[2]!, x = amb[0]!, y = amb[1]!, z = amb[4]!, w = amb[5]!;
-    return c1.setRGB(c.r * k * (up.x * 0.5 + (x.x + y.x + z.x + w.x) * 0.125), c.g * k * (up.y * 0.5 + (x.y + y.y + z.y + w.y) * 0.125), c.b * k * (up.z * 0.5 + (x.z + y.z + z.z + w.z) * 0.125));
-  }
+  private lit(c: Color, gain = 1): Color { return litBy(amb, c, gain, c1); }
   private readonly tmp = new Color();
 
   private explode(e: Burst, floor: number): void {
     const { p: at } = e, k = this.k, soft = this.reduce, low = at.y - floor < 1.2;
-    this.host.light(at, soft ? 2 : 9);
-    this.fire.emit(at, [0, 0, 0], soft ? 0.22 : 0.1, soft ? 1.6 : 3.6, soft ? 0.6 : 2, this.tmp.copy(HOT).multiplyScalar(soft ? 0.8 : 4), { floor });
-    for (let i = 0; i < 11 * k; i++) {
+    this.host.light(at, soft ? 2 : 11, 0xff9a48, soft ? 20 : 9);
+    this.fire.emit(at, [0, 0, 0], soft ? 0.22 : 0.1, soft ? 1.6 : 3.6, soft ? 0.6 : 2, this.tmp.copy(HOT).multiplyScalar(soft ? 0.8 : 1.7), { floor });
+    for (let i = 0; i < 24 * k; i++) {
       const a = rnd(0, 6.28), up = rnd(0.1, 1), v = rnd(3, 7.5), h = Math.sqrt(1 - up * up);
-      this.fire.emit(at, [Math.cos(a) * h * v, up * v, Math.sin(a) * h * v], rnd(0.3, 0.62), rnd(0.5, 0.9), rnd(1.3, 2.1), this.tmp.copy(FIRE).multiplyScalar(rnd(0.7, 1.5) * (soft ? 0.5 : 1)), { drag: 7, cool: 0.75, floor, spin: rnd(-2, 2) });
+      this.fire.emit(at, [Math.cos(a) * h * v, up * v, Math.sin(a) * h * v], rnd(0.3, 0.62), rnd(0.5, 0.9), rnd(1.3, 2.1), this.tmp.copy(FIRE).multiplyScalar(rnd(0.45, 1) * (soft ? 0.5 : 1)), { drag: 7, cool: 0.75, floor, spin: rnd(-2, 2) });
     }
+    // Labaredas que sobem depois da bola de fogo.
+    for (let i = 0; i < 12 * k; i++) this.fire.emit({ x: at.x + rnd(-0.7, 0.7), y: at.y + rnd(0.1, 0.8), z: at.z + rnd(-0.7, 0.7) }, [rnd(-1, 1), rnd(1.6, 4), rnd(-1, 1)], rnd(0.5, 1), rnd(0.35, 0.7), rnd(0.6, 1.2), this.tmp.copy(FIRE).multiplyScalar(rnd(0.6, 1.1) * (soft ? 0.5 : 1)), { drag: 2.2, cool: 0.85, floor, spin: rnd(-2.5, 2.5) });
     const soot = this.lit(SOOT, 1.6).clone(), dust = this.lit(DUST, 0.85).clone();
-    for (let i = 0; i < 17 * k; i++) {
+    for (let i = 0; i < 34 * k; i++) {
       const a = rnd(0, 6.28), v = rnd(1.4, 4.4);
-      this.smoke.emit({ x: at.x + Math.cos(a) * 0.3, y: at.y + rnd(0.1, 0.7), z: at.z + Math.sin(a) * 0.3 }, [Math.cos(a) * v, rnd(1.2, 4.2), Math.sin(a) * v], rnd(1.3, 2.6), rnd(0.7, 1.1), rnd(1.6, 2.6), this.tmp.lerpColors(soot, dust, rnd(0, 0.7)), { drag: 3, g: -0.25, alpha: rnd(0.7, 0.95), floor, spin: rnd(-0.7, 0.7) });
+      this.smoke.emit({ x: at.x + Math.cos(a) * 0.3, y: at.y + rnd(0.1, 0.7), z: at.z + Math.sin(a) * 0.3 }, [Math.cos(a) * v, rnd(1.2, 4.2), Math.sin(a) * v], rnd(1.3, 2.6), rnd(0.7, 1.1), rnd(1.6, 2.6), this.tmp.lerpColors(soot, dust, rnd(0, 0.7)), { drag: 3, g: -0.25, alpha: rnd(0.6, 0.9), glow: soft ? 0 : rnd(0.4, 1.6), floor, spin: rnd(-0.7, 0.7) });
     }
     // Saia de poeira correndo rente ao piso.
-    if (low) for (let i = 0; i < 18 * k; i++) {
-      const a = (i / (18 * k)) * 6.28 + rnd(-0.2, 0.2), v = rnd(7, 11);
+    if (low) for (let i = 0; i < 30 * k; i++) {
+      const a = (i / (30 * k)) * 6.28 + rnd(-0.2, 0.2), v = rnd(7, 11);
       this.smoke.emit({ x: at.x, y: floor + 0.25, z: at.z }, [Math.cos(a) * v, rnd(0.2, 0.8), Math.sin(a) * v], rnd(0.9, 1.7), 0.5, rnd(1.3, 2.1), this.tmp.copy(dust).multiplyScalar(rnd(0.85, 1.1)), { drag: 4.2, alpha: rnd(0.35, 0.6), floor, spin: rnd(-1, 1) });
     }
-    for (let i = 0; i < 44 * k; i++) {
+    for (let i = 0; i < 110 * k; i++) {
       const a = rnd(0, 6.28), up = rnd(-0.1, 1), v = rnd(6, 21), h = Math.sqrt(1 - up * up);
       this.sparks.emit(at, [Math.cos(a) * h * v, up * v, Math.sin(a) * h * v], rnd(0.2, 0.75), rnd(0.02, 0.045), 0, this.tmp.copy(FIRE).multiplyScalar(soft ? 1.5 : rnd(3, 7)), { g: 13, drag: 1.8, cool: 0.7, floor });
     }
-    for (let i = 0; i < 16 * k; i++) {
+    // Brasas leves, que flutuam e demoram a apagar.
+    for (let i = 0; i < 40 * k; i++) {
+      const a = rnd(0, 6.28), v = rnd(1, 6);
+      this.sparks.emit({ x: at.x + rnd(-0.5, 0.5), y: at.y + rnd(0, 0.8), z: at.z + rnd(-0.5, 0.5) }, [Math.cos(a) * v, rnd(1.5, 6), Math.sin(a) * v], rnd(1, 2.4), rnd(0.012, 0.026), 0, this.tmp.copy(FIRE).multiplyScalar(soft ? 1 : rnd(2, 5)), { g: 1.1, drag: 1.7, cool: 0.8, floor });
+    }
+    for (let i = 0; i < 5 * k; i++) this.trail(at, floor);
+    const pl = this.plumes[this.plumeI]!;
+    this.plumeI = (this.plumeI + 1) % PLUMES;
+    pl.t = PLUME_TIME; pl.acc = 0; pl.floor = floor; pl.p.set(at.x, at.y, at.z); pl.soot.lerpColors(soot, dust, 0.25);
+    for (let i = 0; i < 34 * k; i++) {
       const c = this.chip[this.chipI]!, a = rnd(0, 6.28), v = rnd(2, 7);
       c.t = rnd(2.2, 3.4); c.p.set(at.x, at.y + 0.05, at.z); c.v.set(Math.cos(a) * v, rnd(2.5, 7.5), Math.sin(a) * v); c.axis.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); c.w = rnd(8, 26); c.size = rnd(0.012, 0.042); c.floor = floor;
       this.chips.setColorAt(this.chipI, this.tmp.copy(dust).multiplyScalar(rnd(0.35, 0.9)));
@@ -250,6 +172,38 @@ export class GrenadeEffects {
     }
     this.chips.instanceColor!.needsUpdate = true;
     this.mark(e, floor, 3.2);
+  }
+
+  /** O rastro para na primeira parede. */
+  private trail(at: P3, floor: number): void {
+    const r = this.trails[this.trailI]!, a = rnd(0, 6.28), up = rnd(0.25, 0.9), h = Math.sqrt(1 - up * up), v = rnd(7, 12);
+    this.trailI = (this.trailI + 1) % TRAILS;
+    a3.set(Math.cos(a) * h, up, Math.sin(a) * h);
+    const free = this.host.phys.raycast(at.x, at.y + 0.05, at.z, a3.x, a3.y, a3.z, 8, SOLID_MASK, this.hit) ? this.hit.dist : 8;
+    r.t = r.max = Math.min(rnd(0.4, 0.75), free / v);
+    r.acc = 0; r.floor = floor; r.p.set(at.x, at.y + 0.05, at.z); r.v.copy(a3).multiplyScalar(v);
+  }
+
+  private burn(dt: number): void {
+    const soft = this.reduce;
+    for (const r of this.trails) {
+      if (r.t <= 0) continue;
+      r.t -= dt; r.acc += dt; r.v.y -= 9 * dt; r.p.addScaledVector(r.v, dt);
+      if (r.p.y < r.floor) { r.t = 0; continue; }
+      if (r.acc < TRAIL_STEP) continue;
+      const left = Math.max(0, r.t / r.max);
+      // Vários por quadro, espalhados no trecho percorrido: o rastro não vira uma fila de bolinhas.
+      for (; r.acc >= TRAIL_STEP; r.acc -= TRAIL_STEP) this.smoke.emit({ x: r.p.x - r.v.x * r.acc + rnd(-0.04, 0.04), y: r.p.y - r.v.y * r.acc + rnd(-0.04, 0.04), z: r.p.z - r.v.z * r.acc + rnd(-0.04, 0.04) }, [r.v.x * 0.08, 0.3, r.v.z * 0.08], rnd(0.6, 1.2), 0.24 + 0.2 * left, rnd(0.3, 0.6), this.plumes[(this.plumeI + PLUMES - 1) % PLUMES]!.soot, { drag: 2, g: -0.2, alpha: 0.3 + 0.35 * left, glow: soft ? 0 : 1.2 * left * left, floor: r.floor, spin: rnd(-1, 1) });
+    }
+    for (const l of this.plumes) {
+      if (l.t <= 0) continue;
+      l.t -= dt; l.acc += dt;
+      if (l.acc < 0.075 / this.k) continue;
+      l.acc = 0;
+      const left = Math.max(0, l.t / PLUME_TIME);
+      this.smoke.emit({ x: l.p.x + rnd(-0.35, 0.35), y: l.p.y + 0.25, z: l.p.z + rnd(-0.35, 0.35) }, [rnd(-0.4, 0.4), rnd(1.2, 2.4), rnd(-0.4, 0.4)], rnd(1.2, 2.1), 0.4, rnd(1, 1.7), l.soot, { drag: 0.9, g: -0.2, alpha: 0.2 + 0.4 * left, glow: soft ? 0 : left * 0.9, floor: l.floor, spin: rnd(-0.8, 0.8) });
+      if (left > 0.4) this.fire.emit({ x: l.p.x + rnd(-0.4, 0.4), y: l.p.y + 0.15, z: l.p.z + rnd(-0.4, 0.4) }, [0, rnd(0.6, 1.4), 0], rnd(0.3, 0.55), 0.25, rnd(0.2, 0.5), this.tmp.copy(FIRE).multiplyScalar(soft ? 0.4 : 0.9), { cool: 0.7, floor: l.floor, spin: rnd(-2, 2) });
+    }
   }
 
   /** Marca só até onde a superfície vai: encolhe perto de borda e canto. */
@@ -276,19 +230,19 @@ export class GrenadeEffects {
 
   private flash(e: Burst, floor: number): void {
     const { p: at } = e, k = this.k, soft = this.reduce;
-    this.host.light(at, soft ? 1.5 : 14);
+    this.host.light(at, soft ? 1.5 : 14, 0xe8f0ff, 22);
     this.fire.emit(at, [0, 0, 0], soft ? 0.25 : 0.14, soft ? 1 : 4.5, soft ? 0.4 : 2, this.tmp.copy(WHITE).multiplyScalar(soft ? 0.8 : 8), { floor });
-    for (let i = 0; i < 26 * k; i++) {
+    for (let i = 0; i < 70 * k; i++) {
       const a = rnd(0, 6.28), up = rnd(-0.2, 1), v = rnd(4, 14), h = Math.sqrt(1 - up * up);
       this.sparks.emit(at, [Math.cos(a) * h * v, up * v, Math.sin(a) * h * v], rnd(0.15, 0.5), rnd(0.02, 0.035), 0, this.tmp.copy(WHITE).multiplyScalar(soft ? 1 : 6), { g: 11, drag: 2.5, cool: 0.5, floor });
     }
     const grey = this.lit(WHITE, 0.6).clone();
-    for (let i = 0; i < 9 * k; i++) this.smoke.emit(at, [rnd(-1.6, 1.6), rnd(0.4, 1.8), rnd(-1.6, 1.6)], rnd(0.8, 1.6), 0.4, rnd(0.9, 1.5), grey, { drag: 2.6, g: -0.2, alpha: 0.4, floor, spin: rnd(-1, 1) });
+    for (let i = 0; i < 16 * k; i++) this.smoke.emit(at, [rnd(-1.6, 1.6), rnd(0.4, 1.8), rnd(-1.6, 1.6)], rnd(0.8, 1.6), 0.4, rnd(0.9, 1.5), grey, { drag: 2.6, g: -0.2, alpha: 0.4, floor, spin: rnd(-1, 1) });
     this.mark(e, floor, 0.8);
   }
   private pop(e: Burst, floor: number): void {
     const grey = this.lit(WHITE, 0.75).clone();
-    for (let i = 0; i < 10 * this.k; i++) this.smoke.emit(e.p, [rnd(-2.6, 2.6), rnd(0.6, 2.6), rnd(-2.6, 2.6)], rnd(0.6, 1.1), 0.25, rnd(1, 1.7), grey, { drag: 3, alpha: 0.6, floor, spin: rnd(-1, 1) });
+    for (let i = 0; i < 22 * this.k; i++) this.smoke.emit(e.p, [rnd(-2.6, 2.6), rnd(0.6, 2.6), rnd(-2.6, 2.6)], rnd(0.6, 1.1), 0.25, rnd(1, 1.7), grey, { drag: 3, alpha: 0.6, floor, spin: rnd(-1, 1) });
   }
 
   /** Tranco na câmera; some com a distância e com parede na frente. Com efeitos reduzidos, quase nada. */
@@ -297,6 +251,7 @@ export class GrenadeEffects {
   /** `k`: fração do passo de simulação já passada, para o voo não tremer. */
   update(dt: number, sys: GrenadeSystem, k: number): void {
     this.time += dt;
+    this.burn(dt);
     this.smoke.update(dt); this.fire.update(dt); this.sparks.update(dt);
     for (const f of this.pool) if (f.uid) this.fly(f, sys.live.find((g) => g.uid === f.uid), dt, k);
     let any = false;
@@ -334,6 +289,6 @@ export class GrenadeEffects {
     for (const p2 of [this.smoke, this.fire, this.sparks]) p2.dispose();
     for (const m of [this.chips, this.marks]) { m.geometry.dispose(); (m.material as MeshBasicMaterial).dispose(); m.dispose(); }
     for (const m of this.mats) m.dispose();
-    this.tex.billow.dispose(); this.tex.scorch.dispose();
+    this.tex.scorch.dispose();
   }
 }

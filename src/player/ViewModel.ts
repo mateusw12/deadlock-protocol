@@ -1,4 +1,4 @@
-import { AdditiveBlending, CanvasTexture, Euler, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, Vector3, type Texture } from 'three';
+import { AdditiveBlending, CanvasTexture, DoubleSide, Euler, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, Vector3, type Texture } from 'three';
 import { clone as cloneTree } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { AssetManager } from '../assets/AssetManager';
 import { AmbientCube, dyeSleeves, dynamicMaterial } from '../assets/shading';
@@ -13,6 +13,8 @@ import { ShieldHold } from './ShieldHold';
 
 /** Peça móvel e sua posição de repouso. */
 interface Piece { o: Object3D; rest: Vector3 }
+/** Segundos do clarão na boca do cano. */
+const FLASH_TIME = 0.05;
 interface Gun { root: Object3D; mag?: Piece; bolt?: Piece; lever?: Object3D; pump?: Piece; barrels?: Object3D; sight: Vector3; muzzle: Object3D; reflex: boolean; }
 /** Posição de quadril por arma: direita, baixo, frente. */
 const HIP: Record<WeaponId, readonly [number, number, number]> = {
@@ -66,7 +68,10 @@ export class ViewModel {
   private readonly mats: MeshStandardMaterial[] = [];
   private readonly flash: Mesh;
   private readonly dot: Mesh;
+  private readonly tongue: Mesh;
   private flashT = 0;
+  /** Força do clarão do último tiro. */
+  private flare = 1;
   private bob = 0;
   private readonly sway = { x: 0, y: 0 };
   private lastYaw = 0;
@@ -97,10 +102,17 @@ export class ViewModel {
   private readonly toShield = new Matrix4();
   current: WeaponId = 'pistol';
 
-  constructor(flashTex: Texture) {
+  constructor(tex: { flash: Texture; tongue: Texture }) {
     this.scene.add(this.rig, this.carry);
-    this.flash = new Mesh(new PlaneGeometry(0.26, 0.26), new MeshBasicMaterial({ map: flashTex, transparent: true, blending: AdditiveBlending, depthWrite: false, color: 0xffd9a0 }));
+    this.flash = new Mesh(new PlaneGeometry(0.26, 0.26), new MeshBasicMaterial({ map: tex.flash, transparent: true, blending: AdditiveBlending, depthWrite: false }));
     this.flash.visible = false;
+    // Duas folhas cruzadas ao longo do cano: a chama tem comprimento vista de lado.
+    const side = new PlaneGeometry(0.13, 0.3).translate(0, 0.1, 0).rotateX(-Math.PI / 2);
+    this.tongue = new Mesh(side, new MeshBasicMaterial({ map: tex.tongue, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+    const cross = new Mesh(side, this.tongue.material);
+    cross.rotation.z = Math.PI / 2;
+    this.tongue.add(cross);
+    this.flash.add(this.tongue);
     this.rig.add(this.flash);
     this.dot = new Mesh(new PlaneGeometry(0.0045, 0.0045), new MeshBasicMaterial({ map: dotTexture(), transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false, color: 0xff4a28 }));
     this.dot.position.z = -0.5;
@@ -161,7 +173,7 @@ export class ViewModel {
     this.drawT = WEAPONS[id].melee ? DRAW_TIME : 0;
     for (const [k, g] of this.guns) g.root.visible = k === id;
   }
-  fire(strength: number): void { this.recoilV += 1.6 + strength * 0.75; this.roll = (Math.random() - 0.5) * 0.05 * strength; this.flashT = 0.045; this.boltT = 1; this.leverT = 0.52; this.hands?.pull(); this.flash.rotation.z = Math.random() * 6.28; this.flash.scale.setScalar(0.8 + Math.random() * 0.5); }
+  fire(strength: number, soft: boolean): void { this.recoilV += 1.6 + strength * 0.75; this.roll = (Math.random() - 0.5) * 0.05 * strength; this.flashT = FLASH_TIME; this.flare = soft ? 0.8 : 1.9; this.boltT = 1; this.leverT = 0.52; this.hands?.pull(); this.flash.rotation.z = Math.random() * 6.28; this.flash.scale.setScalar((0.75 + Math.random() * 0.45) * Math.min(1.4, 0.85 + strength * 0.15)); this.tongue.scale.z = 0.7 + Math.random() * 0.7; }
   swing(kind: MeleeKind, side: SwingSide, seconds: number, windup: number): void {
     this.hit = { path: SWINGS[kind === 'stab' ? 'stab' : side > 0 ? 'right' : 'left'], len: seconds, windup };
     this.swingT = this.inspectT = 0;
@@ -298,6 +310,10 @@ export class ViewModel {
 
     this.flashT -= dt;
     this.flash.visible = this.flashT > 0;
+    if (this.flash.visible) {
+      const k = this.flare * (0.45 + 0.55 * (this.flashT / FLASH_TIME));
+      for (const m of [this.flash, this.tongue]) (m.material as MeshBasicMaterial).color.setRGB(k, k * 0.7, k * 0.36);
+    }
     this.flash.position.copy(g.muzzle.position); this.flash.position.z -= 0.04;
     const reflex = g.reflex && !p.weapon.def.scope;
     this.dot.visible = reflex && aim > 0.6 && this.rig.visible;
@@ -356,7 +372,7 @@ export class ViewModel {
   dispose(): void {
     for (const m of this.mats) m.dispose();
     this.shield?.dispose();
-    this.flash.geometry.dispose(); this.dot.geometry.dispose();
+    this.flash.geometry.dispose(); this.tongue.geometry.dispose(); this.dot.geometry.dispose();
     (this.dot.material as MeshBasicMaterial).map?.dispose();
     this.scene.clear();
   }

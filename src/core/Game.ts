@@ -149,7 +149,7 @@ export class Game {
     this.fxTex ??= { ...makeFxTextures(), blood: makeBloodTexture() };
     const sim = new Simulation(level, { primary, sidearm: save.sidearm, melee: save.melee, grenades: save.grenades, vest: save.vest, shield: save.shield, stats }, (Math.random() * 1e9) | 0, match);
     const view = new LevelView(level, this.assets, preset);
-    const vm = new ViewModel(this.fxTex.flash);
+    const vm = new ViewModel(this.fxTex);
     await pause();
     this.assets.resetProgress();
     this.assets.onProgress = (r) => say(0.1 + r * 0.7, 'Carregando cenário');
@@ -169,9 +169,9 @@ export class Game {
     if (stale()) { sim.dispose(); view.dispose(); vm.dispose(); return false; }
     vm.setEnvironment(view.scene.environment as Texture | null, level.env.envIntensity);
     vm.setWeapon(sim.player.weapon.def.id);
-    const fx = new Effects(view.scene, this.fxTex, preset, level.env, this.settings.reduceEffects);
+    const fx = new Effects(view.scene, this.fxTex, preset, level.env, view.probes, this.settings.reduceEffects);
     const reduce = this.settings.reduceEffects;
-    const gfx = new GrenadeEffects({ scene: view.scene, phys: sim.phys, probes: view.probes, models, light: (at, power) => fx.muzzle(at, 1, power) }, preset, reduce);
+    const gfx = new GrenadeEffects({ scene: view.scene, phys: sim.phys, probes: view.probes, models, billow: this.fxTex.billow, light: (at, power, color, fade) => fx.light(at, 1, power, color, fade) }, preset, reduce);
     const blood = new Blood({ scene: view.scene, phys: sim.phys, probes: view.probes, tex: this.fxTex }, preset, reduce, this.settings.blood);
     const scenery = new FixtureView(view, sim.fixtures, sim.phys, fx, reduce);
     const flash = new FlashOverlay(reduce);
@@ -389,9 +389,9 @@ export class Game {
       case 'playerShot': {
         const def = p.weapon.def;
         a.play(e.weapon, { gain: 0.85, rate: 0.97 + Math.random() * 0.06, wet: 0.7, minGap: 0.01 });
-        vm.fire(def.recoil);
+        vm.fire(def.recoil, this.settings.reduceEffects);
         vm.muzzleWorld(cam, v);
-        fx.muzzle(v, 0, 0.6 + def.recoil * 0.25);
+        fx.muzzle(v, 0, 0.6 + def.recoil * 0.25, fwd);
         const len = Math.min(60, def.rangeMax);
         for (const d of e.dirs.slice(0, 3)) if (def.pellets > 1 || Math.random() < 0.5) fx.tracer(v, { x: p.pos.x + d.x * len, y: p.eyeY + d.y * len, z: p.pos.z + d.z * len });
         const eject = (): void => {
@@ -473,7 +473,7 @@ export class Game {
         ev?.shoot();
         const from = ev && ev.root.visible ? v.copy(ev.muzzle) : v.set(e.from.x, e.from.y, e.from.z);
         if (from.distanceToSquared(w.set(e.from.x, e.from.y, e.from.z)) > 4) from.copy(w);
-        fx.muzzle(from, 1, 0.8);
+        fx.muzzle(from, 1, 0.8, w.set(e.to.x, e.to.y, e.to.z).sub(from).normalize());
         fx.tracer(from, e.to);
         a.play(sim.match ? sim.enemies[e.id]!.def.weapon : 'enemyShot', { at: e.from, gain: 0.9, rate: 0.92 + Math.random() * 0.12, wet: 0.6 });
         if (!e.hit && near(e.to) < 4) a.play('whiz', { gain: 0.35, rate: 0.85 + Math.random() * 0.4, minGap: 0.12 });

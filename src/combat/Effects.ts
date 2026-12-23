@@ -1,8 +1,10 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, PlaneGeometry, PointLight, Points, Quaternion, Scene, ShaderMaterial, Vector3, type Camera, type Texture } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, PlaneGeometry, PointLight, Points, Quaternion, Scene, ShaderMaterial, Vector3, type Camera, type Fog, type Texture } from 'three';
 import type { P3 } from '../core/events';
 import type { SurfaceKind } from '../core/physics';
 import type { QualityPreset } from '../core/settings';
+import type { ProbeGrid } from '../levels/LevelView';
 import type { LevelEnv } from '../levels/types';
+import { billows, litBy, rnd, Sprites } from './Sprites';
 
 const m4 = new Matrix4(), q = new Quaternion(), q2 = new Quaternion(), p = new Vector3(), s = new Vector3(), z = new Vector3(0, 0, 1), n = new Vector3(), up = new Vector3(0, 1, 0), x3 = new Vector3(), z3 = new Vector3();
 const ZERO = new Matrix4().makeScale(0, 0, 0);
@@ -19,22 +21,39 @@ const radial = (stops: readonly (readonly [number, string])[]): CanvasTexture =>
   c.fillStyle = g; c.fillRect(0, 0, w, w);
 });
 
-export interface FxTextures { blob: Texture; flash: Texture; hole: Texture; puff: Texture; scratch: Texture }
+export interface FxTextures { billow: Texture; blob: Texture; flash: Texture; tongue: Texture; hole: Texture; puff: Texture; scratch: Texture }
 export function makeFxTextures(): FxTextures {
   return {
+    billow: billows(),
     blob: radial([[0, 'rgba(0,0,0,.95)'], [0.35, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']]),
     flash: canvasTex(256, (c, w) => {
       c.translate(w / 2, w / 2);
-      for (let i = 0; i < 9; i++) {
-        c.rotate((Math.PI * 2) / 9 + (i % 3) * 0.12);
-        const L = w * (0.24 + ((i * 7) % 5) * 0.05);
+      const spike = (a: number, L: number, k: number, o: number): void => {
+        c.save(); c.rotate(a);
         const g = c.createLinearGradient(0, 0, L, 0);
-        g.addColorStop(0, 'rgba(255,240,205,.95)'); g.addColorStop(0.4, 'rgba(255,170,70,.55)'); g.addColorStop(1, 'rgba(255,90,20,0)');
-        c.fillStyle = g; c.beginPath(); c.moveTo(0, -w * 0.035); c.quadraticCurveTo(L * 0.5, -w * 0.05, L, 0); c.quadraticCurveTo(L * 0.5, w * 0.05, 0, w * 0.035); c.fill();
-      }
+        g.addColorStop(0, `rgba(255,240,205,${o})`); g.addColorStop(0.35, `rgba(255,176,78,${o * 0.6})`); g.addColorStop(1, 'rgba(255,90,20,0)');
+        c.fillStyle = g; c.beginPath(); c.moveTo(0, -k * 0.6); c.quadraticCurveTo(L * 0.45, -k, L, 0); c.quadraticCurveTo(L * 0.45, k, 0, k * 0.6); c.fill();
+        c.restore();
+      };
+      const halo = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.48);
+      halo.addColorStop(0, 'rgba(255,170,80,.5)'); halo.addColorStop(0.4, 'rgba(255,110,35,.16)'); halo.addColorStop(1, 'rgba(255,80,20,0)');
+      c.fillStyle = halo; c.fillRect(-w / 2, -w / 2, w, w);
+      // Cinco línguas largas e, entre elas, riscos finos de comprimento irregular.
+      for (let i = 0; i < 5; i++) spike((i / 5) * 6.283 + Math.sin(i * 5.1) * 0.25, w * (0.32 + 0.14 * Math.abs(Math.sin(i * 2.7))), w * 0.055, 0.9);
+      for (let i = 0; i < 22; i++) spike((i / 22) * 6.283 + Math.sin(i * 9.7) * 0.14, w * (0.16 + 0.3 * Math.abs(Math.sin(i * 4.3))), w * 0.012, 0.65);
       const g = c.createRadialGradient(0, 0, 0, 0, 0, w * 0.2);
-      g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(1, 'rgba(255,190,90,0)');
+      g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(0.35, 'rgba(255,232,170,.8)'); g.addColorStop(1, 'rgba(255,190,90,0)');
       c.fillStyle = g; c.fillRect(-w / 2, -w / 2, w, w);
+    }),
+    // Língua de fogo de perfil: nasce embaixo e afina para cima.
+    tongue: canvasTex(128, (c, w) => {
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 34; i++) {
+        const t = i / 33, x = w * (0.5 + Math.sin(i * 2.1) * 0.05 * t), y = w * (0.86 - 0.7 * t), r = w * (0.05 + 0.13 * Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.8)));
+        const g = c.createRadialGradient(x, y, 0, x, y, r), o = 0.42 * (1 - t) ** 0.8;
+        g.addColorStop(0, `rgba(255,${Math.round(225 - 90 * t)},${Math.round(150 - 110 * t)},${o})`); g.addColorStop(1, 'rgba(255,90,20,0)');
+        c.fillStyle = g; c.fillRect(0, 0, w, w);
+      }
     }),
     hole: canvasTex(128, (c, w) => {
       c.translate(w / 2, w / 2);
@@ -138,11 +157,17 @@ export class ParticlePool {
 }
 
 const DUST: Record<SurfaceKind, number> = { concrete: 0x9a958c, metal: 0x8a8d90, wood: 0x9a7a55, dirt: 0x6a5a44, glass: 0xb8d4dc };
-const c1 = new Color();
+/** Lascas soltas pelo tiro; metal e concreto soltam também fagulhas. */
+const GRIT: Record<SurfaceKind, number> = { concrete: 9, metal: 2, wood: 10, dirt: 12, glass: 12 };
+const SPARKS: Record<SurfaceKind, number> = { concrete: 4, metal: 16, wood: 0, dirt: 0, glass: 2 };
+const MUZZLE_LIGHT = 0xffb060, MUZZLE_FADE = 28;
+const c1 = new Color(), c2 = new Color(), amb = Array.from({ length: 6 }, () => new Vector3());
 
 export class Effects {
-  private readonly smoke: ParticlePool;
-  private readonly sparks: ParticlePool;
+  private readonly smoke: Sprites;
+  private readonly fire: Sprites;
+  private readonly sparks: Sprites;
+  private readonly grit: ParticlePool;
   private readonly decals: InstancedMesh;
   private decalI = 0;
   private readonly scratches: InstancedMesh;
@@ -154,25 +179,31 @@ export class Effects {
   private readonly sh: { p: Vector3; v: Vector3; r: number; w: number; t: number; floor: number }[] = [];
   private shI = 0;
   private readonly lights: PointLight[] = [];
+  private readonly fade = [MUZZLE_FADE, MUZZLE_FADE];
   private ambient: Points | null = null;
   private readonly fxScale: number;
 
-  constructor(private readonly scene: Scene, tex: FxTextures, quality: QualityPreset, env: LevelEnv, reduce: boolean) {
-    this.fxScale = reduce ? 0.4 : 1;
-    const N = Math.round(quality.particles * this.fxScale);
-    this.smoke = new ParticlePool(Math.max(40, Math.round(N * 0.45)), tex.puff, false, false);
-    this.sparks = new ParticlePool(Math.max(40, Math.round(N * 0.55)), tex.blob, true, true);
+  constructor(private readonly scene: Scene, tex: FxTextures, quality: QualityPreset, env: LevelEnv, private readonly probes: ProbeGrid, private readonly reduce: boolean) {
+    this.fxScale = reduce ? 0.4 : 0.5 + 0.5 * Math.min(1, quality.particles / 420);
+    const fog = scene.fog as Fog | null, pool = (k: number): number => Math.max(40, Math.round(quality.particles * k * (reduce ? 0.4 : 1)));
+    this.smoke = new Sprites(pool(0.8), tex.billow, 'smoke', fog);
+    this.fire = new Sprites(pool(0.2), tex.billow, 'fire', fog);
+    this.sparks = new Sprites(pool(1), null, 'spark', fog);
+    this.grit = new ParticlePool(pool(0.8), tex.blob, false, true, true);
     this.decals = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: tex.hole, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, color: 0x9a9a9a }), quality.decals);
     this.scratches = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: tex.scratch, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 16);
-    this.tracers = new InstancedMesh(new CylinderGeometry(0.5, 0.5, 1, 5, 1, true), new MeshBasicMaterial({ color: 0xffcf8a, transparent: true, opacity: 0.75, blending: AdditiveBlending, depthWrite: false }), 24);
+    // Apagado na cauda e em brasa na ponta.
+    const streak = new CylinderGeometry(0.5, 0.2, 1, 5, 1, true), at = streak.getAttribute('position');
+    streak.setAttribute('color', new BufferAttribute(Float32Array.from({ length: at.count * 3 }, (_, i) => at.getY(Math.floor(i / 3)) > 0 ? 1 : 0), 3));
+    this.tracers = new InstancedMesh(streak, new MeshBasicMaterial({ color: new Color(0xffc478).multiplyScalar(reduce ? 1 : 3), vertexColors: true, transparent: true, opacity: 0.8, blending: AdditiveBlending, depthWrite: false }), 24);
     this.shells = new InstancedMesh(new CylinderGeometry(0.0045, 0.0045, 0.022, 6), new MeshStandardMaterial({ color: 0xc9a04a, metalness: 0.9, roughness: 0.35, emissive: 0x3a2a0c }), 20);
     for (const im of [this.decals, this.scratches, this.tracers, this.shells]) { im.frustumCulled = false; for (let i = 0; i < im.count; i++) im.setMatrixAt(i, ZERO); scene.add(im); }
     this.decals.renderOrder = this.scratches.renderOrder = 2;
     for (let i = 0; i < 24; i++) this.tr.push({ a: new Vector3(), b: new Vector3(), t: 0, d: 0, on: false });
     for (let i = 0; i < 20; i++) this.sh.push({ p: new Vector3(), v: new Vector3(), r: 0, w: 0, t: 0, floor: 0 });
-    scene.add(this.smoke.mesh, this.sparks.mesh);
+    scene.add(this.smoke.mesh, this.fire.mesh, this.sparks.mesh, this.grit.mesh);
     // Sempre na cena, com intensidade zero, para não recompilar shaders ao atirar.
-    for (let i = 0; i < 2; i++) { const l = new PointLight(0xffb060, 0, 11, 2); this.lights.push(l); scene.add(l); }
+    for (let i = 0; i < 2; i++) { const l = new PointLight(MUZZLE_LIGHT, 0, 11, 2); this.lights.push(l); scene.add(l); }
     if (env.particles !== 'none' && !reduce) this.buildAmbient(env.particles, quality);
   }
 
@@ -194,13 +225,25 @@ export class Effects {
     this.scene.add(this.ambient);
   }
 
+  /** Cor `hex` sob a luz de `at`. */
+  private lit(at: P3, hex: number, gain = 1): Color {
+    this.probes.sample(at.x, at.y, at.z, amb);
+    return litBy(amb, c2.setHex(hex), gain, c1);
+  }
+
   /** `blade`: risco e fagulhas de faca no lugar do buraco de bala. */
   impact(at: P3, nm: P3, surface: SurfaceKind, blade = false): void {
-    const k = this.fxScale * (blade ? 0.5 : 1);
-    c1.set(DUST[surface]);
-    for (let i = 0; i < 4 * k; i++) this.smoke.emit(at, nm.x * (0.5 + Math.random()) + (Math.random() - 0.5) * 0.7, nm.y * 0.8 + Math.random() * 0.6, nm.z * (0.5 + Math.random()) + (Math.random() - 0.5) * 0.7, 0.45 + Math.random() * 0.5, 0.06, 0.38, 0.4, 2.5, c1);
-    c1.setHex(surface === 'metal' ? 0xffc070 : 0xd8a060);
-    for (let i = 0; i < (surface === 'metal' ? 9 : 4) * k; i++) this.sparks.emit(at, nm.x * 3 + (Math.random() - 0.5) * 5, nm.y * 3 + Math.random() * 3, nm.z * 3 + (Math.random() - 0.5) * 5, 0.12 + Math.random() * 0.28, 0.03, 0, 11, 1.2, c1);
+    const k = this.fxScale * (blade ? 0.5 : 1), o = { x: at.x + nm.x * 0.03, y: at.y + nm.y * 0.03, z: at.z + nm.z * 0.03 };
+    this.lit(o, DUST[surface]);
+    const dusty = surface === 'metal' || surface === 'glass' ? 0.5 : 1;
+    // Jato que sai reto do furo e, em volta, a poeira que fica no ar.
+    for (let i = 0; i < 5 * k * dusty; i++) { const v = rnd(1.5, 4.5); this.smoke.emit(o, [nm.x * v + rnd(-0.4, 0.4), nm.y * v + rnd(-0.2, 0.5), nm.z * v + rnd(-0.4, 0.4)], rnd(0.25, 0.55), 0.05, rnd(0.2, 0.42), c1, { drag: 5, alpha: 0.6, spin: rnd(-2, 2) }); }
+    for (let i = 0; i < 4 * k * dusty; i++) this.smoke.emit(o, [nm.x * 0.7 + rnd(-0.5, 0.5), nm.y * 0.7 + rnd(-0.1, 0.5), nm.z * 0.7 + rnd(-0.5, 0.5)], rnd(0.8, 1.6), 0.1, rnd(0.35, 0.7), c1, { drag: 2.4, g: 0.12, alpha: 0.32, spin: rnd(-1, 1) });
+    c1.multiplyScalar(surface === 'glass' ? 1.6 : 0.6);
+    for (let i = 0; i < GRIT[surface] * k; i++) { const v = rnd(1, 4.5); this.grit.emit(o, nm.x * v + rnd(-1.6, 1.6), nm.y * v + rnd(-0.4, 2.4), nm.z * v + rnd(-1.6, 1.6), rnd(0.3, 0.7), rnd(0.02, 0.05), 0, 11, 0.8, c1); }
+    c1.setHex(0xffa04a).multiplyScalar(this.reduce ? 1 : 4);
+    for (let i = 0; i < SPARKS[surface] * k; i++) { const v = rnd(2, 8); this.sparks.emit(o, [nm.x * v + rnd(-3, 3), nm.y * v + rnd(-1, 3.5), nm.z * v + rnd(-3, 3)], rnd(0.12, 0.5), rnd(0.012, 0.024), 0, c1, { g: 12, drag: 1.6, cool: 0.7 }); }
+    if (surface === 'metal' && !this.reduce) this.fire.emit(o, [0, 0, 0], 0.07, 0.16, 0.14, c1);
     n.set(nm.x, nm.y, nm.z);
     p.set(at.x, at.y, at.z).addScaledVector(n, 0.004);
     q.setFromUnitVectors(z, n);
@@ -218,23 +261,23 @@ export class Effects {
 
   /** Fagulha elétrica solta. */
   spark(at: P3): void {
-    c1.setHex(0xffd890);
-    for (let i = 0; i < 6 * this.fxScale; i++) this.sparks.emit(at, (Math.random() - 0.5) * 3, Math.random() * 1.2 - 0.6, (Math.random() - 0.5) * 3, 0.25 + Math.random() * 0.4, 0.03, 0, 10, 0.8, c1);
+    c1.setHex(0xffd890).multiplyScalar(this.reduce ? 1 : 3);
+    for (let i = 0; i < 12 * this.fxScale; i++) this.sparks.emit(at, [rnd(-1.8, 1.8), rnd(-0.6, 1), rnd(-1.8, 1.8)], rnd(0.25, 0.75), rnd(0.012, 0.022), 0, c1, { g: 10, drag: 0.8, cool: 0.6 });
   }
 
   /** Ar saindo com pressão: um sopro curto por chamada. */
   puff(at: P3, dir: P3, power: number, tint = 0xb9b4aa): void {
-    c1.setHex(tint);
-    const v = 2.4 * power, j = (): number => (Math.random() - 0.5) * 0.7 * power;
-    this.smoke.emit(at, dir.x * v + j(), dir.y * v + j() * 0.5, dir.z * v + j(), 0.3 + Math.random() * 0.35, 0.05, 0.3 + 0.3 * power, 0.2, 3.2, c1);
+    this.lit(at, tint);
+    const v = 2.4 * power, j = (): number => rnd(-0.35, 0.35) * power;
+    this.smoke.emit(at, [dir.x * v + j(), dir.y * v + j() * 0.5, dir.z * v + j()], rnd(0.35, 0.75), 0.06, 0.35 + 0.35 * power, c1, { g: 0.2, drag: 3.2, alpha: 0.6, spin: rnd(-1.5, 1.5) });
   }
 
   /** Acerto em inimigo: fragmentos da proteção e poeira do tecido. */
   bodyHit(at: P3, armored: boolean, head: boolean): void {
-    c1.setHex(armored ? 0xffd08a : 0xc0a890);
-    for (let i = 0; i < (head ? 12 : 7) * this.fxScale; i++) this.sparks.emit(at, (Math.random() - 0.5) * 4.5, Math.random() * 3, (Math.random() - 0.5) * 4.5, 0.12 + Math.random() * 0.22, 0.025, 0, 9, 1.5, c1);
-    c1.setHex(0x5a4a42);
-    for (let i = 0; i < 4 * this.fxScale; i++) this.smoke.emit(at, (Math.random() - 0.5) * 0.9, Math.random() * 0.6, (Math.random() - 0.5) * 0.9, 0.35 + Math.random() * 0.3, 0.08, 0.3, 0.6, 3, c1);
+    c1.setHex(armored ? 0xffb050 : 0xc0a890).multiplyScalar(armored && !this.reduce ? 3 : 0.6);
+    for (let i = 0; i < (armored ? 14 : 6) * (head ? 1.5 : 1) * this.fxScale; i++) this.sparks.emit(at, [rnd(-2.6, 2.6), rnd(-0.4, 3.2), rnd(-2.6, 2.6)], rnd(0.12, 0.38), rnd(0.01, 0.02), 0, c1, { g: 9, drag: 1.5, cool: 0.6 });
+    this.lit(at, 0x6a5a50);
+    for (let i = 0; i < 6 * this.fxScale; i++) this.smoke.emit(at, [rnd(-0.6, 0.6), rnd(0, 0.7), rnd(-0.6, 0.6)], rnd(0.35, 0.75), 0.08, rnd(0.25, 0.45), c1, { g: 0.3, drag: 3, alpha: 0.45, spin: rnd(-1.5, 1.5) });
   }
 
   tracer(a: Vector3, b: P3): void {
@@ -243,12 +286,32 @@ export class Effects {
     t.a.copy(a); t.b.set(b.x, b.y, b.z); t.t = 0; t.d = t.a.distanceTo(t.b); t.on = t.d > 2;
   }
 
-  muzzle(at: P3, i: 0 | 1, power: number): void {
+  /** Clarão nas superfícies. Um tiro não apaga a luz mais forte de uma explosão. */
+  light(at: P3, i: 0 | 1, power: number, color = MUZZLE_LIGHT, fade = MUZZLE_FADE): void {
     const l = this.lights[i]!;
+    if (l.intensity > 26 * power) return;
     l.position.set(at.x, at.y, at.z);
+    l.color.setHex(color);
     l.intensity = 26 * power;
-    c1.setHex(0x9a9a98);
-    if (this.fxScale === 1) this.smoke.emit(at, (Math.random() - 0.5) * 0.3, 0.35, (Math.random() - 0.5) * 0.3, 0.5, 0.05, 0.28, -0.2, 2, c1);
+    // Explosão ilumina mais longe que um disparo.
+    l.distance = power > 2 ? 20 : 11;
+    this.fade[i] = fade;
+  }
+
+  /** Disparo para `dir`. `0` é o jogador: a chama dele fica no `ViewModel`, e aqui saem só fumaça e fagulhas. */
+  muzzle(at: P3, i: 0 | 1, power: number, dir: P3): void {
+    this.light(at, i, power);
+    const k = this.fxScale;
+    if (i === 1) {
+      c1.setRGB(1, 0.42, 0.12).multiplyScalar(this.reduce ? 0.8 : 2.4);
+      this.fire.emit(at, [0, 0, 0], 0.06, 0.26 * power, 0.12, c1);
+      for (let j = 1; j <= 4 * k; j++) this.fire.emit({ x: at.x + dir.x * j * 0.07, y: at.y + dir.y * j * 0.07, z: at.z + dir.z * j * 0.07 }, [dir.x * 3, dir.y * 3, dir.z * 3], 0.07, (0.24 - j * 0.035) * power, 0.06, c1);
+    }
+    c1.setHex(0xffa04a).multiplyScalar(this.reduce ? 1 : 3);
+    for (let j = 0; j < 5 * k * power; j++) { const v = rnd(5, 13); this.sparks.emit(at, [dir.x * v + rnd(-1.6, 1.6), dir.y * v + rnd(-1.2, 1.6), dir.z * v + rnd(-1.6, 1.6)], rnd(0.05, 0.18), rnd(0.006, 0.013), 0, c1, { g: 6, drag: 3, cool: 0.5 }); }
+    if (this.reduce) return;
+    this.lit(at, 0xa8a8a6);
+    for (let j = 0; j < 3 * k; j++) { const v = rnd(0.6, 2.6); this.smoke.emit(at, [dir.x * v + rnd(-0.2, 0.2), dir.y * v + rnd(0.1, 0.4), dir.z * v + rnd(-0.2, 0.2)], rnd(0.4, 0.95), 0.05, rnd(0.22, 0.45), c1, { g: -0.25, drag: 2.8, alpha: 0.24, spin: rnd(-1.5, 1.5) }); }
   }
 
   shell(at: Vector3, right: Vector3, floorY: number): void {
@@ -258,9 +321,8 @@ export class Effects {
   }
 
   update(dt: number, time: number, cam: Camera, viewH: number): void {
-    this.smoke.update(dt, cam);
-    this.sparks.update(dt, cam);
-    for (const l of this.lights) l.intensity = l.intensity < 0.05 ? 0 : l.intensity * Math.exp(-28 * dt);
+    this.smoke.update(dt); this.fire.update(dt); this.sparks.update(dt); this.grit.update(dt, cam);
+    this.lights.forEach((l, i) => { l.intensity = l.intensity < 0.05 ? 0 : l.intensity * Math.exp(-this.fade[i]! * dt); });
     let dirty = false;
     this.tr.forEach((t, i) => {
       if (!t.on) return;
@@ -271,7 +333,9 @@ export class Effects {
       n.copy(t.b).sub(t.a).divideScalar(t.d);
       p.copy(t.a).addScaledVector(n, (head + tail) / 2);
       q.setFromUnitVectors(up, n);
-      this.tracers.setMatrixAt(i, m4.compose(p, q, s.set(0.013, Math.max(0.01, head - tail), 0.013)));
+      // Longe, engrossa o bastante para não sumir entre os pixels.
+      const wide = Math.min(0.05, Math.max(0.014, p.distanceTo(cam.position) * 0.0013));
+      this.tracers.setMatrixAt(i, m4.compose(p, q, s.set(wide, Math.max(0.01, head - tail), wide)));
     });
     if (dirty) this.tracers.instanceMatrix.needsUpdate = true;
     dirty = false;
@@ -291,7 +355,7 @@ export class Effects {
   }
 
   dispose(): void {
-    this.smoke.dispose(); this.sparks.dispose();
+    this.smoke.dispose(); this.fire.dispose(); this.sparks.dispose(); this.grit.dispose();
     for (const im of [this.decals, this.scratches, this.tracers, this.shells]) { im.geometry.dispose(); (im.material as MeshBasicMaterial).dispose(); im.dispose(); }
     if (this.ambient) { this.ambient.geometry.dispose(); (this.ambient.material as ShaderMaterial).dispose(); }
   }

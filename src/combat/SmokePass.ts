@@ -27,7 +27,11 @@ const cloud = (i: number): string => /* glsl */ `
     vec3 w = p * 0.21 + vec3(uAt[${i}].x, -uAge[${i}].x * 0.05, uAt[${i}].z + uAge[${i}].x * 0.018);
     float n = texture(uNoise, w).r;
   #ifdef DETAIL
-    n = n * 0.72 + texture(uNoise, w * 3.1 + n * 0.12).r * 0.28;
+    n = n * 0.7 + texture(uNoise, w * 3.1 + n * 0.22 - vec3(0.0, uAge[${i}].x * 0.03, 0.0)).r * 0.3;
+  #endif
+  #ifdef FINE
+    // Fiapos na borda; o miolo fechado não muda.
+    n += (texture(uNoise, w * 7.7 + n * 0.3).r - 0.5) * 0.16;
   #endif
     return smoothstep(0.1, 0.52, s - (n - 0.42) * 1.7 * (1.0 - s * 0.5)) * smoothstep(0.0, 0.22, s);
   }
@@ -48,7 +52,7 @@ const cloud = (i: number): string => /* glsl */ `
       if(d > 0.004){
         // Sombra própria: quanta fumaça há logo acima. É o que dá volume aos gomos.
         float over = dens${i}(p + vec3(0.14, 0.5, 0.1), up) * uAge[${i}].y;
-        vec3 light = mix(uBot[${i}], mix(uSide[${i}], uTop[${i}], 0.25 + 0.75 * h), 0.35 + 0.65 * h) * (1.1 - 0.62 * over);
+        vec3 light = mix(uBot[${i}], mix(uSide[${i}], uTop[${i}], 0.25 + 0.75 * h), 0.35 + 0.65 * h) * (1.14 - 0.72 * over);
         float a = 1.0 - exp(-d * 2.6 * dt);
         L += T * a * light;
         T *= 1.0 - a;
@@ -141,7 +145,7 @@ export class SmokePass extends Pass {
     const v3 = (): Vector3[] => Array.from({ length: MAX }, () => new Vector3());
     this.mat = new ShaderMaterial({
       name: 'Smoke', depthTest: false, depthWrite: false, ...(swapped ? { transparent: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor } : { blending: NoBlending }),
-      defines: { ...(swapped ? { OVER: 1 } : {}), STEPS: preset.particles > 400 ? 30 : preset.particles > 200 ? 20 : 14, ...(preset.particles > 200 ? { DETAIL: 1 } : {}) },
+      defines: { ...(swapped ? { OVER: 1 } : {}), STEPS: preset.particles > 400 ? 38 : preset.particles > 200 ? 24 : 14, ...(preset.particles > 400 ? { FINE: 1 } : {}), ...(preset.particles > 200 ? { DETAIL: 1 } : {}) },
       uniforms: {
         tDiffuse: { value: null as Texture | null }, tDepth: { value: null as Texture | null }, uNoise: { value: noise3() }, uCells0: { value: this.cells[0] }, uCells1: { value: this.cells[1] },
         uToView: { value: new Matrix4() }, uToWorld: { value: new Matrix4() }, uEye: { value: new Vector3() }, uFogColor: { value: fog?.color ?? new Color() }, uFog: { value: new Vector2(fog?.near ?? 1e5, fog?.far ?? 2e5) },
