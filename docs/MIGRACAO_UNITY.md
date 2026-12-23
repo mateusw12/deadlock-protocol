@@ -1,16 +1,46 @@
-# Plano de migração para Unity e lançamento na Steam
+# Deadlock Protocol: plano de migração para Unity e lançamento na Steam
 
-Situação em 22/12/2026. A versão web continua funcionando e serve de referência durante toda a migração.
+Situação em 23/12/2026: projeto criado em `unity/` e migração em andamento (seção 5). A versão web continua funcionando e serve de referência. Regras de trabalho e de código: [unity/AGENTES.md](unity/AGENTES.md).
+
+## 0. O que se quer desta versão
+
+Pedido do dono em 23/12/2026:
+
+| Tema | Decisão |
+|---|---|
+| Nome | **Deadlock Protocol** (era Linha Morta) |
+| Memória de vídeo | Mínimo 1 GB, recomendado 2 GB, gráficos no máximo em até 4 GB |
+| Taxa de quadros | 30 FPS no mínimo exigido, 60 ou mais no recomendado |
+| Modo de vídeo | **Qualidade:** trava em 60 FPS. **Desempenho:** sem trava, ou no limite que o jogador escolher |
+| Regras | Portadas da versão web com os mesmos valores e testes |
+| Telas | Refeitas, com distribuição melhor e paleta nova |
+| Fases | Refeitas em qualidade e desenho, no padrão de mapas competitivos, e fases novas |
+| Personagens | Modelos melhores e movimento fluido, com animação de verdade no lugar da pose por código |
+| Som e efeitos | Passos por piso, tiros por arma, luz de disparo, explosões e impactos detalhados |
+| Arte de fora | Permitida, só com licença CC0 |
+
+### Orçamento de memória de vídeo
+
+Inclui texturas, malhas, sombras e alvos de render. O nível é sugerido pela placa na primeira abertura.
+
+| Nível | Placa | Teto do jogo | Textura em memória | Sombra | Alvo em 1080p |
+|---|---|---|---|---|---|
+| Baixo | 1 GB | 0,85 GB | 0,35 GB | 1 cascata | 30 FPS ou mais |
+| Médio | 2 GB | 1,7 GB | 0,9 GB | 2 cascatas | 60 FPS |
+| Alto | 3 a 4 GB | 2,6 GB | 1,5 GB | 3 cascatas | 60 FPS ou mais |
+| Ultra | 4 GB | 3,5 GB | 2,2 GB | 4 cascatas | 60 FPS ou mais |
+
+São metas. O número medido entra aqui ao fim de cada etapa. Máquina de teste: Radeon integrada, que serve de piso, e RTX 4050 de 6 GB.
 
 ## 1. Decisões recomendadas
 
 | Tema | Recomendação | Motivo |
 |---|---|---|
-| Motor | Unity 6, a mesma versão do Vélthar (6000.4) no início; passar para a LTS antes do lançamento | Editor e licença já instalados e conhecidos |
+| Motor | Unity 6000.4.7f1 no início; passar para a LTS (6.7 já saiu) antes do lançamento | Editor e licença já instalados e conhecidos |
 | Render | **URP**, com Forward+ | O Unity não planeja recursos novos para o HDRP. O URP também roda em placa integrada e no Steam Deck |
 | Licença | Unity Personal | Gratuita com receita e investimento de até US$ 200 mil em 12 meses; tela "Made with Unity" opcional |
 | Plataforma | Windows 64 bits primeiro; Steam Deck pelo Proton, sem versão Linux própria | Uma só versão para manter |
-| Jogadores | **Decidido em 22/12/2026:** solo e cooperativo de 2 a 4 já na primeira versão em Unity | A rede entra na etapa 1; colocar depois obrigaria a refazer boa parte do jogo |
+| Jogadores | **Decidido em 22/12/2026:** solo e cooperativo de 2 a 4 já na primeira versão em Unity | A simulação já nasce com várias pessoas e anfitrião decidindo; o transporte entra na etapa F |
 | Repositório | Pasta `unity/` ao lado da versão web, com Git LFS para arte | As duas versões usam os mesmos dados e modelos |
 
 ## 2. O que se aproveita
@@ -18,8 +48,8 @@ Situação em 22/12/2026. A versão web continua funcionando e serve de referên
 | Hoje | No Unity | Trabalho |
 |---|---|---|
 | Regras em TypeScript: dano, armas, faca, granadas, economia, progressão | Portar para C# puro, sem depender do motor | Médio |
-| Dados de armas, inimigos, melhorias e fases | Exportar em JSON e importar como ScriptableObject | Pequeno |
-| Fases montadas por código (5) | `tools/export_levels.ts` já exporta a geometria; um importador cria a cena com malhas, objetos, luzes, inimigos e itens | Médio |
+| Dados de armas, inimigos, melhorias e fases | Tabelas em C# junto das regras | Pequeno |
+| Fases montadas por código (5) | O montador (`builder`, `kit`, `zones`) vira C# e passa a gerar as fases novas; um importador cria a cena com malhas, objetos, luzes, inimigos e itens | Médio |
 | Modelos (armas, mãos, inimigos, objetos) | Reexportar pelos scripts do Blender, com texturas de 2K em PNG | Médio |
 | Testes de regras e o robô que joga cada fase | Reescrever no Unity Test Framework com os mesmos valores esperados | Médio |
 | Sons sintetizados no navegador | Gravar em WAV por script e usar o Audio Mixer | Pequeno |
@@ -104,13 +134,13 @@ As marcas ficam até o fim da fase, dentro de um limite por qualidade gráfica. 
 
 O competitivo fica para depois porque exige servidor dedicado, proteção contra trapaça, mapas equilibrados e público suficiente para formar partidas.
 
-**Decidido:** o cooperativo de 2 a 4 faz parte da primeira versão. Toda regra, inimigo, objeto destrutível e clima é feito para rede desde a etapa 1, e o modo solo roda como uma partida hospedada localmente com um jogador.
+**Decidido:** o cooperativo de 2 a 4 faz parte da primeira versão. Toda regra, inimigo, objeto destrutível e clima é feito para rede desde o começo, e o modo solo roda como uma partida hospedada localmente com um jogador.
 
 ### 4.5 Fases maiores
 
 Hoje o Galpão 12 ocupa cerca de 94 × 122 m. Esticar o mapa só aumentaria a caminhada, então o crescimento vem de áreas novas com função:
 
-- **Alvo inicial:** de duas a três vezes a área jogável de hoje, confirmado na etapa 3.
+- **Alvo inicial:** de duas a três vezes a área jogável de hoje, confirmado na etapa D.
 - **Estrutura:** de três a cinco setores por fase, ligados por pelo menos duas rotas, com um atalho que se abre depois.
 - **Cooperativo:** corredores e portas mais largos, coberturas para quatro pessoas e objetivos que podem ser divididos.
 - **Combate:** trechos curtos, médios e longos em cada fase, para que todas as armas tenham utilidade.
@@ -126,27 +156,55 @@ Hoje o Galpão 12 ocupa cerca de 94 × 122 m. Esticar o mapa só aumentaria a ca
 
 ## 5. Etapas
 
-Cada etapa termina com algo jogável e só avança quando o critério é cumprido.
+A versão web já separa a simulação do desenho. A Unity mantém isso: as regras são C# puro, sem o motor, e rodam em teste sem abrir o Editor. O Unity só mostra, toca e lê os controles. Como a simulação já aceita várias pessoas com o anfitrião decidindo, a rede entra como transporte, depois que o jogo estiver jogável, sem refazer regra.
 
-1. **Base.** Projeto, URP, controles (teclado, mouse e controle), rede entre dois jogadores, importador de dados e de modelos.
-   *Pronto quando:* duas máquinas se veem andando e atirando na mesma cena.
-2. **Regras em C#.** Dano, armas, faca, granadas, economia e progressão, com o anfitrião decidindo.
-   *Pronto quando:* os mesmos testes da versão web passam com os mesmos valores.
-3. **Fatia vertical: Galpão 12.** Fase ampliada, três inimigos, quatro armas, faca, granada, interface, som e luz final. Inclui os três níveis de destruição, as marcas e uma mudança de clima.
-   *Pronto quando:* passa na comparação lado a lado e cumpre a meta de desempenho, sozinho e com quatro jogadores. **É aqui que se decide se a migração continua.**
-4. **Ferramentas de conteúdo.** Script que prepara os pedaços dos objetos, tabela de resistência por material e perfis de clima por fase.
-   *Pronto quando:* um objeto novo vira destrutível sem escrever código.
-5. **Conteúdo.** As outras quatro fases ampliadas, todas as armas, facas e granadas, loja e melhorias.
-   *Pronto quando:* a campanha inteira pode ser concluída sozinho e em cooperativo.
-6. **Interface e acessibilidade.** Menus, sala de espera, configurações, troca de teclas, legendas, português e inglês. Opção para reduzir clarões, raios e tremor.
-   *Pronto quando:* tudo funciona só com teclado, só com mouse e só com controle.
-7. **Steam.** Convites, conquistas, salvamento na nuvem, estatísticas, sobreposição e tela do Steam Deck.
-   *Pronto quando:* uma instalação limpa pela Steam funciona em um ramo de teste.
-8. **Teste e lançamento.** Playtest pela Steam, correções, demo e lançamento.
+### Etapa A. Fundação (feita em 23/12/2026)
 
-**Metas de desempenho, a medir e não a prometer:** 60 FPS em 1080p na qualidade alta com uma placa intermediária, e 40 a 60 FPS no Steam Deck. O pior caso do teste é uma granada em área cheia de objetos, com chuva e quatro jogadores.
+Projeto URP em `unity/`, pacotes, contratos entre as partes, testes fora do Editor, trava de uso do Editor e guia de trabalho.
 
-**Limites iniciais por qualidade, a ajustar na etapa 3:**
+### Etapa B. Frentes em paralelo
+
+Cada frente tem pastas próprias, para não haver conflito.
+
+| Frente | Entrega | Pronto quando |
+|---|---|---|
+| 1. Regras | Dados, dano, armas, granadas, faca, escudo, economia, save | Mesmos testes da web passam com os mesmos valores |
+| 2. IA e partidas | Inimigos, estratégia em equipe, Partida Livre e modo bomba | Séries só de bots terminam sem erro e com equilíbrio parecido |
+| 3. Simulação | Física em C#, navegação, jogador, portas, vidros e objetos soltos | Robô conclui a fase 1 em teste |
+| 4. Fases | Montador e as cinco fases em C#; depois, fases ampliadas e novas | Testes de alcance, rota e visão passam em todas |
+| 5. Arte de cenário | Conversão dos modelos, texturas maiores, LODs, objetos novos CC0 | Tudo carrega por id, comprimido e dentro do orçamento |
+| 6. Personagens | Corpo, roupa dos dois times, esqueleto padrão, animações e armas na mão | Andar, correr, agachar, mirar, recarregar e cair sem deslizar o pé |
+| 7. Som | Tiros por arma, passos por piso, impactos, explosões, ambientes, mixagem | Todo evento da simulação tem som |
+| 8. Interface | Menus, HUD, loja, compra, placar, configurações, em português e inglês | Funciona só com teclado e só com mouse, de 1280 a 3440 de largura |
+| 9. Render e efeitos | Níveis de qualidade, modos de FPS, materiais, luz, disparos, explosões, fumaça | Cada nível medido dentro do teto |
+
+### Etapa C. Integração
+
+Liga simulação, arte, som e tela. Primeiro jogável: **modo bomba no Galpão 12**, do menu ao resultado.
+*Pronto quando:* uma partida completa roda sem erro no console e a comparação com a versão web é igual ou melhor.
+
+### Etapa D. Fases em qualidade final
+
+Uma por vez, na ordem: Galpão 12, Avenida do Relógio, Estação Lameiro, Complexo Ícaro, Cais Morto e as novas. Cada uma passa por desenho (três rotas, dois pontos, tempos de chegada medidos com bots), arte, luz pré-calculada e medição.
+
+Regras de desenho para o modo bomba: três rotas principais com ligação entre elas; dois pontos com pelo menos duas entradas cada; defesa chega antes do ataque por 1 a 4 s; nenhuma linha de visão de base a base; cobertura para combate curto, médio e longo; marcos visuais que dizem onde se está.
+
+### Etapa E. Recursos novos
+
+Destruição em três níveis, marcas e clima (seção 4), começando pelo Galpão 12.
+
+### Etapa F. Rede
+
+Cooperativo de 2 a 4 e modo bomba entre pessoas, com o anfitrião decidindo.
+*Pronto quando:* duas máquinas terminam uma partida juntas.
+
+### Etapa G. Steam, teste e lançamento
+
+Convites, conquistas, salvamento na nuvem, tela do Steam Deck, playtest, demo e lançamento.
+
+**Metas de desempenho, a medir e não a prometer:** as da seção 0, e 40 a 60 FPS no Steam Deck. O pior caso do teste é uma granada em área cheia de objetos, com chuva e quatro jogadores.
+
+**Limites iniciais por qualidade, a ajustar na etapa E** (Ultra usa os de Alta com o dobro de marcas)**:**
 
 | | Baixa | Média | Alta |
 |---|---|---|---|
@@ -155,7 +213,7 @@ Cada etapa termina com algo jogável e só avança quando o critério é cumprid
 | Tempo até um pedaço pequeno sumir | 6 s | 15 s | 40 s |
 | Chuva | Simples | Com respingos | Com respingos e poças |
 
-Hoje só há uma máquina de teste, com placa integrada. Vai ser preciso ter acesso a pelo menos um PC com placa dedicada e a um segundo PC para a rede.
+Vai ser preciso um segundo PC para testar a rede.
 
 ## 6. O que falta para vender na Steam
 
@@ -180,20 +238,20 @@ As cinco fases de hoje são curtas para um jogo pago. Fases maiores e cooperativ
 
 | Risco | O que fazer |
 |---|---|
-| **Nome "Deadlock Protocol":** a Valve tem um jogo chamado *Deadlock* na própria Steam. Pode gerar confusão, dificuldade de busca ou conflito de marca | Pesquisar marcas e definir o nome antes da página da loja. O nome atual no jogo é "Linha Morta" |
-| Visual inferior na primeira importação | Fazer a etapa 3 inteira antes de portar o resto |
-| Escopo: destruição, clima, rede e fases maiores somam muito trabalho | Provar os quatro na etapa 3, em uma fase só. Se algum pesar demais, cortar nesta ordem: trechos marcados, tempestade, quinta fase ampliada |
+| **Nome "Deadlock Protocol":** a Valve tem um jogo chamado *Deadlock* na própria Steam. Pode gerar confusão, dificuldade de busca ou conflito de marca | O dono escolheu este nome em 23/12/2026. Continua valendo pesquisar marcas antes de abrir a página da loja, enquanto trocar é barato |
+| Visual inferior na primeira importação | Levar uma fase à qualidade final antes das outras |
+| Arte de fora em quantidade enche o repositório e o disco | Git LFS, limite de download por frente e texturas de no máximo 2K |
+| Escopo: destruição, clima, rede e fases maiores somam muito trabalho | Provar os quatro em uma fase só. Se algum pesar demais, cortar nesta ordem: trechos marcados, tempestade, quinta fase ampliada |
 | Destruição derruba o FPS ou diverge entre jogadores | Limites por qualidade, pedaços prontos e anfitrião decidindo o que é cobertura |
 | Clima muda a visibilidade e deixa a fase injusta | Neblina e chuva afetam inimigos e jogadores da mesma forma, com alcance mínimo de visão |
 | Regras diferentes entre as versões | Mesmos dados em JSON e mesmos casos de teste |
 | Licença de algum recurso | O que vem de fora é CC0 (Poly Haven), que permite uso comercial. Manter a lista de créditos |
 | Dois projetos ao mesmo tempo (este e o Vélthar) | Começar pela fatia vertical e só então decidir a prioridade |
 
-## 9. Antes de começar
+## 9. Decisões em aberto
 
-1. Terminar a versão web: armas novas, facas, granadas, mãos, desempenho e testes. Ela é a especificação do que será portado.
-2. Decidir o nome do jogo.
-3. Decidir gratuito, pago ou demo primeiro.
+1. Gratuito, pago ou demo primeiro (seção 6).
+2. Pesquisa de marca do nome (seção 8).
 
 ## Fontes
 
