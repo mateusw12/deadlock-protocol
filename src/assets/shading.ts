@@ -114,8 +114,8 @@ export function litMaterial(m: MeshStandardMaterial | MeshLambertMaterial, wear:
   m.customProgramCacheKey = () => `lit${worn ? 1 : 0}${detail ? 1 : 0}`;
 }
 
-/** Objetos instanciados e miudezas: ambiente (cima, lados, baixo) por instância ou por vértice. `leaves`: a normal da copa vale para os dois lados da folha. */
-export function propMaterial(m: MeshStandardMaterial, leaves = false): MeshStandardMaterial {
+/** Objetos instanciados e miudezas: ambiente (cima, lados, baixo) por instância ou por vértice. `leaves`: a normal da copa vale para os dois lados da folha. `lamp`: cada instância acende ou apaga por `aLit`. */
+export function propMaterial(m: MeshStandardMaterial, leaves = false, lamp = false): MeshStandardMaterial {
   m.onBeforeCompile = (sh) => {
     // Folha deixa a luz atravessar: a sombra da copa nunca fecha no preto.
     inject(sh, 'varying vec3 vAmb;', leaves ? 'bakedIrr = vAmb * 1.6 + vec3( 0.05, 0.06, 0.03 );' : 'bakedIrr = vAmb;');
@@ -124,8 +124,11 @@ export function propMaterial(m: MeshStandardMaterial, leaves = false): MeshStand
         vec3 nW = inverseTransformDirection( transformedNormal, viewMatrix );
         vAmb = nW.y > 0.0 ? mix( aSide, aUp, nW.y * nW.y ) : mix( aSide, aDown, nW.y * nW.y );`);
     if (leaves) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;');
+    if (!lamp) return;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLit;\nvarying float vLit;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvLit = aLit;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vLit;');
   };
-  m.customProgramCacheKey = () => (leaves ? 'leaves' : 'prop');
+  m.customProgramCacheKey = () => (leaves ? 'leaves' : lamp ? 'lamp' : 'prop');
   return m;
 }
 

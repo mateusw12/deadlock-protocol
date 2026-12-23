@@ -209,7 +209,7 @@ export class FixtureView {
     const i = this.lamps.findIndex((l) => l.prop === prop), l = this.lamps[i];
     if (!l) return;
     l.vx += d.x * 3.4; l.vz += d.z * 3.4; l.still = false;
-    if (broke) { l.broken = true; l.spark = 1.6; this.hang(l, i); }
+    if (broke) { l.broken = true; l.spark = 1.6; this.view.darken(prop); this.hang(l, i); }
   }
 
   /** Posição da luminária no pêndulo, com a lâmpada dentro da cúpula. */

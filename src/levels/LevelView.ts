@@ -53,7 +53,7 @@ export class ProbeGrid {
   }
 }
 
-interface PropBatch { id: PropId; near: InstancedMesh[]; far: InstancedMesh[]; mats: Matrix4[]; pos: Vector3[]; radius: number; amb: Float32Array[] }
+interface PropBatch { id: PropId; near: InstancedMesh[]; far: InstancedMesh[]; mats: Matrix4[]; pos: Vector3[]; radius: number; amb: Float32Array[]; /** Luminárias quebradas. */ dark: Set<number> }
 
 const CHUNK = 32;
 const SHADOW_CHUNK = 48;
@@ -230,7 +230,7 @@ export class LevelView {
       src.updateMatrixWorld(true);
       const mats = list.map((p) => new Matrix4().compose(t.set(...p.p), q.setFromEuler(e.set(0, p.ry, 0)), s.setScalar(p.scale)));
       const info = propInfo(id);
-      const batch: PropBatch = { id, near: [], far: [], mats, pos: list.map((p) => new Vector3(p.p[0], p.p[1] + (info.size[1] * p.scale) / 2, p.p[2])), radius: Math.hypot(...info.size) * 0.55 * Math.max(...list.map((p) => p.scale)), amb: [] };
+      const batch: PropBatch = { id, near: [], far: [], mats, pos: list.map((p) => new Vector3(p.p[0], p.p[1] + (info.size[1] * p.scale) / 2, p.p[2])), radius: Math.hypot(...info.size) * 0.55 * Math.max(...list.map((p) => p.scale)), amb: [], dark: new Set() };
       const make = (root: string): InstancedMesh[] => {
         const out: InstancedMesh[] = [];
         src.getObjectByName(root)?.traverse((o) => {
@@ -238,7 +238,9 @@ export class LevelView {
           if (!m.isMesh || !isStandard(m.material as MeshStandardMaterial)) return;
           const geo = m.geometry.clone().applyMatrix4(m.matrixWorld);
           for (const n of ['aUp', 'aSide', 'aDown']) geo.setAttribute(n, new InstancedBufferAttribute(new Float32Array(list.length * 3), 3));
-          const mat = propMaterial((m.material as MeshStandardMaterial).clone(), (m.material as MeshStandardMaterial).name === 'cards');
+          const source = m.material as MeshStandardMaterial, lamp = source.emissiveMap !== null;
+          if (lamp) geo.setAttribute('aLit', new InstancedBufferAttribute(new Float32Array(list.length).fill(1), 1));
+          const mat = propMaterial(source.clone(), source.name === 'cards', lamp);
           if (!this.quality.normalMaps) mat.normalMap = null;
           if (mat.transparent || mat.alphaTest > 0 || id === 'chainlink' || id.startsWith('bush')) { mat.transparent = false; mat.alphaTest = 0.4; mat.side = DoubleSide; }
           // Vidro com refração faria o cenário inteiro ser desenhado duas vezes.
@@ -421,8 +423,20 @@ export class LevelView {
     cube[0]!.add(cube[1]!).add(cube[4]!).add(cube[5]!).multiplyScalar(0.25).toArray(b.amb[1]!, i * 3);
   }
 
+  /** Apaga a luminária de vez. */
+  darken(prop: number): void {
+    const s = this.slot.get(prop);
+    if (!s || s[0].dark.has(s[1])) return;
+    const [b, i] = s;
+    b.dark.add(i);
+    // A luz pré-calculada em volta da cúpula vinha dela mesma.
+    for (const a of b.amb) for (let c = i * 3; c < i * 3 + 3; c++) a[c]! *= 0.12;
+    this.stirred.add(b);
+  }
+
   openGate(i: number): void { this.gateDrop[i] = 0; }
   takePickup(i: number): void { const p = this.pickups[i]; if (p) p.visible = false; }
+  restock(i: number): void { const p = this.pickups[i]; if (p) p.visible = true; }
   terminalDone(id: string): void { this.terminals.get(id)?.screen.emissive.set(0x4fe08a); }
   setMarker(p: readonly [number, number, number] | null, r = 1): void {
     this.marker.visible = p !== null;
@@ -436,7 +450,6 @@ export class LevelView {
       this.gateDrop[i] = d + dt;
       const s = this.level.gates[i]!;
       g.position.y = s.p[1] + Math.min(1, (d / 1.6) ** 1.6) * s.s[1];
-  restock(i: number): void { const p = this.pickups[i]; if (p) p.visible = true; }
       if (d > 1.6) g.visible = false;
     });
     for (const s of this.shafts) s.uniforms.t!.value = time;
@@ -475,6 +488,7 @@ export class LevelView {
         for (const im of near ? b.near : b.far) {
           im.setMatrixAt(slot, b.mats[i]!);
           (['aUp', 'aSide', 'aDown'] as const).forEach((k, j) => { const a = im.geometry.getAttribute(k); const s = b.amb[j]!; a.setXYZ(slot, s[i * 3]!, s[i * 3 + 1]!, s[i * 3 + 2]!); });
+          (im.geometry.getAttribute('aLit') as InstancedBufferAttribute | undefined)?.setX(slot, b.dark.has(i) ? 0 : 1);
         }
       });
       for (const im of b.near) this.commit(im, n);
@@ -486,7 +500,7 @@ export class LevelView {
     im.visible = n > 0;
     if (!n) return;
     im.instanceMatrix.needsUpdate = true;
-    for (const k of ['aUp', 'aSide', 'aDown']) im.geometry.getAttribute(k).needsUpdate = true;
+    for (const k of ['aUp', 'aSide', 'aDown', 'aLit']) { const a = im.geometry.attributes[k]; if (a) a.needsUpdate = true; }
   }
 
   dispose(): void {
