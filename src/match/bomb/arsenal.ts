@@ -14,8 +14,11 @@ const WISH: readonly (readonly GunId[])[] = [
   ['bullpup', 'shotgun', 'smg'],
   ['marksman', 'carbine', 'smg'],
   ['pdw', 'shotgun', 'smg'],
-  ['lmg', 'carbine', 'smg'],
+  ['minigun', 'lmg', 'carbine', 'smg'],
 ];
+/** Defendendo, este lugar segura o ponto de perto. */
+const GUARD_SEAT = 3;
+const GUARD_WISH: readonly GunId[] = ['pump', 'pdw', 'shotgun', 'smg'];
 
 const isGun = (id: string): id is GunId => id in WEAPONS && WEAPONS[id as GunId].slot !== 'melee';
 /** A última arma comprada é a que se usa; sem nenhuma, a pistola. */
@@ -26,7 +29,7 @@ const DEFUSERS: readonly number[] = [0, 3];
 
 /** Compras de um bot no começo da rodada: a melhor arma que o dinheiro alcança e, com o que sobrar, kit e colete. */
 export function shopping(seat: number, money: number, items: readonly string[], side: Side): Purchase[] {
-  const out: Purchase[] = [], wish = WISH[seat % PER_TEAM]!, owned = wish.indexOf(gunOf(items));
+  const out: Purchase[] = [], wish = side === 'defense' && seat % PER_TEAM === GUARD_SEAT ? GUARD_WISH : WISH[seat % PER_TEAM]!, owned = wish.indexOf(gunOf(items));
   const take = (id: string, price: number): void => { out.push({ id, price }); money -= price; };
   const gun = wish.find((w, i) => (owned < 0 || i < owned) && WEAPONS[w].cost <= money);
   if (gun) take(gun, WEAPONS[gun].cost);

@@ -99,6 +99,8 @@ describe('escolha de time', () => {
       bodies[e.team]!.add(e.def.body!);
     }
     expect(bodies.map((b) => b.size)).toEqual([3, 3]);
+    const armed = (team: 0 | 1): string[] => f.sim.enemies.filter((e) => e.team === team).map((e) => e.def.weapon), police = armed(mine === 'police' ? 0 : 1), rust = armed(mine === 'police' ? 1 : 0);
+    expect([police.includes('minigun'), police.includes('pump'), rust.includes('minigun'), rust.includes('pump')]).toEqual([true, false, false, true]);
     expect(board.sides.map((s) => s.id)).toEqual([mine, other]);
     expect(board.members[0]).toMatchObject({ human: true, team: 0 });
     for (const m of board.members) if (!m.human) expect(board.sides[m.team].names).toContain(m.name);

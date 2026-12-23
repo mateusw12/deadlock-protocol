@@ -40,6 +40,13 @@ export class EnemyView {
   private readonly gripL = new Vector3();
   readonly muzzle = new Vector3();
   private readonly muzzleNode: Object3D | undefined;
+  /** Canos que giram e telha que corre, nas armas que têm. */
+  private readonly barrels: Object3D | undefined;
+  private readonly pump: Object3D | undefined;
+  private barrelSpin = 0;
+  /** Segundos que faltam da bombeada e recuo atual da telha, em metros. */
+  private pumpT = 0;
+  private slide = 0;
   private readonly lod0: SkinnedMesh[] = [];
   private readonly lod1: SkinnedMesh[] = [];
   private readonly shadow: Mesh;
@@ -113,6 +120,8 @@ export class EnemyView {
     const l = this.weapon.getObjectByName('hand_l');
     if (l) this.gripL.copy(l.position);
     this.muzzleNode = this.weapon.getObjectByName('muzzle');
+    this.barrels = this.weapon.getObjectByName('barrels');
+    this.pump = this.weapon.getObjectByName('pump');
     this.root.add(this.weapon);
     this.shadow = new Mesh(new PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.55, color: 0x000000 }));
     this.shadow.renderOrder = 1;
@@ -127,7 +136,7 @@ export class EnemyView {
   }
 
   hit(): void { this.flinch = 1; }
-  shoot(): void { this.kick = 1; }
+  shoot(): void { this.kick = this.barrelSpin = 1; this.pumpT = 0.55; }
   /** Solta o corpo na pose em que estava, com o empurrão do tiro. */
   die(shot: { dir: P3; head: boolean; power: number }, phys: PhysicsWorld): void {
     this.deadFor = 0;
@@ -221,6 +230,13 @@ export class EnemyView {
     this.crouch = MathUtils.damp(this.crouch, e.crouched ? 1 : 0, 8, dt);
     this.flinch = Math.max(0, this.flinch - dt * 4);
     this.kick = Math.max(0, this.kick - dt * 9);
+    if (this.barrels) { this.barrelSpin = Math.max(0, this.barrelSpin - dt * 1.4); this.barrels.rotation.z -= this.barrelSpin * 40 * dt; }
+    if (this.pump) {
+      // A telha e a mão que a segura vão e voltam depois do tiro.
+      this.pumpT = Math.max(0, this.pumpT - dt);
+      this.slide = Math.sin(Math.min(1, this.pumpT / 0.4) * Math.PI) * 0.055;
+      this.pump.position.z = this.slide;
+    }
     this.breath += dt;
     // Um ciclo são dois passos: andando dura 1 s, correndo 0,62 s.
     const run = MathUtils.smoothstep(speed, 2, 4);
@@ -326,7 +342,7 @@ export class EnemyView {
     v3.set(0.015, -0.02, 0.085); this.weapon.localToWorld(v3);
     v4.set(0.75, -0.9, 0.25).applyAxisAngle(Y, this.yaw);
     this.ik('upper_arm_r', 'forearm_r', v3, v4);
-    v3.copy(this.gripL).add(v2.set(-0.03, -0.055, 0.075)); this.weapon.localToWorld(v3);
+    v3.copy(this.gripL).add(v2.set(-0.03, -0.055, 0.075 + this.slide)); this.weapon.localToWorld(v3);
     v4.set(-0.6, -1, 0.1).applyAxisAngle(Y, this.yaw);
     this.ik('upper_arm_l', 'forearm_l', v3, v4);
     this.point('hand_r', v3.set(0, 0, -1).applyQuaternion(this.weapon.getWorldQuaternion(q3)), 0.55);

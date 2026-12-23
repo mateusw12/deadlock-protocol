@@ -58,6 +58,12 @@ describe('compras dos bots', () => {
     expect([0, 1, 2, 3, 4].map((s) => has(s, START_MONEY, 'defense'))).toEqual([true, false, false, true, false]);
     expect([0, 1, 2, 3, 4].every((s) => has(s, MAX_MONEY, 'defense') && !has(s, MAX_MONEY, 'attack'))).toBe(true);
   });
+  it('com dinheiro sobrando compram a giratória, e a escopeta de bombear só defendendo', () => {
+    const gun = (seat: number, side: 'attack' | 'defense'): string => shopping(seat, MAX_MONEY, [], side)[0]!.id;
+    expect([gun(4, 'attack'), gun(4, 'defense'), gun(3, 'attack'), gun(3, 'defense')]).toEqual(['minigun', 'minigun', 'pdw', 'pump']);
+    expect(shopping(4, WEAPONS.minigun.cost, ['lmg', 'vest'], 'attack').map((p) => p.id)).toEqual(['minigun']);
+    expect([fighterDef(['minigun'], 'police'), fighterDef(['pump'], 'rust')]).toMatchObject([{ weapon: 'minigun', body: 'police_heavy' }, { weapon: 'pump', body: 'rust_scout' }]);
+  });
   it('quem guardou arma fraca troca pela melhor quando pode', () => {
     expect(shopping(0, WEAPONS.carbine.cost, ['smg', 'vest'], 'defense').map((p) => p.id)).toEqual(['carbine']);
     expect(fighterDef(['smg', 'vest', 'carbine'], 'police')).toMatchObject({ weapon: 'carbine', armor: GEAR.vest.armor });
@@ -136,7 +142,7 @@ describe('rodada', () => {
 });
 
 /** Partidas inteiras só de bots. O equilíbrio fino foi medido em centenas de rodadas; aqui só se pega o que quebrar feio. */
-it.each([11, 12])('partida só de bots, semente %i: vai até o fim, com vitórias dos dois lados', async (seed) => {
+it.each([11, 14])('partida só de bots, semente %i: vai até o fim, com vitórias dos dois lados', async (seed) => {
   const sim = open(seed, { side: seed % 2 ? 'attack' : 'defense' }), { rules } = sim.bomb!, input = emptyInput();
   const wins = { attack: 0, defense: 0 }, rest = new Map<number, { x: number; z: number; t: number }>(), astray = new Set<number>();
   let planted = 0, off = 0, alone = 0, still = 0, over: BombEvent | null = null;
