@@ -1,13 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { emptyInput, type PlayerInput, type SimEvent } from '../src/core/events';
 import { initPhysics, SIGHT_MASK } from '../src/core/physics';
+import { NO_GEAR } from '../src/enemies/Enemy';
 import { getLevel } from '../src/levels';
 import { defaultMatch, type MatchConfig } from '../src/match/config';
 import { MAX_HUMANS, pack, parseClient, type Guest, type ServerMsg, type Side } from '../src/net/protocol';
 import { Replica } from '../src/net/Replica';
 import type { Seat } from '../src/net/Room';
 import { ServerMatch } from '../src/net/ServerMatch';
-import { newSave } from '../src/persistence/save';
+import { newSave, type SaveData } from '../src/persistence/save';
 
 const LEVELS = 5;
 
@@ -22,13 +23,14 @@ class Lan {
   private tick: (() => void) | null = null;
   private wire: { at: number; run: () => void }[] = [];
 
-  constructor(side: Side, private readonly lag = 3, patch: Partial<MatchConfig> = {}) {
+  constructor(side: Side, private readonly lag = 3, patch: Partial<MatchConfig> = {}, saves: Partial<SaveData>[] = []) {
+    const save = (i: number): SaveData => ({ ...newSave(), ...saves[i] });
     const match: MatchConfig = { ...defaultMatch(), level: 0, perTeam: 2, ...patch }, seed = 77;
     const guests: Guest[] = Array.from({ length: MAX_HUMANS }, (_, id) => ({ id, name: `P${id}`, side: id ? side : 'same', host: id === 0 }));
-    const seats: Seat[] = guests.map((g) => ({ ...g, save: newSave(), peer: { close: () => undefined, send: (m: ServerMsg) => { const raw = pack(m); this.post(() => { const got = JSON.parse(raw) as ServerMsg; if (got.t === 'snap') this.clients[g.id]!.sim.receive(got); }); } } }));
+    const seats: Seat[] = guests.map((g) => ({ ...g, save: save(g.id), peer: { close: () => undefined, send: (m: ServerMsg) => { const raw = pack(m); this.post(() => { const got = JSON.parse(raw) as ServerMsg; if (got.t === 'snap') this.clients[g.id]!.sim.receive(got); }); } } }));
     this.server = new ServerMatch(match, seed, seats, () => { this.over = true; }, (step) => { this.tick = step; return () => { this.tick = null; }; });
     for (const g of guests) {
-      const sim = new Replica({ t: 'load', you: g.id, guests, match, seed }, newSave(), (m) => {
+      const sim = new Replica({ t: 'load', you: g.id, guests, match, seed }, save(g.id), (m) => {
         const got = parseClient(pack(m), LEVELS)!;
         this.post(() => { if (got.t === 'input') this.server.input(g.id, got.ticks); else if (got.t === 'ready') this.server.ready(g.id); });
       });
@@ -162,6 +164,37 @@ describe('partida em rede', { timeout: 40_000 }, () => {
     }
     // Bots continuam com a deles.
     for (const e of b.sim.enemies) if (b.sim.match.memberOf(e.id)?.name !== 'P0') expect(e.held).toBe(e.def.weapon);
+  });
+
+  it('escudo e granada na mão do outro chegam, e o tiro para no escudo', () => {
+    const lan = new Lan('rival', 3, {}, [{}, { shield: true, primary: null, grenades: { frag: 2, smoke: 0, flash: 0 } }]).quiet(), [a, b] = lan.clients as [Client, Client];
+    lan.face(5);
+    const gear = () => a.sim.enemies.find((e) => e.alive && a.sim.match.memberOf(e.id)?.name === 'P1')!.gear;
+    expect(gear()).toMatchObject({ shield: true, guard: 0, nade: null });
+    b.input.aim = true;
+    lan.run(0.6);
+    expect(gear().guard).toBe(1);
+    a.events.length = 0;
+    a.input.fire = true;
+    lan.run(0.4);
+    a.input.fire = false;
+    lan.run(0.3);
+    const q = lan.server.sim.humans[1]!.player;
+    expect(q.health).toBe(q.loadout.stats.maxHealth);
+    expect(a.events.some((e) => e.type === 'impact' && e.surface === 'metal')).toBe(true);
+    b.input.aim = false;
+    b.input.slot = 4;
+    lan.run(0.8);
+    expect(gear()).toMatchObject({ nade: 'frag', armed: false });
+    b.input.fire = true;
+    lan.run(0.6);
+    expect(gear().armed).toBe(true);
+    b.input.fire = false;
+    let thrown = false;
+    lan.run(1.5, () => { thrown ||= gear().thrown; });
+    expect(thrown).toBe(true);
+    // Os bots não levam nada disso.
+    for (const e of a.sim.enemies) if (a.sim.match.memberOf(e.id)?.name !== 'P1') expect(e.gear).toBe(NO_GEAR);
   });
 
   it('a granada lançada voa e estoura nos dois aparelhos', () => {

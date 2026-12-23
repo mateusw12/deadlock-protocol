@@ -9,7 +9,7 @@ import { Scoreboard, type Member } from '../match/Scoreboard';
 import { sidesOf } from '../match/squads';
 import type { Killer, MatchState } from '../match/TeamMatch';
 import type { SaveData } from '../persistence/save';
-import { matchLoadout, settle, tally } from './kit';
+import { matchLoadout, settle, tally, unpackGear } from './kit';
 import { packInput, STATES, type Body, type ClientMsg, type NetEvent, type ServerMsg, type Snap } from './protocol';
 
 type Load = Extract<ServerMsg, { t: 'load' }>;
@@ -115,8 +115,8 @@ export class Replica extends Simulation {
   }
 
   private move(b: Body, lead: number): void {
-    const [id, x, y, z, yaw, pitch, vx, vz, bits, reel, aware, held] = b, e = this.local.get(id);
-    if (e?.alive) e.mirror({ x: x + vx * lead, y, z: z + vz * lead, yaw, pitch, vx, vz, state: STATES[bits & 7] ?? 'patrol', crouched: (bits & 8) !== 0, reel, seen: (bits & 16) !== 0, aware, held: WEAPON_LIST[held]?.id ?? e.held });
+    const [id, x, y, z, yaw, pitch, vx, vz, bits, reel, aware, held, gear, guard] = b, e = this.local.get(id);
+    if (e?.alive) e.mirror({ x: x + vx * lead, y, z: z + vz * lead, yaw, pitch, vx, vz, state: STATES[bits & 7] ?? 'patrol', crouched: (bits & 8) !== 0, reel, seen: (bits & 16) !== 0, aware, held: WEAPON_LIST[held]?.id ?? e.held, gear: unpackGear(gear, guard) });
   }
 
   /** Compara o que o servidor viu no passo `n` com o que se previu aqui e corrige a diferença. */

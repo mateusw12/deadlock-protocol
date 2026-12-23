@@ -27,6 +27,7 @@ await a.getByRole('button', { name: 'Mudar a partida' }).click();
 await a.getByRole('radiogroup', { name: 'Personagens por time' }).getByRole('radio', { name: '3', exact: true }).click();
 await a.getByRole('button', { name: 'Usar esta partida' }).click();
 ok('voltou à sala com a escolha', await until(async () => /3 contra 3/.test(await a.locator('.brief').innerText())));
+await b.evaluate(() => { Object.assign(app.save, { shield: true, gear: ['shield'], primary: null, grenades: { frag: 2, smoke: 1, flash: 1 } }); });
 await enter(b, 'Beto');
 await b.getByRole('radio', { name: 'Contra' }).click();
 ok('lado do convidado aparece para quem criou', await until(async () => /Ferrugem/.test(await a.locator('.crew li').nth(1).innerText())));
@@ -50,11 +51,22 @@ const seen = await sim(b, "(() => { const e = s.enemies.find((q) => q.alive && m
 ok('Beto vê Ana no lugar dela', seen !== undefined && (!(await sim(a, 's.player.alive')) || Math.hypot(seen.x - p1.x, seen.z - p1.z) < 1));
 const gun = () => b.evaluate(() => { const g = app.game, s = g.run.sim, e = s.enemies.find((q) => q.alive && s.match.memberOf(q.id)?.name === 'Ana'); return g.run.enemies.get(e?.id)?.weapon.children.map((c) => c.name).concat(e.held).join(); });
 /** Câmera solta na frente de Ana, para ver o que ela segura. */
-const look = async (n) => { await b.evaluate(() => { const g = app.game, s = g.run.sim, e = s.enemies.find((q) => q.alive && s.match.memberOf(q.id)?.name === 'Ana'), { x, y, z } = e.pos; g.freeCam = { p: [x - Math.sin(e.yaw + 0.6) * 1.6, y + 1.4, z - Math.cos(e.yaw + 0.6) * 1.6], yaw: e.yaw + 0.6 + Math.PI, pitch: -0.1 }; }); await b.waitForTimeout(500); await shot(b, n); await b.evaluate(() => { app.game.freeCam = null; }); };
+const look = async (n, p = b, who = 'Ana') => { await p.evaluate((who) => { const g = app.game, s = g.run.sim, e = s.enemies.find((q) => q.alive && s.match.memberOf(q.id)?.name === who), { x, y, z } = e.pos; g.freeCam = { p: [x - Math.sin(e.yaw + 0.6) * 1.6, y + 1.4, z - Math.cos(e.yaw + 0.6) * 1.6], yaw: e.yaw + 0.6 + Math.PI, pitch: -0.1 }; }, who); await p.waitForTimeout(300); await shot(p, n); await p.evaluate(() => { app.game.freeCam = null; }); };
 for (const [k, id] of [['2', 'pistol'], ['3', 'knife'], ['1', 'smg']]) {
   await a.keyboard.press(`Digit${k}`);
   ok(`Beto vê Ana com ${id}`, await until(async () => (await gun()).endsWith(id) && (await gun()) !== '', 5000)); await b.waitForTimeout(400); await look(`5-arma-${id}`);
 }
+// Escudo e granada de Beto, vistos por Ana.
+const gear = (f) => a.evaluate(`(() => { const g = app.game, s = g.run.sim, e = s.enemies.find((q) => q.alive && s.match.memberOf(q.id)?.name === 'Beto'), v = e && g.run.enemies.get(e.id); return !!v && (${f}); })()`);
+ok('Ana vê o escudo abaixado', await until(() => gear('v.plate && e.gear.guard === 0'), 5000)); await look('5-escudo-abaixado', a, 'Beto');
+await b.mouse.down({ button: 'right' });
+ok('Ana vê o escudo levantado', await until(() => gear('v.plate && e.gear.guard === 1'), 5000)); await look('5-escudo-levantado', a, 'Beto');
+await b.mouse.up({ button: 'right' }); await b.waitForTimeout(400); await b.keyboard.press('Digit4');
+ok('Ana vê a granada na mão', await until(() => gear("v.shown.includes('grenades/frag') && v.weapon.getObjectByName('pin')"), 5000)); await a.waitForTimeout(300); await look('5-granada', a, 'Beto');
+await b.mouse.down();
+ok('Ana vê o braço armado', await until(() => gear('e.gear.armed'), 5000)); await look('5-granada-armada', a, 'Beto');
+await b.mouse.up();
+ok('depois do arremesso, volta a arma', await until(() => gear("!e.gear.nade && v.shown.includes('weapons/')"), 8000));
 const left = await sim(b, 'm.board.left');
 await b.evaluate(() => app.game.pause()); await b.locator('.pause').waitFor(); await b.waitForTimeout(1000); await shot(b, '6-menu');
 ok('a partida segue com o menu aberto', (await sim(b, 'm.board.left')) < left - 0.8);

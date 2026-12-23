@@ -6,6 +6,7 @@ import { HEAD_BONUS } from '../combat/shield';
 import { ENEMY_SHOT_MASK, G, newHit, PLAYER_SHOT_MASK, SIGHT_MASK, SOLID_MASK, type PhysicsWorld, type RayHit } from '../core/physics';
 import type { Rng } from '../core/rng';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
+import type { GrenadeId } from '../data/grenades';
 import type { GunId, WeaponId } from '../data/weapons';
 import type { EnemySpawn, LevelDef } from '../levels/types';
 import type { NavGrid, Point } from './nav';
@@ -95,6 +96,21 @@ const hit = newHit();
 /** O jogador deste aparelho, do ponto de vista de uma cópia de rede. */
 const VIEWER: TargetView = { id: PLAYER_ID, team: 0, pos: { x: 0, y: 0, z: 0 }, eyeY: 0, vel: { x: 0, y: 0, z: 0 }, crouched: false, alive: true, safe: false };
 
+/** O que uma pessoa leva nas mãos além da arma, numa partida em rede. */
+export interface Gear {
+  /** Granada sacada, no lugar da arma. */
+  readonly nade: GrenadeId | null;
+  /** Braço armado, com o pino fora; `low`: arremesso curto, por baixo. */
+  readonly armed: boolean;
+  readonly low: boolean;
+  /** Já saiu da mão. */
+  readonly thrown: boolean;
+  readonly shield: boolean;
+  /** Escudo: 0 abaixado, 1 levantado. */
+  readonly guard: number;
+}
+export const NO_GEAR: Gear = { nade: null, armed: false, low: false, thrown: false, shield: false, guard: 0 };
+
 export class Enemy implements Vitals, TargetView {
   readonly def: EnemyDef;
   readonly team: Team;
@@ -112,6 +128,7 @@ export class Enemy implements Vitals, TargetView {
   firing = 0;
   /** Arma na mão; só muda em pessoas numa partida em rede. */
   held: WeaponId;
+  gear: Gear = NO_GEAR;
   safe = false;
   orders: Orders | null = null;
   /** Segundos restantes atordoado pelo clarão e fugindo de uma granada. */
@@ -682,9 +699,9 @@ export class Enemy implements Vitals, TargetView {
   }
 
   /** Cópia de rede: a IA roda no servidor e aqui só chega o resultado. `aware` é quanto ele percebeu deste jogador. */
-  mirror(o: { x: number; y: number; z: number; yaw: number; pitch: number; vx: number; vz: number; state: AIState; crouched: boolean; reel: number; seen: boolean; aware: number; held: WeaponId }): void {
+  mirror(o: { x: number; y: number; z: number; yaw: number; pitch: number; vx: number; vz: number; state: AIState; crouched: boolean; reel: number; seen: boolean; aware: number; held: WeaponId; gear: Gear }): void {
     this.pos.x = o.x; this.pos.y = o.y; this.pos.z = o.z;
-    this.yaw = o.yaw; this.aimPitch = o.pitch; this.state = o.state; this.crouched = o.crouched; this.reel = o.reel; this.held = o.held;
+    this.yaw = o.yaw; this.aimPitch = o.pitch; this.state = o.state; this.crouched = o.crouched; this.reel = o.reel; this.held = o.held; this.gear = o.gear;
     this.focus.who = VIEWER; this.focus.seen = o.seen; this.focus.awareness = o.aware;
     this.sync();
     this.vel.x = o.vx; this.vel.z = o.vz;

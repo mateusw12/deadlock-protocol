@@ -1,4 +1,4 @@
-import { Bone, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type MeshStandardMaterial, type Object3D, type SkinnedMesh, type Texture } from 'three';
+import { Bone, DoubleSide, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3, type MeshStandardMaterial, type Material, type Object3D, type SkinnedMesh, type Texture } from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { AssetManager } from '../assets/AssetManager';
 import { AmbientCube, dynamicMaterial } from '../assets/shading';
@@ -6,6 +6,7 @@ import type { EnemyKind } from '../data/enemies';
 import type { WeaponId } from '../data/weapons';
 import type { ProbeGrid } from '../levels/LevelView';
 import type { SquadId } from '../match/squads';
+import { shieldPlace, SHIELD_TILT } from '../combat/shield';
 import { blastDir, throwSpeed } from '../combat/shock';
 import type { P3 } from '../core/events';
 import type { PhysicsWorld } from '../core/physics';
@@ -19,6 +20,10 @@ const q1 = new Quaternion(), q2 = new Quaternion(), q3 = new Quaternion();
 const m1 = new Matrix4();
 /** Luz mínima de quem está longe na Partida Livre: a farda escura precisa de mais para não sumir na sombra. */
 const FAR_LIGHT: Record<SquadId, number> = { police: 3, rust: 1 };
+/** Altura do centro da placa do escudo acima do cabo, no modelo. */
+const PLATE_Y = 0.04;
+/** O que aparece na mão direita. */
+const inHand = (e: Enemy): string => (e.gear.nade ? `models/grenades/${e.gear.nade}.glb` : `models/weapons/${e.held}.glb`);
 const ease = (t: number): number => t * t * (3 - 2 * t);
 
 interface Rest { q: Quaternion; p: Vector3; /** Direção até o filho, no espaço do pai. */ dir: Vector3; len: number }
@@ -38,9 +43,17 @@ export class EnemyView {
   private readonly bones = new Map<string, Object3D>();
   private readonly rest = new Map<string, Rest>();
   private weapon!: Object3D;
-  /** Arma mostrada ou a caminho. */
-  private shown: WeaponId;
+  /** Modelo mostrado na mão, ou a caminho. */
+  private shown: string;
   private gunMats: MeshStandardMaterial[] = [];
+  /** Escudo de quem tem um; `plateMats` são os materiais próprios dele. */
+  private plate: Object3D | null = null;
+  private plateAsked = false;
+  private readonly plateMats: Material[] = [];
+  private guard = 0;
+  /** Braço da granada: armado atrás e solto à frente, de 0 a 1. */
+  private cock = 0;
+  private toss = 0;
   private readonly gripL = new Vector3();
   readonly muzzle = new Vector3();
   private muzzleNode: Object3D | undefined;
@@ -89,7 +102,7 @@ export class EnemyView {
   gone = false;
 
   private constructor(readonly enemy: Enemy, body: Object3D, weapon: Object3D, blob: Texture, private readonly assets: AssetManager) {
-    this.shown = enemy.held;
+    this.shown = inHand(enemy);
     this.rig = cloneSkinned(body);
     const dress = enemy.def.body ?? '';
     this.farLight = dress.startsWith('police') ? FAR_LIGHT.police : dress.startsWith('rust') ? FAR_LIGHT.rust : 0;
@@ -123,7 +136,7 @@ export class EnemyView {
   }
 
   static async create(enemy: Enemy, assets: AssetManager, blob: Texture): Promise<EnemyView> {
-    const [body, gun] = await Promise.all([assets.model(`models/enemies/${enemy.def.body ?? enemy.def.kind}.glb`, true), assets.model(`models/weapons/${enemy.held}.glb`, true)]);
+    const [body, gun] = await Promise.all([assets.model(`models/enemies/${enemy.def.body ?? enemy.def.kind}.glb`, true), assets.model(inHand(enemy), true)]);
     return new EnemyView(enemy, body, gun, blob, assets);
   }
 
@@ -150,11 +163,29 @@ export class EnemyView {
     this.slide = 0;
     this.root.add(this.weapon);
   }
-  /** Troca o modelo quando a pessoa troca de arma; até ele chegar, fica a anterior. */
-  private async rearm(id: WeaponId): Promise<void> {
-    this.shown = id;
-    const model = await this.assets.model(`models/weapons/${id}.glb`, true);
-    if (this.shown === id && !this.gone && this.deadFor < 0 && this.root.parent) this.arm(model);
+  /** Escudo no braço esquerdo, no mesmo lugar em que a simulação para as balas. */
+  private async equip(): Promise<void> {
+    this.plateAsked = true;
+    const plate = (await this.assets.model('models/gear/shield.glb', true)).clone(true);
+    if (this.gone || this.deadFor >= 0 || !this.root.parent) return;
+    plate.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh) return;
+      const src = m.material as MeshStandardMaterial;
+      const mat = src.name === 'glass' ? new MeshBasicMaterial({ color: 0x6fa0b0, transparent: true, opacity: 0.22, depthWrite: false, side: DoubleSide }) : dynamicMaterial(src.clone(), this.cube, 1.2);
+      this.plateMats.push(mat);
+      m.material = mat;
+      m.castShadow = src.name !== 'glass';
+    });
+    plate.rotation.order = 'YXZ';
+    this.plate = plate;
+    this.root.add(plate);
+  }
+  /** Troca o modelo quando a pessoa troca de arma ou saca granada; até ele chegar, fica o anterior. */
+  private async rearm(path: string): Promise<void> {
+    this.shown = path;
+    const model = await this.assets.model(path, true);
+    if (this.shown === path && !this.gone && this.deadFor < 0 && this.root.parent) this.arm(model);
   }
 
   hit(): void { this.flinch = 1; }
@@ -197,7 +228,9 @@ export class EnemyView {
     // A simulação anda em passos fixos; o corpo suaviza entre eles.
     // Avança na velocidade dele e corrige aos poucos, sem atraso nem tremor.
     if (this.deadFor < 0) {
-      if (e.held !== this.shown) void this.rearm(e.held);
+      const want = inHand(e);
+      if (want !== this.shown) void this.rearm(want);
+      if (e.gear.shield && !this.plateAsked) void this.equip();
       const p = this.root.position;
       v2.set(e.pos.x, e.pos.y, e.pos.z);
       if (p.distanceToSquared(v2) > 1) { p.copy(v2); this.yaw = e.yaw; }
@@ -207,6 +240,11 @@ export class EnemyView {
     const behind = v1.sub(eye).dot(forward) < -2 && dist > 6;
     // Atrás da câmera nem o corpo nem a sombra aparecem.
     this.root.visible = dist < 140 && !(behind && dist > 14);
+    if (this.plate && this.deadFor >= 0) {
+      // Solto, o escudo tomba para a frente.
+      this.plate.rotation.x = MathUtils.damp(this.plate.rotation.x, -Math.PI / 2, 6, dt);
+      this.plate.position.y = MathUtils.damp(this.plate.position.y, 0.08, 6, dt);
+    }
     if (this.ragdoll) { this.deadFor += dt; if (!this.ragdoll.settled) { this.ragdoll.update(dt); this.posed = false; } }
     if (this.deadFor > 14) { this.root.position.y -= dt * 0.35; if (this.deadFor > 16.5) { this.gone = true; this.root.visible = false; } }
     const near = dist < 16;
@@ -262,6 +300,10 @@ export class EnemyView {
     this.flinch = Math.max(0, this.flinch - dt * 4);
     this.reel = MathUtils.damp(this.reel, e.reel, 9, dt);
     this.kick = Math.max(0, this.kick - dt * 9);
+    const { gear } = e;
+    this.guard = MathUtils.damp(this.guard, gear.shield ? gear.guard : 0, 28, dt);
+    this.cock = MathUtils.damp(this.cock, gear.armed ? 1 : 0, 14, dt);
+    this.toss = MathUtils.damp(this.toss, gear.thrown ? 1 : 0, 24, dt);
     if (this.barrels) { this.barrelSpin = Math.max(0, this.barrelSpin - dt * 1.4); this.barrels.rotation.z -= this.barrelSpin * 40 * dt; }
     if (this.pump) {
       // A telha e a mão que a segura vão e voltam depois do tiro.
@@ -366,6 +408,23 @@ export class EnemyView {
     q1.setFromAxisAngle(Y, (1 - a) * (0.75 + run * 0.25 + sway * run * 0.1) + idleSway);
     q2.setFromAxisAngle(X, MathUtils.lerp(-0.5 + run * 0.62, e.aimPitch + this.kick * 0.05, a));
     this.weapon.quaternion.copy(q1).multiply(q2);
+    if (e.gear.nade) {
+      // Granada: diante do peito, armada atrás do ombro (ou embaixo, no arremesso curto) e solta à frente.
+      const low = e.gear.low;
+      this.weapon.position.set(sh.x - 0.05, sh.y - 0.28, sh.z - 0.33);
+      this.weapon.position.lerp(v1.set(sh.x + 0.12, sh.y + (low ? -0.46 : 0.17), sh.z + (low ? 0.08 : 0.06)), this.cock);
+      this.weapon.position.lerp(v1.set(sh.x - 0.08, sh.y + (low ? -0.1 : 0.08), sh.z - 0.5), this.toss);
+      this.weapon.quaternion.identity();
+    }
+    this.weapon.visible = !(e.gear.nade && e.gear.thrown);
+    if (this.plate) {
+      const g = this.guard, [side, high, front, turn] = shieldPlace(g, false);
+      this.plate.position.set(side, MathUtils.lerp(high, shieldPlace(g, true)[1], this.crouch) - PLATE_Y, -front);
+      this.plate.rotation.set(e.aimPitch * SHIELD_TILT * g, turn, 0);
+      this.plate.updateWorldMatrix(true, false);
+      // Com a placa na frente, a arma recolhe para o lado e para trás dela.
+      if (!e.gear.nade) { this.weapon.position.x += 0.08 * g; this.weapon.position.z += 0.17 * g; }
+    }
     this.weapon.updateWorldMatrix(true, false);
     if (this.muzzleNode) this.muzzleNode.getWorldPosition(this.muzzle);
     this.arms();
@@ -376,7 +435,12 @@ export class EnemyView {
     v3.set(0.015, -0.02, 0.085); this.weapon.localToWorld(v3);
     v4.set(0.75, -0.9, 0.25).applyAxisAngle(Y, this.yaw);
     this.ik('upper_arm_r', 'forearm_r', v3, v4);
-    v3.copy(this.gripL).add(v2.set(-0.03, -0.055, 0.075 + this.slide)); this.weapon.localToWorld(v3);
+    if (this.plate) this.plate.localToWorld(v3.set(0, -0.02, 0.06));
+    else if (this.enemy.gear.nade) {
+      // A mão que puxa o pino aponta o arremesso quando o braço arma.
+      v3.copy(this.weapon.position).add(v2.set(-0.1, -0.03, 0.06)).lerp(v2.set(-0.2, 1.4 - this.crouch * 0.4, -0.5), Math.max(this.cock, this.toss));
+      this.root.localToWorld(v3);
+    } else { v3.copy(this.gripL).add(v2.set(-0.03, -0.055, 0.075 + this.slide)); this.weapon.localToWorld(v3); }
     v4.set(-0.6, -1, 0.1).applyAxisAngle(Y, this.yaw);
     this.ik('upper_arm_l', 'forearm_l', v3, v4);
     this.point('hand_r', v3.set(0, 0, -1).applyQuaternion(this.weapon.getWorldQuaternion(q3)), 0.55);
@@ -451,7 +515,7 @@ export class EnemyView {
   }
 
   dispose(): void {
-    for (const m of [...this.mats, ...this.gunMats]) m.dispose();
+    for (const m of [...this.mats, ...this.gunMats, ...this.plateMats]) m.dispose();
     this.shadow.geometry.dispose();
     (this.shadow.material as MeshBasicMaterial).dispose();
     this.root.removeFromParent();

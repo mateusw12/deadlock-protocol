@@ -6,7 +6,7 @@ import type { AIState, Team } from '../enemies/Enemy';
 import { parseMatch, type MatchConfig } from '../match/config';
 
 /** Muda quando uma mensagem muda de forma: dois jogos de versões diferentes não entram na mesma sala. */
-export const NET_VERSION = 2;
+export const NET_VERSION = 3;
 export const NET_PATH = '/sala';
 export const MAX_HUMANS = 2;
 export const NAME_MAX = 14;
@@ -39,8 +39,8 @@ export interface Back { type: 'back'; p: P3; yaw: number }
 export type NetEvent = SimEvent | Born | Lob | Back;
 
 export const STATES: readonly AIState[] = ['patrol', 'alert', 'chase', 'attack', 'search', 'return', 'dead'];
-/** Corpo em campo: identidade, posição, giro, mira, velocidade, estado (com agachado em 8 e "vê você" em 16), desequilíbrio, quanto percebeu e arma na mão (posição em `WEAPON_LIST`). */
-export type Body = readonly [id: number, x: number, y: number, z: number, yaw: number, pitch: number, vx: number, vz: number, bits: number, reel: number, aware: number, held: number];
+/** Corpo em campo: identidade, posição, giro, mira, velocidade, estado (com agachado em 8 e "vê você" em 16), desequilíbrio, quanto percebeu, arma na mão (posição em `WEAPON_LIST`), granada e escudo (bits de `packGear`) e quanto o escudo está levantado. */
+export type Body = readonly [id: number, x: number, y: number, z: number, yaw: number, pitch: number, vx: number, vz: number, bits: number, reel: number, aware: number, held: number, gear: number, guard: number];
 /** O próprio jogador, como o servidor o vê depois do passo `n`. */
 export interface Self { n: number; p: [number, number, number]; v: [number, number, number]; hp: number; ar: number; wait: number; /** Munição, granadas e disparos, na ordem de `tally`. */ c: number[] }
 export interface Snap {

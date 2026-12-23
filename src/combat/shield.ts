@@ -20,6 +20,14 @@ const UP_CROUCHED: Place = [0, 0.66, 0.46, 0];
 /** Abaixado, fica pendurado ao lado do braço esquerdo e só cobre esse flanco. */
 const DOWN: Place = [-0.42, 0.78, 0.1, 1.25];
 
+/** Onde fica a placa com o escudo `guard` levantado. */
+export function shieldPlace(guard: number, crouched: boolean): Place {
+  const up = crouched ? UP_CROUCHED : UP, mix = (i: 0 | 1 | 2 | 3): number => DOWN[i] + (up[i] - DOWN[i]) * guard;
+  return [mix(0), mix(1), mix(2), mix(3)];
+}
+/** Parte da inclinação da mira que a placa acompanha; o resto é do pulso. */
+export const SHIELD_TILT = 0.35;
+
 export interface Bearer {
   readonly pos: P3;
   readonly yaw: number;
@@ -32,12 +40,10 @@ export interface ShieldHit { p: P3; /** Face de fora. */ n: P3; dist: number; /*
 
 /** Onde o segmento encontra a face de fora da placa; nulo quando passa por fora ou vem de trás. */
 export function shieldHit(b: Bearer, from: P3, dir: P3, max: number): ShieldHit | null {
-  const k = b.guard, up = b.crouched ? UP_CROUCHED : UP;
-  const mix = (i: 0 | 1 | 2 | 3): number => DOWN[i] + (up[i] - DOWN[i]) * k;
-  const cy = Math.cos(b.yaw), sy = Math.sin(b.yaw), side = mix(0), ahead = mix(2);
-  const c = { x: b.pos.x + cy * side - sy * ahead, y: b.pos.y + mix(1), z: b.pos.z - sy * side - cy * ahead };
-  // A placa acompanha parte da inclinação da mira; o resto é do pulso.
-  const yaw = b.yaw + mix(3), pitch = b.pitch * 0.35 * k, cp = Math.cos(pitch), sp = Math.sin(pitch), c2 = Math.cos(yaw), s2 = Math.sin(yaw);
+  const [side, high, ahead, turn] = shieldPlace(b.guard, b.crouched);
+  const cy = Math.cos(b.yaw), sy = Math.sin(b.yaw);
+  const c = { x: b.pos.x + cy * side - sy * ahead, y: b.pos.y + high, z: b.pos.z - sy * side - cy * ahead };
+  const yaw = b.yaw + turn, pitch = b.pitch * SHIELD_TILT * b.guard, cp = Math.cos(pitch), sp = Math.sin(pitch), c2 = Math.cos(yaw), s2 = Math.sin(yaw);
   const n = { x: -s2 * cp, y: sp, z: -c2 * cp };
   const facing = dir.x * n.x + dir.y * n.y + dir.z * n.z;
   if (facing > -0.05) return null;
