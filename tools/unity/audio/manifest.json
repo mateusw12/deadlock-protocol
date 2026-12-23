@@ -1,0 +1,1053 @@
+{
+"Weapons/aim": {
+"loop": false,
+"lufs": -34,
+"n": 3,
+"note": "",
+"src": [
+"fire/C_3",
+"kenney/clothBelt",
+"kenney/handleSmallLeather",
+"kenney/handleSmallLeather2"
+]
+},
+"Weapons/bolt_heavy": {
+"loop": false,
+"lufs": -23,
+"n": 4,
+"note": "",
+"src": [
+"fire/C_12",
+"fire/C_14"
+]
+},
+"Weapons/bolt_pistol": {
+"loop": false,
+"lufs": -23,
+"n": 3,
+"note": "",
+"src": [
+"fire/A_17",
+"fire/X_11",
+"fire/X_16"
+]
+},
+"Weapons/bolt_rifle": {
+"loop": false,
+"lufs": -23,
+"n": 3,
+"note": "",
+"src": [
+"fire/D_13",
+"fire/D_14"
+]
+},
+"Weapons/bolt_smg": {
+"loop": false,
+"lufs": -23,
+"n": 4,
+"note": "",
+"src": [
+"fire/G_10",
+"fire/G_2"
+]
+},
+"Weapons/bolt_sniper": {
+"loop": false,
+"lufs": -23,
+"n": 4,
+"note": "",
+"src": [
+"fire/W_12",
+"fire/W_9"
+]
+},
+"Weapons/boltcycle": {
+"loop": false,
+"lufs": -23,
+"n": 3,
+"note": "",
+"src": [
+"fire/B_3",
+"fire/B_5",
+"fire/B_6",
+"fire/W_12",
+"fire/W_16",
+"fire/W_9"
+]
+},
+"Weapons/by_crack": {
+"loop": false,
+"lufs": -19,
+"n": 5,
+"note": "síntese própria",
+"src": []
+},
+"Weapons/by_whiz": {
+"loop": false,
+"lufs": -23,
+"n": 6,
+"note": "síntese própria",
+"src": []
+},
+"Weapons/cylclose": {
+"loop": false,
+"lufs": -23,
+"n": 2,
+"note": "",
+"src": [
+"fire/V_12"
+]
+},
+"Weapons/cyleject": {
+"loop": false,
+"lufs": -24,
+"n": 2,
+"note": "",
+"src": [
+"fire/V_3"
+]
+},
+"Weapons/cylload": {
+"loop": false,
+"lufs": -26,
+"n": 5,
+"note": "",
+"src": [
+"fire/V_2"
+]
+},
+"Weapons/cylopen": {
+"loop": false,
+"lufs": -25,
+"n": 2,
+"note": "",
+"src": [
+"fire/V_0"
+]
+},
+"Weapons/draw": {
+"loop": false,
+"lufs": -27,
+"n": 4,
+"note": "",
+"src": [
+"fire/C_11",
+"fire/D_9",
+"fire/G_10",
+"fire/X_3",
+"kenney/cloth1",
+"kenney/cloth2",
+"kenney/cloth3",
+"kenney/cloth4"
+]
+},
+"Weapons/dry": {
+"loop": false,
+"lufs": -27,
+"n": 5,
+"note": "",
+"src": [
+"fire/C_7",
+"fire/I_8",
+"fire/O_8",
+"fire/W_13",
+"fire/X_18"
+]
+},
+"Weapons/hammer": {
+"loop": false,
+"lufs": -28,
+"n": 2,
+"note": "",
+"src": [
+"fire/V_6",
+"fire/V_8"
+]
+},
+"Weapons/knife_draw": {
+"loop": false,
+"lufs": -27,
+"n": 3,
+"note": "",
+"src": [
+"kenney/drawKnife1",
+"kenney/drawKnife2",
+"kenney/drawKnife3"
+]
+},
+"Weapons/knife_slash": {
+"loop": false,
+"lufs": -26,
+"n": 4,
+"note": "síntese própria",
+"src": []
+},
+"Weapons/knife_stab": {
+"loop": false,
+"lufs": -26,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"Weapons/levercycle": {
+"loop": false,
+"lufs": -22,
+"n": 3,
+"note": "",
+"src": [
+"fire/I_10",
+"fire/I_2",
+"fire/I_4"
+]
+},
+"Weapons/magin_heavy": {
+"loop": false,
+"lufs": -23.5,
+"n": 3,
+"note": "",
+"src": [
+"fire/C_10",
+"fire/G_8"
+]
+},
+"Weapons/magin_pistol": {
+"loop": false,
+"lufs": -23.5,
+"n": 5,
+"note": "",
+"src": [
+"fire/A_4",
+"fire/X_2",
+"fire/X_4"
+]
+},
+"Weapons/magin_rifle": {
+"loop": false,
+"lufs": -23.5,
+"n": 3,
+"note": "",
+"src": [
+"fire/C_10",
+"fire/D_4"
+]
+},
+"Weapons/magin_smg": {
+"loop": false,
+"lufs": -23.5,
+"n": 3,
+"note": "",
+"src": [
+"fire/G_8"
+]
+},
+"Weapons/magin_sniper": {
+"loop": false,
+"lufs": -23.5,
+"n": 3,
+"note": "",
+"src": [
+"fire/W_4"
+]
+},
+"Weapons/magout_heavy": {
+"loop": false,
+"lufs": -25,
+"n": 3,
+"note": "",
+"src": [
+"fire/C_11",
+"fire/D_5"
+]
+},
+"Weapons/magout_pistol": {
+"loop": false,
+"lufs": -25,
+"n": 3,
+"note": "",
+"src": [
+"fire/A_5",
+"fire/X_3"
+]
+},
+"Weapons/magout_rifle": {
+"loop": false,
+"lufs": -25,
+"n": 4,
+"note": "",
+"src": [
+"fire/D_3",
+"fire/D_5"
+]
+},
+"Weapons/magout_smg": {
+"loop": false,
+"lufs": -25,
+"n": 3,
+"note": "",
+"src": [
+"fire/C_11",
+"fire/G_9"
+]
+},
+"Weapons/magout_sniper": {
+"loop": false,
+"lufs": -25,
+"n": 3,
+"note": "",
+"src": [
+"fire/W_5"
+]
+},
+"Weapons/mech_bolt": {
+"loop": false,
+"lufs": -31,
+"n": 3,
+"note": "",
+"src": [
+"fire/C_13",
+"fire/D_13",
+"fire/D_16",
+"fire/D_9"
+]
+},
+"Weapons/mech_heavy": {
+"loop": false,
+"lufs": -29,
+"n": 3,
+"note": "",
+"src": [
+"fire/C_0",
+"fire/C_1",
+"fire/C_13",
+"fire/U_6"
+]
+},
+"Weapons/mech_open": {
+"loop": false,
+"lufs": -30,
+"n": 3,
+"note": "",
+"src": [
+"fire/D_16",
+"fire/G_10",
+"fire/G_3"
+]
+},
+"Weapons/mech_slide": {
+"loop": false,
+"lufs": -31,
+"n": 3,
+"note": "",
+"src": [
+"fire/A_17",
+"fire/A_8",
+"fire/X_11",
+"fire/X_16",
+"fire/X_18",
+"fire/X_8"
+]
+},
+"Weapons/pumpcycle": {
+"loop": false,
+"lufs": -21.5,
+"n": 3,
+"note": "",
+"src": [
+"fire/H_4",
+"fire/H_5",
+"fire/O_4",
+"fire/O_5",
+"fire/O_6"
+]
+},
+"Weapons/selector": {
+"loop": false,
+"lufs": -29,
+"n": 2,
+"note": "",
+"src": [
+"fire/C_3"
+]
+},
+"Weapons/shellin": {
+"loop": false,
+"lufs": -24,
+"n": 5,
+"note": "",
+"src": [
+"fire/H_3",
+"fire/U_11",
+"fire/X_26"
+]
+},
+"Weapons/shot_antimat_close": {
+"loop": false,
+"lufs": -10.2,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/B_24P",
+"fire/M_21P"
+]
+},
+"Weapons/shot_antimat_far": {
+"loop": false,
+"lufs": -15.2,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_antimat_tailin": {
+"loop": false,
+"lufs": -15.2,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_antimat_tailout": {
+"loop": false,
+"lufs": -16.2,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/M_26P"
+]
+},
+"Weapons/shot_autopistol_close": {
+"loop": false,
+"lufs": -15.5,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/F_47P"
+]
+},
+"Weapons/shot_autopistol_far": {
+"loop": false,
+"lufs": -20.5,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_autopistol_tailin": {
+"loop": false,
+"lufs": -20.5,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_autopistol_tailout": {
+"loop": false,
+"lufs": -21.5,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/F_41P"
+]
+},
+"Weapons/shot_battle_close": {
+"loop": false,
+"lufs": -12.4,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/C_28P"
+]
+},
+"Weapons/shot_battle_far": {
+"loop": false,
+"lufs": -17.4,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_battle_tailin": {
+"loop": false,
+"lufs": -17.4,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_battle_tailout": {
+"loop": false,
+"lufs": -18.4,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/C_31P"
+]
+},
+"Weapons/shot_bullpup_close": {
+"loop": false,
+"lufs": -13.8,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/D_32P",
+"fire/G_31P"
+]
+},
+"Weapons/shot_bullpup_far": {
+"loop": false,
+"lufs": -18.8,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_bullpup_tailin": {
+"loop": false,
+"lufs": -18.8,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_bullpup_tailout": {
+"loop": false,
+"lufs": -19.8,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/T_17P"
+]
+},
+"Weapons/shot_carbine_close": {
+"loop": false,
+"lufs": -13.2,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/D_32P"
+]
+},
+"Weapons/shot_carbine_far": {
+"loop": false,
+"lufs": -18.2,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_carbine_tailin": {
+"loop": false,
+"lufs": -18.2,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_carbine_tailout": {
+"loop": false,
+"lufs": -19.2,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/D_24P"
+]
+},
+"Weapons/shot_dmr_close": {
+"loop": false,
+"lufs": -12.4,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/U_14P"
+]
+},
+"Weapons/shot_dmr_far": {
+"loop": false,
+"lufs": -17.4,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_dmr_tailin": {
+"loop": false,
+"lufs": -17.4,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_dmr_tailout": {
+"loop": false,
+"lufs": -18.4,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/U_19P"
+]
+},
+"Weapons/shot_drum_close": {
+"loop": false,
+"lufs": -12.6,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/H_21P"
+]
+},
+"Weapons/shot_drum_far": {
+"loop": false,
+"lufs": -17.6,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_drum_tailin": {
+"loop": false,
+"lufs": -17.6,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_drum_tailout": {
+"loop": false,
+"lufs": -18.6,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/H_16P"
+]
+},
+"Weapons/shot_lever_close": {
+"loop": false,
+"lufs": -12.2,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/I_22P",
+"fire/L_23P"
+]
+},
+"Weapons/shot_lever_far": {
+"loop": false,
+"lufs": -17.2,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_lever_tailin": {
+"loop": false,
+"lufs": -17.2,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_lever_tailout": {
+"loop": false,
+"lufs": -18.2,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/I_17P"
+]
+},
+"Weapons/shot_lmg_close": {
+"loop": false,
+"lufs": -12.8,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/C_28P",
+"fire/U_14P"
+]
+},
+"Weapons/shot_lmg_far": {
+"loop": false,
+"lufs": -17.8,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_lmg_tailin": {
+"loop": false,
+"lufs": -17.8,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_lmg_tailout": {
+"loop": false,
+"lufs": -18.8,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/U_19P"
+]
+},
+"Weapons/shot_marksman_close": {
+"loop": false,
+"lufs": -11.4,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/W_29P"
+]
+},
+"Weapons/shot_marksman_far": {
+"loop": false,
+"lufs": -16.4,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_marksman_tailin": {
+"loop": false,
+"lufs": -16.4,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_marksman_tailout": {
+"loop": false,
+"lufs": -17.4,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/W_24P"
+]
+},
+"Weapons/shot_minigun_close": {
+"loop": false,
+"lufs": -14,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/B_24P",
+"fire/C_28P"
+]
+},
+"Weapons/shot_minigun_far": {
+"loop": false,
+"lufs": -19,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_minigun_tailin": {
+"loop": false,
+"lufs": -19,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_minigun_tailout": {
+"loop": false,
+"lufs": -20,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/N_26P"
+]
+},
+"Weapons/shot_pdw_close": {
+"loop": false,
+"lufs": -15.2,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/P_30P"
+]
+},
+"Weapons/shot_pdw_far": {
+"loop": false,
+"lufs": -20.2,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_pdw_tailin": {
+"loop": false,
+"lufs": -20.2,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_pdw_tailout": {
+"loop": false,
+"lufs": -21.2,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/P_16P"
+]
+},
+"Weapons/shot_pistol_close": {
+"loop": false,
+"lufs": -14.5,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/X_39P"
+]
+},
+"Weapons/shot_pistol_far": {
+"loop": false,
+"lufs": -19.5,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_pistol_tailin": {
+"loop": false,
+"lufs": -19.5,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_pistol_tailout": {
+"loop": false,
+"lufs": -20.5,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/X_31P"
+]
+},
+"Weapons/shot_precision_close": {
+"loop": false,
+"lufs": -12,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/E_25P"
+]
+},
+"Weapons/shot_precision_far": {
+"loop": false,
+"lufs": -17,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_precision_tailin": {
+"loop": false,
+"lufs": -17,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_precision_tailout": {
+"loop": false,
+"lufs": -18,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/E_18P"
+]
+},
+"Weapons/shot_pump_close": {
+"loop": false,
+"lufs": -11.4,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/K_22P",
+"fire/N_30P"
+]
+},
+"Weapons/shot_pump_far": {
+"loop": false,
+"lufs": -16.4,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_pump_tailin": {
+"loop": false,
+"lufs": -16.4,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_pump_tailout": {
+"loop": false,
+"lufs": -17.4,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/K_17P"
+]
+},
+"Weapons/shot_revolver_close": {
+"loop": false,
+"lufs": -12.5,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/A_42P",
+"fire/V_27P"
+]
+},
+"Weapons/shot_revolver_far": {
+"loop": false,
+"lufs": -17.5,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_revolver_tailin": {
+"loop": false,
+"lufs": -17.5,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_revolver_tailout": {
+"loop": false,
+"lufs": -18.5,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/V_22P"
+]
+},
+"Weapons/shot_rotary_close": {
+"loop": false,
+"lufs": -15,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/D_32P",
+"fire/P_30P"
+]
+},
+"Weapons/shot_rotary_far": {
+"loop": false,
+"lufs": -20,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_rotary_tailin": {
+"loop": false,
+"lufs": -20,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_rotary_tailout": {
+"loop": false,
+"lufs": -21,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/D_24P"
+]
+},
+"Weapons/shot_scout_close": {
+"loop": false,
+"lufs": -13.4,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/T_27P"
+]
+},
+"Weapons/shot_scout_far": {
+"loop": false,
+"lufs": -18.4,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_scout_tailin": {
+"loop": false,
+"lufs": -18.4,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_scout_tailout": {
+"loop": false,
+"lufs": -19.4,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/T_17P"
+]
+},
+"Weapons/shot_shotgun_close": {
+"loop": false,
+"lufs": -11.8,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/O_21P"
+]
+},
+"Weapons/shot_shotgun_far": {
+"loop": false,
+"lufs": -16.8,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_shotgun_tailin": {
+"loop": false,
+"lufs": -16.8,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_shotgun_tailout": {
+"loop": false,
+"lufs": -17.8,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/O_17P"
+]
+},
+"Weapons/shot_smg_close": {
+"loop": false,
+"lufs": -15,
+"n": 4,
+"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"src": [
+"fire/G_31P"
+]
+},
+"Weapons/shot_smg_far": {
+"loop": false,
+"lufs": -20,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"Weapons/shot_smg_tailin": {
+"loop": false,
+"lufs": -20,
+"n": 2,
+"note": "cauda interna por convolução",
+"src": []
+},
+"Weapons/shot_smg_tailout": {
+"loop": false,
+"lufs": -21,
+"n": 2,
+"note": "cauda externa",
+"src": [
+"fire/G_20P"
+]
+},
+"Weapons/spin_down": {
+"loop": false,
+"lufs": -27,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"Weapons/spin_loop": {
+"loop": true,
+"lufs": -25,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"Weapons/spin_up": {
+"loop": false,
+"lufs": -24,
+"n": 1,
+"note": "síntese própria",
+"src": []
+}
+}
