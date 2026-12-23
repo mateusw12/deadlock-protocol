@@ -37,6 +37,8 @@ export interface Host {
   play(index: number): void;
   freeplay(): void;
   playMatch(c: MatchConfig): void;
+  /** Modo com bomba. */
+  bomb(): void;
   playBomb(c: BombConfig): void;
   /** Partida em rede local. */
   lan(): void;

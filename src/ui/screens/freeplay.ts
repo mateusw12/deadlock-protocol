@@ -3,7 +3,7 @@ import type { Simulation } from '../../core/Simulation';
 import { WEAPONS } from '../../data/weapons';
 import { getLevel, LEVEL_COUNT } from '../../levels';
 import { MAX_TEAM, MINUTES, SKILL_LABEL, SKILLS, type MatchConfig } from '../../match/config';
-import { sidesOf, SQUAD_IDS, SQUADS } from '../../match/squads';
+import { sidesOf, SQUAD_IDS, SQUADS, type SquadId } from '../../match/squads';
 import { h } from '../dom';
 import type { Host, ScreenDef } from '../host';
 import { button, photo, segment, shot, sign, toggle } from '../parts';
@@ -12,30 +12,38 @@ import { boarding, key, type LoadingScreen } from './session';
 
 const versus = (c: MatchConfig): string => `${c.perTeam} contra ${c.perTeam}`;
 
+/** Os dois times lado a lado; `look` é a linha abaixo do nome. */
+export function squadPair(title: string, chosen: SquadId, look: (id: SquadId) => string, pick: (id: SquadId) => void): HTMLElement {
+  const sides = SQUAD_IDS.map((id) => {
+    const q = SQUADS[id];
+    return h('button', { type: 'button', role: 'radio', class: 'squad', style: `--side:${q.color}`, 'aria-label': `${q.name}. ${look(id)}`, onclick: () => { mark(id); pick(id); } },
+      h('img', { src: shot(`team_${id}`), alt: '' }), h('b', {}, q.name), h('small', {}, look(id)), h('em', {}));
+  });
+  const mark = (id: SquadId): void => sides.forEach((b, i) => b.setAttribute('aria-checked', String(SQUAD_IDS[i] === id)));
+  mark(chosen);
+  return h('section', { class: 'squads' }, h('h2', {}, title), h('div', { class: 'pair', role: 'radiogroup', 'aria-label': 'Seu time' }, ...sides));
+}
+
+/** Uma regra da partida, com o controle à direita. */
+export const optionRow = (label: string, note: string, control: HTMLElement): HTMLElement => h('div', { class: 'opt' }, h('span', {}, label, h('small', {}, note)), control);
+
 /** Monta a partida: cenário na linha de baixo, regras em cima. */
 export function freeplayScreen(app: Host, start: MatchConfig, use: { label: string; run: (c: MatchConfig) => void; back: () => void } = { label: 'Começar partida', run: (c) => app.playMatch(c), back: () => app.menu() }): ScreenDef {
   const c = { ...start }, s = app.save;
   const back = h('div', { class: 'backdrop', 'aria-hidden': 'true' }), plate = h('div', { class: 'plate' });
   const rule = h('p', { class: 'brief' });
   const stops: HTMLButtonElement[] = [];
-  const sides = SQUAD_IDS.map((id) => {
-    const q = SQUADS[id];
-    return h('button', { type: 'button', role: 'radio', class: 'squad', style: `--side:${q.color}`, 'aria-label': `${q.name}. ${q.look}`, onclick: () => { c.squad = id; refresh(); } },
-      h('img', { src: shot(`team_${id}`), alt: '' }), h('b', {}, q.name), h('small', {}, q.look), h('em', {}));
-  });
   const refresh = (): void => {
     const l = getLevel(c.level);
     back.replaceChildren(photo(l.id));
     plate.replaceChildren(sign(l, 'h2'));
     rule.textContent = `${versus(c)}. Quem cai volta em outro ponto, e em ${c.minutes} minutos vence o time com mais abates.`;
     stops.forEach((b, i) => b.setAttribute('aria-checked', String(i === c.level)));
-    sides.forEach((b, i) => b.setAttribute('aria-checked', String(SQUAD_IDS[i] === c.squad)));
   };
   for (let i = 0; i < LEVEL_COUNT; i++) {
     const l = getLevel(i);
     stops.push(h('button', { type: 'button', role: 'radio', class: 'halt', onclick: () => { c.level = i; refresh(); } }, h('i', { 'aria-hidden': 'true' }), photo(l.id, 'halt-photo'), h('span', {}, l.name)));
   }
-  const row = (label: string, note: string, control: HTMLElement): HTMLElement => h('div', { class: 'opt' }, h('span', {}, label, h('small', {}, note)), control);
   const people = Array.from({ length: MAX_TEAM }, (_, i) => [i + 1, String(i + 1)] as const);
   const gear = [s.shield ? null : WEAPONS[s.primary ?? 'smg'].name, WEAPONS[s.sidearm].name, WEAPONS[s.melee].name].filter((n) => n !== null).join(', ');
   refresh();
@@ -43,13 +51,13 @@ export function freeplayScreen(app: Host, start: MatchConfig, use: { label: stri
     h('header', { class: 'bar-top' }, button('Voltar', use.back, { cls: 'btn quiet' }), h('h1', {}, 'Partida livre')),
     h('section', { class: 'rules' }, plate, rule,
       h('div', { class: 'opts' },
-        row('Personagens por time', 'Você conta como um', segment('Personagens por time', people, c.perTeam, (v) => { c.perTeam = v; refresh(); })),
-        row('Tempo', 'Minutos de partida', segment('Tempo, em minutos', MINUTES.map((m) => [m, String(m)] as const), c.minutes, (v) => { c.minutes = v; refresh(); })),
-        row('Bots', 'Vale para os dois times', segment('Dificuldade dos bots', SKILLS.map((k) => [k, SKILL_LABEL[k]] as const), c.skill, (v) => { c.skill = v; })),
+        optionRow('Personagens por time', 'Você conta como um', segment('Personagens por time', people, c.perTeam, (v) => { c.perTeam = v; refresh(); })),
+        optionRow('Tempo', 'Minutos de partida', segment('Tempo, em minutos', MINUTES.map((m) => [m, String(m)] as const), c.minutes, (v) => { c.minutes = v; refresh(); })),
+        optionRow('Bots', 'Vale para os dois times', segment('Dificuldade dos bots', SKILLS.map((k) => [k, SKILL_LABEL[k]] as const), c.skill, (v) => { c.skill = v; })),
         toggle('Fogo amigo', 'Aliado se fere, e abatê-lo tira um ponto', c.friendlyFire, (v) => { c.friendlyFire = v; })),
       h('p', { class: 'hint' }, `Você leva ${gear}.${s.primary || s.shield ? '' : ` A ${WEAPONS.smg.name} é emprestada só para este modo.`} Partida livre não rende créditos.`),
       button(use.label, () => use.run(c), { cls: 'btn primary go', first: true })),
-    h('section', { class: 'squads' }, h('h2', {}, 'Escolha seu time'), h('div', { class: 'pair', role: 'radiogroup', 'aria-label': 'Seu time' }, ...sides)),
+    squadPair('Escolha seu time', c.squad, (id) => SQUADS[id].look, (id) => { c.squad = id; }),
     h('div', { class: 'halts', role: 'radiogroup', 'aria-label': 'Cenário' }, ...stops));
   return { el, back: use.back };
 }

@@ -2,7 +2,7 @@ import { Game } from '../core/Game';
 import { loadSettings, storeSettings, type Settings } from '../core/settings';
 import type { Simulation } from '../core/Simulation';
 import { LEVEL_COUNT } from '../levels';
-import type { BombConfig } from '../match/bomb/config';
+import { BOMB_LEVEL, loadBomb, storeBomb, type BombConfig } from '../match/bomb/config';
 import { loadMatch, storeMatch, type MatchConfig } from '../match/config';
 import { Link, type LoadOrder, type RoomState } from '../net/Link';
 import type { ClientMsg } from '../net/protocol';
@@ -14,7 +14,7 @@ import type { Host, ScreenDef } from './host';
 import { focusFirst, moveFocus, trapTab } from './nav';
 import { button } from './parts';
 import { creditsScreen } from './screens/credits';
-import { bombLoading, bombResult } from './screens/bomb';
+import { bombLoading, bombResult, bombSetup } from './screens/bomb';
 import { freeplayScreen, matchLoading, matchResult } from './screens/freeplay';
 import { lanResult, lanScreen, roomScreen } from './screens/lan';
 import { campaignScreen, menuScreen } from './screens/menu';
@@ -157,8 +157,11 @@ export class App implements Host {
     storeMatch(c);
     this.board(matchLoading(this, c), c.level, () => this.playMatch(c), c);
   }
-  /** Modo com bomba no Galpão 12. Ainda sem botão no menu: abre por `app.playBomb` com `?debug`. */
-  playBomb(c: BombConfig): void { this.board(bombLoading(this, c), 0, () => this.playBomb(c), c); }
+  bomb(): void { this.show(bombSetup(this, loadBomb())); }
+  playBomb(c: BombConfig): void {
+    storeBomb(c);
+    this.board(bombLoading(this, c), BOMB_LEVEL, () => this.playBomb(c), c);
+  }
   private board(screen: LoadingScreen, index: number, retry: () => void, mode?: MatchConfig | BombConfig, join?: () => Replica): void {
     this.retry = retry;
     this.show(screen);

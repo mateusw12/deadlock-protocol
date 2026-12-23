@@ -7,7 +7,7 @@ import { computeStats } from '../src/data/stats';
 import { getLevel } from '../src/levels';
 import { CATALOG } from '../src/match/bomb/arsenal';
 import { BombMatch } from '../src/match/bomb/BombMatch';
-import { bombLevel } from '../src/match/bomb/config';
+import { bombLevel, defaultBomb, parseBomb } from '../src/match/bomb/config';
 import { nameOf, Tally } from '../src/match/bomb/Tally';
 import { BUY_TIME } from '../src/match/bomb/rules';
 import { SHELVES } from '../src/ui/BuyMenu';
@@ -15,6 +15,16 @@ import { SHELVES } from '../src/ui/BuyMenu';
 vi.setConfig({ testTimeout: 30_000 });
 beforeAll(() => initPhysics());
 const P = { x: 0, y: 0, z: 0 };
+
+describe('configuração guardada', () => {
+  it('volta igual ao que foi salvo', () => {
+    const c = { ...defaultBomb(), skill: 'hard', side: 'defense', friendlyFire: true };
+    expect(parseBomb(JSON.stringify(c))).toEqual(c);
+  });
+  it('troca o que não serve pelo padrão', () => {
+    for (const raw of [null, '', '{', '7', 'null', '[]', '{"skill":"x","side":"meio","friendlyFire":1,"watch":true}']) expect(parseBomb(raw)).toEqual(defaultBomb());
+  });
+});
 
 function match() {
   const m = new BombMatch(new Rng(3), 'attack'), t = new Tally();

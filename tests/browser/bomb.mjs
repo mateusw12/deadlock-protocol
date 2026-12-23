@@ -13,7 +13,14 @@ const until = async (f, ms = 20000) => { const t = Date.now(); while (Date.now()
 /** Bots sem reação, para a cena não depender da sorte. */
 const calm = () => on('(g, r, s) => { for (const e of s.enemies) { e.stun(600); e.def = { ...e.def, sightRange: 0, hearing: 0 }; } }');
 
-await p.evaluate((q) => { app.setSettings({ quality: q, autoResolution: false, resolution: 1 }); app.playBomb({ mode: 'bomb', skill: 'normal', side: 'attack', friendlyFire: false, watch: false }); }, quality);
+await p.evaluate((q) => { app.setSettings({ quality: q, autoResolution: false, resolution: 1 }); }, quality);
+await shot('0-menu');
+await p.getByRole('button', { name: /^Modo bomba/ }).click();
+await p.getByRole('radio', { name: /^Polícia/ }).click(); await p.getByRole('radio', { name: 'Difícil', exact: true }).click(); await shot('0b-montar');
+await p.getByRole('button', { name: 'Começar partida' }).click(); await p.locator('.loading.ready').waitFor({ timeout: 120000 }); await p.keyboard.press('Escape');
+ok('a escolha fica guardada', await p.getByRole('radio', { name: /^Polícia/ }).getAttribute('aria-checked') === 'true' && await p.getByRole('radio', { name: 'Difícil', exact: true }).getAttribute('aria-checked') === 'true');
+await p.getByRole('radio', { name: /^Ferrugem/ }).click(); await p.getByRole('radio', { name: 'Normal', exact: true }).click();
+await p.getByRole('button', { name: 'Começar partida' }).click();
 await p.locator('.loading.ready').waitFor({ timeout: 120000 });
 await p.getByRole('button', { name: 'Começar' }).click();
 await p.waitForFunction(() => app.game.phase === 'playing');
@@ -101,4 +108,6 @@ await p.evaluate(() => app.resume()); await p.waitForFunction(() => app.game.pha
 await on('(g, r, s, m) => { const w = m.rules; w.score[0] = 7; w.enter("ended", 0.1); }');
 await p.locator('.bomb-result').waitFor({ timeout: 15000 }); await p.waitForTimeout(400); await shot('10-resultado');
 ok('resultado da partida', /Vitória do seu time/.test(await p.locator('.bomb-result').textContent()));
+await p.getByRole('button', { name: 'Mudar a partida' }).click(); ok('volta a montar a partida', await p.getByRole('button', { name: 'Começar partida' }).isVisible());
+await p.getByRole('button', { name: 'Voltar' }).click(); ok('volta ao menu', await p.locator('.menu').isVisible());
 console.log(log().filter((l) => !/deprecated/.test(l)).join('\n')); await b.close();

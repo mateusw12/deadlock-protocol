@@ -1,4 +1,5 @@
 import { getLevel, LEVEL_COUNT } from '../../levels';
+import { BOMB_LEVEL } from '../../match/bomb/config';
 import { loadMatch } from '../../match/config';
 import { isUnlocked } from '../../persistence/economy';
 import { clock, fmt, h } from '../dom';
@@ -21,7 +22,8 @@ export function menuScreen(app: Host): ScreenDef {
   const el = h('main', { class: 'screen menu' }, photo(level.id),
     h('div', { class: 'title' }, h('h1', {}, 'Linha Morta'), h('div', { class: 'title-line', 'aria-hidden': 'true' }), h('p', {}, 'A carga do Consórcio Hélix cruza cinco paradas até o mar. Siga a linha e feche cada uma.')),
     h('nav', { class: 'menu-list', 'aria-label': 'Menu principal' },
-      button('Partida livre', () => app.freeplay(), { cls: 'item main', first: true, sub: `${m.perTeam} contra ${m.perTeam} com bots, ${getLevel(m.level).name}` }),
+      button('Modo bomba', () => app.bomb(), { cls: 'item main', first: true, sub: `5 contra 5 com bots, ${getLevel(BOMB_LEVEL).name}` }),
+      button('Partida livre', () => app.freeplay(), { cls: 'item', sub: `${m.perTeam} contra ${m.perTeam} com bots, ${getLevel(m.level).name}` }),
       button('Rede local', () => app.lan(), { cls: 'item', sub: 'Com um colega no mesmo Wi-Fi' }),
       button('Jogar', () => app.play(next), { cls: 'item', sub: done ? `Repetir ${level.name}` : level.name }),
       button('Campanha', () => app.campaign(), { cls: 'item' }),

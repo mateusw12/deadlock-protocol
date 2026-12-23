@@ -2,7 +2,7 @@
 
 FPS single-player para navegador: cinco fases, três tipos de inimigo, vinte armas de fogo e duas facas fictícias, granadas, coletes, escudo, loja e upgrades. TypeScript, Vite, Three.js (WebGL 2) e Rapier. O progresso fica no `localStorage`.
 
-Próxima tarefa: modo principal 5 contra 5 com bomba. Plano e pendências em [docs/A_FAZER.md](docs/A_FAZER.md).
+Modo principal: 5 contra 5 com bomba, no Galpão 12. Próxima tarefa: levar esse modo a outros mapas. Plano e pendências em [docs/A_FAZER.md](docs/A_FAZER.md).
 
 ## Rodar
 
@@ -57,7 +57,7 @@ src/core         laço, renderização, entrada, configurações
 src/player       jogador e arma em primeira pessoa
 src/combat       armas, facas, granadas, escudo, dano e sangue
 src/enemies      IA, navegação e modelos animados
-src/match        Partida Livre: times, nascimento, placar e regras
+src/match        Partida Livre e modo com bomba (bomb/): times, nascimento, placar e regras
 src/net          partida em rede local: sala, servidor e previsão no navegador
 src/world        portas, vidros, pneus, objetos soltos e o que explode
 src/levels       fases em dados, peças de cenário, objetivos, luz
