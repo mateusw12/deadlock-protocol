@@ -196,7 +196,7 @@ export class ViewModel {
     this.roll = MathUtils.damp(this.roll, 0, 12, dt);
     this.boltT = Math.max(0, this.boltT - dt * 14);
     this.lower = MathUtils.damp(this.lower, p.switching > 0.2 ? 1 : 0, 13, dt);
-    this.sprint = MathUtils.damp(this.sprint, p.sprinting ? 1 : 0, 9, dt);
+    this.sprint = MathUtils.damp(this.sprint, p.sprinting && this.swingT < 0 ? 1 : 0, 9, dt);
     this.land = MathUtils.damp(this.land, 0, 9, dt);
     const breathe = Math.sin(this.bob * 0.35) * 0.0018 * (1 - aim * 0.7) * k;
 

@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { isBehind, MeleeState } from '../src/combat/melee';
 import { WeaponState } from '../src/combat/weapon';
 import { initPhysics } from '../src/core/physics';
+import { FIXED_DT } from '../src/core/Simulation';
 import { computeStats } from '../src/data/stats';
 import { WEAPONS } from '../src/data/weapons';
 import { Arena, foe } from './helpers/arena';
@@ -35,6 +36,21 @@ describe('ritmo da faca', () => {
     for (let i = 0; i < 60; i++) landed ||= m.update(1 / 60, false, false).land !== null;
     expect(landed).toBe(false);
   });
+  it('clique dado antes da hora sai assim que a faca fica pronta, uma vez só', () => {
+    for (const def of [KNIFE, KARAMBIT]) {
+      const m = new MeleeState(def), tap = (): number => swings(m, 0.07, true, false).length;
+      // Um toque é um golpe: segurar o botão por um instante não guarda outro.
+      expect(tap() + swings(m, 1.5, false, false).length).toBe(1);
+      tap(); swings(m, 0.1, false, false);
+      expect(tap()).toBe(0);
+      expect(swings(m, 1.5, false, false)).toHaveLength(1);
+    }
+  });
+  it('clique cedo demais se perde', () => {
+    const m = new MeleeState(KNIFE);
+    swings(m, 0.1, false, true); swings(m, 0.07, true, false);
+    expect(swings(m, 2, false, false)).toHaveLength(0);
+  });
   it('reconhece as costas pela direção em que o alvo olha', () => {
     expect(isBehind(0, 0, 0, -1, BACK)).toBe(true);
     expect(isBehind(0, 0, 0, -1, FRONT)).toBe(false);
@@ -57,6 +73,36 @@ describe('golpes na partida', () => {
     expect(at(1.8, 'stab')).toBe(0);
     expect(at(2.4, 'slash')).toBe(0);
     expect(at(1.85, 'slash', 'karambit')).toBe(0);
+  });
+  /** Inimigo que não reage, a `d` metros, deslizando a `vx` para o lado e `vz` para longe, com a mira no peito. Devolve o dano. */
+  const drift = (act: 'slash' | 'stab', d: number, vx = 0, vz = 0, off = 0): number => {
+    const a = new Arena([foe(0, -8, BACK, 'heavy')]).draw(), e = a.sim.enemies[0]!, sync = (e as unknown as { sync(): void }).sync.bind(e);
+    e.update = () => { e.pos.x += vx * FIXED_DT; e.pos.z -= vz * FIXED_DT; sync(); };
+    a.face(d, FRONT); e.pos.x += off; sync(); a.sim.phys.step();
+    a.input.pitch = Math.atan2(-0.4, d);
+    a[act]();
+    return hurt(a);
+  };
+  it('estocada na mira acerta quem anda de lado ou recua', () => {
+    for (const v of [-4.6, -3, 3, 4.6]) for (const d of [0.9, 1.2, 1.5]) expect(drift('stab', d, v), `${v} m/s a ${d} m`).toBeCloseTo(65);
+    expect(drift('stab', 1.2, 0, 3)).toBeCloseTo(65);
+  });
+  it('quem entra no arco com a lâmina ainda passando é ferido, e uma vez só', () => {
+    expect(drift('slash', 1.4, -6, 0, 1.45)).toBeCloseTo(40);
+    expect(drift('slash', 1.4, 0, 0, 1.45)).toBe(0);
+  });
+  it('continua sendo ataque de perto, mesmo com a mira no peito', () => {
+    expect(drift('slash', 2.1)).toBeGreaterThan(0);
+    expect(drift('slash', 2.4)).toBe(0);
+    expect(drift('stab', 1.75)).toBeGreaterThan(0);
+    expect(drift('stab', 2)).toBe(0);
+  });
+  it('segurar o corte não interrompe a corrida; com arma de fogo, interrompe', () => {
+    const a = new Arena([]).draw();
+    Object.assign(a.input, { forward: 1, sprint: true, fire: true }); a.run(0.5);
+    expect(a.sim.player.sprinting).toBe(true);
+    a.input.slot = 2; a.run(0.5);
+    expect(a.sim.player.sprinting).toBe(false);
   });
   it('parede protege, faz barulho de lâmina e não gasta munição', () => {
     const a = new Arena([foe(0, -8, BACK)], {}, (b) => b.block(-2, 0, -7.2, 2, 3, -7.1, 'corrugated')).draw().face(1.5, FRONT);
@@ -145,6 +191,13 @@ describe('troca de equipamento', () => {
     expect(seen).toEqual([1, 2, 0, 2, 0, 2]);
     const a = new Arena([]); a.input.slot = 'next'; a.run(0.05); a.input.slot = 'next'; a.run(0.05);
     expect(a.sim.player.active).toBe(1);
+  });
+  it('clique no fim do saque sai quando a faca chega à mão', () => {
+    const a = new Arena([]); a.input.slot = 3; a.run(0.3);
+    a.input.fire = true; a.run(0.05); a.input.fire = false;
+    expect(a.of('swing')).toHaveLength(0);
+    a.run(0.5);
+    expect(a.of('swing')).toHaveLength(1);
   });
   it('não golpeia durante o saque nem atira com a faca', () => {
     const a = new Arena([]); a.input.slot = 3; a.input.fire = true; a.run(0.3);

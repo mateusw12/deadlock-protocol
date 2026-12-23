@@ -150,7 +150,9 @@ export class Player implements Vitals {
     const len = Math.hypot(input.right, input.forward);
     const r = len > 1 ? input.right / len : input.right;
     const f = len > 1 ? input.forward / len : input.forward;
-    this.sprinting = input.sprint && f > 0.3 && !this.crouched && this.aim < 0.3 && this.guard === 0 && this.weapon.reloading <= 0 && !input.fire;
+    // Golpe de faca não corta a corrida: senão quem foge nunca é alcançado.
+    const firing = input.fire && (this.holding || !this.weapon.def.melee);
+    this.sprinting = input.sprint && f > 0.3 && !this.crouched && this.aim < 0.3 && this.guard === 0 && this.weapon.reloading <= 0 && !firing;
     let speed = this.crouched ? CROUCHED : this.sprinting ? SPRINT : WALK;
     speed *= this.loadout.stats.speedMul * (this.holding ? 1 : this.weapon.def.mobility) * (1 + (AIMING - 1) * this.aim) * (this.vest?.mobility ?? 1);
     if (this.shield) speed *= GEAR.shield.mobility * (1 + (GUARD_SPEED - 1) * this.guard);

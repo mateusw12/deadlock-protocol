@@ -33,7 +33,7 @@ const BOUNCE_NOISE = 9;
 const SMOKE_NOISE = 12;
 const BURST_LOUD = 1.6;
 /** Linhas de um golpe, da mira para fora, em frações da abertura: vale o primeiro inimigo encontrado. */
-const SWEEP: readonly (readonly [number, number])[] = [[0, 0], [0.5, 0], [-0.5, 0], [0, -0.4], [0, 0.4], [1, 0], [-1, 0], [0.8, -0.5], [-0.8, -0.5]];
+const SWEEP: readonly (readonly [number, number])[] = [[0, 0], [0.5, 0], [-0.5, 0], [0, -0.4], [0, 0.4], [1, 0], [-1, 0], [0.8, -0.5], [-0.8, -0.5], [0, -0.8]];
 
 /** `over` é o fim de uma partida livre; quem venceu está em `match`. */
 export type SimStatus = 'running' | 'won' | 'lost' | 'over';
@@ -198,13 +198,14 @@ export class Simulation {
   }
 
   private attack(dt: number, input: PlayerInput): void {
-    const p = this.player;
-    if (p.switching > 0 || !p.alive) return;
+    const p = this.player, ready = p.switching <= 0;
+    // Clique dado no fim do saque da faca fica guardado.
+    if (!p.alive || (!ready && (p.holding || !p.weapon.def.melee))) return;
     if (p.holding) { this.toss(dt, input); return; }
     // Com escudo, o botão direito é dele; levantado, a outra mão espera.
     const pull = input.fire && !p.guarding;
     if (!p.weapon.def.melee) { this.fire(pull); return; }
-    const { start, land } = p.melee.update(dt, pull, input.aim && !p.shield);
+    const { start, land } = p.melee.update(dt, pull, input.aim && !p.shield, ready);
     if (start) { const a = p.melee.def[start.kind]; this.emit({ type: 'swing', kind: start.kind, side: start.side, seconds: a.interval, windup: a.windup }); }
     if (land) this.strike(land);
   }
@@ -264,7 +265,7 @@ export class Simulation {
     return { f: { x: -sy * cp, y: sp, z: -cy * cp }, r: { x: cy, y: 0, z: -sy }, u: { x: sy * sp, y: cp, z: cy * sp } };
   }
 
-  /** A lâmina chega: parede no caminho protege, e inimigo na mira tem prioridade sobre os lados. */
+  /** A lâmina passa: parede no caminho protege, e inimigo na mira tem prioridade sobre os lados. Chamado até acertar algo ou o arco acabar. */
   private strike(s: Swing): void {
     const p = this.player, a = p.melee.def[s.kind], { f, r, u } = this.axes(), h = this.hit;
     const k = Math.tan((a.arc * Math.PI) / 180);
@@ -280,12 +281,14 @@ export class Simulation {
         const back = isBehind(p.pos.x, p.pos.z, e.pos.x, e.pos.z, e.yaw);
         this.hurtEnemy(e.id, s.damage * (back ? a.back : 1), false, at, f, true);
         this.noise(BLADE_NOISE);
+        p.melee.spend();
         return;
       }
       if (sx === 0 && sy === 0) this.fixtures.stab(at, f, h.tag, { who: this.me, weapon: p.weapon.def.id });
       if (sx === 0 && sy === 0) wall = { type: 'impact', p: at, n: { x: h.nx, y: h.ny, z: h.nz }, surface: h.tag.surface, byPlayer: true, blade: true };
     }
     if (!wall) return;
+    p.melee.spend();
     this.emit(wall);
     this.noise(BLADE_NOISE);
   }

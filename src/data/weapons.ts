@@ -214,15 +214,15 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   knife: knife({
     id: 'knife', name: 'Ferrão', kind: 'Faca de combate', description: 'Sempre no cinto. Silenciosa, e fatal na estocada pelas costas.', cost: 0, requiresLevel: 0,
     melee: {
-      slash: { damage: 40, chained: 25, interval: 0.4, windup: 0.07, reach: 1.7, arc: 22, back: 2 },
-      stab: { damage: 65, chained: 65, interval: 1, windup: 0.17, reach: 1.3, arc: 7, back: 3.4 },
+      slash: { damage: 40, chained: 25, interval: 0.4, windup: 0.07, reach: 1.9, arc: 22, back: 2 },
+      stab: { damage: 65, chained: 65, interval: 1, windup: 0.12, reach: 1.55, arc: 14, back: 3.4 },
     },
   }),
   karambit: knife({
     id: 'karambit', name: 'Unha-de-Gato', kind: 'Lâmina em garra', description: 'Cortes mais rápidos e cruéis pelas costas, em troca de chegar mais perto.', cost: 1300, requiresLevel: 1,
     melee: {
-      slash: { damage: 36, chained: 24, interval: 0.32, windup: 0.06, reach: 1.55, arc: 24, back: 2.8 },
-      stab: { damage: 62, chained: 62, interval: 1, windup: 0.17, reach: 1.2, arc: 7, back: 3.6 },
+      slash: { damage: 36, chained: 24, interval: 0.32, windup: 0.06, reach: 1.6, arc: 24, back: 2.8 },
+      stab: { damage: 62, chained: 62, interval: 1, windup: 0.12, reach: 1.45, arc: 14, back: 3.6 },
     },
   }),
 };

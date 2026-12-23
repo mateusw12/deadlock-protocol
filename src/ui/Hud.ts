@@ -121,7 +121,7 @@ export class Hud {
     this.style('cross', '--gap', `${blade ? 7 : Math.round(Math.max(3, px))}px`, this.el);
     this.flag('aiming', p.aim > 0.6 || p.guarding);
     this.flag('scoped', w.def.scope && p.aim > 0.8);
-    this.flag('running', p.sprinting);
+    this.flag('running', p.sprinting && (holding || !w.def.melee));
     // Interação.
     const near = sim.nearTerminal;
     this.flag('can-use', near !== null || sim.nearUse !== null);
