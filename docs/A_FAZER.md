@@ -51,7 +51,7 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 
 1. **Regra pura (pronta):** rodadas, bomba, dinheiro e troca de lado, com testes e sem desenho.
 2. **Um mapa (pronta):** Galpão 12. Ataque nasce no pátio, sob a marquise; defesa, no depósito sob o mezanino; A no corredor oeste e B entre as esteiras da triagem. Com bots andando, a defesa chega cerca de 5 s antes nos dois pontos; se ela vencer demais na etapa 3, aproximar a base do ataque.
-3. **Bots (pronta):** compram, plantam, guardam os pontos, trocam de ponto, recolhem a bomba e desarmam (`BombPlay.ts`, `Tactics.ts`, `arsenal.ts`). Rodadas vencidas pelo ataque, em séries de 80 a 140 rodadas só de bots: 47% no fácil, 55% no normal, 49% no difícil e cerca de 30% no muito difícil, que ainda favorece a defesa.
+3. **Bots (pronta):** compram, plantam, guardam os pontos, trocam de ponto, recolhem a bomba e desarmam (`BombPlay.ts`, `Tactics.ts`, `arsenal.ts`). Rodadas vencidas pelo ataque, em séries de 55 a 142 rodadas só de bots, já com o kit: 64% no fácil, 50% no normal, 46% no difícil e 12% no muito difícil, que ainda favorece demais a defesa.
 4. **Jogador:** plantar, desarmar, comprar e assistir a aliado.
 5. **Tela, sons e modelo da bomba.** As telas novas passam por aprovação visual antes do código.
 6. **Menu:** o modo vira a primeira opção.

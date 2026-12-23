@@ -25,8 +25,8 @@ const REVIEW = 0.25;
 const PACES: readonly number[] = [3, 11, 16, 22];
 /** Espera máxima da defesa para retomar o ponto junta. */
 const REGROUP = 22;
-/** Atraso de cada um ao sair, em segundos. Com pontaria ruim, cinco juntos passariam por cima de qualquer defesa: no fácil eles entram espalhados. */
-const STAGGER: Record<BotSkill, number> = { easy: 18, normal: 0, hard: 0, extreme: 0 };
+/** Atraso de cada um ao sair, em segundos. Cinco juntos passariam por cima de qualquer defesa, tanto mais quanto pior a pontaria dela: por isso entram espalhados. */
+const STAGGER: Record<BotSkill, number> = { easy: 18, normal: 11, hard: 8, extreme: 0 };
 /** Chance de o ataque ler a defesa e entrar inteiro pelo lado fraco. Com pontaria boa, quem espera leva vantagem, e isto a compensa; no extremo não: juntos, caem todos na mesma mira. */
 const READ: Record<BotSkill, number> = { easy: 0, normal: 0, hard: 0.8, extreme: 0 };
 /** Quem leva a bomba espera tanto tempo sem ninguém do time ver adversário, mas não mais que o limite. */
