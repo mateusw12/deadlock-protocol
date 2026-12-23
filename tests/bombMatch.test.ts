@@ -3,7 +3,7 @@ import type { P3 } from '../src/core/events';
 import { Rng } from '../src/core/rng';
 import type { Team } from '../src/enemies/Enemy';
 import { BombMatch, type BombEvent, type Side } from '../src/match/bomb/BombMatch';
-import { BUY_TIME, DEFUSE_RANGE, DEFUSE_TIME, END_TIME, FUSE_TIME, LIVE_TIME, PICKUP_RANGE, PLANT_TIME } from '../src/match/bomb/rules';
+import { BUY_TIME, DEFUSE_RANGE, DEFUSE_TIME, END_TIME, FUSE_TIME, KIT, KIT_PRICE, LIVE_TIME, PICKUP_RANGE, PLANT_TIME, START_MONEY } from '../src/match/bomb/rules';
 import { Wallet } from '../src/match/bomb/Wallet';
 
 const AT: P3 = { x: 1, y: 0, z: 2 };
@@ -189,7 +189,7 @@ describe('bomba', () => {
     for (let i = 0; i < 180; i++) { m.plant(c, 'A', AT); m.update(STEP); }
     expect(m.phase).toBe('planted');
     const [d] = ids(m, 'defense');
-    for (let i = 0; i < 420; i++) { m.defuse(d!, 1); m.update(STEP); }
+    for (let i = 0; i < DEFUSE_TIME * 60; i++) { m.defuse(d!, 1); m.update(STEP); }
     expect(result(m)).toEqual([1, 'defense', 'defuse']);
   });
   it('desarmar exige defensor vivo e perto, um por vez', () => {
@@ -199,19 +199,32 @@ describe('bomba', () => {
     m.kill(null, dead!, AT);
     expect([m.defuse(a!, 0), m.defuse(dead!, 0), m.defuse(d!, DEFUSE_RANGE + 0.1), m.defuse(d!, 0, false)]).toEqual([false, false, false, false]);
     expect([m.defuse(d!, 0), m.defuse(e!, 0)]).toEqual([true, false]);
-    m.update(3.5);
+    m.update(DEFUSE_TIME / 2);
     m.release(e!);
     expect(m.action!.by).toBe(d);
     expect(m.action!.progress).toBeCloseTo(0.5, 6);
+  });
+  it('com kit leva 7 s, sem kit 15 s, e só a defesa compra kit', () => {
+    const at = (kit: boolean): number => {
+      const m = start(), d = ids(m, 'defense')[0]!;
+      expect(m.buy(ids(m, 'attack')[0]!, KIT, KIT_PRICE)).toBe(false);
+      if (kit) expect([m.buy(d, KIT, KIT_PRICE), m.money(d)]).toEqual([true, START_MONEY - KIT_PRICE]);
+      m.update(BUY_TIME); m.plant(carrier(m), 'A', AT); m.update(PLANT_TIME); m.drain();
+      let t = 0;
+      while (m.phase === 'planted') { m.defuse(d, 0); m.update(STEP); t += STEP; if (t < 1.02 && t > 0.98) expect(m.action!.progress).toBeCloseTo(t / (kit ? 7 : 15), 1); }
+      expect(result(m)).toEqual([1, 'defense', 'defuse']);
+      return Math.round(t);
+    };
+    expect([at(true), at(false)]).toEqual([7, 15]);
   });
   it('soltar, mover, afastar ou morrer zera o desarmar, e outro pode começar', () => {
     const stops: ((m: BombMatch, d: number) => void)[] = [(m, d) => m.release(d), (m, d) => m.defuse(d, 0, false), (m, d) => m.defuse(d, 9), (m, d) => m.kill(null, d, AT)];
     for (const stop of stops) {
       const m = planted(), [d, e] = ids(m, 'defense');
-      m.defuse(d!, 0); m.update(6.9); stop(m, d!);
+      m.defuse(d!, 0); m.update(DEFUSE_TIME - 0.1); stop(m, d!);
       expect(m.action).toBeNull();
       expect(m.defuse(e!, 0)).toBe(true);
-      m.update(6.9);
+      m.update(DEFUSE_TIME - 0.1);
       expect(m.phase).toBe('planted');
       m.update(0.1);
       expect(result(m)).toEqual([1, 'defense', 'defuse']);

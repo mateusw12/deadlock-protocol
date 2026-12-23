@@ -6,7 +6,11 @@ export const LIVE_TIME = 105;
 export const FUSE_TIME = 40;
 export const END_TIME = 5;
 export const PLANT_TIME = 3;
-export const DEFUSE_TIME = 7;
+/** Desarmar na mão e com o kit, que só a defesa compra. */
+export const DEFUSE_TIME = 15;
+export const KIT_TIME = 7;
+export const KIT = 'kit';
+export const KIT_PRICE = 400;
 
 /** Vitórias que fecham a partida. */
 export const WIN_ROUNDS = 7;

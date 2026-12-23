@@ -2,7 +2,7 @@ import type { P3 } from '../../core/events';
 import type { Rng } from '../../core/rng';
 import type { Team } from '../../enemies/Enemy';
 import type { SquadId } from '../squads';
-import { BUY_TIME, DEFUSE_PRIZE, DEFUSE_RANGE, DEFUSE_TIME, END_TIME, FUSE_TIME, HALF_ROUNDS, LIVE_TIME, PER_TEAM, PICKUP_RANGE, PLANT_PRIZE, PLANT_TIME, WIN_ROUNDS } from './rules';
+import { BUY_TIME, DEFUSE_PRIZE, DEFUSE_RANGE, DEFUSE_TIME, END_TIME, FUSE_TIME, HALF_ROUNDS, KIT, KIT_TIME, LIVE_TIME, PER_TEAM, PICKUP_RANGE, PLANT_PRIZE, PLANT_TIME, WIN_ROUNDS } from './rules';
 import { Wallet } from './Wallet';
 
 export type Side = 'attack' | 'defense';
@@ -38,7 +38,7 @@ export type BombEvent =
   | { type: 'matchEnd'; winner: Team; score: readonly [number, number] };
 
 /** Plantar ou desarmar em andamento. */
-type Act = { by: number; left: number } & ({ kind: 'plant'; site: Site; at: P3 } | { kind: 'defuse' });
+type Act = { by: number; left: number; total: number } & ({ kind: 'plant'; site: Site; at: P3 } | { kind: 'defuse' });
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /** Quem ataca é sempre a Ferrugem: na troca de lado, os jogadores trocam também de roupa. */
@@ -81,7 +81,7 @@ export class BombMatch {
   /** Quem está plantando ou desarmando, com progresso de 0 a 1. */
   get action(): { kind: 'plant' | 'defuse'; by: number; progress: number } | null {
     const a = this.act;
-    return a && { kind: a.kind, by: a.by, progress: Math.min(1, Math.max(0, 1 - a.left / (a.kind === 'plant' ? PLANT_TIME : DEFUSE_TIME))) };
+    return a && { kind: a.kind, by: a.by, progress: Math.min(1, Math.max(0, 1 - a.left / a.total)) };
   }
   /** Identidade atual de cada time. */
   get squads(): readonly [SquadId, SquadId] { return [SQUAD_OF[this.sideOf(0)], SQUAD_OF[this.sideOf(1)]]; }
@@ -90,10 +90,10 @@ export class BombMatch {
   alive(team: Team): number { return this.crew.filter((m) => m.team === team && m.alive).length; }
   drain(): BombEvent[] { const out = this.events; this.events = []; return out; }
 
-  /** Compra um item; falso fora da fase de compra ou sem saldo. */
+  /** Compra um item; falso fora da fase de compra, sem saldo ou se o item não é do lado dele. */
   buy(id: number, item: string, price: number): boolean {
     const m = this.crew[id];
-    if (!m || this.phase !== 'buy' || !this.wallet.spend(id, price)) return false;
+    if (!m || this.phase !== 'buy' || (item === KIT && this.sideOf(m.team) !== 'defense') || !this.wallet.spend(id, price)) return false;
     m.items = [...m.items, item];
     return true;
   }
@@ -122,7 +122,7 @@ export class BombMatch {
   /** Começa ou continua a plantar; pode ser chamado a cada quadro. Sem ponto ou em movimento, interrompe. */
   plant(id: number, site: Site | null, at: P3, still = true): boolean {
     if (this.phase !== 'live' || this.bomb.state !== 'carried' || this.bomb.by !== id || !site || !still) { this.release(id); return false; }
-    if (this.act?.kind !== 'plant' || this.act.site !== site) this.act = { kind: 'plant', by: id, left: PLANT_TIME, site, at: { ...at } };
+    if (this.act?.kind !== 'plant' || this.act.site !== site) this.act = { kind: 'plant', by: id, left: PLANT_TIME, total: PLANT_TIME, site, at: { ...at } };
     return true;
   }
 
@@ -130,9 +130,13 @@ export class BombMatch {
   defuse(id: number, distance: number, still = true): boolean {
     if (this.phase !== 'planted' || !this.ready(id, 'defense') || !(distance <= DEFUSE_RANGE) || !still) { this.release(id); return false; }
     if (this.act) return this.act.by === id;
-    this.act = { kind: 'defuse', by: id, left: DEFUSE_TIME };
+    const total = this.defuseTime(id);
+    this.act = { kind: 'defuse', by: id, left: total, total };
     return true;
   }
+
+  /** Segundos que este participante leva para desarmar. */
+  defuseTime(id: number): number { return this.crew[id]?.items.includes(KIT) ? KIT_TIME : DEFUSE_TIME; }
 
   /** Mover, soltar o botão ou morrer: o progresso volta a zero. */
   release(id: number): void { if (this.act?.by === id) this.act = null; }
