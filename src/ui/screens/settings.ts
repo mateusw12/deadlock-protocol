@@ -36,7 +36,7 @@ export function settingsScreen(app: Host): ScreenDef {
   const keys = keysPanel(app);
   const tabs: Record<Tab, readonly [string, ...HTMLElement[]] | null> = {
     video: ['Vídeo', h('div', { class: 'opt' }, h('span', {}, 'Qualidade', inGame ? h('small', {}, 'Texturas e sombras mudam na próxima fase') : null), quality),
-      range('Resolução', 'resolution', 0.5, 1, 0.05, pct, false), toggle('Resolução automática', 'autoResolution', 'Reduz a nitidez para manter 60 FPS'), toggle('Reduzir efeitos', 'reduceEffects', 'Menos balanço, brilho, partículas e granulado'), toggle('Sangue', 'blood', 'Respingos e poças quando alguém é ferido'),
+      range('Resolução', 'resolution', 0.5, 1, 0.05, pct, false), toggle('Ajuste automático', 'autoResolution', 'Reduz a nitidez e, se preciso, os efeitos para manter 60 FPS'), toggle('Reduzir efeitos', 'reduceEffects', 'Menos balanço, brilho, partículas e granulado'), toggle('Sangue', 'blood', 'Respingos e poças quando alguém é ferido'),
       range('Campo de visão', 'fov', 60, 100, 1, (v) => `${v}°`), h('div', { class: 'opt' }, h('span', {}, 'Tela cheia', h('small', {}, 'Também impede Ctrl+W de fechar a aba')), full)],
     audio: ['Áudio', range('Geral', 'volMaster', 0, 1, 0.05, pct), range('Efeitos', 'volSfx', 0, 1, 0.05, pct), range('Ambiente', 'volAmbience', 0, 1, 0.05, pct), range('Interface', 'volUi', 0, 1, 0.05, pct)],
     hud: ['Tela de jogo', toggle('Minimapa', 'minimap'), toggle('Mostrar FPS', 'showFps')],

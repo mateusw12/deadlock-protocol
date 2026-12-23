@@ -7,6 +7,7 @@ export interface Settings {
   quality: QualityId;
   /** Fração da resolução da tela (0.5–1). */
   resolution: number;
+  /** Ajuste automático: resolução e, se não bastar, efeitos. */
   autoResolution: boolean;
   reduceEffects: boolean;
   blood: boolean;

@@ -443,7 +443,8 @@ export class LevelView {
     if (p) { this.marker.position.set(...p); this.marker.scale.set(r, 1, r); }
   }
 
-  update(dt: number, time: number, camera: Camera, shadows: WebGLRenderer['shadowMap']): void {
+  /** `stride`: refaz a sombra só a cada tantas atualizações da qualidade escolhida. */
+  update(dt: number, time: number, camera: Camera, shadows: WebGLRenderer['shadowMap'], stride = 1): void {
     this.gates.forEach((g, i) => {
       const d = this.gateDrop[i]!;
       if (d < 0 || !g.visible) return;
@@ -468,7 +469,7 @@ export class LevelView {
       this.sun.position.set(tx - d.x * 70, ty - d.y * 70, tz - d.z * 70);
     }
     shadows.autoUpdate = false;
-    if (f % this.quality.shadowEvery === 0) shadows.needsUpdate = true;
+    if (f % (this.quality.shadowEvery * stride) === 0) shadows.needsUpdate = true;
   }
 
   private bucket(camera: Camera, batches: Iterable<PropBatch>): void {

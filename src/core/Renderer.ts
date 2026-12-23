@@ -1,17 +1,33 @@
-import { ACESFilmicToneMapping, DepthTexture, HalfFloatType, PCFSoftShadowMap, PerspectiveCamera, SRGBColorSpace, UnsignedIntType, Vector2, Vector4, WebGLRenderer, WebGLRenderTarget, type Camera, type Fog, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene } from 'three';
+import { ACESFilmicToneMapping, DepthTexture, HalfFloatType, NoBlending, PCFSoftShadowMap, PerspectiveCamera, SRGBColorSpace, UnsignedIntType, Vector2, Vector4, WebGLRenderer, WebGLRenderTarget, type Camera, type Fog, type InstancedMesh, type Material, type Mesh, type Object3D, type Scene } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { SmokeCloud } from '../combat/grenades';
 import { SmokePass } from '../combat/SmokePass';
 import type { ProbeGrid } from '../levels/LevelView';
+import { CUTS, Governor } from './governor';
 import { QUALITY, type QualityId, type QualityPreset, type Settings } from './settings';
 
 /** O passo de AO redesenha a cena com um material próprio, sem recorte nem transparência: folhas, grades e fumaça ficam de fora para não virarem retângulos escuros. */
 class SolidGTAOPass extends GTAOPass {
+  /** Só passa a imagem adiante, sem calcular o AO: a fumaça foi montada contando com a troca de alvos deste passo. */
+  bare = false;
+  private readonly quad = new FullScreenQuad(this.copyMaterial);
+
   override render(...args: Parameters<GTAOPass['render']>): void {
+    if (this.bare) {
+      const [gl, write, read] = args, clear = gl.autoClear;
+      this.copyMaterial.uniforms.tDiffuse!.value = read.texture;
+      this.copyMaterial.blending = NoBlending;
+      gl.setRenderTarget(write);
+      gl.autoClear = false;
+      this.quad.render(gl);
+      gl.autoClear = clear;
+      return;
+    }
     const hidden: Object3D[] = [];
     this.scene.traverseVisible((o) => {
       const m = (o as Mesh).material as Material | Material[] | undefined;
@@ -65,19 +81,15 @@ export class GameRenderer {
   readonly gl: WebGLRenderer;
   readonly camera = new PerspectiveCamera(75, 1, 0.05, 400);
   private composer: EffectComposer | null = null;
-  private ao: GTAOPass | null = null;
+  private ao: SolidGTAOPass | null = null;
+  private bloom: UnrealBloomPass | null = null;
   private smoke: SmokePass | null = null;
   private final: ShaderPass | null = null;
   preset: QualityPreset = QUALITY.medium;
-  /** Multiplicador da resolução automática. */
-  dynamic = 1;
+  readonly governor = new Governor();
   private settings: Settings | null = null;
+  private scene: Scene | null = null;
   private exposure = 1;
-  private frames = 0;
-  private acc = 0;
-  /** Maior resolução que já se mostrou pesada e por quanto tempo evitá-la. */
-  private ceiling = 1;
-  private hold = 0;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -99,14 +111,22 @@ export class GameRenderer {
   }
 
   apply(s: Settings): void {
+    const old = this.settings;
     this.settings = s;
     this.preset = QUALITY[s.quality];
-    this.ceiling = 1;
-    if (!s.autoResolution) this.dynamic = 1;
+    // Mexer no volume com o jogo pausado não refaz a busca pela resolução.
+    this.govern(old?.quality === s.quality && old.resolution === s.resolution);
     this.resize();
   }
 
-  get pixelRatio(): number { return Math.min(window.devicePixelRatio || 1, this.preset.maxPixelRatio) * (this.settings?.resolution ?? 1) * this.dynamic; }
+  get pixelRatio(): number { return Math.min(window.devicePixelRatio || 1, this.preset.maxPixelRatio) * (this.settings?.resolution ?? 1) * this.governor.scale; }
+  /** De quantas em quantas atualizações normais a sombra é refeita. */
+  get shadowStride(): number { return this.governor.cuts.has('shadows') ? 2 : 1; }
+
+  /** Recomeça o ajuste automático com tudo ligado. */
+  private govern(keepScale: boolean): void {
+    this.governor.reset(this.settings?.autoResolution ?? false, CUTS.filter((c) => c === 'ao' ? this.ao : c === 'bloom' ? this.bloom : true), keepScale);
+  }
 
   resize(): void {
     const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
@@ -121,6 +141,7 @@ export class GameRenderer {
 
   /** Monta a cadeia de passes para uma fase. */
   setup(scene: Scene, overlay: Scene, overlayCam: Camera, exposure: number): void {
+    const same = scene === this.scene;
     this.teardown();
     const size = this.gl.getDrawingBufferSize(new Vector2());
     const c = new EffectComposer(this.gl, new WebGLRenderTarget(size.x, size.y, { type: HalfFloatType, samples: this.preset.msaa }));
@@ -140,7 +161,7 @@ export class GameRenderer {
     vm.clear = false;
     vm.clearDepth = true;
     c.addPass(vm);
-    if (this.preset.bloom && !this.settings?.reduceEffects) c.addPass(new UnrealBloomPass(new Vector2(size.x / 2, size.y / 2), 0.28, 0.55, 1.1));
+    if (this.preset.bloom && !this.settings?.reduceEffects) c.addPass(this.bloom = new UnrealBloomPass(new Vector2(size.x / 2, size.y / 2), 0.28, 0.55, 1.1));
     this.final = new ShaderPass(FINAL);
     this.exposure = exposure;
     this.final.uniforms.uExposure!.value = exposure;
@@ -148,14 +169,17 @@ export class GameRenderer {
     this.final.uniforms.uGrain!.value = this.settings?.reduceEffects ? 0 : 1;
     c.addPass(this.final);
     this.composer = c;
+    this.govern(same);
+    this.scene = scene;
     this.resize();
   }
 
   /** Entrega as nuvens do quadro; sem nenhuma, o passe não custa nada. */
   clouds(list: readonly SmokeCloud[], probes: ProbeGrid): void {
-    const { composer: c, smoke } = this;
+    const { composer: c, smoke, ao } = this;
     if (!c || !smoke) return;
     smoke.sync(list, probes);
+    if (ao) { ao.bare = this.governor.cuts.has('ao'); ao.enabled = !ao.bare || smoke.enabled; }
     for (const rt of [c.renderTarget1, c.renderTarget2]) rt.resolveDepthBuffer = smoke.enabled;
   }
 
@@ -200,26 +224,16 @@ export class GameRenderer {
   /** Render direto, usado pela loja. */
   renderPlain(scene: Scene, camera: Camera): void { this.gl.setRenderTarget(null); this.gl.info.reset(); this.gl.render(scene, camera); }
 
-  /** Baixa ou sobe a resolução para perseguir 60 FPS. */
+  /** Persegue 60 FPS: primeiro a resolução, depois os efeitos. Desligar um passe não recria nem recompila nada. */
   private adapt(dt: number): void {
-    if (!this.settings?.autoResolution || dt > 0.25) return;
-    this.frames++;
-    this.acc += dt;
-    if (this.acc < 1.2) return;
-    const ms = (this.acc / this.frames) * 1000;
-    this.frames = 0; this.acc = 0;
-    this.hold -= 1.2;
-    // Cada troca refaz os alvos de desenho e engasga: depois de baixar, só volta a subir bem mais tarde.
-    let next = this.dynamic;
-    if (ms > 19.5) { this.ceiling = this.dynamic; this.hold = 30; next = Math.max(0.6, this.dynamic * (ms > 28 ? 0.8 : 0.9)); }
-    else if (ms < 17.2 && this.hold <= 0) { next = Math.min(1, this.dynamic * 1.1); if (next >= this.ceiling) this.hold = 60; }
-    if (Math.abs(next - this.dynamic) > 0.02) { this.dynamic = next; this.resize(); }
+    if (this.governor.update(dt) === 'scale') this.resize();
+    if (this.bloom) this.bloom.enabled = !this.governor.cuts.has('bloom');
   }
 
   teardown(): void {
     this.composer?.passes.forEach((p) => p.dispose());
     this.composer?.dispose();
-    this.composer = null; this.ao = null; this.smoke = null; this.final = null;
+    this.composer = null; this.ao = null; this.bloom = null; this.smoke = null; this.final = null; this.scene = null;
     this.gl.setRenderTarget(null);
     this.gl.setViewport(new Vector4(0, 0, window.innerWidth, window.innerHeight));
   }
