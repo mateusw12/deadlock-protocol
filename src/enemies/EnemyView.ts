@@ -5,6 +5,7 @@ import { AmbientCube, dynamicMaterial } from '../assets/shading';
 import type { EnemyKind } from '../data/enemies';
 import type { WeaponId } from '../data/weapons';
 import type { ProbeGrid } from '../levels/LevelView';
+import type { SquadId } from '../match/squads';
 import type { P3 } from '../core/events';
 import type { PhysicsWorld } from '../core/physics';
 import type { Enemy } from './Enemy';
@@ -15,6 +16,8 @@ const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0);
 const v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3(), v4 = new Vector3(), v5 = new Vector3(), v6 = new Vector3();
 const q1 = new Quaternion(), q2 = new Quaternion(), q3 = new Quaternion();
 const m1 = new Matrix4();
+/** Luz mínima de quem está longe na Partida Livre: a farda escura precisa de mais para não sumir na sombra. */
+const FAR_LIGHT: Record<SquadId, number> = { police: 3, rust: 1 };
 const ease = (t: number): number => t * t * (3 - 2 * t);
 
 interface Rest { q: Quaternion; p: Vector3; /** Direção até o filho, no espaço do pai. */ dir: Vector3; len: number }
@@ -68,11 +71,14 @@ export class EnemyView {
   private readonly moveDir = new Vector3(0, 0, -1);
   private sinceProbe = 9;
   private hipY = 0.95;
+  private readonly farLight: number;
   private skip = 0;
   gone = false;
 
   private constructor(readonly enemy: Enemy, body: Object3D, weapon: Object3D, blob: Texture) {
     this.rig = cloneSkinned(body);
+    const dress = enemy.def.body ?? '';
+    this.farLight = dress.startsWith('police') ? FAR_LIGHT.police : dress.startsWith('rust') ? FAR_LIGHT.rust : 0;
     this.root.add(this.rig);
     this.rig.traverse((o) => {
       if ((o as Bone).isBone) this.bones.set(o.name, o);
@@ -159,13 +165,19 @@ export class EnemyView {
     for (const m of this.lod0) m.visible = near || !this.lod1.length;
     for (const m of this.lod1) m.visible = !near;
     this.sinceProbe += dt;
-    if (this.sinceProbe > 0.15) { this.sinceProbe = 0; probes.sample(e.pos.x, e.pos.y + 1.1, e.pos.z, this.target); this.cube.set(this.target, 0.5); }
+    if (this.sinceProbe > 0.15) { this.sinceProbe = 0; probes.sample(e.pos.x, e.pos.y + 1.1, e.pos.z, this.target); this.lift(dist); this.cube.set(this.target, 0.5); }
     this.skip += dt;
     if (this.ragdoll) { if (this.root.visible && !this.posed) { this.poseDead(this.ragdoll); this.posed = true; } return; }
     if (behind || (dist > 60 && this.skip < 0.03)) return;
     dt = Math.min(0.1, this.skip);
     this.skip = 0;
     this.poseAlive(dt);
+  }
+
+  /** Completa a luz que falta conforme a distância; onde já é claro nada muda. */
+  private lift(dist: number): void {
+    const min = this.farLight * MathUtils.smoothstep(dist, 6, 22);
+    if (min > 0) for (const c of this.target) c.addScalar(Math.max(0, min - (c.x * 0.21 + c.y * 0.72 + c.z * 0.07)));
   }
 
   private poseAlive(dt: number): void {
