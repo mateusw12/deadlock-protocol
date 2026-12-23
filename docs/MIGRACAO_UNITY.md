@@ -12,7 +12,7 @@ Pedido do dono em 23/12/2026:
 | Memória de vídeo | Mínimo 1 GB, recomendado 2 GB, gráficos no máximo em até 4 GB |
 | Taxa de quadros | 30 FPS no mínimo exigido, 60 ou mais no recomendado |
 | Modo de vídeo | **Qualidade:** trava em 60 FPS. **Desempenho:** sem trava, ou no limite que o jogador escolher |
-| Modos | **Só Partida Livre, sem campanha.** O jogador configura modo, cenário, tamanho de cada time (1 a 8, com bots nas vagas) e condição de vitória |
+| Modos | **Só Partida Livre, sem campanha.** O jogador configura modo, cenário, quantidade de jogadores (com bots nas vagas) e condição de vitória. Cinco modos: Equipes, Bomba, Eliminação, Cada um por si e Conquista (seção 4.4) |
 | Regras | Portadas da versão web com os mesmos valores e testes |
 | Telas | Refeitas, com distribuição melhor e paleta nova |
 | Fases | Refeitas em qualidade e desenho, no padrão de mapas competitivos, e fases novas |
@@ -122,12 +122,24 @@ As marcas ficam até o fim da fase, dentro de um limite por qualidade gráfica. 
 
 A versão Unity não tem campanha. Na Partida Livre, cada modo tem suas opções:
 
-| Modo | Vitória | Opções |
-|---|---|---|
-| Equipes | Mais abates quando acaba o tempo, ou primeiro time a chegar ao limite | 3, 5, 10, 15 min ou sem limite; 25, 50, 75, 100 abates ou sem limite. Um dos dois é obrigatório |
-| Bomba | Primeiro a vencer o número de rodadas | 4, 7, 10 ou 13 vitórias; rodada de 75, 105 ou 150 s; dinheiro inicial de 800, 2400 ou 9000 |
+| Modo | Jogadores | Vitória | Opções |
+|---|---|---|---|
+| Equipes | 1 a 8 por time | Mais abates quando acaba o tempo, ou primeiro time a chegar ao limite | 3, 5, 10, 15 min ou sem limite; 25, 50, 75, 100 abates ou sem limite. Um dos dois é obrigatório |
+| Bomba | 1 a 8 por time | Primeiro a vencer o número de rodadas | 4, 7, 10 ou 13 vitórias; rodada de 75, 105 ou 150 s; dinheiro inicial de 800, 2400 ou 9000 |
+| Eliminação | 1 a 8 por time | Rodadas sem renascer: vence quem elimina o outro time ou tem mais vivos no fim do tempo | As mesmas da Bomba |
+| Cada um por si | 2 a 16 | Mais abates no fim, ou primeiro a chegar ao limite | 5, 10, 15 min ou sem limite; 10, 20, 30, 50 abates ou sem limite. Um dos dois é obrigatório |
+| Conquista | 4 a 16 por time | Primeiro time a chegar à pontuação, ou o que tem mais pontos no fim do tempo | 250, 500 ou 1000 pontos; 15, 20, 30 min ou sem limite |
 
-Nos dois: 1 a 8 por time, com tamanhos que podem ser diferentes, bots nas vagas, nível dos bots e fogo amigo.
+Em todos: nível dos bots e, menos no Cada um por si, fogo amigo. Nos modos por time, os tamanhos podem ser diferentes.
+
+**Conquista** (inspirada nos jogos de guerra em larga escala, com regras e nomes próprios):
+
+- Cinco setores no mapa. Quem fica dentro captura: um setor inimigo primeiro fica neutro, depois muda de dono. Mais gente captura mais rápido, até três pessoas. Com os dois times dentro, a captura para.
+- Cada setor dominado rende 1 ponto a cada 5 s, e cada abate rende 1 ponto. Com três setores, 500 pontos levam cerca de 14 min. Valores a ajustar jogando.
+- Quem cai escolhe onde voltar: na base ou em um setor do time que não esteja em disputa.
+- Bots se dividem entre atacar, defender e retomar setores.
+- A pé na primeira versão. Veículos ficam fora até o modo estar bom sem eles.
+- Mapas próprios, de cerca de 250 × 300 m. Tamanho final depende do custo medido de rota dos bots, memória de vídeo e FPS com 32 pessoas.
 
 - **Conexão:** um jogador hospeda a partida pela rede da Steam, com convite de amigos. Não exige servidor próprio.
 - **Base técnica:** Netcode for GameObjects, com o anfitrião decidindo dano, inimigos, economia e destruição.
@@ -144,7 +156,7 @@ Hoje o Galpão 12 ocupa cerca de 94 × 122 m. Esticar o mapa só aumentaria a ca
 
 - **Alvo inicial:** de duas a três vezes a área jogável de hoje, confirmado na etapa D.
 - **Estrutura:** de três a cinco setores por fase, ligados por pelo menos duas rotas.
-- **Times:** corredores e portas largos o bastante para até 8 por time.
+- **Times:** corredores e portas largos o bastante para até 8 por time; nos mapas de Conquista, até 16.
 - **Combate:** trechos curtos, médios e longos em cada fase, para que todas as armas tenham utilidade.
 - **Desempenho:** setores carregados e descarregados por proximidade, com oclusão entre eles.
 
@@ -154,6 +166,7 @@ Hoje o Galpão 12 ocupa cerca de 94 × 122 m. Esticar o mapa só aumentaria a ca
 | Estação Lameiro | Segunda plataforma e túnel de manutenção |
 | Avenida do Relógio | Interiores de lojas, telhados e metrô |
 | Complexo Ícaro | Subsolo e heliponto |
+| Mapa novo 1 e mapa novo 2 | Feitos para Conquista: cerca de 250 × 300 m, cinco setores, terreno aberto e construções |
 | Cais Morto | Interior do navio e pátio de contêineres maior |
 
 ## 5. Etapas
@@ -197,7 +210,7 @@ Destruição em três níveis, marcas e clima (seção 4), começando pelo Galp�
 
 ### Etapa F. Rede
 
-Os dois modos entre pessoas, com bots nas vagas e o anfitrião decidindo.
+Os cinco modos entre pessoas, com bots nas vagas e o anfitrião decidindo.
 *Pronto quando:* duas máquinas terminam uma partida juntas.
 
 ### Etapa G. Steam, teste e lançamento
@@ -221,8 +234,8 @@ Vai ser preciso um segundo PC para testar a rede.
 
 Sem campanha, o jogo depende dos modos, dos mapas e de jogar com amigos. Antes de definir o preço, vale decidir entre estes caminhos:
 
-- **Gratuito ou bem barato**, com os dois modos e sete mapas;
-- **Pago**, com mais modos, mais mapas e partidas pela Steam;
+- **Gratuito ou bem barato**, com os cinco modos e sete mapas;
+- **Pago**, com mais mapas e partidas pela Steam;
 - **Demo gratuita** primeiro, para medir interesse pela lista de desejos.
 
 ## 7. Publicação na Steam
