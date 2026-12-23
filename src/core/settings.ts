@@ -1,3 +1,5 @@
+import { defaultKeys, parseKeys, type Bindings } from './keys';
+
 export type QualityId = 'low' | 'medium' | 'high';
 
 export interface Settings {
@@ -16,13 +18,15 @@ export interface Settings {
   volUi: number;
   minimap: boolean;
   showFps: boolean;
+  /** Teclas de cada ação. */
+  keys: Bindings;
 }
 
 export const SETTINGS_VERSION = 1;
 const KEY = 'linha-morta:config';
 export const defaultSettings = (): Settings => ({
   version: SETTINGS_VERSION, quality: 'medium', resolution: 1, autoResolution: true, reduceEffects: false, fov: 75, sensitivity: 1, invertY: false,
-  volMaster: 0.8, volSfx: 0.9, volAmbience: 0.6, volUi: 0.6, minimap: true, showFps: false,
+  volMaster: 0.8, volSfx: 0.9, volAmbience: 0.6, volUi: 0.6, minimap: true, showFps: false, keys: defaultKeys(),
 });
 
 const RANGES = { resolution: [0.5, 1], fov: [60, 100], sensitivity: [0.1, 4], volMaster: [0, 1], volSfx: [0, 1], volAmbience: [0, 1], volUi: [0, 1] } as const;
@@ -35,6 +39,7 @@ export function parseSettings(raw: string | null): Settings {
     if (!d || typeof d !== 'object' || d.version !== SETTINGS_VERSION) return s;
     if (d.quality === 'low' || d.quality === 'medium' || d.quality === 'high') s.quality = d.quality;
     for (const k of ['autoResolution', 'reduceEffects', 'invertY', 'minimap', 'showFps'] as const) if (typeof d[k] === 'boolean') s[k] = d[k];
+    s.keys = parseKeys(d.keys);
     for (const k of Object.keys(RANGES) as (keyof typeof RANGES)[]) { const v = d[k]; if (typeof v === 'number' && Number.isFinite(v)) s[k] = Math.min(RANGES[k][1], Math.max(RANGES[k][0], v)); }
   } catch { /* configuração corrompida: usa o padrão */ }
   return s;

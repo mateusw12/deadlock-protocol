@@ -33,6 +33,8 @@ npm run preview    # serve o dist/ para conferir
 | Espaço | pular | | Ctrl | agachar |
 | Esc | pausar | | Setas, Enter | navegar nos menus e na loja |
 
+Todas podem ser trocadas em Configurações, Configurar teclas, inclusive por botões do mouse; só Esc e a roda são fixos.
+
 No Chrome e no Firefox, `Ctrl+W` fecha a aba e a página não consegue impedir. Para agachar e andar para a frente sem risco, use C, que liga e desliga o agachamento.
 
 ## Estrutura

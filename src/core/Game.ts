@@ -117,7 +117,7 @@ export class Game {
     this.input.apply(s);
     const r = this.run;
     if (!r) return;
-    r.hud.options({ minimap: s.minimap, fps: s.showFps });
+    r.hud.options({ minimap: s.minimap, fps: s.showFps, keys: s.keys });
     this.renderer.setup(r.view.scene, r.vm.scene, r.vm.camera, r.level.env.exposure);
     if (this.phase === 'paused') this.draw(0);
   }
@@ -171,7 +171,7 @@ export class Game {
     const flash = new FlashOverlay(reduce);
     const hud = new Hud(level, sim.match);
     hud.el.prepend(flash.el);
-    hud.options({ minimap: this.settings.minimap, fps: this.settings.showFps });
+    hud.options({ minimap: this.settings.minimap, fps: this.settings.showFps, keys: this.settings.keys });
     this.run = { level, sim, view, vm, fx, gfx, scenery, flash, hud, enemies: new Map() };
     this.input.clear();
     this.input.state.yaw = sim.player.yaw;

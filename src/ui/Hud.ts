@@ -1,3 +1,4 @@
+import { keyName, type Bindings } from '../core/keys';
 import { Vector3, type PerspectiveCamera } from 'three';
 import type { SimEvent } from '../core/events';
 import type { Simulation } from '../core/Simulation';
@@ -36,14 +37,14 @@ export class Hud {
 
   constructor(level: LevelDef, match: TeamMatch | null = null) {
     this.versus = match ? new MatchHud(match) : null;
-    const mk = (k: string, tag: 'div' | 'span' | 'b' = 'div', cls = k): HTMLElement => (this.t[k] = h(tag, { class: cls }));
+    const mk = (k: string, tag: 'div' | 'span' | 'b' | 'kbd' = 'div', cls = k): HTMLElement => (this.t[k] = h(tag, { class: cls }));
     this.map = new Minimap(level);
     const dirs = h('div', { class: 'hurt-dirs' });
     for (let i = 0; i < 4; i++) { const el = h('i'); dirs.append(el); this.dirs.push({ el, t: 0, x: 0, z: 0 }); }
     const eyes = h('div', { class: 'eyes' });
     for (let i = 0; i < 8; i++) { const el = h('i'); eyes.append(el); this.eyes.push(el); }
-    for (let i = 0; i < 3; i++) this.slots.push(h('li', {}, h('b', {}, String(i + 1)), mk(`slot${i}`, 'span', '')));
-    this.nades = h('li', { class: 'none' }, h('b', {}, '4'), ...GRENADE_LIST.map((g) => h('i', { class: g.id }, mk(`nade${g.id}`, 'span', ''))));
+    for (let i = 0; i < 3; i++) this.slots.push(h('li', {}, mk(`key${i}`, 'b', ''), mk(`slot${i}`, 'span', '')));
+    this.nades = h('li', { class: 'none' }, mk('key3', 'b', ''), ...GRENADE_LIST.map((g) => h('i', { class: g.id }, mk(`nade${g.id}`, 'span', ''))));
     this.feed = h('div', { class: 'feed' });
     this.banner = h('div', { class: 'banner', role: 'status' });
     this.waypoint = h('div', { class: 'waypoint' }, h('i'), h('span'));
@@ -51,8 +52,8 @@ export class Hud {
       h('div', { class: 'scope' }, h('i'), h('i')), h('div', { class: 'cross' }, h('i'), h('i'), h('i'), h('i'), h('b')), mk('hitmark', 'div', 'hitmark'), dirs, eyes, this.waypoint,
       h('div', { class: 'goal' }, mk('goalText'), h('div', { class: 'goal-row' }, mk('goalProg', 'b'), mk('time', 'span'))), this.map.el,
       h('div', { class: 'vitals' }, h('div', { class: 'vital hp' }, mk('hp', 'b'), h('span', {}, 'Vida'), h('div', { class: 'bar' }, mk('hpBar', 'div', 'fill'))), h('div', { class: 'vital ar' }, mk('ar', 'b'), h('span', {}, 'Proteção'), h('div', { class: 'bar' }, mk('arBar', 'div', 'fill')))),
-      h('div', { class: 'gun' }, mk('gunName', 'span', 'gun-name'), h('div', { class: 'ammo' }, mk('ammo', 'b'), mk('reserve', 'span')), h('div', { class: 'bar' }, mk('reload', 'div', 'fill')), h('ol', { class: 'slots' }, ...this.slots, this.nades), h('div', { class: 'nade-tip' }, h('span', {}, 'Esquerdo: longe'), h('span', {}, 'Direito: perto'))),
-      h('div', { class: 'prompt' }, h('kbd', {}, 'E'), mk('promptText', 'span', 'prompt-text'), h('div', { class: 'bar' }, mk('promptBar', 'div', 'fill'))), this.feed, this.banner, mk('fps'));
+      h('div', { class: 'gun' }, mk('gunName', 'span', 'gun-name'), h('div', { class: 'ammo' }, mk('ammo', 'b'), mk('reserve', 'span')), h('div', { class: 'bar' }, mk('reload', 'div', 'fill')), h('ol', { class: 'slots' }, ...this.slots, this.nades), h('div', { class: 'nade-tip' }, mk('far', 'span', ''), mk('near', 'span', ''))),
+      h('div', { class: 'prompt' }, mk('use', 'kbd', ''), mk('promptText', 'span', 'prompt-text'), h('div', { class: 'bar' }, mk('promptBar', 'div', 'fill'))), this.feed, this.banner, mk('fps'));
     if (this.versus) { this.el.classList.add('match'); this.el.style.cssText = tint(match!.board.sides); this.el.append(...this.versus.parts); }
   }
 
@@ -60,7 +61,12 @@ export class Hud {
   private style(k: string, prop: string, s: string, el: HTMLElement = this.t[k]!): void { const c = `${k}:${prop}`; if (this.cache.get(c) !== s) { this.cache.set(c, s); el.style.setProperty(prop, s); } }
   private flag(name: string, on: boolean): void { if (this.cache.get(name) !== String(on)) { this.cache.set(name, String(on)); this.el.classList.toggle(name, on); } }
 
-  options(o: { minimap: boolean; fps: boolean }): void { this.map.el.hidden = !o.minimap; this.t.fps!.hidden = !o.fps; }
+  options(o: { minimap: boolean; fps: boolean; keys: Bindings }): void {
+    this.map.el.hidden = !o.minimap; this.t.fps!.hidden = !o.fps;
+    (['primary', 'secondary', 'knife', 'grenade'] as const).forEach((a, i) => { this.t[`key${i}`]!.textContent = keyName(o.keys, a); });
+    this.t.use!.textContent = keyName(o.keys, 'interact');
+    this.t.far!.textContent = `${keyName(o.keys, 'fire')}: longe`; this.t.near!.textContent = `${keyName(o.keys, 'aim')}: perto`;
+  }
 
   hit(kill: boolean, head: boolean, mate = false): void {
     this.hitT = kill ? 0.32 : 0.14;

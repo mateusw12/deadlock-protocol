@@ -1,3 +1,4 @@
+import { keyName } from '../../core/keys';
 import type { Simulation } from '../../core/Simulation';
 import { WEAPONS } from '../../data/weapons';
 import { getLevel, LEVEL_COUNT } from '../../levels';
@@ -58,7 +59,7 @@ export function matchLoading(app: Host, c: MatchConfig): LoadingScreen {
   return boarding(app, getLevel(c.level), () => app.freeplay(), [
     h('p', { class: 'outcome versus-line', style: tint([ours, theirs]) }, h('span', { class: 'ours' }, ours.name), ' contra ', h('span', { class: 'theirs' }, theirs.name)),
     h('p', { class: 'brief' }, `${versus(c)}, ${c.minutes} minutos, bots no ${SKILL_LABEL[c.skill].toLowerCase()}. Você joga ${ours.by}: ${ours.look.toLowerCase()}. Aliados têm uma marca sobre a cabeça. Fogo amigo ${c.friendlyFire ? 'ligado' : 'desligado'}.`),
-  ], [key('E', 'abrir porta'), key('Tab', 'placar')]);
+  ], [key(keyName(app.settings.keys, 'interact'), 'abrir porta'), key(keyName(app.settings.keys, 'scores'), 'placar')]);
 }
 
 export function matchResult(app: Host, sim: Simulation): ScreenDef {

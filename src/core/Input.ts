@@ -1,4 +1,5 @@
 import { emptyInput, type PlayerInput } from './events';
+import { actionOf, type Action } from './keys';
 import type { Settings } from './settings';
 
 const LIMIT = Math.PI / 2 - 0.02;
@@ -29,8 +30,8 @@ export class Input {
   apply(s: Settings): void { this.settings = s; }
   get locked(): boolean { return this.fakeLock || document.pointerLockElement === this.canvas; }
 
-  /** Placar aberto enquanto Tab está apertado. */
-  get scores(): boolean { return this.active && this.keys.has('Tab'); }
+  /** Placar aberto enquanto a tecla dele está apertada. */
+  get scores(): boolean { return this.active && this.on('scores'); }
 
   /** Pede o cursor. Rejeita quando o navegador recusa (por exemplo, logo após Esc). */
   async lock(): Promise<void> {
@@ -67,33 +68,43 @@ export class Input {
     s.slot = 0;
   }
 
+  private on(a: Action): boolean { return this.settings.keys[a].some((c) => c !== null && this.keys.has(c)); }
+
   private refresh(): void {
-    const k = this.keys, s = this.state;
-    s.forward = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-    s.right = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-    s.sprint = k.has('ShiftLeft') || k.has('ShiftRight');
-    s.crouch = k.has('ControlLeft') || k.has('ControlRight') || this.crouchToggle;
-    s.jump = k.has('Space');
-    s.interact = k.has('KeyE');
+    const s = this.state;
+    s.forward = (this.on('forward') ? 1 : 0) - (this.on('back') ? 1 : 0);
+    s.right = (this.on('right') ? 1 : 0) - (this.on('left') ? 1 : 0);
+    s.sprint = this.on('sprint');
+    s.crouch = this.on('crouch') || this.crouchToggle;
+    s.jump = this.on('jump');
+    s.interact = this.on('interact');
+    s.fire = this.on('fire');
+    s.aim = this.on('aim');
+  }
+
+  /** Tecla ou botão apertado; as ações de um toque valem uma vez por aperto. */
+  private press(code: string): void {
+    const s = this.state;
+    switch (actionOf(this.settings.keys, code)) {
+      case 'reload': s.reload = true; break;
+      case 'primary': s.slot = 1; break;
+      case 'secondary': s.slot = 2; break;
+      case 'knife': s.slot = 3; break;
+      case 'grenade': s.slot = 4; break;
+      case 'quick': s.quick = true; break;
+      case 'last': s.slot = 'last'; break;
+      case 'inspect': s.inspect = true; break;
+      case 'crouchToggle': this.crouchToggle = !this.crouchToggle; break;
+    }
+    this.keys.add(code);
+    this.refresh();
   }
 
   private readonly down = (e: KeyboardEvent): void => {
     if (!this.active) return;
     if (e.code === 'Escape') { this.onPause?.(); return; }
-    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'F1'].includes(e.code) || e.ctrlKey) e.preventDefault();
-    if (!e.repeat) {
-      if (e.code === 'KeyR') this.state.reload = true;
-      if (e.code === 'Digit1') this.state.slot = 1;
-      if (e.code === 'Digit2') this.state.slot = 2;
-      if (e.code === 'Digit3') this.state.slot = 3;
-      if (e.code === 'Digit4') this.state.slot = 4;
-      if (e.code === 'KeyG') this.state.quick = true;
-      if (e.code === 'KeyQ') this.state.slot = 'last';
-      if (e.code === 'KeyF') this.state.inspect = true;
-      if (e.code === 'KeyC') this.crouchToggle = !this.crouchToggle;
-    }
-    this.keys.add(e.code);
-    this.refresh();
+    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'F1'].includes(e.code) || e.ctrlKey || actionOf(this.settings.keys, e.code)) e.preventDefault();
+    if (!e.repeat) this.press(e.code);
   };
   private readonly up = (e: KeyboardEvent): void => { this.keys.delete(e.code); if (this.active) this.refresh(); };
   private readonly move = (e: MouseEvent): void => {
@@ -106,9 +117,10 @@ export class Input {
   };
   private readonly button = (e: MouseEvent): void => {
     if (!this.active || (e.type === 'mousedown' && !this.locked)) return;
-    const on = e.type === 'mousedown';
-    if (e.button === 0) this.state.fire = on;
-    if (e.button === 2) this.state.aim = on;
+    // Botões laterais e do meio não voltam a página nem ligam a rolagem.
+    if (e.button !== 0) e.preventDefault();
+    const code = `Mouse${e.button}`;
+    if (e.type === 'mousedown') this.press(code); else { this.keys.delete(code); this.refresh(); }
   };
   private readonly wheel = (e: WheelEvent): void => { if (this.active && Math.abs(e.deltaY) > 5) this.state.slot = e.deltaY > 0 ? 'next' : 'prev'; };
 }

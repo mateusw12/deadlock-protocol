@@ -10,6 +10,7 @@ import { clock, fmt, h } from '../dom';
 import type { Host, ScreenDef } from '../host';
 import { button, coins, photo, sign, toggle } from '../parts';
 import { tint } from '../scoreTable';
+import { keyName, moveName, type Action } from '../../core/keys';
 
 export const key = (k: string, what: string): HTMLElement => h('li', {}, h('kbd', {}, k), what);
 
@@ -18,17 +19,18 @@ export interface LoadingScreen extends ScreenDef { progress(r: number, what: str
 /** Instruções da missão enquanto o cenário carrega. */
 export function loadingScreen(app: Host, index: number): LoadingScreen {
   const l = getLevel(index);
-  return boarding(app, l, () => app.menu(), [h('p', { class: 'brief' }, l.briefing), h('ol', { class: 'steps' }, ...l.objectives.map((o) => h('li', {}, o.label)))], [key('E', 'interagir')]);
+  return boarding(app, l, () => app.menu(), [h('p', { class: 'brief' }, l.briefing), h('ol', { class: 'steps' }, ...l.objectives.map((o) => h('li', {}, o.label)))], [key(keyName(app.settings.keys, 'interact'), 'interagir')]);
 }
 
 /** Placa, explicação, teclas e trilho de carregamento. */
 export function boarding(app: Host, l: LevelDef, back: () => void, brief: HTMLElement[], extra: HTMLElement[]): LoadingScreen {
+  const k = app.settings.keys, name = (a: Action): string => keyName(k, a);
   const fill = h('i'), what = h('span', {}, 'Preparando o mapa');
   const go = button('Começar', () => { void app.resume(); }, { cls: 'btn primary', disabled: true });
   const track = h('div', { class: 'track', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Carregando fase' }, fill);
   const el = h('main', { class: 'screen loading' }, photo(l.id),
     h('div', { class: 'sheet' }, sign(l, 'h1'), ...brief,
-      h('ul', { class: 'keys', 'aria-label': 'Controles' }, key('WASD', 'mover'), key('Shift', 'correr'), key('Ctrl', 'agachar'), key('Espaço', 'pular'), key('R', 'recarregar'), key('1 2 3', 'trocar'), key('4', 'granada'), key('G', 'arremesso direto'), key('Q', 'última arma'), ...(app.save.shield ? [key('Botão direito', 'levantar escudo')] : []), ...extra, key('Esc', 'pausar')),
+      h('ul', { class: 'keys', 'aria-label': 'Controles' }, key(moveName(k), 'mover'), key(name('sprint'), 'correr'), key(name('crouch'), 'agachar'), key(name('jump'), 'pular'), key(name('reload'), 'recarregar'), key((['primary', 'secondary', 'knife'] as const).map(name).join(' '), 'trocar'), key(name('grenade'), 'granada'), key(name('quick'), 'arremesso direto'), key(name('last'), 'última arma'), ...(app.save.shield ? [key(name('aim'), 'levantar escudo')] : []), ...extra, key('Esc', 'pausar')),
       h('div', { class: 'boarding' }, track, what, go)));
   return {
     el, back: () => { app.game.unload(); back(); },
