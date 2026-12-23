@@ -148,13 +148,6 @@ describe('fogo amigo', () => {
     expect([f.ally.alive, [...f.score], f.sim.kills, f.sim.match!.board.members[0]!.kills]).toEqual([false, [-1, 0], 0, -1]);
     expect(f.events.find((e) => e.type === 'kill')).toMatchObject({ by: 0, victim: 1 });
   });
-  it('ligar e desligar no meio da partida vale na hora', () => {
-    const f = facing(false), c = f.sim.match!.config, hurt = (): boolean => { const h = f.ally.health; inner(f).blast({ x: 2.5, y: 0.5, z: 6 }); return f.ally.health < h; };
-    f.ally.health = 1000;
-    expect(hurt()).toBe(false);
-    c.friendlyFire = true; expect(hurt()).toBe(true);
-    c.friendlyFire = false; expect(hurt()).toBe(false);
-  });
   it('bot não atira com aliado na frente, nem acerta a si mesmo', () => {
     const f = facing(true), [a, b] = f.foes as [Enemy, Enemy];
     f.stand(0, 4); f.place(f.ally, 0, 8, 0); f.place(a, 0, -8, Math.PI); f.place(b, 18, 18);

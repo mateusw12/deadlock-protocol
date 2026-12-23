@@ -39,7 +39,7 @@ export type Killer = { name: string; team: Team; weapon: Author['weapon'] } | nu
 /** O que a interface lê de uma partida, local ou em rede. */
 export interface MatchState {
   readonly board: Scoreboard;
-  readonly config: MatchConfig;
+  readonly config: Readonly<MatchConfig>;
   /** Segundos até o jogador voltar, ou zero se está de pé. */
   readonly wait: number;
   /** Quem derrubou o jogador por último. */
@@ -51,8 +51,8 @@ interface Push { at: P3; until: number; who: Set<number> }
 /** Mata-mata em times: nascer, cair, voltar, contar e mandar os bots atrás de combate. */
 export class TeamMatch implements MatchState {
   readonly board: Scoreboard;
-  /** Cópia da escolha do jogador; `friendlyFire` pode mudar a qualquer momento. */
-  readonly config: MatchConfig;
+  /** Cópia da escolha do jogador; não muda durante a partida. */
+  readonly config: Readonly<MatchConfig>;
   /** Quem derrubou cada pessoa por último. */
   readonly killers: Killer[] = [];
   /** Pessoas que saíram e não voltam ao campo. */

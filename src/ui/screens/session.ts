@@ -4,14 +4,13 @@ import { WEAPON_LIST } from '../../data/weapons';
 import { getLevel, LEVEL_COUNT } from '../../levels';
 import type { LevelDef } from '../../levels/types';
 import { WIN_ROUNDS } from '../../match/bomb/rules';
-import { storeMatch } from '../../match/config';
 import { SQUADS } from '../../match/squads';
 import type { RewardBreakdown } from '../../persistence/economy';
 import type { SaveData } from '../../persistence/save';
 import { paintOf } from '../bombMarks';
 import { clock, fmt, h } from '../dom';
 import type { Host, ScreenDef } from '../host';
-import { button, coins, photo, sign, toggle } from '../parts';
+import { button, coins, photo, sign } from '../parts';
 import { tint } from '../scoreTable';
 import { keyName, moveName, type Action } from '../../core/keys';
 
@@ -49,7 +48,6 @@ export function pauseScreen(app: Host): ScreenDef {
     m ? h('div', { class: 'pause-score', style: tint(m.board.sides) }, ...([0, 1] as const).map((t) => h('p', { class: t === 0 ? 'ours' : 'theirs' }, h('span', {}, m.board.sides[t].name, t === 0 ? h('small', {}, 'Seu time') : null), h('b', {}, String(m.board.score[t]))))) : null,
     h('nav', { class: 'menu-list' }, button('Continuar', () => { void app.resume(); }, { cls: 'item main', first: true }),
       button('Configurações', () => app.openSettings(), { cls: 'item' }),
-      m && !net ? toggle('Fogo amigo', 'Vale na hora; abater aliado tira um ponto', m.config.friendlyFire, (v) => { m.config.friendlyFire = v; storeMatch(m.config); }) : null,
       net ? null : button(`Reiniciar ${what}`, () => app.confirm({ title: `Reiniciar a ${what}?`, text: m || b ? 'O placar volta a zero.' : 'O progresso desta tentativa será perdido.', yes: `Reiniciar ${what}`, run: again }), { cls: 'item' }),
       net ? button('Sair da sala', () => app.confirm({ title: 'Sair da sala?', text: 'Se você criou a sala, a partida acaba para os dois.', yes: 'Sair da sala', run: () => app.leaveRoom() }), { cls: 'item' }) : button('Sair para o menu', () => app.confirm({ title: 'Sair para o menu?', text: m || b ? 'A partida termina aqui, sem vencedor.' : 'O progresso desta tentativa será perdido. Créditos e melhorias continuam salvos.', yes: 'Sair para o menu', run: () => app.quit() }), { cls: 'item' }))));
   return { el, overlay: true, back: () => { void app.resume(); } };

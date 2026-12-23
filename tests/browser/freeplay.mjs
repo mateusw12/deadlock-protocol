@@ -40,23 +40,24 @@ await p.evaluate(() => { const g = app.game, s = g.run.sim, e = s.enemies.find((
 await p.waitForTimeout(500);
 ok('marca de aliado', await p.evaluate(() => [...document.querySelectorAll('.mates i')].some((q) => q.style.display === 'block')));
 await shot('5-aliado');
-// Tiro no aliado: desligado não fere; ligado pela pausa, fere na hora e abater tira um ponto.
+// Tiro no aliado: desligado não fere; a pausa não deixa mudar; ligado, fere e abater tira um ponto.
 const mate = (f) => p.evaluate(`(() => { const g = app.game, s = g.run.sim, e = s.enemies.find((q) => q.alive && q.team === 0 && Object.hasOwn(q, 'update')); return ${f}; })()`);
 const burst = async () => { await mate("(e.safe = false, s.hurtEnemy(e.id, 30, false, { x: e.pos.x, y: 1.2, z: e.pos.z }, { x: 0, y: 0, z: 1 }), 0)"); return mate('e.health'); };
 ok('desligado: aliado não se fere', (await burst()) === (await mate('e.def.health')));
 const pause = async () => { await p.evaluate(() => app.game.pause()); await p.locator('.pause').waitFor(); };
 const back = async () => { await p.getByRole('button', { name: 'Continuar' }).click(); await until(() => p.evaluate(() => app.game.phase === 'playing')); };
-await pause(); await p.getByRole('switch', { name: 'Fogo amigo' }).click(); await p.waitForTimeout(250); await shot('5b-pausa');
-ok('guardou a escolha', await p.evaluate(() => JSON.parse(localStorage.getItem('linha-morta:partida-livre')).friendlyFire === true));
-await back(); await p.waitForTimeout(200);
+const friendly = (on) => p.evaluate((v) => { app.game.run.sim.match.config.friendlyFire = v; }, on);
+await pause(); await p.waitForTimeout(250); await shot('5b-pausa');
+ok('pausa não muda o fogo amigo', (await p.getByRole('switch', { name: 'Fogo amigo' }).count()) === 0);
+await back(); await friendly(true); await p.waitForTimeout(200);
 ok('aviso de fogo amigo ligado', await p.locator('.risk').isVisible());
 ok('ligado: aliado se fere', (await burst()) < (await mate('e.def.health')));
 const before = await match('b.score[0]');
 await mate("(s.hurtEnemy(e.id, 999, false, { x: e.pos.x, y: 1.2, z: e.pos.z }, { x: 0, y: 0, z: 1 }), 0)");
 ok('abater aliado aparece como fogo amigo', await until(async () => (await p.locator('.kills .mate em').count()) > 0));
 ok('e tira um ponto', (await match('b.members[0].kills')) === -1 && (await match('b.score[0]')) <= before); await shot('5c-fogo-amigo');
-await pause(); await p.getByRole('switch', { name: 'Fogo amigo' }).click(); await back(); await p.waitForTimeout(200);
-ok('desligou na hora', !(await p.locator('.risk').isVisible()));
+await friendly(false); await p.waitForTimeout(200);
+ok('desligado: sem aviso', !(await p.locator('.risk').isVisible()));
 ok('abates na lista', await until(async () => (await p.locator('.kills li').count()) > 0, 60000));
 await p.keyboard.down('Tab'); await p.waitForTimeout(200);
 ok('Tab abre o placar', (await p.locator('.scores .score-table tbody tr').count()) === 8); await shot('6-placar');
