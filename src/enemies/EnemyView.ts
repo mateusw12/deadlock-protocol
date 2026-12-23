@@ -6,12 +6,15 @@ import type { EnemyKind } from '../data/enemies';
 import type { WeaponId } from '../data/weapons';
 import type { ProbeGrid } from '../levels/LevelView';
 import type { SquadId } from '../match/squads';
+import { RELEASE_TIME } from '../combat/grenades';
+import { PoseTrack } from '../combat/PoseTrack';
 import { shieldPlace, SHIELD_TILT } from '../combat/shield';
 import { blastDir, throwSpeed } from '../combat/shock';
 import type { P3 } from '../core/events';
 import type { PhysicsWorld } from '../core/physics';
 import type { Enemy } from './Enemy';
 import { JOINTS, Ragdoll, type Joint } from './Ragdoll';
+import { HURL, THROW_REST, WIND } from './throwPose';
 
 export const ENEMY_WEAPON: Record<EnemyKind, WeaponId> = { scout: 'smg', heavy: 'carbine', marksman: 'marksman' };
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0);
@@ -51,9 +54,11 @@ export class EnemyView {
   private plateAsked = false;
   private readonly plateMats: Material[] = [];
   private guard = 0;
-  /** Braço da granada: armado atrás e solto à frente, de 0 a 1. */
-  private cock = 0;
-  private toss = 0;
+  /** Arremesso, na ordem de `THROW_REST`, e quanto ele vale sobre a pose da arma, de 0 a 1. */
+  private readonly hurl = new PoseTrack(THROW_REST);
+  private nade = 0;
+  /** Braço já armado: o próximo passo é soltar. */
+  private wound = false;
   private readonly gripL = new Vector3();
   readonly muzzle = new Vector3();
   private muzzleNode: Object3D | undefined;
@@ -302,8 +307,13 @@ export class EnemyView {
     this.kick = Math.max(0, this.kick - dt * 9);
     const { gear } = e;
     this.guard = MathUtils.damp(this.guard, gear.shield ? gear.guard : 0, 28, dt);
-    this.cock = MathUtils.damp(this.cock, gear.armed ? 1 : 0, 14, dt);
-    this.toss = MathUtils.damp(this.toss, gear.thrown ? 1 : 0, 24, dt);
+    if (this.nade < 0.02) { this.hurl.reset(); this.wound = false; }
+    this.nade = MathUtils.damp(this.nade, gear.nade ? 1 : 0, gear.nade ? 18 : 10, dt);
+    const how = gear.low ? 'short' : 'long';
+    if (gear.nade && gear.armed) { this.hurl.play(WIND[how]); this.wound = true; }
+    // O braço vem à frente antes de a granada sair; se esse trecho não chegou pela rede, entra já na soltura.
+    else if (gear.nade && this.wound) { this.hurl.play(HURL[how], gear.thrown ? RELEASE_TIME : 0); this.wound = false; }
+    this.hurl.update(dt);
     if (this.barrels) { this.barrelSpin = Math.max(0, this.barrelSpin - dt * 1.4); this.barrels.rotation.z -= this.barrelSpin * 40 * dt; }
     if (this.pump) {
       // A telha e a mão que a segura vão e voltam depois do tiro.
@@ -333,7 +343,8 @@ export class EnemyView {
     // O osso raiz pode estar em outro espaço: desloca em mundo.
     hips.parent!.updateWorldMatrix(true, false);
     const swayX = -side; // apoio da esquerda no meio do ciclo: o peso vai para ela
-    v1.set(swayX, scale - drop + bob, 0).applyAxisAngle(Y, this.yaw).add(this.root.position);
+    const [, , , , , , , turnT, leanT, shiftT, stepT] = this.hurl.at.map((x) => x * this.nade) as [number, number, number, number, number, number, number, number, number, number, number];
+    v1.set(swayX, scale - drop + bob - stepT * 0.05, -shiftT).applyAxisAngle(Y, this.yaw).add(this.root.position);
     hips.parent!.worldToLocal(v1);
     hips.position.copy(v1);
     const ahead = -this.moveDir.z, lean = run * 0.21 * ahead + this.crouch * 0.28 + this.aimK * 0.08 + MathUtils.clamp(-this.push.z * 0.02, -0.16, 0.2) * (1 - this.aimK * 0.5);
@@ -357,11 +368,12 @@ export class EnemyView {
     // Atordoado por explosão: curvado, o tronco balança e a cabeça pende.
     const reel = this.reel, wob = reel * Math.sin(this.breath * 6.3);
     const roll = this.bank + strafe + wob * 0.3;
-    local(hips, 'hips', -lean * 0.4, blade * 0.5 * (1 - go * 0.7) - twist + this.hipYaw, roll * 0.5 + tilt);
-    local(spine, 'spine', -lean * 0.5 - reel * 0.24 + e.aimPitch * 0.35 * this.aimK, blade * (0.3 + go * 0.2) + twist * 1.1 - this.hipYaw * 0.55, roll * 0.3 - tilt * 0.8);
-    local(chest, 'chest', -lean * 0.3 - reel * 0.3 + e.aimPitch * 0.4 * this.aimK + this.flinch * 0.22 + Math.sin(this.breath * 1.7) * 0.012, blade * (0.4 + go * 0.15) + twist * 0.9 - this.hipYaw * 0.45, this.flinch * 0.12 + roll * 0.2 - tilt * 0.4);
-    local(neck, 'neck', lean * 0.6, -blade * 0.5 - twist * 0.5, -roll * 0.4);
-    local(head, 'head', lean * 0.5 - reel * 0.3 + e.aimPitch * 0.2, -blade * 0.6 - twist * 0.5 + (1 - this.aimK) * Math.sin(this.breath * 0.7 + e.id) * 0.25, -roll * 0.4);
+    local(hips, 'hips', -lean * 0.4, blade * 0.5 * (1 - go * 0.7) - twist + this.hipYaw + turnT * 0.25, roll * 0.5 + tilt);
+    local(spine, 'spine', -lean * 0.5 - leanT * 0.5 - reel * 0.24 + e.aimPitch * 0.35 * this.aimK, blade * (0.3 + go * 0.2) + twist * 1.1 - this.hipYaw * 0.55 + turnT * 0.35, roll * 0.3 - tilt * 0.8);
+    local(chest, 'chest', -lean * 0.3 - leanT * 0.5 - reel * 0.3 + e.aimPitch * 0.4 * this.aimK + this.flinch * 0.22 + Math.sin(this.breath * 1.7) * 0.012, blade * (0.4 + go * 0.15) + twist * 0.9 - this.hipYaw * 0.45 + turnT * 0.4, this.flinch * 0.12 + roll * 0.2 - tilt * 0.4);
+    // O rosto segue no alvo enquanto o tronco gira.
+    local(neck, 'neck', lean * 0.6 + leanT * 0.4, -blade * 0.5 - twist * 0.5 - turnT * 0.35, -roll * 0.4);
+    local(head, 'head', lean * 0.5 + leanT * 0.4 - reel * 0.3 + e.aimPitch * 0.2, -blade * 0.6 - twist * 0.5 - turnT * 0.45 + (1 - this.aimK) * Math.sin(this.breath * 0.7 + e.id) * 0.25, -roll * 0.4);
 
     // Pernas: caminho dos tornozelos e IK de dois ossos.
     for (const [s, k] of [['l', -1], ['r', 1]] as const) {
@@ -385,6 +397,11 @@ export class EnemyView {
       const stance = (1 - go) * (k > 0 ? 0.12 : -0.14) * (0.4 + this.aimK * 0.6 + this.crouch);
       const width = k * MathUtils.lerp(0.1 + 0.03 * this.aimK + 0.03 * this.crouch, 0.055, run * Math.abs(this.moveDir.z));
       v3.set(width, 0, stance).applyAxisAngle(Y, this.hipYaw);
+      if (go < 1) {
+        // Arremesso parado: o pé esquerdo dá um passo à frente e o calcanhar direito sai do chão.
+        const plant = stepT * (1 - go);
+        if (k < 0) { v3.z -= plant * 0.24; up += plant * (1 - plant) * 0.28; } else { up += plant * 0.06; tip -= plant * 0.5; }
+      }
       v3.set(v3.x + this.moveDir.x * along, ankle + up, 0.02 + v3.z + this.moveDir.z * along);
       v3.applyAxisAngle(Y, this.yaw).add(this.root.position);
       v4.set(k * 0.12, 0, -1).applyAxisAngle(Y, this.yaw + this.hipYaw);
@@ -408,13 +425,10 @@ export class EnemyView {
     q1.setFromAxisAngle(Y, (1 - a) * (0.75 + run * 0.25 + sway * run * 0.1) + idleSway);
     q2.setFromAxisAngle(X, MathUtils.lerp(-0.5 + run * 0.62, e.aimPitch + this.kick * 0.05, a));
     this.weapon.quaternion.copy(q1).multiply(q2);
-    if (e.gear.nade) {
-      // Granada: diante do peito, armada atrás do ombro (ou embaixo, no arremesso curto) e solta à frente.
-      const low = e.gear.low;
-      this.weapon.position.set(sh.x - 0.05, sh.y - 0.28, sh.z - 0.33);
-      this.weapon.position.lerp(v1.set(sh.x + 0.12, sh.y + (low ? -0.46 : 0.17), sh.z + (low ? 0.08 : 0.06)), this.cock);
-      this.weapon.position.lerp(v1.set(sh.x - 0.08, sh.y + (low ? -0.1 : 0.08), sh.z - 0.5), this.toss);
-      this.weapon.quaternion.identity();
+    if (this.nade > 0) {
+      const [x, y, z, , , , pitch] = this.hurl.at as [number, number, number, number, number, number, number];
+      this.weapon.position.lerp(v1.set(sh.x + x, sh.y + y, sh.z + z), this.nade);
+      this.weapon.quaternion.slerp(q1.setFromAxisAngle(X, pitch), this.nade);
     }
     this.weapon.visible = !(e.gear.nade && e.gear.thrown);
     if (this.plate) {
@@ -433,14 +447,20 @@ export class EnemyView {
   private arms(): void {
     // O punho fica um pouco atrás e abaixo da empunhadura.
     v3.set(0.015, -0.02, 0.085); this.weapon.localToWorld(v3);
-    v4.set(0.75, -0.9, 0.25).applyAxisAngle(Y, this.yaw);
+    // Cotovelo aberto para o lado enquanto a mão está acima do ombro.
+    const high = this.nade * MathUtils.smoothstep(this.hurl.at[1]!, -0.1, 0.15);
+    v4.set(0.75 + high * 0.25, -0.9 + high * 0.8, 0.25).applyAxisAngle(Y, this.yaw);
     this.ik('upper_arm_r', 'forearm_r', v3, v4);
     if (this.plate) this.plate.localToWorld(v3.set(0, -0.02, 0.06));
-    else if (this.enemy.gear.nade) {
-      // A mão que puxa o pino aponta o arremesso quando o braço arma.
-      v3.copy(this.weapon.position).add(v2.set(-0.1, -0.03, 0.06)).lerp(v2.set(-0.2, 1.4 - this.crouch * 0.4, -0.5), Math.max(this.cock, this.toss));
-      this.root.localToWorld(v3);
-    } else { v3.copy(this.gripL).add(v2.set(-0.03, -0.055, 0.075 + this.slide)); this.weapon.localToWorld(v3); }
+    else {
+      v3.copy(this.gripL).add(v2.set(-0.03, -0.055, 0.075 + this.slide)); this.weapon.localToWorld(v3);
+      if (this.nade > 0) {
+        // Puxa o pino, aponta o alvo e recolhe quando o tronco gira.
+        const at = this.hurl.at;
+        this.root.worldToLocal(this.bones.get('upper_arm_l')!.getWorldPosition(v2)).add(v1.set(at[3]!, at[4]!, at[5]!));
+        v3.lerp(this.root.localToWorld(v2), this.nade);
+      }
+    }
     v4.set(-0.6, -1, 0.1).applyAxisAngle(Y, this.yaw);
     this.ik('upper_arm_l', 'forearm_l', v3, v4);
     this.point('hand_r', v3.set(0, 0, -1).applyQuaternion(this.weapon.getWorldQuaternion(q3)), 0.55);

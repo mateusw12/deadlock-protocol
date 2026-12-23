@@ -1,7 +1,8 @@
+import type { GrenadeHand } from '../combat/grenades';
 import type { Player } from './Player';
 
 /** O que o balanço lê do jogador. */
-export type Walker = Pick<Player, 'yaw' | 'grounded' | 'sprinting' | 'aim'> & { readonly vel: { readonly x: number; readonly z: number } };
+export type Walker = Pick<Player, 'yaw' | 'grounded' | 'sprinting' | 'aim'> & { readonly vel: { readonly x: number; readonly z: number }; readonly hand?: Pick<GrenadeHand, 'phase' | 'how' | 't'> };
 /** Fim de partida: a simulação para com a última velocidade ainda guardada no jogador. */
 export const STILL: Walker = { vel: { x: 0, z: 0 }, yaw: 0, grounded: true, sprinting: false, aim: 0 };
 
@@ -31,6 +32,13 @@ const SYNC = 4;
 const AIM_BOB = 0.92;
 const AIM_LEAN = 0.7;
 const AIM_DIP = 0.5;
+/** Corpo no arremesso: recua e pende para o braço ao armar, avança e pende para o outro lado ao soltar. Metros e radianos. */
+const HEAVE_PUSH = 0.045;
+const HEAVE_DROP = 0.022;
+const HEAVE_ROLL = 0.026;
+/** Quanto do arremesso o corpo passa à frente, em segundos, e a parte que vale no curto. */
+const HEAVE_TIME = 0.2;
+const HEAVE_SHORT = 0.5;
 /** O que sobra com efeitos reduzidos: quem sente enjoo depende disso. */
 const SOFT = 0.15;
 const SUB = 1 / 120;
@@ -51,9 +59,12 @@ export class CameraMotion {
   private lean = 0;
   private dip = 0;
   private dipV = 0;
+  /** -1 com o peso atrás, 1 com o corpo lançado à frente; `heaveTo` suaviza a chegada. */
+  private heave = 0;
+  private heaveTo = 0;
 
   clear(): void {
-    this.x = this.y = this.z = this.roll = this.phase = this.fix = this.pace = this.bob = this.lean = this.dip = this.dipV = 0;
+    this.x = this.y = this.z = this.roll = this.phase = this.fix = this.pace = this.bob = this.lean = this.dip = this.dipV = this.heave = this.heaveTo = 0;
   }
 
   /** Queda de `speed` m/s terminou no chão. */
@@ -90,10 +101,16 @@ export class CameraMotion {
     this.dip = (this.dip + drive) * fade;
     this.dipV = (this.dipV - SPRING * drive) * fade;
 
+    const phase = p.hand?.phase ?? 'idle', goal = phase === 'pin' || phase === 'ready' ? -1 : phase === 'throw' && p.hand!.t < HEAVE_TIME ? 1.2 : 0;
+    const rate = phase === 'throw' ? (goal ? 22 : 9) : 8;
+    this.heaveTo += (goal * (p.hand?.how === 'short' ? HEAVE_SHORT : 1) - this.heaveTo) * (1 - Math.exp(-rate * dt));
+    this.heave += (this.heaveTo - this.heave) * (1 - Math.exp(-rate * 1.5 * dt));
+
     const k = reduce ? SOFT : 1, side = Math.sin(this.phase) * BOB_SIDE * this.bob * k;
-    this.x = c * side;
-    this.z = -s * side;
-    this.y = (Math.max(-DIP_MAX, this.dip) - Math.cos(this.phase * 2) * BOB_UP * this.bob) * k;
-    this.roll = -this.lean * LEAN * k;
+    const push = this.heave * HEAVE_PUSH * k;
+    this.x = c * side - s * push;
+    this.z = -s * side - c * push;
+    this.y = (Math.max(-DIP_MAX, this.dip) - Math.cos(this.phase * 2) * BOB_UP * this.bob - Math.max(0, this.heave) * HEAVE_DROP) * k;
+    this.roll = (this.heave * HEAVE_ROLL - this.lean * LEAN) * k;
   }
 }

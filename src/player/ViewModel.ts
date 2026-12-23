@@ -251,7 +251,11 @@ export class ViewModel {
     v.x += cover * 0.06; v.y -= cover * 0.13; v.z += cover * 0.17; e.x += cover * 0.85; e.z -= cover * 0.15;
     const hf = this.handFrame;
     hf.dt = dt; hf.reach = hf.lever = hf.pump = hf.spin = 0; hf.body = hf.rig = hf.shield = undefined;
-    hf.grenade = this.nade.active ? this.nade.pose(dt, p.hand, hip, v, e) : undefined;
+    if (this.nade.active) {
+      const k = HIP.knife;
+      hf.body = this.body.compose(v2.set(v.x - hip[0] + k[0], v.y - hip[1] + k[1], v.z - hip[2] + k[2]), q.setFromEuler(e), ONE);
+      hf.grenade = this.nade.pose(dt, p.hand, hip, v, e);
+    } else hf.grenade = undefined;
     if (p.weapon.def.melee && !hf.grenade) { hf.body = this.body.compose(v, q.setFromEuler(e), ONE); this.knife(dt, g); }
 
     // Recarga: inclina, tira o carregador, encaixa outro e puxa o ferrolho.

@@ -1,6 +1,6 @@
 import type RapierNs from '@dimforge/rapier3d-compat';
 import type { Vitals } from '../combat/damage';
-import type { GrenadeSystem, LiveGrenade } from '../combat/grenades';
+import { RELEASE_TIME, type GrenadeSystem, type LiveGrenade } from '../combat/grenades';
 import type { P3, SimEvent } from '../core/events';
 import { HEAD_BONUS } from '../combat/shield';
 import { ENEMY_SHOT_MASK, G, newHit, PLAYER_SHOT_MASK, SIGHT_MASK, SOLID_MASK, type PhysicsWorld, type RayHit } from '../core/physics';
@@ -119,7 +119,7 @@ const VIEWER: TargetView = { id: PLAYER_ID, team: 0, pos: { x: 0, y: 0, z: 0 }, 
 export interface Gear {
   /** Granada sacada, no lugar da arma. */
   readonly nade: GrenadeId | null;
-  /** Braço armado, com o pino fora; `low`: arremesso curto, por baixo. */
+  /** Braço armado, com o pino fora; deixa de estar `RELEASE_TIME` antes de soltar. `low`: arremesso curto, por baixo. */
   readonly armed: boolean;
   readonly low: boolean;
   /** Já saiu da mão. */
@@ -671,7 +671,7 @@ export class Enemy implements Vitals, TargetView {
   private lob(dt: number, l: Lob & { t: number }, ctx: AIContext): void {
     const was = l.t;
     l.t += dt;
-    this.gear = { ...NO_GEAR, nade: l.id, armed: l.t < WINDUP, thrown: l.t >= WINDUP };
+    this.gear = { ...NO_GEAR, nade: l.id, armed: l.t < WINDUP - RELEASE_TIME, thrown: l.t >= WINDUP };
     if (was < WINDUP && l.t >= WINDUP) {
       // Andou enquanto armava o braço: confere o arco de novo.
       const v = this.aimLob(l, ctx);

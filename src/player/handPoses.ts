@@ -47,7 +47,8 @@ export interface HandFrame {
   /** Só nas facas: transformação da arma sem o golpe e com ele, para a mão livre não acompanhar a lâmina. */
   body?: Matrix4;
   rig?: Matrix4;
-  grenade?: { pull: number; open: number };
+  /** `free`: a mão esquerda, já sem o pino, na guarda da faca com este desvio; pede `body` e `rig`. */
+  grenade?: { pull: number; open: number; free: Vector3 | null };
   /** Do espaço do escudo para o de `HandRig.root`: a mão esquerda larga a arma e segura a barra. */
   shield?: Matrix4;
 }
@@ -296,6 +297,8 @@ class Hand {
 
 const TRIGGER_TIME = 0.11;
 const SHIELD = new Fit().set(SHIELD_POSE);
+/** Mão livre erguida diante do corpo. */
+const GUARD = new Fit().set(HAND_POSES.knife.left);
 
 /** Duas mãos com esqueleto que assumem a pose de cada arma e acompanham gatilho, recarga, alavanca e faca. */
 export class HandRig {
@@ -353,14 +356,15 @@ export class HandRig {
     }
     this.pin.set(0, 0, 0);
     if (f.grenade) {
-      const { pull, open } = f.grenade, away = MathUtils.smoothstep(pull, 0.45, 1);
+      const { pull, open, free } = f.grenade, away = MathUtils.smoothstep(pull, 0.45, 1);
       this.pin.set(-PIN_PULL * MathUtils.smoothstep(pull, 0, 0.45), 0, 0);
       l.at.add(this.pin); l.at.x -= away * 0.22; l.at.y -= away * 0.3; l.at.z += away * 0.06;
       this.pin.x -= away * 0.22; this.pin.y -= away * 0.3; this.pin.z += away * 0.06;
+      if (free) { l.copy(GUARD); l.at.add(free); }
       for (let i = 0; i < 4; i++) r.curl(i, open * -40, open * -44, open * -18);
       r.bend[THUMB + 1]! -= open * 18; r.bend[THUMB + 3]! -= open * 10;
     }
-    if (f.body && f.rig && !f.shield) {
+    if (f.body && f.rig && !f.shield && (!f.grenade || f.grenade.free)) {
       m.copy(f.rig).invert().multiply(f.body).multiply(held.compose(l.at, l.turn, one)).decompose(l.at, l.turn, v);
     }
     this.right.apply(); this.left.apply();
