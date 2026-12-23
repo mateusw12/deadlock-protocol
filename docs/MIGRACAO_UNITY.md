@@ -198,6 +198,31 @@ Cada frente tem pastas próprias, para não haver conflito.
 Liga simulação, arte, som e tela. Primeiro jogável: **modo bomba no Galpão 12**, do menu ao resultado.
 *Pronto quando:* uma partida completa roda sem erro no console e a comparação com a versão web é igual ou melhor.
 
+### Bateria de testes
+
+Pedida pelo dono em 23/12/2026. Roda no primeiro jogável e de novo ao fim de cada etapa. Falha vira correção, não ajuste no teste. Resultado em `docs/unity/TESTES.md`: data, build, máquina, número medido e captura.
+
+**Gráficos** (RTX 4050 e Radeon integrada)
+
+| Teste | Passa quando |
+|---|---|
+| Níveis Baixo, Médio, Alto e Ultra, em cada cenário, percurso fixo de câmera de 60 s em build | VRAM dentro do teto; média e 1% pior dentro da meta de FPS |
+| Qualidade e Desempenho | Qualidade não passa de 60 FPS; Desempenho passa ou respeita o limite escolhido |
+| Resolução de 1280x720 a 3440x1440, escala de renderização, tela cheia e janela | Nada cortado nem esticado; HUD legível |
+| Cada opção isolada (sombra, textura, fumaça, clima, reduzir efeitos) | Muda na hora, sem reiniciar, sem erro no console e volta ao valor salvo ao reabrir |
+| Pior caso: 16 personagens, três fumaças, explosões e chuva | Não cai abaixo do mínimo do nível |
+| Dez trocas seguidas de cenário e de nível | Memória volta ao patamar inicial |
+
+**Jogabilidade**
+
+| Teste | Passa quando |
+|---|---|
+| Cada modo, com 1, 5 e 8 por time (2, 8 e 16 no Cada um por si), nas quatro dificuldades | Partida só de bots chega ao fim, sem bot preso nem fora do mapa |
+| Cada opção de partida nos valores extremos | Encerra pela condição certa e é lembrada na próxima abertura |
+| Comparação com a web: dano, recuo, dispersão, recarga, velocidade, salto e granadas | Mesmos valores |
+| Sensibilidade, inversão, teclas trocadas, campo de visão | Efeito igual em 30, 60 e 144 FPS |
+| Partida completa jogada por robô, do menu ao resultado | Sem erro no console |
+
 ### Etapa D. Fases em qualidade final
 
 Uma por vez, na ordem: Galpão 12, Avenida do Relógio, Estação Lameiro, Complexo Ícaro, Cais Morto e as novas. Cada uma passa por desenho (três rotas, dois pontos, tempos de chegada medidos com bots), arte, luz pré-calculada e medição.
