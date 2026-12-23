@@ -14,6 +14,7 @@ import type { MatchConfig } from '../match/config';
 import { SOLO, type Crew } from '../match/Scoreboard';
 import { scatter } from '../match/spawns';
 import { TeamMatch, type MatchState } from '../match/TeamMatch';
+import type { Outfit } from '../match/bomb/arsenal';
 import { BombPlay } from '../match/bomb/BombPlay';
 import type { BombConfig } from '../match/bomb/config';
 import { Player, type Loadout } from '../player/Player';
@@ -148,6 +149,7 @@ export class Simulation {
         spawn: (s: EnemySpawn, team: Team, def: EnemyDef) => this.spawnBot(s, team, def),
         revive: (at: P3, yaw: number, i = 0) => { const h = this.humans[i]!; h.player.respawn(at, yaw); this.sync(h); },
         finish: () => { this.status = 'over'; },
+        equip: (o: Outfit) => p.equip(o, this.emit),
         bench: () => { p.health = 0; p.fall(); this.targets.length = 0; this.sync(this.humans[0]!); },
       };
       if ('mode' in mode) this.bomb = new BombPlay(mode, world); else this.match = this.rules = new TeamMatch(mode, world, crew);
@@ -166,7 +168,7 @@ export class Simulation {
   private human(id: number): Human | undefined { return id < 0 ? this.humans[PLAYER_ID - id] : undefined; }
 
   /** Partida em times, seja qual for a regra. */
-  private get mode(): TeamMatch | BombPlay | null { return this.rules ?? this.bomb; }
+  get mode(): TeamMatch | BombPlay | null { return this.rules ?? this.bomb; }
   private get friendly(): boolean { return this.mode?.config.friendlyFire ?? false; }
   /** Quem ataca pode ferir alguém deste time. */
   private harms(by: TargetView, team: Team): boolean { return by.team !== team || this.friendly; }
@@ -216,11 +218,14 @@ export class Simulation {
     if (this.status !== 'running') return;
     const dt = FIXED_DT;
     this.time += dt;
+    // Quem planta ou desarma não anda nem atira.
+    const acts = this.bomb ? inputs.map((q) => this.bomb!.limit(q)) : inputs;
     this.humans.forEach((h, i) => {
-      const input = inputs[i]!;
+      const input = acts[i]!;
       if (h.player.alive) { h.player.update(dt, input, h.emit); this.attack(h, dt, input); }
       // Consumidos também por quem está caído: o clique não espera o renascimento.
       input.fireTap = input.aimTap = false;
+      inputs[i]!.fireTap = inputs[i]!.aimTap = false;
     });
     for (const s of this.grenades.update(dt)) this.signal(s);
     for (const b of this.fixtures.update(dt, this.walkers, this.enemies, this.grenades.live)) {
@@ -230,7 +235,7 @@ export class Simulation {
     }
     if (this.match) this.restock();
     this.humans.forEach((h, i) => {
-      const p = h.player, input = inputs[i]!;
+      const p = h.player, input = acts[i]!;
       if (p.alive) { this.pickups(h); this.terminals(h, dt, input); this.fixtures.use(p.pos, p.yaw, input.interact && h.nearTerminal === null, i); this.emergencyAmmo(h, dt); }
       h.nearUse = p.alive && h.nearTerminal === null ? this.fixtures.prompt(p.pos, p.yaw) : null;
       this.sync(h);
@@ -241,7 +246,7 @@ export class Simulation {
     this.phys.step();
     this.objectives.update(dt);
     if (this.rules) this.rules.update(dt, inputs);
-    else if (this.bomb) this.bomb.update(dt);
+    else if (this.bomb) this.bomb.update(dt, inputs[0]!);
     else if (!this.player.alive) { this.status = 'lost'; this.emit({ type: 'playerDeath' }); } else if (this.objectives.won) this.status = 'won';
   }
 
@@ -279,6 +284,7 @@ export class Simulation {
     if (pin) h.emit({ type: 'grenadePin', id: p.belt.selected });
     const id = release && p.belt.take();
     if (release && id) {
+      this.bomb?.rules.use(0, id);
       this.lob(h, id, release);
     }
     if (done) p.stow(h.emit);

@@ -36,6 +36,8 @@ export class GrenadeBelt {
     this.count[id] += fit;
     return fit;
   }
+  /** Troca o que há no cinto. */
+  set(n: GrenadeCounts): void { Object.assign(this.count, n); this.settle(); }
   /** Próximo tipo que ainda existe no cinto. */
   cycle(): void {
     const at = GRENADE_LIST.findIndex((g) => g.id === this.selected);

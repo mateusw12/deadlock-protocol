@@ -86,7 +86,7 @@ O que aparece além do muro nas fases a céu aberto fica em `src/levels/surround
 - `node tests/browser/flow.mjs chrome` ou `firefox`, com o `npm run dev` ligado: joga com mouse e teclado de verdade no navegador instalado (compra, tiro, recarga, pausa, reinício, progresso salvo). Para testar o build, rode `npm run preview` e defina `URL1=http://localhost:4173/`.
 - `node tests/browser/freeplay.mjs <pasta>`: configura e joga uma Partida Livre.
 - `node tests/browser/lan.mjs <pasta>`: dois navegadores na mesma partida em rede; defina `URL0=http://<ip>:5173/?debug`, com o `npm run lan` ligado.
-- `node tests/browser/gear.mjs <pasta>`, `grenades.mjs` e `melee.mjs`: compram, usam e fotografam proteção, granadas e facas. O endereço com `?debug` vai em `URL0`.
+- `node tests/browser/gear.mjs <pasta>`, `grenades.mjs` e `melee.mjs`: compram, usam e fotografam proteção, granadas e facas. `bomb.mjs` joga o modo com bomba. O endereço com `?debug` vai em `URL0`.
 - `node tests/browser/blood.mjs <pasta> [qualidade]`: sangue ligado e desligado, com fotos e custo por quadro.
 - Abrir com `?debug` expõe `window.app` no console e dispensa a captura do cursor. O contador de FPS fica em Configurações → Mostrar FPS.
 

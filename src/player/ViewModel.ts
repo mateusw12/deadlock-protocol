@@ -1,4 +1,4 @@
-import { AdditiveBlending, CanvasTexture, DoubleSide, Euler, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, Vector3, type Texture } from 'three';
+import { AdditiveBlending, CanvasTexture, Color, DoubleSide, Euler, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, Vector3, type Texture } from 'three';
 import { clone as cloneTree } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { AssetManager } from '../assets/AssetManager';
 import { AmbientCube, dyeSleeves, dynamicMaterial } from '../assets/shading';
@@ -101,6 +101,8 @@ export class ViewModel {
   private shield: ShieldHold | null = null;
   private readonly toShield = new Matrix4();
   current: WeaponId = 'pistol';
+  /** Cor da manga; mudar vale na hora. */
+  private readonly dye = new Color();
 
   constructor(tex: { flash: Texture; tongue: Texture }) {
     this.scene.add(this.rig, this.carry);
@@ -120,39 +122,52 @@ export class ViewModel {
     this.scene.add(this.dot);
   }
 
+  private prep(o: Object3D, dyed = false): Object3D {
+    const c = cloneTree(o);
+    c.traverse((n) => {
+      const m = n as Mesh;
+      if (!m.isMesh) return;
+      m.frustumCulled = false;
+      const src = m.material as MeshStandardMaterial;
+      if (src.name === 'glass' || m.name.startsWith('lens')) { m.material = new MeshBasicMaterial({ color: 0x6fa0b0, transparent: true, opacity: 0.07, depthWrite: false }); return; }
+      const mat = dynamicMaterial(src.clone(), this.cube, 1.25);
+      if (dyed) dyeSleeves(mat, this.dye);
+      this.mats.push(mat);
+      m.material = mat;
+    });
+    return c;
+  }
+  sleeve(color: string): void { this.dye.set(color); }
+
+  private addGun(id: WeaponId, model: Object3D): void {
+    if (this.guns.has(id)) return;
+    const root = this.prep(model);
+    const at = (n: string): Vector3 => root.getObjectByName(n)?.position.clone() ?? new Vector3(0, 0.1, 0);
+    let reflex = false;
+    root.traverse((n) => { reflex ||= (n as Mesh).isMesh && (n as Mesh).material instanceof MeshBasicMaterial; });
+    root.visible = false;
+    this.rig.add(root);
+    const piece = (n: string): Piece | undefined => { const o = root.getObjectByName(n); return o && { o, rest: o.position.clone() }; };
+    this.guns.set(id, { root, mag: piece('mag'), bolt: piece('bolt'), lever: root.getObjectByName('lever'), pump: piece('pump'), barrels: root.getObjectByName('barrels'), sight: at('sight'), muzzle: root.getObjectByName('muzzle') ?? root, reflex });
+  }
+  /** Traz uma arma comprada no meio da partida; se ela já está na mão, aparece ao chegar. */
+  async bring(assets: AssetManager, id: WeaponId): Promise<void> {
+    if (this.guns.has(id)) return;
+    const model = await assets.model(`models/weapons/${id}.glb`, true);
+    this.addGun(id, model);
+    if (this.current === id && !this.nade.active) this.guns.get(id)!.root.visible = true;
+  }
+
   async load(assets: AssetManager, ids: readonly WeaponId[], grenades: readonly GrenadeId[] = [], shield = false, sleeve: string | null = null): Promise<void> {
-    const prep = (o: Object3D, dye: string | null = null): Object3D => {
-      const c = cloneTree(o);
-      c.traverse((n) => {
-        const m = n as Mesh;
-        if (!m.isMesh) return;
-        m.frustumCulled = false;
-        const src = m.material as MeshStandardMaterial;
-        if (src.name === 'glass' || m.name.startsWith('lens')) { m.material = new MeshBasicMaterial({ color: 0x6fa0b0, transparent: true, opacity: 0.07, depthWrite: false }); return; }
-        const mat = dynamicMaterial(src.clone(), this.cube, 1.25);
-        if (dye) dyeSleeves(mat, dye);
-        this.mats.push(mat);
-        m.material = mat;
-      });
-      return c;
-    };
     const [arms, ...guns] = await Promise.all([assets.model('models/weapons/arms.glb', true), ...ids.map((i) => assets.model(`models/weapons/${i}.glb`, true))]);
-    this.hands = new HandRig(prep(arms!, sleeve));
+    if (sleeve) this.sleeve(sleeve);
+    this.hands = new HandRig(this.prep(arms!, sleeve !== null));
     this.hands.setWeapon(this.current);
     this.rig.add(this.hands.root);
     this.left = this.hands.root.getObjectByName('hand_l');
-    ids.forEach((id, i) => {
-      const root = prep(guns[i]!);
-      const at = (n: string): Vector3 => root.getObjectByName(n)?.position.clone() ?? new Vector3(0, 0.1, 0);
-      let reflex = false;
-      root.traverse((n) => { reflex ||= (n as Mesh).isMesh && (n as Mesh).material instanceof MeshBasicMaterial; });
-      root.visible = false;
-      this.rig.add(root);
-      const piece = (n: string): Piece | undefined => { const o = root.getObjectByName(n); return o && { o, rest: o.position.clone() }; };
-      this.guns.set(id, { root, mag: piece('mag'), bolt: piece('bolt'), lever: root.getObjectByName('lever'), pump: piece('pump'), barrels: root.getObjectByName('barrels'), sight: at('sight'), muzzle: root.getObjectByName('muzzle') ?? root, reflex });
-    });
-    for (const id of grenades) this.nade.add(id, prep(await assets.model(`models/grenades/${id}.glb`, true)), this.rig);
-    if (shield) this.shield = new ShieldHold(prep(await assets.model('models/gear/shield.glb', true)), this.carry);
+    ids.forEach((id, i) => this.addGun(id, guns[i]!));
+    for (const id of grenades) this.nade.add(id, this.prep(await assets.model(`models/grenades/${id}.glb`, true)), this.rig);
+    if (shield) this.shield = new ShieldHold(this.prep(await assets.model('models/gear/shield.glb', true)), this.carry);
   }
 
   /** Granada na mão, até o próximo `setWeapon`. */

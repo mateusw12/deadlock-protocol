@@ -1,6 +1,7 @@
 import type { EnemyDef } from '../../data/enemies';
-import { GEAR } from '../../data/gear';
-import { WEAPONS, type GunId } from '../../data/weapons';
+import { GEAR, type VestId } from '../../data/gear';
+import { GRENADE_LIST, GRENADES, noGrenades, type GrenadeCounts, type GrenadeId } from '../../data/grenades';
+import { WEAPON_LIST, WEAPONS, type GunId } from '../../data/weapons';
 import { gunner } from '../roster';
 import type { SquadId } from '../squads';
 import type { Side } from './BombMatch';
@@ -19,6 +20,9 @@ const WISH: readonly (readonly GunId[])[] = [
 /** Defendendo, este lugar segura o ponto de perto. */
 const GUARD_SEAT = 3;
 const GUARD_WISH: readonly GunId[] = ['pump', 'pdw', 'shotgun', 'smg'];
+
+/** Toda arma que um bot pode ter na mão neste modo. */
+export const ARMORY: readonly GunId[] = [...new Set<GunId>(['pistol', ...WISH.flat(), ...GUARD_WISH])];
 
 const isGun = (id: string): id is GunId => id in WEAPONS && WEAPONS[id as GunId].slot !== 'melee';
 /** A última arma comprada é a que se usa; sem nenhuma, a pistola. */
@@ -39,6 +43,34 @@ export function shopping(seat: number, money: number, items: readonly string[], 
   else if (!items.includes('military') && !items.includes('vest') && GEAR.vest.cost <= money) take('vest', GEAR.vest.cost);
   kit();
   return out;
+}
+
+const VESTS: readonly VestId[] = ['vest', 'military'];
+/** Tudo o que o jogador pode comprar na rodada, na ordem da loja. O escudo fica de fora deste modo. */
+export const CATALOG: readonly Purchase[] = [
+  ...WEAPON_LIST.filter((w) => isGun(w.id) && w.cost > 0).map((w) => ({ id: w.id, price: w.cost })),
+  ...VESTS.map((id) => ({ id, price: GEAR[id].cost })),
+  ...GRENADE_LIST.map((g) => ({ id: g.id, price: g.cost })),
+  { id: KIT, price: KIT_PRICE },
+];
+
+/** O que o jogador leva para a rodada. */
+export interface Outfit { primary: GunId | null; sidearm: GunId; vest: VestId | null; grenades: GrenadeCounts }
+/** Equipamento de quem carrega estes itens: de cada tipo, vale o comprado por último. */
+export function outfit(items: readonly string[]): Outfit {
+  const guns = items.filter(isGun), last = (slot: 'primary' | 'sidearm'): GunId | null => guns.filter((g) => WEAPONS[g].slot === slot).pop() ?? null, grenades = noGrenades();
+  for (const i of items) if (i in GRENADES) grenades[i as GrenadeId]++;
+  return { primary: last('primary'), sidearm: last('sidearm') ?? 'pistol', vest: items.includes('military') ? 'military' : items.includes('vest') ? 'vest' : null, grenades };
+}
+
+/** Por que um item não está à venda: fora da compra, é do outro lado, já tem ou falta dinheiro. */
+export type Refusal = 'closed' | 'side' | 'owned' | 'money';
+/** Só olha o que a pessoa carrega e o lado dela; fase e dinheiro são da partida. */
+export function unfit(id: string, items: readonly string[], side: Side): Extract<Refusal, 'side' | 'owned'> | null {
+  if (id === KIT) return side !== 'defense' ? 'side' : items.includes(KIT) ? 'owned' : null;
+  const now = outfit(items);
+  if (id in GRENADES) return now.grenades[id as GrenadeId] >= GRENADES[id as GrenadeId].max ? 'owned' : null;
+  return id === now.primary || id === now.sidearm || id === now.vest || (id === 'vest' && now.vest === 'military') ? 'owned' : null;
 }
 
 /** Como luta quem carrega estes itens. A vida é igual para todos: o que muda é a arma e o colete. */

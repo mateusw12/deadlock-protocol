@@ -84,7 +84,7 @@ export class Player implements Vitals {
   /** Escudo: 0 abaixado, 1 levantado. */
   guard = 0;
   readonly shield: boolean;
-  private readonly vest: GearDef | null;
+  private vest: GearDef | null;
   /** Principal, secundária e faca. */
   readonly slots: (WeaponState | null)[];
   readonly melee: MeleeState;
@@ -112,7 +112,7 @@ export class Player implements Vitals {
   private readonly safe: P3 = { x: 0, y: 0, z: 0 };
   private readonly minY: number;
 
-  constructor(private readonly phys: PhysicsWorld, level: LevelDef, readonly loadout: Loadout, private readonly team: Team = 0, id = PLAYER_ID) {
+  constructor(private readonly phys: PhysicsWorld, level: LevelDef, public loadout: Loadout, private readonly team: Team = 0, id = PLAYER_ID) {
     const { p, yaw } = level.start;
     this.pos.x = p[0]; this.pos.y = p[1] + 0.02; this.pos.z = p[2];
     Object.assign(this.safe, this.pos);
@@ -388,6 +388,23 @@ export class Player implements Vitals {
 
   /** Caído: o corpo sai do caminho das balas até renascer. */
   fall(): void { this.weapon.holster(); this.hand.cancel(); this.body.setTranslation({ x: this.pos.x, y: this.minY - 60, z: this.pos.z }, false); }
+
+  /** Troca o equipamento no meio da partida. Só muda o que for diferente, e a arma nova vem para a mão. */
+  equip(o: { primary: WeaponId | null; sidearm: WeaponId; vest: VestId | null; grenades: GrenadeCounts }, emit: (e: SimEvent) => void): void {
+    const armor = o.vest !== (this.loadout.vest ?? null), fresh: number[] = [];
+    this.loadout = { ...this.loadout, ...o };
+    if (armor) { this.vest = o.vest ? GEAR[o.vest] : null; this.armor = this.loadout.stats.startArmor + (this.vest?.armor ?? 0); }
+    [o.primary, o.sidearm].forEach((id, i) => {
+      if (id === (this.slots[i]?.def.id ?? null)) return;
+      this.slots[i] = id && new WeaponState(WEAPONS[id], this.loadout.stats);
+      if (id) fresh.push(i);
+    });
+    this.belt.set(o.grenades);
+    const lost = !this.slots[this.active];
+    if (lost) this.active = 1;
+    if (!this.slots[this.previous]) this.previous = 2;
+    if (fresh.length || lost || (this.holding && this.belt.empty)) this.wield(fresh[0] ?? this.active, emit);
+  }
 
   /** Volta ao jogo em outro ponto, com o equipamento do começo. */
   respawn(at: P3, yaw: number): void {

@@ -1,5 +1,6 @@
 import type { Simulation } from '../core/Simulation';
 import type { LevelDef } from '../levels/types';
+import { SQUADS } from '../match/squads';
 import { h } from './dom';
 import { Hud } from './Hud';
 
@@ -43,7 +44,7 @@ export class Minimap {
     this.since += dt;
     if (this.since < 0.05 || this.el.hidden) return;
     this.since = 0;
-    const c = this.ctx, p = sim.player, m = this.level.bounds.min;
+    const c = this.ctx, p = sim.bomb?.watching ?? sim.player, m = this.level.bounds.min;
     const zoom = 0.78;
     c.clearRect(0, 0, SIZE, SIZE);
     c.save();
@@ -54,7 +55,7 @@ export class Minimap {
     c.scale(zoom, zoom);
     c.drawImage(this.plan, (m[0] - p.pos.x) * SCALE, (m[2] - p.pos.z) * SCALE);
     const dot = (x: number, z: number, r: number, fill: string): void => { c.fillStyle = fill; c.beginPath(); c.arc((x - p.pos.x) * SCALE, (z - p.pos.z) * SCALE, r, 0, 7); c.fill(); };
-    const [ours, theirs] = sim.match?.board.sides ?? [];
+    const [ours, theirs] = sim.match?.board.sides ?? sim.bomb?.rules.squads.map((s) => SQUADS[s]) ?? [];
     // Só aparecem inimigos que se revelaram atirando ou perseguindo à vista.
     // Aliados aparecem sempre.
     for (const e of sim.enemies) if (e.alive && e.team === 0) dot(e.pos.x, e.pos.z, 4.5, ours?.color ?? '#8fd0c8');

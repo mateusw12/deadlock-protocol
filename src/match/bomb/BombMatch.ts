@@ -98,6 +98,12 @@ export class BombMatch {
     return true;
   }
 
+  /** Gasta um item de uso único, como granada. */
+  use(id: number, item: string): void {
+    const m = this.crew[id], i = m ? m.items.indexOf(item) : -1;
+    if (m && i >= 0) m.items = m.items.filter((_, k) => k !== i);
+  }
+
   /** Morte de `victim` em `at`; `by` nulo é queda sem autor. O fim por eliminação sai no próximo `update`. */
   kill(by: number | null, victim: number, at: P3): void {
     const v = this.crew[victim];

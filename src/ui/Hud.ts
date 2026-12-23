@@ -88,7 +88,7 @@ export class Hud {
 
   update(dt: number, sim: Simulation, cam: PerspectiveCamera, scores = false): void {
     this.versus?.update(sim, cam, scores);
-    this.flag('down', this.versus !== null && !sim.player.alive);
+    this.flag('down', sim.mode !== null && !sim.player.alive);
     const p = sim.player, w = p.weapon;
     this.text('hp', String(Math.ceil(p.health)));
     this.text('ar', String(Math.ceil(p.armor)));
@@ -129,10 +129,10 @@ export class Hud {
     this.flag('scoped', w.def.scope && p.aim > 0.8);
     this.flag('running', p.sprinting && (holding || !w.def.melee));
     // Interação.
-    const near = sim.nearTerminal;
-    this.flag('can-use', near !== null || sim.nearUse !== null);
-    this.flag('tap', near === null);
-    if (!near && sim.nearUse) this.text('promptText', sim.nearUse);
+    const near = sim.nearTerminal, bomb = sim.bomb?.chance ?? null;
+    this.flag('can-use', near !== null || sim.nearUse !== null || bomb !== null);
+    this.flag('tap', near === null && bomb === null);
+    if (bomb) { this.text('promptText', bomb === 'plant' ? 'Segure para plantar a bomba' : 'Segure para desarmar a bomba'); this.style('promptBar', 'transform', `scaleX(${(sim.bomb!.rules.action?.progress ?? 0).toFixed(3)})`); } else if (!near && sim.nearUse) this.text('promptText', sim.nearUse);
     if (near) { const t = sim.level.terminals.find((q) => q.id === near); this.text('promptText', `Segure para usar: ${t?.label ?? ''}`); this.style('promptBar', 'transform', `scaleX(${sim.interact.toFixed(3)})`); }
 
     this.hitT -= dt;

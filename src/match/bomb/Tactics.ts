@@ -37,6 +37,8 @@ const DRIVEN = 14;
 const ESCORT = 26;
 /** Com este tempo de rodada, o ataque entra do jeito que estiver. */
 const HURRY = 45;
+/** Com a bomba na mão do jogador, a esta distância o ponto escolhido fica claro. */
+const LEAD = 20;
 /** Perto do ponto: adversário visto aqui chama reforço. */
 const ALARM = 26;
 /** Segundos sem notícia até a defesa voltar a se dividir. */
@@ -155,6 +157,8 @@ export class Tactics {
   private defuser(bots: readonly Bot[]): Bot | null {
     const { m } = this, now = m.action;
     if (m.bomb.state !== 'planted') return null;
+    // O jogador já está nisso: os bots dão cobertura.
+    if (now && !bots.some((b) => b.id === now.by)) return null;
     const at = m.bomb.at, side = bots.filter((b) => b.team !== m.attacker), needs = (b: Bot): number => this.travel(b, at) + m.defuseTime(b.id);
     return side.find((b) => now?.by === b.id) ?? side.reduce<Bot | null>((best, b) => (!best || needs(b) < needs(best) ? b : best), null);
   }
@@ -164,7 +168,7 @@ export class Tactics {
   private review(bots: readonly Bot[]): void {
     const attack = bots.filter((b) => b.team === this.m.attacker), defense = bots.filter((b) => b.team !== this.m.attacker);
     if (this.m.phase === 'planted' && !this.planted) this.onPlant(attack, defense);
-    if (this.planted) { this.guard(attack, defense); this.retake(defense); return; }
+    if (this.planted) { this.guard(attack); this.retake(defense); return; }
     this.advance(attack);
     this.defend(defense);
   }
@@ -184,6 +188,7 @@ export class Tactics {
       for (const b of bots) this.order(b, b === first ? bomb.at : this.plans.get(b.id)!.spot, { run: true, focus: true, far: b === first ? DRIVEN : ESCORT });
       return;
     }
+    if (this.carrier && !bots.some((b) => b.body === this.carrier)) this.follow(bots, this.carrier);
     if (!this.pushing) {
       if (this.clock - this.started > this.goAt || m.left < HURRY) { this.pushing = true; this.pushedAt = this.contactAt = this.clock; }
     }
@@ -198,6 +203,22 @@ export class Tactics {
       // Quem leva a bomba para no meio do caminho até os outros abrirem espaço.
       const wait = !late && bots.length > 1 && this.clock - this.contactAt < CLEAR && this.clock - this.pushedAt < CLEAR_MAX;
       this.order(b, wait ? { ...b.body.pos } : this.plantSpot(b), { run: true, focus: true, far: wait ? Infinity : late ? 6 : DRIVEN, look: this.mid[this.target] });
+    }
+  }
+
+  /** O jogador leva a bomba: o time entra com ele no ponto de que ele se aproximar. */
+  private follow(bots: readonly Bot[], lead: TargetView): void {
+    const site = SITES.find((s) => flat(lead.pos, this.mid[s]) < LEAD);
+    if (!site) return;
+    if (!this.pushing) { this.pushing = true; this.pushedAt = this.contactAt = this.clock; }
+    const moved = site !== this.target, spots: P3[] = [];
+    this.target = site;
+    for (const b of bots) {
+      const p = this.plans.get(b.id)!;
+      // Ninguém mais espera a vez nem dá a volta.
+      p.delay = 0; p.via = null;
+      if (moved) p.spot = this.pick(this.area[site], this.mid[site], 3, 11, null, spots);
+      spots.push(p.spot);
     }
   }
 
@@ -223,10 +244,10 @@ export class Tactics {
   }
 
   /** Ataque depois de plantar: vigia a bomba e corre até quem tenta desarmar. */
-  private guard(bots: readonly Bot[], foes: readonly Bot[]): void {
+  private guard(bots: readonly Bot[]): void {
     const { bomb, action } = this.m, doors = this.ways.defense[this.target].doors;
     if (bomb.state !== 'planted') return;
-    const rush = action?.kind === 'defuse' && foes.length > 0;
+    const rush = action?.kind === 'defuse';
     for (const b of bots) this.order(b, rush ? bomb.at : this.plans.get(b.id)!.spot, { run: true, focus: true, stay: !rush, look: rush || b.id % 2 ? bomb.at : doors[b.id % doors.length]! });
   }
 

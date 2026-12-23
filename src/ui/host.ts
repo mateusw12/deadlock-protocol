@@ -1,5 +1,6 @@
 import type { Game } from '../core/Game';
 import type { Settings } from '../core/settings';
+import type { BombConfig } from '../match/bomb/config';
 import type { MatchConfig } from '../match/config';
 import type { ClientMsg } from '../net/protocol';
 import type { SaveData } from '../persistence/save';
@@ -36,6 +37,7 @@ export interface Host {
   play(index: number): void;
   freeplay(): void;
   playMatch(c: MatchConfig): void;
+  playBomb(c: BombConfig): void;
   /** Partida em rede local. */
   lan(): void;
   joinRoom(name: string): void;

@@ -40,7 +40,7 @@ export function boarding(app: Host, l: LevelDef, back: () => void, brief: HTMLEl
 }
 
 export function pauseScreen(app: Host): ScreenDef {
-  const r = app.game.run!, m = r.sim.match, net = r.net !== null, what = m ? 'partida' : 'fase', again = m ? () => app.playMatch(m.config) : () => app.play(r.level.index);
+  const r = app.game.run!, m = r.sim.match, b = r.sim.bomb, net = r.net !== null, what = m || b ? 'partida' : 'fase', again = m ? () => app.playMatch(m.config) : b ? () => app.playBomb(b.config) : () => app.play(r.level.index);
   const el = h('div', { class: 'screen pause', role: 'dialog', 'aria-label': net ? 'Menu da partida' : 'Jogo pausado' }, h('div', { class: 'pause-box' }, sign(r.level, 'h1'), h('p', { class: 'brief' }, net ? 'A partida em rede continua enquanto este menu está aberto.' : m ? `Faltam ${clock(Math.ceil(m.board.left))}.` : r.sim.objectives.current?.label ?? ''),
     m ? h('div', { class: 'pause-score', style: tint(m.board.sides) }, ...([0, 1] as const).map((t) => h('p', { class: t === 0 ? 'ours' : 'theirs' }, h('span', {}, m.board.sides[t].name, t === 0 ? h('small', {}, 'Seu time') : null), h('b', {}, String(m.board.score[t]))))) : null,
     h('nav', { class: 'menu-list' }, button('Continuar', () => { void app.resume(); }, { cls: 'item main', first: true }),

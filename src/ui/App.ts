@@ -2,6 +2,7 @@ import { Game } from '../core/Game';
 import { loadSettings, storeSettings, type Settings } from '../core/settings';
 import type { Simulation } from '../core/Simulation';
 import { LEVEL_COUNT } from '../levels';
+import type { BombConfig } from '../match/bomb/config';
 import { loadMatch, storeMatch, type MatchConfig } from '../match/config';
 import { Link, type LoadOrder, type RoomState } from '../net/Link';
 import type { ClientMsg } from '../net/protocol';
@@ -60,7 +61,7 @@ export class App implements Host {
       progress: (r, what) => this.loading?.progress(r, what),
       won: (o, sim) => this.won(o, sim),
       lost: (sim) => this.show(loseScreen(this, sim)),
-      over: (sim) => this.show(this.link ? lanResult(this, sim) : matchResult(this, sim)),
+      over: (sim) => { if (this.link) this.show(lanResult(this, sim)); else if (sim.match) this.show(matchResult(this, sim)); else this.quit(); },
       contextLost: () => this.contextLost(),
     }, debug);
     if (first) {
@@ -155,11 +156,13 @@ export class App implements Host {
     storeMatch(c);
     this.board(matchLoading(this, c), c.level, () => this.playMatch(c), c);
   }
-  private board(screen: LoadingScreen, index: number, retry: () => void, match?: MatchConfig, join?: () => Replica): void {
+  /** Modo com bomba no Galpão 12. Ainda sem botão no menu nem telas próprias: abre por `app.playBomb` com `?debug`. */
+  playBomb(c: BombConfig): void { this.board(loadingScreen(this, 0), 0, () => this.playBomb(c), c); }
+  private board(screen: LoadingScreen, index: number, retry: () => void, mode?: MatchConfig | BombConfig, join?: () => Replica): void {
     this.retry = retry;
     this.show(screen);
     this.loading = screen;
-    this.game.load(index, this.save, match, join).then((ok) => { if (ok && this.loading === screen) screen.ready(); }, (e: unknown) => this.failed(e));
+    this.game.load(index, this.save, mode, join).then((ok) => { if (ok && this.loading === screen) screen.ready(); }, (e: unknown) => this.failed(e));
   }
 
   // ---- rede local
