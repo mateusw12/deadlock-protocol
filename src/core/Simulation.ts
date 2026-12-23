@@ -311,7 +311,8 @@ export class Simulation {
     const p = this.player;
     const w = p.weapon;
     const spread = (p.spread * Math.PI) / 180;
-    const res = w.trigger(pull);
+    const loading = w.reloading > 0, res = w.trigger(pull);
+    if (loading && w.reloading <= 0) this.emit({ type: 'reloadEnd', cut: true });
     if (res === 'dry' || res === 'spin') this.emit({ type: res });
     if (res !== 'fire') return;
     p.shots++;

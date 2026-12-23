@@ -40,7 +40,7 @@ describe('loja', () => {
     expect(buyWeapon(newSave(), 'knife').ok).toBe(false);
   });
   it('as armas novas compram, equipam no espaço certo e respeitam a fase', () => {
-    for (const id of ['autopistol', 'pdw', 'battle', 'scout', 'lever', 'rotary'] as const) {
+    for (const id of ['autopistol', 'pdw', 'battle', 'scout', 'lever', 'rotary', 'minigun', 'pump', 'antimat', 'precision'] as const) {
       const w = WEAPONS[id];
       expect(buyWeapon(rich({ completed: w.requiresLevel - 1 }), id).ok, id).toBe(false);
       expect(ok(buyWeapon(rich({ completed: w.requiresLevel }), id))[w.slot], id).toBe(id);

@@ -2,10 +2,10 @@
 import json, struct, os
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../public/assets/models/weapons')
 BLADES = ('knife', 'karambit')
-OPTIC = ('carbine', 'smg', 'marksman', 'bullpup', 'dmr', 'drum', 'pdw', 'scout', 'rotary')
-EXTRA = {'lever': 'lever', 'rotary': 'barrels'}                                      # moving part besides mag and bolt
-PIVOT = (('revolver', 'mag'), ('lever', 'lever'), ('rotary', 'barrels'))              # nodes with their own origin
-for f in ('pistol', 'carbine', 'smg', 'shotgun', 'marksman', 'revolver', 'lmg', 'bullpup', 'dmr', 'drum', *BLADES, 'autopistol', 'pdw', 'battle', 'scout', 'lever', 'rotary', 'arms'):
+OPTIC = ('carbine', 'smg', 'marksman', 'bullpup', 'dmr', 'drum', 'pdw', 'scout', 'rotary', 'antimat', 'precision')
+EXTRA = {'lever': 'lever', 'rotary': 'barrels', 'minigun': 'barrels', 'pump': 'pump'}                                      # moving part besides mag and bolt
+PIVOT = (('revolver', 'mag'), ('lever', 'lever'), ('rotary', 'barrels'), ('minigun', 'barrels'))              # nodes with their own origin
+for f in ('pistol', 'carbine', 'smg', 'shotgun', 'marksman', 'revolver', 'lmg', 'bullpup', 'dmr', 'drum', *BLADES, 'autopistol', 'pdw', 'battle', 'scout', 'lever', 'rotary', 'minigun', 'pump', 'antimat', 'precision', 'arms'):
     p = os.path.join(D, f + '.glb')
     if not os.path.exists(p): print(f, 'MISSING'); continue
     b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n])

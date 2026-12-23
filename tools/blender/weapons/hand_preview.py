@@ -9,8 +9,8 @@ import hand_rig as rig
 from pose_specs import GRENADES
 SCR = os.environ['WPN_SCRATCH']
 HIP = dict(pistol=(.115, -.165, -.42), smg=(.12, -.2, -.36), carbine=(.12, -.205, -.36), shotgun=(.125, -.2, -.37), marksman=(.13, -.21, -.35), revolver=(.115, -.165, -.42), bullpup=(.12, -.2, -.34), drum=(.125, -.205, -.36), dmr=(.125, -.205, -.35), lmg=(.13, -.215, -.35),
-           autopistol=(.115, -.165, -.42), pdw=(.12, -.2, -.34), battle=(.125, -.205, -.36), scout=(.12, -.205, -.36), lever=(.12, -.195, -.36), rotary=(.13, -.24, -.34), knife=(.15, -.16, -.4), karambit=(.15, -.16, -.4))
-EYE = dict(pistol=.36, smg=.24, carbine=.22, shotgun=.24, marksman=.12, revolver=.36, bullpup=.22, drum=.24, dmr=.1, lmg=.2, autopistol=.36, pdw=.22, battle=.22, scout=.12, lever=.24, rotary=.3)
+           autopistol=(.115, -.165, -.42), pdw=(.12, -.2, -.34), battle=(.125, -.205, -.36), scout=(.12, -.205, -.36), lever=(.12, -.195, -.36), rotary=(.13, -.24, -.34), minigun=(.15, -.265, -.36), pump=(.125, -.2, -.37), antimat=(.14, -.225, -.35), precision=(.125, -.205, -.35), knife=(.15, -.16, -.4), karambit=(.15, -.16, -.4))
+EYE = dict(pistol=.36, smg=.24, carbine=.22, shotgun=.24, marksman=.12, revolver=.36, bullpup=.22, drum=.24, dmr=.1, lmg=.2, autopistol=.36, pdw=.22, battle=.22, scout=.12, lever=.24, rotary=.3, minigun=.34, pump=.26, antimat=.12, precision=.12)
 KNIVES = ('knife', 'karambit')
 G2B = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))      # game axes to Blender axes
 

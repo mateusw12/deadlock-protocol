@@ -424,14 +424,14 @@ def marksman():
             (T('num'), -1, 104, 44, 20, 17, k), (T('num'), 1, 104, 44, 20, 17, k), (T('arrow'), -1, 160, 60, 8, 8, k)]
 
 
-def scope(y, z):
+def scope(y, z, n=36):
     """Hollow tube scope, y = rear of the ocular."""
     out = [(y, 20.5), (y + 3, 22.5), (y + 42, 22.5), (y + 45, 21), (y + 60, 17), (y + 122, 17), (y + 122, 19), (y + 160, 19), (y + 160, 17), (y + 214, 17), (y + 250, 27), (y + 254, 28.5), (y + 330, 28.5), (y + 333, 30), (y + 344, 30), (y + 345, 28.5)]
     inn = [(y + 345, 27), (y + 262, 26), (y + 216, 15.4), (y + 60, 15.4), (y + 44, 18.6), (y, 19.2)]
-    g.lathe(out + inn, 'metal', (0, z), 36, closed=True, sharp=28)
+    g.lathe(out + inn, 'metal', (0, z), n, closed=True, sharp=28)
     for i in range(5):
         a = y + 9 + i * 6.8
-        g.lathe([(a, 23.2), (a + 2.4, 23.2), (a + 2.4, 21.8), (a, 21.8)], 'rubber', (0, z), 36, closed=True)
+        g.lathe([(a, 23.2), (a + 2.4, 23.2), (a + 2.4, 21.8), (a, 21.8)], 'rubber', (0, z), n, closed=True)
     g.lathe([(y + 47, 21.4), (y + 49, 22.6), (y + 60, 22.6), (y + 62, 20.6), (y + 62, 16), (y + 47, 16)], 'metal2', (0, z), 24, closed=True, sharp=28)
     g.cyl((-17, y + 54, z + 17), 3, 12, 'X', 'metal2', 10)
     yt = y + 141
@@ -520,7 +520,7 @@ def pistol():
     return [(T('pistol'), -1, -6, 58, 44, 10, (.55, .55, .53)), (T('pistol'), 1, -12, 50.5, 34, 7.8, (.5, .5, .48))]
 
 
-for F2 in ('weapons2.py', 'weapons3.py'):
+for F2 in ('weapons2.py', 'weapons3.py', 'weapons4.py', 'weapons5.py'):
     if gid not in globals(): F2 = os.path.join(HERE, F2); exec(compile(open(F2, encoding='utf8').read(), F2, 'exec'))
 dec = globals()[gid]()
 if mode == 'shape':
@@ -528,7 +528,7 @@ if mode == 'shape':
     g.empties and None
     for o in list(bpy.data.objects):
         if o.hide_render: bpy.data.objects.remove(o)
-    for n in ('body', 'mag', 'bolt', 'lever', 'barrels'):
+    for n in ('body', 'mag', 'bolt', 'lever', 'barrels', 'pump'):
         if not g.parts[n]: continue
         g.parts[n] = [join(g.parts[n], n)]; cull_hidden(g.parts[n][0])
     t = {n: sum(tris(o) for o in v) for n, v in g.parts.items()}
@@ -539,5 +539,5 @@ if mode == 'shape':
     shot(os.path.join(SCR, gid + '_shape.png'), 'l34', fast=True)
     shot(os.path.join(SCR, gid + '_shapeR.png'), 'r34', fast=True)
 else:
-    em = (.05, .9, .35) if gid in ('pistol', 'shotgun', 'revolver', 'lmg', 'autopistol', 'battle', 'lever') else None
+    em = (.05, .9, .35) if gid in ('pistol', 'shotgun', 'revolver', 'lmg', 'autopistol', 'battle', 'lever', 'minigun', 'pump') else None
     finish(g, gid, OUT, res=1024 if mode == 'fast' else 2048, samples=4 if mode == 'fast' else 10, decals=dec, emissive=em)

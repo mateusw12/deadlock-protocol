@@ -24,8 +24,10 @@ export type SimEvent =
   | { type: 'impact'; p: P3; n: P3; surface: SurfaceKind; byPlayer: boolean; blade?: boolean }
   | { type: 'dry' }
   | { type: 'spin' }
-  | { type: 'reloadStart'; seconds: number }
-  | { type: 'reloadEnd' }
+  /** `next`: mais um cartucho da mesma recarga. */
+  | { type: 'reloadStart'; seconds: number; next?: boolean }
+  /** `cut`: interrompida por um disparo. */
+  | { type: 'reloadEnd'; cut?: boolean }
   | { type: 'switch'; weapon: WeaponId }
   | { type: 'enemyHit'; id: number; p: P3; head: boolean; killed: boolean; armored: boolean; blade: boolean; /** Rumo do disparo. */ dir: P3; /** Vida perdida. */ dealt: number; /** Quem acertou; -1 é o jogador. */ by: number }
   /** `power`: empurrão no corpo, em m/s. */
@@ -41,10 +43,10 @@ export type SimEvent =
   | { type: 'playerDeath' }
   /** Partida livre: `by` e `victim` são participantes; `by` nulo é queda sem autor. */
   | { type: 'kill'; by: number | null; victim: number; weapon: WeaponId | GrenadeId; head: boolean }
-  | { type: 'playerSpawn' }
-  | { type: 'lastMinute' }
   /** Modo com bomba: fases, bomba e resultado das rodadas. */
   | { type: 'bomb'; event: BombEvent }
+  | { type: 'playerSpawn' }
+  | { type: 'lastMinute' }
   | { type: 'matchOver'; winner: Team | null }
   | { type: 'footstep'; player: boolean; p: P3; surface: SurfaceKind; loud: number }
   /** Peças da fase que reagiram. */

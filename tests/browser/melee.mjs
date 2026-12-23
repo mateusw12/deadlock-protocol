@@ -13,7 +13,7 @@ const gun = () => p.locator('.gun-name').innerText();
 await p.evaluate(() => { app.setSettings({ quality: 'low', autoResolution: false, resolution: 0.6 }); app.commit({ ...app.save, credits: 9000, completed: 5 }); app.menu(); });
 
 await p.getByRole('button', { name: 'Loja' }).click(); await p.waitForTimeout(1500);
-ok('vinte e um itens de combate em cinco grupos', (await p.locator('.stock .row').count()) === 27 && (await p.locator('.stock h2').allInnerTexts()).length === 6);
+ok('vinte e oito itens de combate em seis grupos', (await p.locator('.stock .row').count()) === 34 && (await p.locator('.stock h2').allInnerTexts()).length === 7);
 await p.locator('.row', { hasText: 'Mandacaru' }).click(); await p.locator('.offer .primary:focus').waitFor(); await p.keyboard.press('Enter');
 ok('comprou a Mandacaru', await until(async () => (await save()).primary === 'lever'));
 await p.waitForTimeout(2500); await shot('loja-arma');

@@ -210,7 +210,7 @@ describe('troca de equipamento', () => {
 
 describe('metralhadora rotativa e cadência', () => {
   const base = computeStats({});
-  const shots = (id: 'rotary' | 'smg' | 'lmg', seconds: number): number => { const w = new WeaponState(WEAPONS[id], base); let n = 0; for (let i = 0; i < seconds * 60; i++) { w.update(1 / 60); if (w.trigger(true) === 'fire') n++; } return n; };
+  const shots = (id: 'rotary' | 'minigun' | 'smg' | 'lmg', seconds: number): number => { const w = new WeaponState(WEAPONS[id], base); let n = 0; for (let i = 0; i < seconds * 60; i++) { w.update(1 / 60); if (w.trigger(true) === 'fire') n++; } return n; };
   it('gira antes de atirar e perde o giro ao soltar', () => {
     const w = new WeaponState(WEAPONS.rotary, base);
     expect(w.trigger(true)).toBe('spin');
@@ -223,6 +223,8 @@ describe('metralhadora rotativa e cadência', () => {
   it('a cadência real é a da ficha', () => {
     expect(shots('rotary', 3.6)).toBeGreaterThanOrEqual(59);
     expect(shots('rotary', 3.6)).toBeLessThanOrEqual(61);
+    expect(shots('minigun', 2.9)).toBeGreaterThanOrEqual(29);
+    expect(shots('minigun', 2.9)).toBeLessThanOrEqual(31);
     expect(shots('smg', 2)).toBeGreaterThanOrEqual(29);
     expect(shots('lmg', 3)).toBeGreaterThanOrEqual(34);
     expect(shots('lmg', 3)).toBeLessThanOrEqual(36);

@@ -1,4 +1,4 @@
-export type GunId = 'pistol' | 'smg' | 'carbine' | 'shotgun' | 'marksman' | 'revolver' | 'bullpup' | 'drum' | 'dmr' | 'lmg' | 'autopistol' | 'pdw' | 'battle' | 'scout' | 'lever' | 'rotary';
+export type GunId = 'pistol' | 'smg' | 'carbine' | 'shotgun' | 'marksman' | 'revolver' | 'bullpup' | 'drum' | 'dmr' | 'lmg' | 'autopistol' | 'pdw' | 'battle' | 'scout' | 'lever' | 'rotary' | 'minigun' | 'pump' | 'antimat' | 'precision';
 export type KnifeId = 'knife' | 'karambit';
 export type WeaponId = GunId | KnifeId;
 /** Também é o nome do campo do save que guarda a escolha do espaço. */
@@ -40,8 +40,10 @@ export interface WeaponDef {
   capacity: number;
   /** Munição de reserva no início de cada fase. */
   reserve: number;
-  /** Segundos. */
+  /** Segundos; com `perShell`, por cartucho. */
   reloadTime: number;
+  /** Recarrega um cartucho por vez, e um disparo interrompe. */
+  perShell?: boolean;
   /** Dispersão base e máxima, em graus. */
   spread: number;
   spreadMax: number;
@@ -210,6 +212,38 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     spread: 1.5, spreadMax: 4, spreadPerShot: 0.12, spreadRecovery: 5, aimSpread: 0.6,
     range: 24, rangeMax: 70, minDamage: 12, headshot: 1.5, recoil: 0.5, recoilSide: 0.5,
     aimZoom: 0.85, scope: false, spinUp: 0.6, mobility: 0.68, cost: 4300, requiresLevel: 4,
+  },
+  minigun: {
+    id: 'minigun', name: 'Tormenta', kind: 'Metralhadora giratória', slot: 'primary', weight: 'heavy',
+    description: 'Caixa de cem tiros e canos grossos. Bate mais forte que a Furacão, mas pesa e demora mais a girar.',
+    damage: 32, pellets: 1, fireRate: 900, automatic: true, capacity: 100, reserve: 200, reloadTime: 6.4,
+    spread: 1.4, spreadMax: 4.4, spreadPerShot: 0.16, spreadRecovery: 5, aimSpread: 0.6,
+    range: 30, rangeMax: 80, minDamage: 19, headshot: 1.5, recoil: 0.8, recoilSide: 0.7,
+    aimZoom: 0.85, scope: false, spinUp: 0.9, mobility: 0.62, cost: 5200, requiresLevel: 4,
+  },
+  pump: {
+    id: 'pump', name: 'Cascavel', kind: 'Escopeta de bombear', slot: 'primary', weight: 'heavy',
+    description: 'Um disparo resolve de perto. Bombeia a cada tiro e recarrega cartucho a cartucho, sem travar quem precisa atirar.',
+    damage: 22, pellets: 9, fireRate: 68, automatic: false, capacity: 8, reserve: 32, reloadTime: 0.55, perShell: true,
+    spread: 2.9, spreadMax: 5, spreadPerShot: 0.9, spreadRecovery: 4, aimSpread: 0.75,
+    range: 10, rangeMax: 28, minDamage: 5, headshot: 1.4, recoil: 4.2, recoilSide: 0.7,
+    aimZoom: 0.86, scope: false, mobility: 0.9, cost: 2200, requiresLevel: 2,
+  },
+  antimat: {
+    id: 'antimat', name: 'Harpia', kind: 'Fuzil antimaterial', slot: 'primary', weight: 'heavy',
+    description: 'Calibre .50 de ferrolho. Um tiro no corpo basta, mesmo contra colete leve. Errar custa caro.',
+    damage: 160, pellets: 1, fireRate: 36, automatic: false, capacity: 5, reserve: 20, reloadTime: 3.8,
+    spread: 3.2, spreadMax: 6, spreadPerShot: 2, spreadRecovery: 3.5, aimSpread: 0.012,
+    range: 120, rangeMax: 240, minDamage: 140, headshot: 2, recoil: 6, recoilSide: 0.9,
+    aimZoom: 0.18, scope: true, mobility: 0.74, cost: 4500, requiresLevel: 4,
+  },
+  precision: {
+    id: 'precision', name: 'Tocaia', kind: 'Rifle de precisão', slot: 'primary', weight: 'medium',
+    description: 'Semiautomático de madeira com luneta média. Dois tiros no corpo, e o segundo não demora.',
+    damage: 72, pellets: 1, fireRate: 150, automatic: false, capacity: 10, reserve: 50, reloadTime: 2.7,
+    spread: 1.6, spreadMax: 4.4, spreadPerShot: 1.1, spreadRecovery: 4.8, aimSpread: 0.035,
+    range: 75, rangeMax: 160, minDamage: 58, headshot: 2.3, recoil: 2.5, recoilSide: 0.5,
+    aimZoom: 0.34, scope: true, mobility: 0.92, cost: 3400, requiresLevel: 3,
   },
   knife: knife({
     id: 'knife', name: 'Ferrão', kind: 'Faca de combate', description: 'Sempre no cinto. Silenciosa, e fatal na estocada pelas costas.', cost: 0, requiresLevel: 0,

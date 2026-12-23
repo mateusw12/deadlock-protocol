@@ -387,8 +387,9 @@ export class Game {
           right.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
           fx.shell(w.copy(vm.muzzleWorld(cam, v)).addScaledVector(fwd, -0.35), right, p.pos.y);
         };
-        // A de alavanca só solta o cartucho quando a alavanca abre.
-        if (def.id === 'lever') this.later(r, 0.16, () => { if (p.weapon.def === def) { a.play('leverCycle', { gain: 0.6 }); eject(); } });
+        // Alavanca e bomba só soltam o cartucho quando abrem.
+        const cycle = def.id === 'lever' ? 'leverCycle' : def.id === 'pump' ? 'pumpCycle' : null;
+        if (cycle) this.later(r, 0.16, () => { if (p.weapon.def === def) { a.play(cycle, { gain: 0.6 }); eject(); } });
         else eject();
         break;
       }
@@ -406,7 +407,7 @@ export class Game {
         break;
       case 'flashed': r.flash.hit(e.strength); if (e.strength > 0.15) a.play('ringing', { gain: 0.5 * e.strength }); break;
       case 'enemyStunned': r.enemies.get(e.id)?.hit(); break;
-      case 'spin': a.play('spinUp', { gain: 0.5, minGap: 0.4 }); break;
+      case 'spin': a.play('spinUp', { gain: 0.5, rate: 0.6 / (p.weapon.def.spinUp ?? 0.6), minGap: 0.4 }); break;
       case 'swing': vm.swing(e.kind, e.side, e.seconds, e.windup); a.play(e.kind, { gain: 0.6, rate: 0.93 + Math.random() * 0.14 }); break;
       case 'inspect': vm.inspect(); a.play('bladeDraw', { gain: 0.25 }); break;
       case 'impact':
@@ -417,11 +418,18 @@ export class Game {
       case 'dry': a.play('dry', { gain: 0.7 }); break;
       case 'reloadStart':
         vm.reload(e.seconds);
+        if (p.weapon.def.perShell) {
+          this.later(r, e.seconds * 0.55, () => { if (p.weapon.reloading > 0) a.play('shellIn', { gain: 0.6, rate: 0.95 + Math.random() * 0.1 }); });
+          break;
+        }
         a.play('magOut', { gain: 0.6 });
         this.later(r, e.seconds * 0.68, () => { if (p.weapon.reloading > 0) a.play('magIn', { gain: 0.7 }); });
         this.later(r, e.seconds * 0.8, () => { if (p.weapon.reloading > 0) a.play('bolt', { gain: 0.6 }); });
         break;
-      case 'reloadEnd': vm.stopReload(); break;
+      case 'reloadEnd':
+        vm.stopReload();
+        if (p.weapon.def.perShell && !e.cut) { vm.rack(); this.later(r, 0.24, () => { if (p.weapon.def.perShell) a.play('pumpCycle', { gain: 0.6 }); }); }
+        break;
       case 'switch': vm.setWeapon(e.weapon); a.play(p.weapon.def.melee ? 'bladeDraw' : 'switch', { gain: 0.6 }); break;
       case 'enemyHit':
         r.blood.hit(e.p, e.dir, e);

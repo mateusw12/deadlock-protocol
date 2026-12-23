@@ -1,7 +1,7 @@
 """How each weapon is held, as starting points and targets for poses.py. cm, game axes; left hands are written mirrored in X (as if they were right hands)."""
 import numpy as np
 
-ORDER = ['pistol', 'revolver', 'smg', 'carbine', 'shotgun', 'marksman', 'bullpup', 'drum', 'dmr', 'lmg', 'autopistol', 'pdw', 'battle', 'scout', 'lever', 'rotary', 'knife', 'karambit']
+ORDER = ['pistol', 'revolver', 'smg', 'carbine', 'shotgun', 'marksman', 'bullpup', 'drum', 'dmr', 'lmg', 'autopistol', 'pdw', 'battle', 'scout', 'lever', 'rotary', 'minigun', 'pump', 'antimat', 'precision', 'knife', 'karambit']
 GRENADES = ['frag', 'smoke', 'flash']
 EXTRA = ['shield']
 KNIVES = ('knife', 'karambit')
@@ -55,7 +55,7 @@ def left(g, E):
     s = dict(fwd=(-.62, .05, -.78), back=(.35, -.93, 0), at=h + (.6, .1, 0), touch=dict(mid=1.2, base=1.2, heel=.6, thumb3=1., thumb2=.6, index2=.7, index3=1.1, middle2=.8, middle3=1.2, ring2=.8, ring3=1.2, pinky2=.7, pinky3=1.), elbow=(.55, -.66, .52), start=SOFT)
     if g == 'carbine': s['at'] = h + (.6, .1, 3.8)                                # clear of the sling ring
     if g in ('smg', 'dmr'): s.update(back=(.6, -.8, 0), fwd=(-.55, -.1, -.82), at=h + (.6, .1, 2.6 if g == 'smg' else 0), aim=dict(thumb3=(h + (2.4, 3.6, -5), .8)))      # thumb forwards along the side
-    if g in ('shotgun', 'marksman', 'rotary'): s.update(back=(.1, -1, 0), fwd=(-.5, 0, -.86))     # palm up under the fore-end
+    if g in ('shotgun', 'marksman', 'rotary', 'minigun', 'pump', 'antimat'): s.update(back=(.1, -1, 0), fwd=(-.5, 0, -.86))     # palm up under the fore-end
     return s
 
 
@@ -63,12 +63,13 @@ def reload_(g, E):
     side = dict(fwd=(-.4, 0, -.9), back=(.9, 0, .1), elbow=(.5, -.66, .55), start=dict(FIST, index=(-2, 50, 55, 30), middle=(0, 52, 55, 30), ring=(1, 54, 55, 30), pinky=(3, 54, 52, 30)), touch=dict(WRAP, mid=1.2, base=1., thumb3=1., thumb2=.5))
     drum = dict(side, fwd=(-.55, .1, -.8), back=(.62, -.78, 0), start=dict(SOFT, index=(-8, 30, 30, 20), middle=(-1, 32, 32, 20), ring=(4, 34, 32, 20), pinky=(10, 34, 30, 20)))
     cup = dict(side, fwd=(-.5, .15, -.85), back=(.3, -.95, 0), start=SOFT)
-    at = dict(smg=(side, (1.4, -6.5, -9.8)), carbine=(side, (1.4, -6, -11.5)), dmr=(side, (1.5, -4, -11.4)), marksman=(cup, (.6, -4.7, -11.4)), battle=(side, (1.5, -6, -12.5)), scout=(side, (1.4, -6, -10.4)), bullpup=(cup, (.6, -2.9, 21)),
+    at = dict(smg=(side, (1.4, -6.5, -9.8)), carbine=(side, (1.4, -6, -11.5)), dmr=(side, (1.5, -4, -11.4)), marksman=(cup, (.6, -4.7, -11.4)), battle=(side, (1.5, -6, -12.5)), scout=(side, (1.4, -6, -10.4)), precision=(side, (1.4, -4, -11)), antimat=(cup, (.6, -8.1, -13.2)), bullpup=(cup, (.6, -2.9, 21)),
               drum=(drum, (3, -5.5, -14.6)), lmg=(drum, (2.4, -6.5, -13.4)), rotary=(drum, (3.5, -9, -12)), pistol=(cup, (.4, -6.4, 1.2)), autopistol=(side, (1.6, -10, 3.2)), revolver=(dict(side, fwd=(-.4, .35, -.8), back=(.72, -.68, 0)), (2.6, 4.2, -4)),
-              shotgun=(dict(side, fwd=(-.2, .55, -.8), back=(.95, 0, 0), start=SOFT), (4.4, 6, -7.5)), pdw=(dict(side, fwd=(-.7, .15, -.7), back=(.5, .85, 0), start=SOFT), (1, 13.3, 6)), lever=(cup, (-.4, 4.6, -7.5)))
+              shotgun=(dict(side, fwd=(-.2, .55, -.8), back=(.95, 0, 0), start=SOFT), (4.4, 6, -7.5)), pdw=(dict(side, fwd=(-.7, .15, -.7), back=(.5, .85, 0), start=SOFT), (1, 13.3, 6)), lever=(cup, (-.4, 4.6, -7.5)),
+              minigun=(drum, (4.2, -10.2, -14.6)), pump=(dict(cup, only=('mag',)), (.4, 3.6, -7.6)))      # pump: the shell alone, the receiver only opens around it
     if g not in at: return None
     s, p = at[g]; s = dict(s, at=p, squash=.1)
-    if g in ('smg', 'carbine', 'dmr', 'battle', 'scout'): s['tries'] = [((1.2, 0, .6), (5, -15, 3, 10, 10)), ((1.2, 0, 1.6), (25, -15, 0, 5, 5)), ((2, 0, 0), (-10, -25, -10, 5, 5))]
+    if g in ('smg', 'carbine', 'dmr', 'battle', 'scout', 'precision'): s['tries'] = [((1.2, 0, .6), (5, -15, 3, 10, 10)), ((1.2, 0, 1.6), (25, -15, 0, 5, 5)), ((2, 0, 0), (-10, -25, -10, 5, 5))]
     return s
 
 

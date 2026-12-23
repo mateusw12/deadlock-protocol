@@ -9,7 +9,7 @@ import type { WeaponId } from '../data/weapons';
 /** Osso em destaque na figura para cada melhoria. */
 const SPOT: Record<UpgradeId, string> = { reserve: 'hips', armor: 'chest', mobility: 'foot_l', reload: 'hand_r', vitality: 'neck', stability: 'forearm_l' };
 /** Para onde cada peça se afasta na vista explodida. */
-const EXPLODE: Record<string, readonly [number, number, number]> = { mag: [0, -0.16, 0.02], bolt: [0, 0.09, 0.04], lens: [0, 0.07, 0], lever: [0, -0.12, 0], barrels: [0, 0, -0.18], pin: [-0.05, 0.02, 0] };
+const EXPLODE: Record<string, readonly [number, number, number]> = { mag: [0, -0.16, 0.02], bolt: [0, 0.09, 0.04], lens: [0, 0.07, 0], lever: [0, -0.12, 0], barrels: [0, 0, -0.18], pump: [0, -0.1, -0.04], pin: [-0.05, 0.02, 0] };
 
 interface Plan { root: Group; parts: { o: Object3D; dir: Vector3 }[]; size: Vector3; spots: Map<string, Vector3>; /** Mostrada de frente, e não de perfil como as armas. */ front: boolean }
 

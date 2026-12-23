@@ -1,6 +1,6 @@
 # Linha Morta
 
-FPS single-player para navegador: cinco fases, três tipos de inimigo, dezesseis armas de fogo e duas facas fictícias, granadas, coletes, escudo, loja e upgrades. TypeScript, Vite, Three.js (WebGL 2) e Rapier. Sem servidor: o progresso fica no `localStorage`.
+FPS single-player para navegador: cinco fases, três tipos de inimigo, vinte armas de fogo e duas facas fictícias, granadas, coletes, escudo, loja e upgrades. TypeScript, Vite, Three.js (WebGL 2) e Rapier. Sem servidor: o progresso fica no `localStorage`.
 
 Próxima tarefa: modo principal 5 contra 5 com bomba. Plano e pendências em [docs/A_FAZER.md](docs/A_FAZER.md).
 

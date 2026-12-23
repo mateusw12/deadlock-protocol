@@ -13,18 +13,23 @@ import { ShieldHold } from './ShieldHold';
 
 /** Peça móvel e sua posição de repouso. */
 interface Piece { o: Object3D; rest: Vector3 }
-interface Gun { root: Object3D; mag?: Piece; bolt?: Piece; lever?: Object3D; barrels?: Object3D; sight: Vector3; muzzle: Object3D; reflex: boolean; }
+interface Gun { root: Object3D; mag?: Piece; bolt?: Piece; lever?: Object3D; pump?: Piece; barrels?: Object3D; sight: Vector3; muzzle: Object3D; reflex: boolean; }
 /** Posição de quadril por arma: direita, baixo, frente. */
 const HIP: Record<WeaponId, readonly [number, number, number]> = {
   pistol: [0.115, -0.165, -0.42], smg: [0.12, -0.2, -0.36], carbine: [0.12, -0.205, -0.36], shotgun: [0.125, -0.2, -0.37], marksman: [0.13, -0.21, -0.35],
   revolver: [0.115, -0.165, -0.42], bullpup: [0.12, -0.2, -0.34], drum: [0.125, -0.205, -0.36], dmr: [0.125, -0.205, -0.35], lmg: [0.13, -0.215, -0.35],
-  autopistol: [0.115, -0.165, -0.42], pdw: [0.12, -0.2, -0.34], battle: [0.125, -0.205, -0.36], scout: [0.12, -0.205, -0.36], lever: [0.12, -0.195, -0.36], rotary: [0.13, -0.24, -0.34],
+  autopistol: [0.115, -0.165, -0.42], pdw: [0.12, -0.2, -0.34], battle: [0.125, -0.205, -0.36], scout: [0.12, -0.205, -0.36], lever: [0.12, -0.195, -0.36], rotary: [0.13, -0.24, -0.34], minigun: [0.15, -0.265, -0.36], pump: [0.125, -0.2, -0.37],
+  antimat: [0.14, -0.225, -0.35], precision: [0.125, -0.205, -0.35],
   knife: [0.15, -0.16, -0.4], karambit: [0.15, -0.16, -0.4],
 };
 /** Distância do olho à mira. */
-const EYE: Record<WeaponId, number> = { pistol: 0.36, smg: 0.24, carbine: 0.22, shotgun: 0.24, marksman: 0.12, revolver: 0.36, bullpup: 0.22, drum: 0.24, dmr: 0.1, lmg: 0.2, autopistol: 0.36, pdw: 0.22, battle: 0.22, scout: 0.12, lever: 0.24, rotary: 0.3, knife: 0.4, karambit: 0.4 };
+const EYE: Record<WeaponId, number> = { pistol: 0.36, smg: 0.24, carbine: 0.22, shotgun: 0.24, marksman: 0.12, revolver: 0.36, bullpup: 0.22, drum: 0.24, dmr: 0.1, lmg: 0.2, autopistol: 0.36, pdw: 0.22, battle: 0.22, scout: 0.12, lever: 0.24, rotary: 0.3, minigun: 0.34, pump: 0.26, antimat: 0.12, precision: 0.12, knife: 0.4, karambit: 0.4 };
 /** Para onde o carregador sai na recarga; sem entrada, cai para baixo. */
-const MAG_OUT: Partial<Record<WeaponId, Vector3>> = { revolver: new Vector3(-0.1, -0.03, 0), pdw: new Vector3(-0.8, -0.25, 0.25) };
+const MAG_OUT: Partial<Record<WeaponId, Vector3>> = { revolver: new Vector3(-0.1, -0.03, 0), pdw: new Vector3(-0.8, -0.25, 0.25), pump: new Vector3(-0.2, -1, 0.35) };
+/** Curso da telha e do cartucho até a janela de carga, em metros. */
+const PUMP_TRAVEL = 0.055;
+const SHELL_NEAR = 0.03;
+const SHELL_FAR = 0.17;
 const DOWN = new Vector3(0, -1, 0);
 const ONE = new Vector3(1, 1, 1);
 const SLIDE = new Set<WeaponId>(['pistol', 'autopistol']);
@@ -55,7 +60,7 @@ export class ViewModel {
   private left: Object3D | undefined;
   private readonly body = new Matrix4();
   private readonly held = new Matrix4();
-  private readonly handFrame: HandFrame = { dt: 0, reach: 0, mag: new Vector3(), lever: 0, spin: 0 };
+  private readonly handFrame: HandFrame = { dt: 0, reach: 0, mag: new Vector3(), lever: 0, pump: 0, spin: 0 };
   private readonly cube = new AmbientCube();
   private readonly target = Array.from({ length: 6 }, () => new Vector3());
   private readonly mats: MeshStandardMaterial[] = [];
@@ -72,6 +77,8 @@ export class ViewModel {
   private boltT = 0;
   private reloadT = 0;
   private reloadLen = 0;
+  /** 0 a 1: escopeta inclinada para receber cartuchos. */
+  private feed = 0;
   private lower = 1;
   private sprint = 0;
   private land = 0;
@@ -130,7 +137,7 @@ export class ViewModel {
       root.visible = false;
       this.rig.add(root);
       const piece = (n: string): Piece | undefined => { const o = root.getObjectByName(n); return o && { o, rest: o.position.clone() }; };
-      this.guns.set(id, { root, mag: piece('mag'), bolt: piece('bolt'), lever: root.getObjectByName('lever'), barrels: root.getObjectByName('barrels'), sight: at('sight'), muzzle: root.getObjectByName('muzzle') ?? root, reflex });
+      this.guns.set(id, { root, mag: piece('mag'), bolt: piece('bolt'), lever: root.getObjectByName('lever'), pump: piece('pump'), barrels: root.getObjectByName('barrels'), sight: at('sight'), muzzle: root.getObjectByName('muzzle') ?? root, reflex });
     });
     for (const id of grenades) this.nade.add(id, prep(await assets.model(`models/grenades/${id}.glb`, true)), this.rig);
     if (shield) this.shield = new ShieldHold(prep(await assets.model('models/gear/shield.glb', true)), this.carry);
@@ -149,7 +156,7 @@ export class ViewModel {
     this.current = id;
     this.hands?.setWeapon(id);
     this.lower = 1;
-    this.reloadT = this.reloadLen = this.leverT = this.inspectT = 0;
+    this.reloadT = this.reloadLen = this.feed = this.leverT = this.inspectT = 0;
     this.swingT = -1;
     this.drawT = WEAPONS[id].melee ? DRAW_TIME : 0;
     for (const [k, g] of this.guns) g.root.visible = k === id;
@@ -166,6 +173,8 @@ export class ViewModel {
   inspect(): void { if (this.inspectT <= 0) this.inspectT = INSPECT_TIME; }
   reload(seconds: number): void { this.reloadLen = seconds; this.reloadT = seconds; }
   stopReload(): void { this.reloadT = 0; }
+  /** Bombeia sem atirar, depois de a mão voltar à telha. */
+  rack(): void { this.leverT = 0.6; }
   landed(speed: number): void { this.land = Math.min(1, speed / 9); }
 
   update(dt: number, p: Player, main: PerspectiveCamera, probes: ProbeGrid, reduce: boolean): void {
@@ -218,14 +227,26 @@ export class ViewModel {
     const cover = p.guard * p.guard * (3 - 2 * p.guard);
     v.x += cover * 0.06; v.y -= cover * 0.13; v.z += cover * 0.17; e.x += cover * 0.85; e.z -= cover * 0.15;
     const hf = this.handFrame;
-    hf.dt = dt; hf.reach = hf.lever = hf.spin = 0; hf.body = hf.rig = hf.shield = undefined;
+    hf.dt = dt; hf.reach = hf.lever = hf.pump = hf.spin = 0; hf.body = hf.rig = hf.shield = undefined;
     hf.grenade = this.nade.active ? this.nade.pose(dt, p.hand, hip, v, e) : undefined;
     if (p.weapon.def.melee && !hf.grenade) { hf.body = this.body.compose(v, q.setFromEuler(e), ONE); this.knife(dt, g); }
 
     // Recarga: inclina, tira o carregador, encaixa outro e puxa o ferrolho.
     const outDir = MAG_OUT[this.current] ?? DOWN;
     let magOut = 0, magVisible = true;
-    if (this.reloadT > 0) {
+    if (g.pump) {
+      // Um cartucho por volta: sobe de baixo até a janela, entra, e a mão desce para buscar outro.
+      this.feed = MathUtils.damp(this.feed, this.reloadT > 0 ? 1 : 0, 15, dt);
+      this.reloadT = Math.max(0, this.reloadT - dt);
+      const t = this.reloadLen ? 1 - this.reloadT / this.reloadLen : 1, l = this.feed;
+      e.z -= 0.34 * l; e.x += 0.16 * l; v.y += 0.03 * l; v.x -= 0.03 * l;
+      if (this.reloadT > 0) {
+        magOut = MathUtils.lerp(SHELL_FAR, SHELL_NEAR, MathUtils.smoothstep(t, 0.05, 0.55) * (1 - MathUtils.smoothstep(t, 0.72, 1)));
+        magVisible = t < 0.62;
+        v.y += Math.sin(MathUtils.clamp((t - 0.5) / 0.2, 0, 1) * Math.PI) * 0.005;
+      } else magOut = SHELL_NEAR * l;
+      hf.reach = l;
+    } else if (this.reloadT > 0) {
       this.reloadT = Math.max(0, this.reloadT - dt);
       const t = 1 - this.reloadT / this.reloadLen;
       const tilt = Math.sin(Math.min(1, t * 1.15) * Math.PI) ** 0.6;
@@ -247,6 +268,14 @@ export class ViewModel {
       if (this.reloadT <= 0) this.boltT = this.leverT > 0 ? open : 0;
       g.lever.rotation.x = open * 0.95; hf.lever = open;
       e.z -= open * 0.1; e.x += open * 0.05; v.y -= open * 0.008;
+    }
+    if (g.pump) {
+      this.leverT = Math.max(0, this.leverT - dt);
+      const open = Math.sin(MathUtils.clamp((0.52 - this.leverT - 0.12) / 0.36, 0, 1) * Math.PI);
+      this.boltT = open;
+      hf.pump = open * PUMP_TRAVEL;
+      g.pump.o.position.z = g.pump.rest.z + hf.pump;
+      e.z -= open * 0.05; e.x += open * 0.04; v.y -= open * 0.006;
     }
     if (g.barrels) g.barrels.rotation.z -= p.weapon.spin * 44 * dt;
     if (g.bolt) g.bolt.o.position.z = g.bolt.rest.z + this.boltT * (slide ? 0.032 : 0.045) + (p.weapon.ammo === 0 && slide && this.reloadT <= 0 ? 0.03 : 0);

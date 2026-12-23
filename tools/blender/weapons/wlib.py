@@ -76,7 +76,7 @@ def ribbon(path, t, closed=False):
 
 class Gun:
     def __init__(self):
-        self.parts = {'body': [], 'mag': [], 'bolt': [], 'lens': [], 'lever': [], 'barrels': [], 'shell': []}   # shell: tinted see-through part of the magazine
+        self.parts = {'body': [], 'mag': [], 'bolt': [], 'lens': [], 'lever': [], 'barrels': [], 'pump': [], 'shell': []}   # shell: tinted see-through part of the magazine
         self.node = 'body'
         self.empties = {}
         self.origins = {}      # node -> own origin in mm (default: weapon origin)
@@ -612,7 +612,7 @@ def finish(g, gid, out, res=2048, samples=8, max_tris=12000, decals=(), emissive
     """Join, unwrap, bake, reassign the final materials and export."""
     for o in list(bpy.data.objects):
         if o.hide_render and o.name.startswith('p'): bpy.data.objects.remove(o)
-    obs = {n: join(g.parts[n], n) for n in ('body', 'mag', 'bolt', 'lever', 'barrels') if g.parts[n]}
+    obs = {n: join(g.parts[n], n) for n in ('body', 'mag', 'bolt', 'lever', 'barrels', 'pump') if g.parts[n]}
     shell = join(g.parts['shell'], 'shell') if g.parts['shell'] else None
     if shell:
         shell.hide_render = True; md = shell.modifiers.new('t', 'TRIANGULATE'); md.keep_custom_normals = True; g._apply(shell)

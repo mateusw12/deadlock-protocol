@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyDamage, damageAtDistance } from '../src/combat/damage';
 import { WeaponState } from '../src/combat/weapon';
 import { computeStats } from '../src/data/stats';
+import { GEAR } from '../src/data/gear';
 import { WEAPON_LIST, WEAPONS } from '../src/data/weapons';
 
 const base = computeStats({});
@@ -22,6 +23,10 @@ describe('dano', () => {
     expect(applyDamage(v, 40)).toMatchObject({ dealt: 16, absorbed: 24, killed: false });
     expect(applyDamage(v, 40)).toMatchObject({ dealt: 34, absorbed: 6 });
     expect(v).toEqual({ health: 50, armor: 0 });
+  });
+  it('a Harpia derruba com um tiro quem usa colete leve, e só o militar segura', () => {
+    const hit = (armor: number, absorb?: number): boolean => applyDamage({ health: 100, armor }, WEAPONS.antimat.minDamage, absorb).killed;
+    expect([hit(0), hit(GEAR.vest.armor, GEAR.vest.absorb), hit(GEAR.military.armor, GEAR.military.absorb)]).toEqual([true, true, false]);
   });
   it('mata uma única vez e ignora dano inválido', () => {
     const v = { health: 10, armor: 0 };
@@ -60,6 +65,22 @@ describe('armas', () => {
     const w = new WeaponState(WEAPONS.smg, base);
     w.ammo = 5; w.startReload(); w.update(0.5); w.cancelReload(); run(w, 3);
     expect(w.ammo).toBe(5);
+  });
+  it('escopeta de bombear recarrega um cartucho por vez', () => {
+    const w = new WeaponState(WEAPONS.pump, base), seen: string[] = [];
+    w.ammo = 5; w.reserve = 9;
+    expect(w.startReload()).toBe(true);
+    for (let i = 0; i < 60 * (WEAPONS.pump.reloadTime * 3 + 0.2); i++) { const s = w.update(1 / 60); if (s) seen.push(`${s} ${w.ammo}`); }
+    expect(seen).toEqual(['next 6', 'next 7', 'end 8']);
+    expect([w.reserve, w.reloading]).toEqual([6, 0]);
+  });
+  it('atirar no meio da recarga por cartucho interrompe e conserva o que entrou', () => {
+    const w = new WeaponState(WEAPONS.pump, base);
+    w.ammo = 0; w.reserve = 9; w.startReload();
+    expect(w.trigger(true)).toBe('none');
+    w.trigger(false); run(w, WEAPONS.pump.reloadTime * 1.5);
+    expect([w.ammo, w.reloading > 0]).toEqual([1, true]);
+    expect([w.trigger(true), w.ammo, w.reserve, w.reloading]).toEqual(['fire', 0, 8, 0]);
   });
   it('upgrades alteram reserva e recarga', () => {
     const w = new WeaponState(WEAPONS.carbine, computeStats({ reserve: 2, reload: 3 }));

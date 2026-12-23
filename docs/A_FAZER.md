@@ -67,4 +67,3 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 ## 2. Pendências menores
 
 - Partida Livre 8 contra 8 é pesada em vídeo integrado. Medido em 23/12/2026 na Avenida do Relógio, 1920x1080, Intel UHD 770, resolução automática desligada: 73 FPS em baixa, 30 em média e 13 em alta. Falta medir em placa dedicada.
-- `tests/browser/melee.mjs` espera 21 itens de combate na loja e falha: a contagem precisa ser atualizada.

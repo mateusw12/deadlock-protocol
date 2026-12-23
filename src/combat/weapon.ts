@@ -1,6 +1,9 @@
 import type { WeaponDef } from '../data/weapons';
 import type { PlayerStats } from '../data/stats';
 
+/** Pausa para bombear depois do último cartucho da recarga. */
+const RACK = 0.5;
+
 /** Estado de uma arma na mão do jogador. Lógica pura, sem render nem áudio. */
 export class WeaponState {
   ammo: number;
@@ -28,8 +31,8 @@ export class WeaponState {
 
   get spread(): number { return Math.min(this.def.spreadMax, this.def.spread + this.bloom); }
 
-  /** Avança o tempo. Retorna verdadeiro no instante em que a recarga termina. */
-  update(dt: number): boolean {
+  /** Avança o tempo. Avisa o instante em que a recarga termina ou passa ao próximo cartucho. */
+  update(dt: number): 'end' | 'next' | null {
     // O resto do passo passa para o próximo disparo: a cadência real é a da ficha, sem arredondar para 1/60 s.
     this.cooldown = this.cooldown > 0 ? this.cooldown - dt : 0;
     if (this.def.spinUp) this.spin = Math.max(0, Math.min(1, this.spin + (this.spinning && this.reloading <= 0 && this.ammo > 0 ? dt / this.def.spinUp : -dt)));
@@ -38,13 +41,15 @@ export class WeaponState {
       this.reloading -= dt;
       if (this.reloading <= 0) {
         this.reloading = 0;
-        const take = Math.min(this.capacity - this.ammo, this.reserve);
+        const { perShell } = this.def, take = Math.min(perShell ? 1 : this.capacity, this.capacity - this.ammo, this.reserve);
         this.ammo += take;
         this.reserve -= take;
-        return true;
+        if (perShell && this.startReload()) return 'next';
+        if (perShell) this.cooldown = RACK;
+        return 'end';
       }
     }
-    return false;
+    return null;
   }
 
   startReload(): boolean {
@@ -61,6 +66,7 @@ export class WeaponState {
   trigger(held: boolean): 'fire' | 'dry' | 'spin' | 'none' {
     const fresh = held && !this.triggerHeld;
     this.triggerHeld = this.spinning = held;
+    if (fresh && this.def.perShell && this.ammo > 0) this.cancelReload();
     if (!held || this.cooldown > 0 || this.reloading > 0) return 'none';
     if (!this.def.automatic && !fresh) return 'none';
     if (this.ammo <= 0) return fresh ? 'dry' : 'none';

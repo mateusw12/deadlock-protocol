@@ -4,7 +4,7 @@ import { modal, Noise, SVF, TAU, type Gen } from './dsp';
 import { GRENADE_SOUNDS, type GrenadeSoundId } from './grenadeSounds';
 import { WORLD_SOUNDS, type WorldSoundId } from './worldSounds';
 
-export type SoundId = GunId | GrenadeSoundId | WorldSoundId | 'spinUp' | 'leverCycle' | 'slash' | 'stab' | 'bladeFlesh' | 'bladeWall' | 'bladeDraw' | 'enemyShot' | 'dry' | 'magOut' | 'magIn' | 'bolt' | 'switch' | 'hit' | 'head' | 'kill' | 'hurt' | 'impactHard' | 'impactMetal' | 'impactWood' | 'stepHard' | 'stepMetal' | 'stepWood' | 'stepDirt'
+export type SoundId = GunId | GrenadeSoundId | WorldSoundId | 'spinUp' | 'leverCycle' | 'pumpCycle' | 'shellIn' | 'slash' | 'stab' | 'bladeFlesh' | 'bladeWall' | 'bladeDraw' | 'enemyShot' | 'dry' | 'magOut' | 'magIn' | 'bolt' | 'switch' | 'hit' | 'head' | 'kill' | 'hurt' | 'impactHard' | 'impactMetal' | 'impactWood' | 'stepHard' | 'stepMetal' | 'stepWood' | 'stepDirt'
   | 'jump' | 'land' | 'pickup' | 'terminal' | 'beep' | 'gate' | 'objective' | 'win' | 'lose' | 'uiHover' | 'uiClick' | 'uiBuy' | 'uiDeny' | 'alert' | 'whiz' | 'shell' | 'clank';
 
 const env = (t: number, a: number, d: number): number => (t < a ? t / a : Math.exp(-(t - a) / d));
@@ -61,9 +61,16 @@ const DEFS: Record<SoundId, [number, (sr: number) => Gen]> = {
   scout: [0.65, (sr) => gun(109, { body: 0.05, bright: 6800, tail: 0.2, thump: 0.95, thumpHz: 108, crack: 1.15, mech: 0.4 }, sr)],
   lever: [1.05, (sr) => gun(113, { body: 0.085, bright: 6000, tail: 0.32, thump: 1.5, thumpHz: 82, crack: 1.3, mech: 0 }, sr)],
   rotary: [0.34, (sr) => gun(127, { body: 0.036, bright: 4400, tail: 0.09, thump: 0.95, thumpHz: 96, crack: 0.6, mech: 0.9 }, sr)],
+  minigun: [0.42, (sr) => gun(163, { body: 0.046, bright: 4300, tail: 0.12, thump: 1.35, thumpHz: 84, crack: 0.8, mech: 0.9 }, sr)],
+  pump: [1.05, (sr) => gun(167, { body: 0.11, bright: 5000, tail: 0.32, thump: 1.8, thumpHz: 74, crack: 1.2, mech: 0 }, sr)],
   // Motor subindo de giro com o estalo das seis bocas passando.
   spinUp: [0.9, (sr) => { const n = new Noise(131), f = new SVF(); let ph = 0; return (t) => { const k = Math.min(1, t / 0.6); ph += (60 + 260 * k) / sr; const saw = (ph % 1) * 2 - 1; return (f.run(saw * 0.7 + n.next() * 0.5, 700 + 1500 * k, 0.6, sr, 'lp') * 0.42) * Math.min(1, t * 14) * (t < 0.6 ? 1 : Math.exp(-(t - 0.6) / 0.09)); }; }],
   leverCycle: [0.42, (sr) => { const a = modal([520, 1350, 2700], [0.024, 0.016, 0.01], [0.3, 0.2, 0.1], 1.4, 137, sr), b = modal([410, 1150, 2350], [0.034, 0.018, 0.012], [0.4, 0.24, 0.12], 1.6, 139, sr); return (t, i) => a(t, i) + (t > 0.17 ? b(t - 0.17, i) : 0); }],
+  antimat: [1.7, (sr) => gun(197, { body: 0.12, bright: 6800, tail: 0.55, thump: 2.1, thumpHz: 60, crack: 1.6, mech: 0.1 }, sr)],
+  precision: [1.1, (sr) => gun(199, { body: 0.075, bright: 7200, tail: 0.34, thump: 1.4, thumpHz: 82, crack: 1.35, mech: 0.35 }, sr)],
+  // Telha para trás e para a frente, com o arrasto entre os dois batentes.
+  pumpCycle: [0.5, (sr) => { const a = modal([460, 1180, 2450], [0.03, 0.018, 0.011], [0.4, 0.26, 0.14], 1.8, 173, sr), b = modal([360, 980, 2100], [0.04, 0.022, 0.013], [0.5, 0.3, 0.15], 2, 179, sr), n = new Noise(181), f = new SVF(); return (t, i) => a(t, i) + f.run(n.next(), 1900, 0.6, sr, 'bp') * (t < 0.2 ? 0.16 : 0) + (t > 0.19 ? b(t - 0.19, i) : 0); }],
+  shellIn: [0.2, (sr) => { const a = modal([980, 2050, 3300], [0.012, 0.009, 0.006], [0.2, 0.14, 0.08], 1, 191, sr), b = modal([540, 1500, 2800], [0.022, 0.013, 0.008], [0.32, 0.2, 0.1], 1.2, 193, sr); return (t, i) => a(t, i) * 0.7 + (t > 0.05 ? b(t - 0.05, i) : 0); }],
   slash: [0.24, (sr) => whoosh(141, 0.17, 1500, 3400, sr)],
   stab: [0.36, (sr) => whoosh(143, 0.26, 700, 2100, sr)],
   bladeFlesh: [0.26, (sr) => { const n = new Noise(147), a = new SVF(), b = new SVF(); return (t) => a.run(n.next(), 3100 * Math.exp(-t / 0.03) + 380, 0.6, sr, 'lp') * Math.exp(-t / 0.032) * 1.5 + b.run(n.next(), 1500, 0.5, sr, 'bp') * env(Math.max(0, t - 0.03), 0.015, 0.035) * 0.55 + Math.sin(TAU * (120 - 160 * t) * t) * Math.exp(-t / 0.05) * 0.8; }],

@@ -40,6 +40,8 @@ export interface HandFrame {
   mag: Vector3;
   /** Abertura da alavanca, 0 a 1. */
   lever: number;
+  /** Quanto a telha da escopeta recuou, em metros. */
+  pump: number;
   /** Volta do karambit, 0 a 1. */
   spin: number;
   /** Só nas facas: transformação da arma sem o golpe e com ele, para a mão livre não acompanhar a lâmina. */
@@ -140,6 +142,26 @@ export const HAND_POSES: Record<WeaponId, WeaponHands> = {
     right: { at: [-0.0043, -0.0192, 0.077], turn: [-0.3306, 0.3717, -0.4764, 0.725], wrist: [-27, 0, 30], index: [7, 22, 56, 24], middle: [5, 54, 70, 37], ring: [9, 59, 68, 39], pinky: [6, 58, 51, 35], thumb: [6, -35, 0, 18, 6] },
     left: { at: [-0.0301, -0.0107, -0.244], turn: [-0.1887, -0.686, 0.636, -0.2989], wrist: [-29, -1, -8], index: [-3, 14, 55, 33], middle: [-2, 46, 58, 36], ring: [-1, 54, 56, 39], pinky: [0, 65, 36, 22], thumb: [0, -2, -5, 10, 15] },
     reload: { at: [-0.0526, -0.1035, -0.0661], turn: [-0.2943, -0.6781, 0.6686, 0.0809], wrist: [-44, 0, 5], index: [-14, 68, 20, 0], middle: [1, 62, 26, 5], ring: [9, 43, 50, 0], pinky: [13, 24, 51, 29], thumb: [-1, -2, -1, 14, 16] },
+  },
+  minigun: {
+    right: { at: [-0.0006, -0.0185, 0.0772], turn: [-0.3431, 0.3932, -0.4779, 0.7067], wrist: [-26, 0, 29], index: [8, 20, 55, 30], middle: [6, 54, 70, 42], ring: [9, 58, 69, 40], pinky: [5, 58, 53, 33], thumb: [7, -34, 3, 23, 5] },
+    left: { at: [-0.041, -0.0086, -0.2686], turn: [0.2665, 0.637, -0.64, 0.337], wrist: [-33, 3, -7], index: [-6, 49, 76, 47], middle: [1, 72, 71, 42], ring: [-2, 82, 67, 29], pinky: [-2, 83, 56, 27], thumb: [0, 0, 0, 39, 31] },
+    reload: { at: [-0.0784, -0.1155, -0.1061], turn: [0.3218, 0.6374, -0.7, 0.0118], wrist: [-47, -3, 8], index: [-6, 50, 51, 1], middle: [5, 53, 40, 8], ring: [7, 38, 43, 24], pinky: [7, 33, 15, 6], thumb: [-2, -8, -11, 12, 16] },
+  },
+  pump: {
+    right: { at: [-0.0041, -0.0203, 0.0769], turn: [-0.3306, 0.3685, -0.4706, 0.7304], wrist: [-26, 0, 29], index: [7, 23, 53, 24], middle: [7, 53, 70, 39], ring: [9, 59, 68, 38], pinky: [5, 59, 51, 34], thumb: [7, -33, 0, 20, 5] },
+    left: { at: [-0.0334, 0.0164, -0.2698], turn: [-0.2024, -0.6874, 0.6444, -0.267], wrist: [-31, 0, -8], index: [-4, 13, 59, 34], middle: [-2, 41, 66, 33], ring: [1, 60, 48, 19], pinky: [0, 64, 42, 24], thumb: [0, -1, -8, 10, 17] },
+    reload: { at: [-0.0531, 0.0293, -0.029], turn: [0.2252, 0.4868, -0.6876, 0.4894], wrist: [-42, 0, -4], index: [-3, 64, 71, 34], middle: [2, 83, 79, 47], ring: [1, 90, 85, 45], pinky: [5, 92, 84, 43], thumb: [0, 0, 0, 39, 22] },
+  },
+  antimat: {
+    right: { at: [-0.0028, -0.0191, 0.0766], turn: [-0.3354, 0.3754, -0.4757, 0.7213], wrist: [-26, 0, 30], index: [8, 22, 54, 26], middle: [6, 55, 69, 43], ring: [9, 60, 68, 40], pinky: [6, 59, 51, 34], thumb: [6, -35, 1, 19, 7] },
+    left: { at: [-0.0369, 0.0281, -0.2131], turn: [-0.215, -0.678, 0.5538, -0.4329], wrist: [-22, -1, 1], index: [-12, 20, 57, 28], middle: [-1, 51, 53, 35], ring: [3, 52, 53, 33], pinky: [5, 57, 34, 21], thumb: [-19, -13, 6, 8, 14] },
+    reload: { at: [-0.0312, -0.1013, -0.0803], turn: [-0.2653, -0.7031, 0.6594, 0.0213], wrist: [-41, 0, 1], index: [-12, 73, 22, 3], middle: [2, 64, 49, 14], ring: [8, 60, 66, 19], pinky: [1, 77, 54, 25], thumb: [0, -7, -12, 14, 17] },
+  },
+  precision: {
+    right: { at: [-0.0047, -0.0216, 0.0767], turn: [-0.3277, 0.3652, -0.4667, 0.7358], wrist: [-26, 0, 29], index: [7, 23, 52, 24], middle: [5, 55, 68, 46], ring: [8, 59, 69, 42], pinky: [6, 59, 51, 34], thumb: [7, -32, -1, 19, 4] },
+    left: { at: [-0.0443, 0.0497, -0.1935], turn: [0.3232, 0.6436, -0.6793, 0.1408], wrist: [-43, 0, 3], index: [4, 21, 65, 42], middle: [2, 55, 65, 31], ring: [-6, 71, 51, 28], pinky: [-5, 64, 59, 37], thumb: [-3, -6, -6, 11, 14] },
+    reload: { at: [-0.0311, -0.0607, -0.0434], turn: [-0.4173, -0.5722, 0.4243, 0.5643], wrist: [-28, 0, 25], index: [-5, 45, 84, 40], middle: [0, 57, 82, 53], ring: [4, 48, 86, 42], pinky: [10, 42, 60, 37], thumb: [34, -2, 0, 14, 7] },
   },
   knife: {
     right: { at: [0.0161, 0.0177, 0.0626], turn: [0.4378, -0.4817, 0.5854, -0.4834], wrist: [-29, 0, 26], index: [-4, 52, 85, 55], middle: [0, 71, 88, 47], ring: [-2, 81, 87, 45], pinky: [-2, 78, 84, 44], thumb: [11, -1, -14, 23, 31] },
@@ -320,6 +342,7 @@ export class HandRig {
       r.at.y -= f.lever * 0.012; r.at.z -= f.lever * 0.012;
     }
     if (this.hasSpin && f.spin > 0 && f.spin < 1) r.mix(this.grip.spin, MathUtils.smoothstep(f.spin, 0, 0.14) * (1 - MathUtils.smoothstep(f.spin, 0.84, 1)));
+    l.at.z += f.pump;
     if (this.hasReload && f.reach > 0) {
       l.mix(this.grip.reload, f.reach);
       l.at.addScaledVector(f.mag, f.reach);

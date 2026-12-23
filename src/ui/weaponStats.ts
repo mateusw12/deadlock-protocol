@@ -28,7 +28,7 @@ export function weaponStats(d: WeaponDef, s: PlayerStats): StatRow[] {
       mobility,
     ];
   }
-  const dmg = d.damage * d.pellets, rel = d.reloadTime * s.reloadMul, res = Math.round(d.reserve * s.reserveMul), spread = d.spread * d.aimSpread;
+  const dmg = d.damage * d.pellets, rel = d.reloadTime * s.reloadMul * (d.perShell ? d.capacity : 1), res = Math.round(d.reserve * s.reserveMul), spread = d.spread * d.aimSpread;
   return [
     row('Dano por tiro', d.pellets > 1 ? `${d.damage} × ${d.pellets}` : String(d.damage), dmg / 140, dmg),
     row('Tiros por minuto', String(d.fireRate), d.fireRate / 1200, d.fireRate),

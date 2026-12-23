@@ -213,7 +213,9 @@ export class Player implements Vitals {
 
   private handle(dt: number, input: PlayerInput, emit: (e: SimEvent) => void): void {
     const w = this.weapon;
-    if (w.update(dt)) emit({ type: 'reloadEnd' });
+    const step = w.update(dt);
+    if (step === 'end') emit({ type: 'reloadEnd' });
+    else if (step === 'next') emit({ type: 'reloadStart', seconds: w.reloadTime, next: true });
     const free = input.aim && !this.holding && this.switching <= 0 && w.reloading <= 0, canAim = free && !this.shield && !w.def.melee;
     if (this.shield) this.cover(dt, free, emit);
     this.aim += ((canAim ? 1 : 0) - this.aim) * Math.min(1, dt * (w.def.scope ? 9 : 14));

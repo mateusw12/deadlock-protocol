@@ -77,3 +77,12 @@ def scroll(name, w, h, seed):
 
 
 scroll('engrave', 1024, 420, 3)
+
+# ---- fourth set
+text('pump', [('DRENMAR 8', 62, B), ('PUMP / LOT 0538-N', 27, R)])
+text('minigun', [('KRONVALD 100', 58, B), ('HEAVY ROTARY / LOT 0034-T', 27, R)])
+text('box100', [('100 RDS  LINKED', 58, B)], 512, 96)
+
+# ---- fifth set
+text('antimat', [('GRAVN .50', 62, B), ('ANTI-MATERIEL / LOT 0050-T', 27, R)])
+text('precision', [('ILDER 10', 62, B), ('PRECISION / LOT 0763-V', 27, R)])
