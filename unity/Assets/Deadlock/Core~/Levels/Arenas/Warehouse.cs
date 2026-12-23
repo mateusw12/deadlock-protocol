@@ -34,11 +34,12 @@ namespace Deadlock.Core
             // Tirados de ArenaSurvey.Scatter e conferidos em ArenaLayoutTests.
             Solo = new[]
             {
-                V(-36.25, 0, -24.75), V(-16.75, 1, 17.75), V(12.75, 0, -45.75), V(-49.75, 0, 43.25), V(51.25, 0, -20.75), V(-64.25, 0, 4.25),
-                V(49.75, 0, 30.75), V(24.25, 0, 61.75), V(63.25, 0, 66.75), V(19.25, 0, 4.25), V(-15.75, 0, 66.75), V(-5.75, 4.6, -22.75),
-                V(-64.75, 0, -46.75), V(-64.75, 0, 66.25), V(45.75, 3.6, 6.25), V(15.75, 1, -20.75), V(43.75, 0, -46.75), V(-37.25, 0, 19.75),
-                V(17.75, 0, 32.75), V(-24.75, 0, 41.25), V(63.25, 0, 6.25), V(-12.25, 0, -42.75), V(-60.25, 0, -23.25), V(-20.75, 1, -7.75),
-                V(-37.75, 0, 62.25), V(-64.75, 0, 26.75), V(-43.25, 0, -5.25), V(39.25, 0, -5.75), V(32.25, 0, -31.75), V(64.75, 0, -45.75),
+                V(-37.75, 0, -24.25), V(-16.75, 1, 17.75), V(12.75, 0, -45.75), V(-60.75, 0, 56.25), V(51.25, 0, -20.75), V(-57.75, 0, 10.75),
+                V(60.25, 0, 35.75), V(24.25, 0, 61.75), V(20.25, 0, 5.75), V(-22.25, 0, 66.25), V(-4.75, 1, -16.25), V(-64.75, 0, -46.75),
+                V(63.25, 0, 66.75), V(52.75, 3.6, 10.25), V(-36.75, 0, 37.75), V(43.75, 0, -46.75), V(-64.75, 0, -15.25), V(-33.25, 0, 0.75),
+                V(33.25, 0, 31.25), V(-0.75, 0, 44.25), V(-60.25, 0, 32.25), V(26.75, 0, -25.75), V(-31.75, 0, -46.25), V(63.75, 0, -0.75),
+                V(-44.75, 0, 65.75), V(38.75, 0, -5.75), V(-21.25, 1, -10.25), V(64.75, 0, -45.75), V(-37.25, 0, 18.75), V(-3.25, 0, 25.75),
+                V(-49.75, 0, -4.75), V(-19.75, 0, -33.75),
             },
             Callouts = new[]
             {
@@ -100,9 +101,9 @@ namespace Deadlock.Core
         {
             Border(b, -30, 46, -30, 68, 5, "concreteDark", 0xffffff, Hole(8, 12.6, 3.4)); Border(b, -66, 68, 66, 68); Border(b, -66, 46, -66, 68); Border(b, 66, -48, 66, 68); Border(b, 14, -48, 66, -48); Border(b, 14, -48, 14, -34);
             Border(b, -66, -48, 14, -48); Border(b, -66, -48, -66, -30);
-            Border(b, 32, 34, 32, 68, 5, "concreteDark", 0xffffff, Hole(13, 18, 3.6)); Border(b, 32, 34, 54, 34, 5, "concreteDark", 0xffffff, Hole(14, 18.5, 3.4));
+            Border(b, 32, 34, 32, 68, 5, "concreteDark", 0xffffff, Hole(13, 18, 3.6)); Border(b, 32, 34, 54, 34, 5, "concreteDark", 0xffffff, Hole(9.5, 14, 3.4));
             Border(b, 54, 12, 54, 34, 5, "concreteDark", 0xffffff, Hole(5, 9.5, 3.4));
-            Border(b, -52, -30, -30, -30, 5, "concreteDark", 0xffffff, Hole(2.4, 7.6, 3.8)); Border(b, -30, -40, -30, -30, 5, "concreteDark", 0xffffff, Hole(1.4, 6, 3.4)); Border(b, -14, -48, -14, -40);
+            Border(b, -52, -30, -30, -30, 5, "concreteDark", 0xffffff, Hole(3.4, 8.2, 3.8)); Border(b, -30, -40, -30, -30, 5, "concreteDark", 0xffffff, Hole(1, 5, 3.4)); Border(b, -14, -48, -14, -40);
         }
 
         // ------------------------------------------------------------ sul: base do ataque
@@ -110,17 +111,17 @@ namespace Deadlock.Core
         private static void SouthYard(LevelBuilder b)
         {
             // Muro do portão ferroviário: do galpão à oficina.
-            b.Wall(-31.5, 28, -18, 28, 0, 4, "concrete", new SolidOpts { T = 0.35, Gaps = new[] { Hole(0.5, 5.5, 3.4) } });
+            b.Wall(-31.5, 28, -17.2, 28, 0, 4, "concrete", new SolidOpts { T = 0.35, Gaps = new[] { Hole(0.5, 5.5, 3.4) } });
             b.Deco(V(-28.5, 3.7, 28.25), V(6, 0.5, 0.12), "paintedSteel", Tint(0xc79a22)); SiteSign(b, 'A', -22, 2.4, 28.2, "s", 1.4);
             // Carretas: uma na doca, as outras tapam a base das portas do galpão.
             Put(b, -0.8, 0, 28.5, 2, () => Truck(b, 0, 0, true, true, 8.5));
-            Truck(b, -13.5, 36.5, true, false, 11); Put(b, 11.5, 0, 36.2, 0, () => Truck(b, 0, 0, true, false, 8.5));
+            Truck(b, -13.5, 36.5, true, false, 11); Put(b, 11.5, 0, 36.9, 0, () => Truck(b, 0, 0, true, false, 8.5));
             Put(b, 1.5, 0, 48.6, 1, () => Truck(b, 0, 0, true, true));
-            Truck(b, -12, 60, false, false, 8.5); Truck(b, 17.4, 58.6, true); Crates(b, 4.6, 57.6, true); b.Container(-26.8, 0, 59.4, 0x7d7f55, new ContainerOpts { AlongZ = true }); Barriers(b, 26.8, 60.4, 2, false); Crates(b, -2.6, 63.8); Mast(b, 3, 64.8, 9);
+            Truck(b, -12, 60, false, false, 8.5); Truck(b, 17.4, 57.3, true); Crates(b, 4.6, 57.6, true); b.Container(-26.8, 0, 59.4, 0x7d7f55, new ContainerOpts { AlongZ = true }); Barriers(b, 26.8, 60.4, 2, false); Crates(b, 29.6, 47.6, true, 0, false); Crates(b, -2.6, 63.8); Mast(b, 3, 64.8, 9);
             b.Container(-22.5, 0, 40, BLUE, new ContainerOpts { AlongZ = true }); b.Container(-22.5, 2.6, 40.3, RUST, new ContainerOpts { AlongZ = true });
-            b.Container(-24, 0, 50.5, GREEN); b.Container(24.7, 0, 44, OCHRE, new ContainerOpts { AlongZ = true }); b.Container(26.4, 0, 51, BLUE, new ContainerOpts { AlongZ = true, Open = true });
+            b.Container(-24, 0, 50.5, GREEN); b.Container(25.6, 0, 43.6, OCHRE, new ContainerOpts { AlongZ = true }); b.Container(26.4, 0, 52, BLUE, new ContainerOpts { AlongZ = true, Open = true });
             Crates(b, -20.8, 32.5, true); Crates(b, 17.6, 40, false, 0, false); Barriers(b, -8, 33.5, 2, true); Barriers(b, 6.2, 32.6, 2, true); Barriers(b, 19.5, 30.6, 2, false);
-            Pallets(b, 28.6, 39.5, 5); Pallets(b, 28.7, 41.2, 3); b.Prop("barrel_01", -28.9, 0, 47.4, 20).Prop("barrel_03", -28.8, 0, 48.3, 70).Prop("barrel_03", 30.9, 0, 46.8, 5);
+            Pallets(b, 28.6, 39.5, 5); Pallets(b, 28.7, 41.2, 3); b.Prop("barrel_01", -28.9, 0, 47.4, 20).Prop("barrel_03", -28.8, 0, 48.3, 70).Prop("barrel_03", 30.9, 0, 44.8, 5);
             Guardhouse(b, 27.8, 28.8, 31, 32.6);
             Mast(b, -17.5, 47, 9); Mast(b, 17.5, 47, 9); Mast(b, 19.6, 35.6, 9);
             foreach (var (x, z) in new (double, double)[] { (-17, 30.2), (16.6, 32.2), (30.2, 37.6) }) Cone(b, x, z);
@@ -133,9 +134,9 @@ namespace Deadlock.Core
         private static void Workshop(LevelBuilder b)
         {
             const double h = 5.6;
-            b.Wall(-52, 46, -30, 46, 0, h, "brick", new SolidOpts { T = 0.4, Gaps = new[] { Hole(6, 9.4, 3.2) } }); b.Wall(-52, 28, -52, 46, 0, h, "brick", new SolidOpts { T = 0.4, Gaps = new[] { Hole(10, 13, 3) } });
+            b.Wall(-52, 46, -30, 46, 0, h, "brick", new SolidOpts { T = 0.4, Gaps = new[] { Hole(1.4, 4.6, 3.2) } }); b.Wall(-52, 28, -52, 46, 0, h, "brick", new SolidOpts { T = 0.4, Gaps = new[] { Hole(10, 13, 3) } });
             b.Wall(-30.2, 28, -30.2, 46, 0, h, "brick", new SolidOpts { T = 0.4, Gaps = new[] { Hole(8.5, 12.5, 3.2) } });
-            b.Wall(-52, 28, -31.5, 28, 0, h, "brick", new SolidOpts { T = 0.4, Gaps = new[] { Hole(2.6, 7.4, 4), Door(16.4, 18), Window(9.5, 12.5, 1.2, 2.6) } });
+            b.Wall(-52, 28, -31.5, 28, 0, h, "brick", new SolidOpts { T = 0.4, Gaps = new[] { Hole(2.6, 7.4, 4), Door(16.4, 18) } });
             b.Block(-52.3, h, 27.7, -29.9, h + 0.2, 46.3, "corrugated"); for (double z = 30.5; z < 46; z += 4.6) Truss(b, -51.8, -30.4, h - 1.1, z);
             Track(b, -47, 28.5, 45); Freight(b, -47, 40.2, 8, "hopper", RUST);
             b.Block(-41.6, 0, 33.4, -41.2, 2.5, 41, "brickPainted"); // parede da ferramentaria
@@ -165,7 +166,7 @@ namespace Deadlock.Core
             // Aproximação norte.
             b.Container(-32, 0, -23.4, RUST, new ContainerOpts { AlongZ = true, Open = true }); Barriers(b, -29.6, -15, 2, true); Clutter.Sleepers(b, -35.6, 0, -27.6, "s"); Crates(b, -22, -26.4, false);
             // Linha 3: a visão longa, com três paradas.
-            Barriers(b, -50.4, 3.8, 1, true); Crates(b, -50.6, -17.4, false); Clutter.Sleepers(b, -44, 0, 23, "e"); Barriers(b, -43.6, -15.2, 2, false); b.Prop("utility_box_02", -51.3, 0, -3, 90);
+            Barriers(b, -50.4, 3.8, 1, true); Crates(b, -50.6, -17.4, false); Clutter.Sleepers(b, -44, 0, 23, "e"); Crates(b, -44.4, -15.4, true); b.Prop("utility_box_02", -51.3, 0, -3, 90);
             Mast(b, -43.4, 24.6, 9); Mast(b, -37.4, -15.6, 9); Mast(b, -23, 24.5, 9);
             // Cabine de sinalização: base cega, sala com janelas para o transbordo.
             b.Block(-38.4, 0, -21, -34, M - 0.25, -16.6, "brick"); b.Block(-38.6, M - 0.25, -21.2, -33.8, M, -16.4, "wood");
@@ -193,11 +194,11 @@ namespace Deadlock.Core
             }
             Gap Glass(double a) => new Gap { A = a, B = a + 5, Y0 = 2.4, Y1 = 4.4, Bare = true };
             // Sul: porta da rampa, doca com carreta, porta da escada.
-            Side(-18, 24, 18, 24, new[] { Hole(8, 12, 3.2), new Gap { A = 15.8, B = 18.6, Y1 = 3, Shutter = "closed" }, Hole(24, 27.5, 3.2) }, new[] { Glass(4), Glass(26) });
+            Side(-18, 24, 18, 24, new[] { Hole(8, 12, 2.4), new Gap { A = 15.8, B = 18.6, Y1 = 3, Shutter = "closed" }, Hole(24, 27.5, 3.2) }, new[] { Glass(4), Glass(26) });
             Side(-18, -24, 18, -24, new[] { Hole(6, 9.5, 3.2), Hole(27, 30, 3.2) }, null);
             // Oeste: plataforma. A abertura alta é a passarela.
             Side(-18, -24, -18, 24, new[] { Door(8, 10), Hole(26, 29.5, 3.2), Door(34, 36) }, new[] { new Gap { A = 4.9, B = 6.9, Y0 = 0.2, Y1 = 2.6, Bare = true }, Glass(16), Glass(28), Glass(38) });
-            Side(18, -24, 18, 24, new[] { Door(14.4, 16.2), Hole(31.4, 34.6, 3.2), Door(38, 40) }, new[] { Glass(6), Glass(24) });
+            Side(18, -24, 18, 24, new[] { Door(14.4, 16.2, false), Hole(31.4, 34.6, 2.8), Door(38, 40) }, new[] { Glass(6), Glass(24) });
             // Telhado com lanternim envidraçado.
             foreach (var (x0, x1) in new[] { (-18.4, -3.0), (3.0, 18.4) }) b.Block(x0, 9, -24.4, x1, 9.2, 24.4, "corrugated");
             b.Block(-3.2, 10.6, -24.4, 3.2, 10.75, 24.4, "corrugated"); foreach (int k in new[] { -1, 1 }) for (double z = -24; z <= 24; z += 6) b.Box(V(k * 3.08, 9.9, z), V(0.14, 1.5, 0.14), "paintedSteel", Tint(0x4b5453));
@@ -216,16 +217,16 @@ namespace Deadlock.Core
         {
             // Doca sul: as portas de fora nunca ficam em linha com as de dentro.
             b.Wall(-17.8, 12, 17.8, 12, 0, 5, "brickPainted", new SolidOpts { T = 0.35, Gaps = new[] { Hole(12.6, 16.6, 3.4), Hole(28.8, 32.2, 3.2) } });
-            b.Container(-14.6, 0, 17.8, GREEN, new ContainerOpts { AlongZ = true }); Crates(b, -5.6, 15, true); Crates(b, 3, 21.4); Forklift(b, 13.6, 18.4, true); Pallets(b, 5, 14.4, 5); Pallet(b, 9.8, 0, 14.6); b.Crate(9.8, 0.14, 14.6, 1.05);
+            b.Container(-14.6, 0, 17.8, GREEN, new ContainerOpts { AlongZ = true }); Crates(b, -5.6, 15, true); Crates(b, 9, 18.8, true); Forklift(b, 13.6, 18.4, true); Pallets(b, 5, 14.4, 5); Crates(b, 9, 14.4, true);
             Clutter.Load(b, 0.6, 0, 16.8, "s", 3); b.Prop("hand_truck", 16.9, 0, 22.8, 200).Prop("barrel_01", -17, 0, 22.9, 0).Prop("barrel_03", -16.2, 0, 23, 30);
             // Salão das estantes: corredores norte-sul, com travessas desencontradas.
             Rack(b, -10.5, -7.4, 1); Rack(b, -10.5, 5, 10.4); Rack(b, -5.4, -4, 7.6); Rack(b, 2.2, -7.4, -1.4); Rack(b, 2.2, 1.8, 10); Rack(b, 7.6, -4.6, 4); Rack(b, 12.6, 3, 10.6);
-            Crates(b, 12.8, -7.6, true); Sandbags(b, -1.6, 4.2, 3, true); Crates(b, -14.4, 8.6); b.Prop("wooden_military_crate", 5, 0, 11, 6).Prop("ammo_crate", 16.8, 0, 1, 80).Prop("industrial_storage_cart", -7.8, 0, -8.3, 10);
+            Crates(b, 12.8, -7.6, true); Sandbags(b, -1.6, 4.2, 3, true); Crates(b, 4.9, 7.8, true, 0, false); Crates(b, -14.4, 10, true); b.Prop("wooden_military_crate", 5, 0, 11, 6).Prop("ammo_crate", 16.8, 0, 1, 80).Prop("industrial_storage_cart", -7.8, 0, -8.3, 10);
             Forklift(b, 15.6, 5.8, true, 0x9a3b22); Hazard(b, -17.4, 1.6, -11.4, 1.8); Hazard(b, -17.4, 5.9, -11.4, 6.1); b.Prop("overhead_crane", 0, 4.1, 2);
             // Depósito norte, sob o mezanino.
             b.Wall(-17.8, -10, 17.8, -10, 0, 3.35, "brickPainted", new SolidOpts { T = 0.3, Gaps = new[] { Hole(3.6, 6.6, 2.7), Hole(20.8, 24.4, 2.7), Sill(10, 13), Sill(29.4, 32.6) } });
             b.Block(-8.4, 0, -20.4, -8.1, 3.35, -14.6, "plaster"); b.Block(1, 0, -23.8, 1.3, 3.35, -18, "plaster");
-            Crates(b, -12.6, -14, true); Crates(b, -3.4, -14.2); Crates(b, 6.2, -20.6, true, 0, false); Clutter.Load(b, -2.4, 0, -20.4, "s", 4);
+            Crates(b, -13.4, -14, true); Crates(b, -3.4, -14.2); Crates(b, 6.2, -20.6, true, 0, false); Clutter.Load(b, -2.4, 0, -20.4, "s", 4);
             b.Prop("steel_frame_shelves_03", -4.6, 0, -23.3, 0).Prop("worn_metal_rack", -16.4, 0, -11, 180).Prop("steel_frame_shelves_01", 17.4, 0, -13, -90).Prop("barrel_01", 16.9, 0, -23, 0).Prop("barrel_01", 16.8, 0, -22.2, 50);
             // Mezanino, com escada no salão e outra no depósito.
             b.Block(-17.8, 3.35, -23.8, 8, U, -10, "grate");
@@ -254,7 +255,7 @@ namespace Deadlock.Core
             Ramp(b, -21, 20.6, "-z", 4, 0, H, 4.6); b.Stairs(-21, -20.1, "+z", 3, 0, H, 2.1, "concrete", new StairOpts { Solid = true });
             b.Stairs(-26.1, 7.3, "+x", 5, 0, H, 2.1, "concrete", new StairOpts { Solid = true });
             Canopy(b, -24.4, -12, -18.2, 15.6, 4.3, TEAL, 7, H, false, true);
-            Lift(b, H, () => { Crates(b, -22.6, 13, true, 0, false); Crates(b, -19.6, -5.4, false, 0, false); Clutter.Load(b, -22.4, 0, -12, "e", 3); b.Prop("trash_can_rust", -18.8, 0, 14.6, 90); });
+            Lift(b, H, () => { Crates(b, -20.6, 11, true, 0, false); Crates(b, -19.6, -5.4, false, 0, false); Clutter.Load(b, -22.4, 0, -12, "e", 3); b.Prop("trash_can_rust", -18.8, 0, 14.6, 90); });
             foreach (double z in new[] { -6.0, 4, 12 }) b.Tube(-21, 4.2, z, false, 0xffe3bd, 20);
             // Passarela do mezanino à cabine.
             b.Block(-34, M - 0.25, -19.2, -17.9, M, -17, "grate"); foreach (double x in new[] { -28.6, -23.2 }) b.Block(x - 0.16, 0, -18.26, x + 0.16, M - 0.25, -17.94, "paintedSteel", Tint(STEEL));
@@ -269,7 +270,7 @@ namespace Deadlock.Core
 
         private static void Triage(LevelBuilder b)
         {
-            b.Wall(18.2, 12, 36, 12, 0, 3.6, "brickPale", new SolidOpts { T = 0.35, Gaps = new[] { Hole(5.6, 11, 3.2) } }); SiteSign(b, 'B', 31.4, 2.2, 12.2, "s", 1.4);
+            b.Wall(18.2, 12, 36, 12, 0, 4, "brickPale", new SolidOpts { T = 0.35, Gaps = new[] { Hole(5.6, 11, 3.2) } }); SiteSign(b, 'B', 31.4, 2.2, 12.2, "s", 1.4);
             b.Wall(18.2, -24, 36, -24, 0, 3.6, "brickPale", new SolidOpts { T = 0.35, Gaps = new[] { Hole(3, 7.6, 3.2) } });
             // Ponto B: carga de triagem, coberta por um telheiro.
             Canopy(b, 23, -11, 33, -0.4, 4.4, OCHRE, 5);
@@ -290,7 +291,7 @@ namespace Deadlock.Core
             // Térreo: saguão ao sul, corredor para a triagem, arquivo ao norte.
             b.Wall(x0, z0, x0, z1, 0, U, "stone", G(o, Hole(14.6, 17.6, 2.8), Window(3, 8), Window(26.5, 31)));
             b.Wall(x1, z0, x1, z1, 0, U, "stone", G(o, Window(3, 7.5), Hole(14.4, 16.9, 2.8), Window(27, 31)));
-            b.Wall(x0, z1, x1, z1, 0, U, "stone", G(o, Hole(8, 11.4, 2.8), Window(2, 6), Window(13, 16.5)));
+            b.Wall(x0, z1, x1, z1, 0, U, "stone", G(o, Hole(8, 11.4, 2.8), Window(13, 16.5)));
             b.Wall(x0, z0, x1, z0, 0, U, "stone", G(o, Hole(3.6, 6.8, 2.8), Window(9, 14)));
             b.Wall(x0, -3.6, 49.6, -3.6, 0, U - 0.25, "plasterClean", G(i, Hole(5.4, 8, 2.6), Hole(11.6, 13.42, 2.6)));
             b.Wall(x0, -8.6, x1, -8.6, 0, U - 0.25, "plasterClean", G(i, Hole(3.4, 6, 2.6), Hole(12.4, 15, 2.6)));
@@ -301,7 +302,7 @@ namespace Deadlock.Core
             b.Rail(50, -2.85, 50, 3.6, U); b.Rail(50, 3.6, 53.7, 3.6, U); b.Rail(50, -2.85, 51.6, -2.85, U);
             b.Wall(x0, z0, x0, z1, U, 3.2, "plasterBlue", G(o, Window(2.5, 7.5), Sill(10, 14.4), Sill(17.6, 21), Hole(29.2, 30.9, 2.3)));
             b.Wall(x1, z0, x1, z1, U, 3.2, "plasterBlue", G(o, Window(3, 8), Window(12, 17), Window(25, 30)));
-            b.Wall(x0, z1, x1, z1, U, 3.2, "plasterBlue", G(o, Window(2, 7), Sill(10, 15))); b.Wall(x0, z0, x1, z0, U, 3.2, "plasterBlue", G(o, Window(2, 7), Window(10, 15)));
+            b.Wall(x0, z1, x1, z1, U, 3.2, "plasterBlue", o); foreach (double x in new[] { 40.4, 48.6 }) b.Deco(V(x, U + 1.6, z1 + 0.13), V(5, 1.3, 0.08), "windowDark"); b.Wall(x0, z0, x1, z0, U, 3.2, "plasterBlue", G(o, Window(2, 7), Window(10, 15)));
             b.Wall(x0, 4, 48, 4, U, 2.9, "plasterClean", G(i, Hole(8, 10, 2.3))); b.Wall(43.4, -21.8, 43.4, -6, U, 2.9, "plasterClean", G(i, Hole(3, 5, 2.3), Hole(11, 13.4, 2.3)));
             b.Block(x0 - 0.3, U + 3.2, z0 - 0.3, x1 + 0.3, U + 3.45, z1 + 0.3, "concrete"); foreach (double z in new[] { z0 - 0.2, z1 + 0.2 }) b.Deco(V(45, U + 3.75, z), V(18.6, 0.6, 0.2), "concrete"); foreach (double x in new[] { x0 - 0.2, x1 + 0.2 }) b.Deco(V(x, U + 3.75, -5), V(0.2, 0.6, 34.6), "concrete");
             b.Deco(V(x0 - 0.18, U - 0.1, -5), V(0.1, 0.35, 34), "paintedSteel", Tint(TEAL)); b.Deco(V(45, U - 0.1, z1 + 0.18), V(18, 0.35, 0.1), "paintedSteel", Tint(TEAL));
@@ -338,14 +339,14 @@ namespace Deadlock.Core
             // Muro da doca: a base fica atrás, e se sai pelas pontas.
             Building(b, -29.6, -47.6, -14.4, -40, 2, new FacadeStyle { Mat = "brickPale", Trim = 0xc9c1ae }, "s");
             b.Block(-5.5, 0, -34.2, 6, 3.4, -33.8, "concrete"); b.Container(-9.9, 0, -44.8, GREEN, new ContainerOpts { AlongZ = false }); b.Container(10.6, 0, -43.5, BLUE, new ContainerOpts { AlongZ = true });
-            Barriers(b, -4, -35.2, 2, true); Pallets(b, 5, -35, 4); Crates(b, 9.4, -30.4); Crates(b, 11.4, -34.2, true); Crates(b, -3.4, -26.4, true); Crates(b, 3.2, -29.6);
+            Barriers(b, -4, -35.2, 2, true); Pallets(b, 5, -35, 4); Crates(b, 9.4, -30.4); Crates(b, 11.4, -34.2, true); Crates(b, -6.8, -32.8, true); Crates(b, 3.2, -29.6);
             // Portão da ferrovia, com vista cortada para a rua norte.
             b.Wall(-18, -40, -18, -24.2, 0, 4, "concrete", new SolidOpts { T = 0.35, Gaps = new[] { Hole(2, 7, 3.4) } }); SiteSign(b, 'A', -17.8, 2.4, -30, "e", 1.4);
             b.Wall(-30, -30, -18.2, -30, 0, 4, "concrete", new SolidOpts { T = 0.35, Gaps = new[] { Hole(3, 8, 3.4) } });
             Crates(b, -28.4, -37.6, true); b.Prop("covered_car", -21.6, 0, -33, 24); Barriers(b, -22.6, -36.9, 1, true);
             // Rua norte até a administração.
             b.Wall(18, -34, 18, -24, 0, 4, "concrete", new SolidOpts { T = 0.35, Gaps = new[] { Hole(2.4, 7.4, 3.4) } }); SiteSign(b, 'B', 17.8, 2.4, -25.3, "w", 1.2);
-            b.Container(31, 0, -29.6, OCHRE); Crates(b, 47.6, -26.4, true); BareTree(b, 51.6, -31); Clutter.Bins(b, 36.6, 0, -33.2, "s"); Barriers(b, 24.6, -31.6, 2, true);
+            b.Container(29.4, 0, -28.9, OCHRE, new ContainerOpts { AlongZ = true }); Crates(b, 47.6, -26.4, true); BareTree(b, 51.6, -31); Clutter.Bins(b, 36.6, 0, -33.2, "s"); Barriers(b, 24.6, -31.6, 2, true);
             Mast(b, 12, -36, 9); Mast(b, -16.4, -38.6, 9); Lamp(b, 42.6, -23.4); Lamp(b, 26, -25);
         }
 
@@ -394,7 +395,7 @@ namespace Deadlock.Core
             b.Block(38, 0, 46, 50, 0.22, 49.6, "antislip"); Hazard(b, 38, 45.8, 50, 45.98); Hazard(b, 38, 49.62, 50, 49.8); Put(b, 44.4, 0.22, 47.8, 0, () => Truck(b, 0, 0, false, false, 8.5));
             b.Wall(54, 34, 54, 41, 0, 5, "concreteDark", new SolidOpts { T = 0.4 }); b.Wall(54, 41, 60.4, 41, 0, 5, "concreteDark", new SolidOpts { T = 0.4 });
             b.Container(37, 0, 56, GREEN, new ContainerOpts { AlongZ = true }); b.Container(37, 2.6, 56.4, OCHRE, new ContainerOpts { AlongZ = true }); b.Container(46, 0, 58.6, RUST); b.Container(46.4, 0, 61.2, BLUE); b.Container(46, 2.6, 59.9, TEAL); b.Container(57.4, 0, 52, RUST, new ContainerOpts { AlongZ = true, Open = true }); b.Container(62.6, 0, 47, BLUE, new ContainerOpts { AlongZ = true });
-            Pallets(b, 35, 39.6, 6); Crates(b, 40.6, 38.4, true); Crates(b, 55, 61.4, true, 0, false); b.Prop("covered_car", 44, 0, 38, 20).Prop("covered_car", 62.4, 0, 60.2, -30); Barriers(b, 51.6, 53.6, 2, false); Clutter.Wheelset(b, 34, 0, 62.6, "e"); Clutter.Sleepers(b, 40.6, 0, 63.6, "n");
+            Pallets(b, 35, 39.6, 6); Crates(b, 40.6, 38.4, true); Crates(b, 55, 61.4, true, 0, false); b.Prop("covered_car", 49.6, 0, 38, 20).Prop("covered_car", 62.4, 0, 60.2, -30); Barriers(b, 51.6, 53.6, 2, false); Clutter.Wheelset(b, 34, 0, 62.6, "e"); Clutter.Sleepers(b, 40.6, 0, 63.6, "n");
             Mast(b, 52.4, 43.2, 9); Mast(b, 34.4, 50.6, 9); Mast(b, 60.4, 56.4, 9);
         }
 
@@ -402,7 +403,7 @@ namespace Deadlock.Core
         private static void BackStreet(LevelBuilder b)
         {
             // Dois portões desencontrados cortam a rua, que senão se veria de ponta a ponta.
-            b.Wall(54, -16, 59.4, -16, 0, 4, "concrete", new SolidOpts { T = 0.35 }); b.Wall(59.6, 14, 66, 14, 0, 4, "concrete", new SolidOpts { T = 0.35 });
+            b.Wall(54, -16, 60.2, -16, 0, 4, "concrete", new SolidOpts { T = 0.35 }); b.Wall(57.1, 14, 66, 14, 0, 4, "concrete", new SolidOpts { T = 0.35 });
             b.Container(57.6, 0, 27.4, OCHRE, new ContainerOpts { AlongZ = true }); Barriers(b, 63.4, 21, 2, true); b.Prop("covered_car", 63.2, 0, 10.4, 176); Crates(b, 57, 6.8, true, 0, false); Put(b, 62.6, 0, -7, 0, () => Truck(b, 0, 0, true, false, 8.5));
             Crates(b, 56.4, -11.6, false, 0, false); Planter(b, 56, -1.4, 1.6, 4); Barriers(b, 57.6, -19.6, 2, true); b.Container(63.4, 0, -25, GREEN, new ContainerOpts { AlongZ = true }); b.Prop("covered_car", 57.2, 0, -30.4, -12); Crates(b, 55, -39, true); Barriers(b, 61.8, -40.2, 2, true);
             foreach (double z in new[] { 12.4, -14.6, -33.6 }) Lamp(b, 65, z); Clutter.Bins(b, 65, 0, 2.6, "w"); BareTree(b, 64.4, 33.4, 5);

@@ -15,7 +15,7 @@ namespace Deadlock.Core
         /// <summary>Galpão 12: distrito industrial com estrada na frente do portão.</summary>
         private static Yard WarehouseYard()
         {
-            var y = new Yard(1201, 0x6d6a55, -0.06, 0.1, 210d, new Hills { Tint = 0x59624c, H = 34d }, new[] { new Rect { X0 = -27d, Z0 = -44d, X1 = -9d, Z1 = -29d }, new Rect { X0 = -23d, Z0 = -31d, X1 = 59d, Z1 = 15d }, new Rect { X0 = -23d, Z0 = 14d, X1 = 23d, Z1 = 31d }, new Rect { X0 = -35d, Z0 = 29d, X1 = 35d, Z1 = 79d } });
+            var y = new Yard(1201, 0x6d6a55, -0.06, 0.1, 210d, new Hills { Tint = 0x59624c, H = 34d }, new[] { new Rect { X0 = -68d, Z0 = -50d, X1 = 68d, Z1 = 70d } });
             y.Grid(new GridOpts { X = -52d, Z = 88d, W = 84d, D = 58d, Road = 12d, Reach = 290d }, (r, dist) =>
             {
                 double w = r.X1 - r.X0;
@@ -38,11 +38,11 @@ namespace Deadlock.Core
             y.Chimney(-92d, 40d, 38d);
             y.Chimney(118d, -20d, 32d, 0xb0aca2);
             y.Tank(56d, 74d, 17d);
-            y.Tank(-62d, 22d, 15d);
+            y.Tank(-84d, 22d, 15d);
             y.Gain = 0.52;
             // Renque de árvores e postes de luz junto às cercas.
-            for (double z = 33d; z < 78d; z += 5.2) { y.Tree(-37.6 + y.Rnd(-0.6, 0.6), z, y.Rnd(5d, 8.5)); y.Tree(38d + y.Rnd(-0.6, 0.6), z + 2d, y.Rnd(5d, 8.5)); }
-            for (double x = -30d; x < 34d; x += 6.4) if (Math.Abs(x) > 6d) y.Tree(x, 80.6, y.Rnd(4.5, 6.5));
+            for (double z = -46d; z < 68d; z += 7.4) { y.Tree(-70.6 + y.Rnd(-0.6, 0.6), z, y.Rnd(5d, 8.5)); y.Tree(71d + y.Rnd(-0.6, 0.6), z + 2d, y.Rnd(5d, 8.5)); }
+            for (double x = -64d; x < 66d; x += 9.6) y.Tree(x, 73.4, y.Rnd(4.5, 6.5));
             for (double x = -120d; x < 140d; x += 30d)
             {
                 y.Add("box", "plain", x, 0d, 96.4, 0.3, 11d, 0.3, 0x6e5c48);
