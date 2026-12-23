@@ -1,4 +1,763 @@
 {
+"Ambience/bed_city": {
+"loop": true,
+"lufs": -30,
+"n": 1,
+"note": "",
+"src": [
+"red/R20-05",
+"red/R22-11"
+]
+},
+"Ambience/bed_lab": {
+"loop": true,
+"lufs": -34,
+"n": 1,
+"note": "",
+"src": [
+"red/R17-53",
+"red/R21-41"
+]
+},
+"Ambience/bed_port": {
+"loop": true,
+"lufs": -30,
+"n": 1,
+"note": "",
+"src": [
+"red/R22-11",
+"red/R23-11"
+]
+},
+"Ambience/bed_station": {
+"loop": true,
+"lufs": -31,
+"n": 1,
+"note": "",
+"src": [
+"red/R10-02",
+"red/R22-15"
+]
+},
+"Ambience/bed_warehouse": {
+"loop": true,
+"lufs": -31,
+"n": 1,
+"note": "",
+"src": [
+"red/R22-15",
+"red/R22-40"
+]
+},
+"Ambience/dist_city": {
+"loop": false,
+"lufs": -30,
+"n": 3,
+"note": "",
+"src": [
+"red/R01-24",
+"red/R22-13"
+]
+},
+"Ambience/dist_lab": {
+"loop": false,
+"lufs": -32,
+"n": 2,
+"note": "",
+"src": [
+"red/R19-39",
+"red/R29-07"
+]
+},
+"Ambience/dist_port": {
+"loop": false,
+"lufs": -29,
+"n": 5,
+"note": "",
+"src": [
+"red/R01-71",
+"red/R04-46",
+"red/R05-35"
+]
+},
+"Ambience/dist_station": {
+"loop": false,
+"lufs": -28,
+"n": 5,
+"note": "",
+"src": [
+"red/R08-20",
+"red/R20-46",
+"red/R27-39"
+]
+},
+"Ambience/dist_warehouse": {
+"loop": false,
+"lufs": -27,
+"n": 6,
+"note": "",
+"src": [
+"red/R08-55",
+"red/R16-31",
+"red/R16-34"
+]
+},
+"Ambience/rain_indoor": {
+"loop": true,
+"lufs": -32,
+"n": 1,
+"note": "",
+"src": [
+"red/R22-17"
+]
+},
+"Ambience/rain_outdoor": {
+"loop": true,
+"lufs": -28,
+"n": 1,
+"note": "",
+"src": [
+"red/R22-23",
+"red/R30-24"
+]
+},
+"Ambience/thunder": {
+"loop": false,
+"lufs": -22,
+"n": 3,
+"note": "",
+"src": [
+"red/R30-28",
+"red/R30-29",
+"red/R30-30"
+]
+},
+"Bomb/arm": {
+"loop": false,
+"lufs": -18,
+"n": 1,
+"note": "",
+"src": [
+"kenney/metalLatch"
+]
+},
+"Bomb/beep": {
+"loop": false,
+"lufs": -18,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"Bomb/disarm": {
+"loop": false,
+"lufs": -20,
+"n": 1,
+"note": "",
+"src": [
+"kenney/metalClick"
+]
+},
+"Bomb/key": {
+"loop": false,
+"lufs": -27,
+"n": 4,
+"note": "",
+"src": [
+"kenney/click1",
+"kenney/click2",
+"kenney/click3",
+"kenney/click4"
+]
+},
+"Ears/ringing": {
+"loop": false,
+"lufs": -22,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/cloth": {
+"loop": false,
+"lufs": -34,
+"n": 6,
+"note": "",
+"src": [
+"kenney/cloth1",
+"kenney/cloth2",
+"kenney/cloth3",
+"kenney/cloth4",
+"kenney/clothBelt",
+"kenney/clothBelt2"
+]
+},
+"Footsteps/gear": {
+"loop": false,
+"lufs": -33,
+"n": 6,
+"note": "",
+"src": [
+"red/R27-41"
+]
+},
+"Footsteps/jump": {
+"loop": false,
+"lufs": -25,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/land_concrete": {
+"loop": false,
+"lufs": -20,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/land_dirt": {
+"loop": false,
+"lufs": -20,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/land_glass": {
+"loop": false,
+"lufs": -20,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/land_metal": {
+"loop": false,
+"lufs": -20,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/land_wood": {
+"loop": false,
+"lufs": -20,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_concrete_crouch": {
+"loop": false,
+"lufs": -33.5,
+"n": 6,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_concrete_run": {
+"loop": false,
+"lufs": -23.5,
+"n": 8,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_concrete_walk": {
+"loop": false,
+"lufs": -27.5,
+"n": 8,
+"note": "",
+"src": [
+"kenney/cloth1",
+"kenney/cloth2",
+"kenney/cloth3",
+"kenney/cloth4",
+"kenney/footstep_concrete_000",
+"kenney/footstep_concrete_001",
+"kenney/footstep_concrete_002",
+"kenney/footstep_concrete_003",
+"kenney/footstep_concrete_004",
+"kenney/footstep_grass_000",
+"kenney/footstep_grass_001",
+"kenney/footstep_grass_002",
+"kenney/footstep_grass_003",
+"kenney/footstep_grass_004",
+"kenney/footstep_snow_000",
+"kenney/footstep_snow_001",
+"kenney/footstep_snow_002",
+"kenney/footstep_snow_003",
+"kenney/footstep_snow_004",
+"kenney/footstep_wood_000",
+"kenney/footstep_wood_001",
+"kenney/footstep_wood_002",
+"kenney/footstep_wood_003",
+"kenney/footstep_wood_004",
+"red/R10-09",
+"red/R10-21",
+"red/R10-56",
+"red/R11-41",
+"red/R19-19",
+"red/R27-45"
+]
+},
+"Footsteps/step_dirt_crouch": {
+"loop": false,
+"lufs": -33.5,
+"n": 6,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_dirt_run": {
+"loop": false,
+"lufs": -23.5,
+"n": 8,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_dirt_walk": {
+"loop": false,
+"lufs": -27.5,
+"n": 8,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_glass_crouch": {
+"loop": false,
+"lufs": -33.5,
+"n": 6,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_glass_run": {
+"loop": false,
+"lufs": -23.5,
+"n": 8,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_glass_walk": {
+"loop": false,
+"lufs": -27.5,
+"n": 8,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_metal_crouch": {
+"loop": false,
+"lufs": -33.5,
+"n": 6,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_metal_run": {
+"loop": false,
+"lufs": -23.5,
+"n": 8,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_metal_walk": {
+"loop": false,
+"lufs": -27.5,
+"n": 8,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_wood_crouch": {
+"loop": false,
+"lufs": -33.5,
+"n": 6,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_wood_run": {
+"loop": false,
+"lufs": -23.5,
+"n": 8,
+"note": "síntese própria",
+"src": []
+},
+"Footsteps/step_wood_walk": {
+"loop": false,
+"lufs": -27.5,
+"n": 8,
+"note": "síntese própria",
+"src": []
+},
+"Grenades/bounce_hard": {
+"loop": false,
+"lufs": -22,
+"n": 5,
+"note": "",
+"src": [
+"kenney/impactMetal_light_000",
+"kenney/impactMetal_light_001",
+"kenney/impactMetal_light_002",
+"kenney/impactMetal_light_003",
+"kenney/impactMetal_light_004"
+]
+},
+"Grenades/bounce_soft": {
+"loop": false,
+"lufs": -24,
+"n": 4,
+"note": "",
+"src": [
+"kenney/impactSoft_medium_000",
+"kenney/impactSoft_medium_001",
+"kenney/impactSoft_medium_002",
+"kenney/impactSoft_medium_003"
+]
+},
+"Grenades/flash": {
+"loop": false,
+"lufs": -9,
+"n": 2,
+"note": "camadas: gravação, estalo e soco próprios",
+"src": [
+"red/R09-53",
+"red/R11-51"
+]
+},
+"Grenades/flash_far": {
+"loop": false,
+"lufs": -18,
+"n": 2,
+"note": "versão distante",
+"src": [
+"red/R09-53",
+"red/R11-51"
+]
+},
+"Grenades/pin": {
+"loop": false,
+"lufs": -26,
+"n": 3,
+"note": "",
+"src": [
+"kenney/metalClick"
+]
+},
+"Grenades/smoke": {
+"loop": false,
+"lufs": -20,
+"n": 2,
+"note": "",
+"src": [
+"red/R17-34"
+]
+},
+"Grenades/toss": {
+"loop": false,
+"lufs": -28,
+"n": 3,
+"note": "",
+"src": [
+"kenney/cloth1",
+"kenney/cloth2",
+"kenney/cloth3"
+]
+},
+"Impacts/blade_flesh": {
+"loop": false,
+"lufs": -21,
+"n": 3,
+"note": "",
+"src": [
+"kenney/knifeSlice",
+"kenney/knifeSlice2"
+]
+},
+"Impacts/blade_wall": {
+"loop": false,
+"lufs": -23,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"Impacts/imp_body": {
+"loop": false,
+"lufs": -20,
+"n": 5,
+"note": "",
+"src": [
+"kenney/impactPunch_heavy_000",
+"kenney/impactPunch_heavy_001",
+"kenney/impactPunch_heavy_002",
+"kenney/impactPunch_heavy_003",
+"kenney/impactPunch_heavy_004",
+"kenney/impactPunch_medium_000",
+"kenney/impactPunch_medium_001",
+"kenney/impactPunch_medium_002",
+"kenney/impactPunch_medium_003",
+"kenney/impactPunch_medium_004"
+]
+},
+"Impacts/imp_concrete": {
+"loop": false,
+"lufs": -20,
+"n": 6,
+"note": "",
+"src": [
+"kenney/impactGeneric_light_000",
+"kenney/impactGeneric_light_001",
+"kenney/impactGeneric_light_002",
+"kenney/impactGeneric_light_003",
+"kenney/impactGeneric_light_004",
+"kenney/impactMining_000",
+"kenney/impactMining_001",
+"kenney/impactMining_002",
+"kenney/impactMining_003",
+"kenney/impactMining_004"
+]
+},
+"Impacts/imp_dirt": {
+"loop": false,
+"lufs": -21.5,
+"n": 5,
+"note": "",
+"src": [
+"kenney/impactSoft_heavy_000",
+"kenney/impactSoft_heavy_001",
+"kenney/impactSoft_heavy_002",
+"kenney/impactSoft_heavy_003",
+"kenney/impactSoft_heavy_004",
+"kenney/impactSoft_medium_000",
+"kenney/impactSoft_medium_001",
+"kenney/impactSoft_medium_002",
+"kenney/impactSoft_medium_003",
+"kenney/impactSoft_medium_004"
+]
+},
+"Impacts/imp_glass": {
+"loop": false,
+"lufs": -21,
+"n": 5,
+"note": "",
+"src": [
+"kenney/impactGlass_light_000",
+"kenney/impactGlass_light_001",
+"kenney/impactGlass_light_002",
+"kenney/impactGlass_light_003",
+"kenney/impactGlass_light_004",
+"kenney/impactGlass_medium_000",
+"kenney/impactGlass_medium_001",
+"kenney/impactGlass_medium_002",
+"kenney/impactGlass_medium_003",
+"kenney/impactGlass_medium_004"
+]
+},
+"Impacts/imp_helmet": {
+"loop": false,
+"lufs": -18.5,
+"n": 4,
+"note": "",
+"src": [
+"kenney/impactBell_heavy_000",
+"kenney/impactBell_heavy_001",
+"kenney/impactBell_heavy_002",
+"kenney/impactBell_heavy_003",
+"kenney/impactBell_heavy_004",
+"kenney/impactPlate_light_000",
+"kenney/impactPlate_light_001",
+"kenney/impactPlate_light_002",
+"kenney/impactPlate_light_003",
+"kenney/impactPlate_light_004"
+]
+},
+"Impacts/imp_metal": {
+"loop": false,
+"lufs": -20.5,
+"n": 6,
+"note": "",
+"src": [
+"kenney/impactMetal_light_000",
+"kenney/impactMetal_light_001",
+"kenney/impactMetal_light_002",
+"kenney/impactMetal_light_003",
+"kenney/impactMetal_light_004",
+"kenney/impactMetal_medium_000",
+"kenney/impactMetal_medium_001",
+"kenney/impactMetal_medium_002",
+"kenney/impactMetal_medium_003",
+"kenney/impactMetal_medium_004",
+"kenney/impactPlate_heavy_000",
+"kenney/impactPlate_heavy_001",
+"kenney/impactPlate_heavy_002",
+"kenney/impactPlate_heavy_003",
+"kenney/impactPlate_heavy_004"
+]
+},
+"Impacts/imp_shield": {
+"loop": false,
+"lufs": -18,
+"n": 4,
+"note": "síntese própria",
+"src": []
+},
+"Impacts/imp_vest": {
+"loop": false,
+"lufs": -19.5,
+"n": 5,
+"note": "síntese própria",
+"src": []
+},
+"Impacts/imp_wood": {
+"loop": false,
+"lufs": -20.5,
+"n": 5,
+"note": "",
+"src": [
+"kenney/impactPlank_medium_000",
+"kenney/impactPlank_medium_001",
+"kenney/impactPlank_medium_002",
+"kenney/impactPlank_medium_003",
+"kenney/impactPlank_medium_004",
+"kenney/impactWood_medium_000",
+"kenney/impactWood_medium_001",
+"kenney/impactWood_medium_002",
+"kenney/impactWood_medium_003",
+"kenney/impactWood_medium_004"
+]
+},
+"Impacts/ricochet": {
+"loop": false,
+"lufs": -23,
+"n": 7,
+"note": "",
+"src": [
+"red/R18-10"
+]
+},
+"Impacts/shell_concrete": {
+"loop": false,
+"lufs": -31,
+"n": 4,
+"note": "síntese própria",
+"src": []
+},
+"Impacts/shell_dirt": {
+"loop": false,
+"lufs": -31,
+"n": 4,
+"note": "síntese própria",
+"src": []
+},
+"Impacts/shell_hull": {
+"loop": false,
+"lufs": -30,
+"n": 4,
+"note": "síntese própria",
+"src": []
+},
+"Impacts/shell_metal": {
+"loop": false,
+"lufs": -31,
+"n": 4,
+"note": "síntese própria",
+"src": []
+},
+"Impacts/shell_wood": {
+"loop": false,
+"lufs": -31,
+"n": 4,
+"note": "síntese própria",
+"src": []
+},
+"UI/alert": {
+"loop": false,
+"lufs": -23,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"UI/beep": {
+"loop": false,
+"lufs": -24,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"UI/buy": {
+"loop": false,
+"lufs": -23,
+"n": 1,
+"note": "",
+"src": [
+"kenney/handleCoins"
+]
+},
+"UI/click": {
+"loop": false,
+"lufs": -28,
+"n": 3,
+"note": "",
+"src": [
+"kenney/click1",
+"kenney/click2",
+"kenney/click3"
+]
+},
+"UI/deny": {
+"loop": false,
+"lufs": -25,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"UI/head": {
+"loop": false,
+"lufs": -23,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"UI/hit": {
+"loop": false,
+"lufs": -26,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"UI/hover": {
+"loop": false,
+"lufs": -36,
+"n": 3,
+"note": "",
+"src": [
+"kenney/rollover1",
+"kenney/rollover2",
+"kenney/rollover3"
+]
+},
+"UI/kill": {
+"loop": false,
+"lufs": -23,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"UI/lose": {
+"loop": false,
+"lufs": -19,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"UI/objective": {
+"loop": false,
+"lufs": -22,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"UI/terminal": {
+"loop": false,
+"lufs": -24,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"UI/win": {
+"loop": false,
+"lufs": -19,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
 "Weapons/aim": {
 "loop": false,
 "lufs": -34,
@@ -1047,6 +1806,310 @@
 "loop": false,
 "lufs": -24,
 "n": 1,
+"note": "síntese própria",
+"src": []
+},
+"World/blast_debris": {
+"loop": false,
+"lufs": -22,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"World/blast_far": {
+"loop": false,
+"lufs": -16,
+"n": 3,
+"note": "versão distante: abafada e espalhada",
+"src": []
+},
+"World/blast_near": {
+"loop": false,
+"lufs": -9,
+"n": 4,
+"note": "camadas: gravação, soco grave e estalo próprios",
+"src": [
+"red/R09-49",
+"red/R09-50",
+"red/R09-53",
+"red/R30-06"
+]
+},
+"World/body_fall": {
+"loop": false,
+"lufs": -21,
+"n": 4,
+"note": "",
+"src": [
+"red/R28-56"
+]
+},
+"World/bomb_blast": {
+"loop": false,
+"lufs": -8,
+"n": 2,
+"note": "camadas: gravação e soco grave próprio",
+"src": [
+"red/R09-52",
+"red/R29-33"
+]
+},
+"World/door_lab_close": {
+"loop": false,
+"lufs": -24,
+"n": 1,
+"note": "",
+"src": [
+"kenney/impactPlate_medium_000",
+"kenney/impactPlate_medium_001",
+"kenney/impactPlate_medium_002",
+"kenney/impactPlate_medium_003",
+"kenney/impactPlate_medium_004"
+]
+},
+"World/door_lab_open": {
+"loop": false,
+"lufs": -24,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"World/door_steel_close": {
+"loop": false,
+"lufs": -20,
+"n": 2,
+"note": "",
+"src": [
+"kenney/impactMetal_heavy_000",
+"kenney/impactMetal_heavy_001",
+"kenney/impactMetal_heavy_002",
+"kenney/impactMetal_heavy_003",
+"kenney/impactMetal_heavy_004"
+]
+},
+"World/door_steel_open": {
+"loop": false,
+"lufs": -23,
+"n": 2,
+"note": "",
+"src": [
+"kenney/impactMetal_light_000",
+"kenney/impactMetal_light_001",
+"kenney/impactMetal_light_002",
+"kenney/impactMetal_light_003",
+"kenney/impactMetal_light_004",
+"kenney/metalLatch",
+"red/R09-01",
+"red/R18-51"
+]
+},
+"World/door_wood_close": {
+"loop": false,
+"lufs": -21,
+"n": 3,
+"note": "",
+"src": [
+"kenney/doorClose_1",
+"kenney/doorClose_2",
+"kenney/doorClose_4",
+"red/R09-10"
+]
+},
+"World/door_wood_open": {
+"loop": false,
+"lufs": -24,
+"n": 2,
+"note": "",
+"src": [
+"kenney/creak1",
+"kenney/creak2",
+"kenney/doorOpen_1",
+"kenney/doorOpen_2"
+]
+},
+"World/drop_metal": {
+"loop": false,
+"lufs": -19,
+"n": 4,
+"note": "",
+"src": [
+"kenney/impactMetal_heavy_000",
+"kenney/impactMetal_heavy_001",
+"kenney/impactMetal_heavy_002",
+"kenney/impactMetal_heavy_003",
+"kenney/impactMetal_heavy_004"
+]
+},
+"World/drop_wood": {
+"loop": false,
+"lufs": -20,
+"n": 4,
+"note": "",
+"src": [
+"kenney/impactWood_heavy_000",
+"kenney/impactWood_heavy_001",
+"kenney/impactWood_heavy_002",
+"kenney/impactWood_heavy_003",
+"kenney/impactWood_heavy_004"
+]
+},
+"World/gate_loop": {
+"loop": true,
+"lufs": -23,
+"n": 1,
+"note": "síntese própria",
+"src": []
+},
+"World/gate_open": {
+"loop": false,
+"lufs": -16,
+"n": 1,
+"note": "",
+"src": [
+"red/R19-29"
+]
+},
+"World/gate_start": {
+"loop": false,
+"lufs": -20,
+"n": 1,
+"note": "",
+"src": [
+"kenney/impactMetal_heavy_000",
+"kenney/impactMetal_heavy_001",
+"kenney/impactMetal_heavy_002",
+"kenney/impactMetal_heavy_003",
+"kenney/impactMetal_heavy_004"
+]
+},
+"World/gate_stop": {
+"loop": false,
+"lufs": -18.5,
+"n": 1,
+"note": "",
+"src": [
+"kenney/impactMetal_heavy_000",
+"kenney/impactMetal_heavy_001",
+"kenney/impactMetal_heavy_002",
+"kenney/impactMetal_heavy_003",
+"kenney/impactMetal_heavy_004",
+"kenney/impactMetal_medium_000",
+"kenney/impactMetal_medium_001",
+"kenney/impactMetal_medium_002",
+"kenney/impactMetal_medium_003",
+"kenney/impactMetal_medium_004"
+]
+},
+"World/glass_break": {
+"loop": false,
+"lufs": -16,
+"n": 4,
+"note": "",
+"src": [
+"kenney/impactGlass_heavy_000",
+"kenney/impactGlass_heavy_001",
+"kenney/impactGlass_heavy_002",
+"kenney/impactGlass_heavy_003",
+"kenney/impactGlass_heavy_004",
+"red/R28-11",
+"red/R28-12"
+]
+},
+"World/glass_fall": {
+"loop": false,
+"lufs": -24,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"World/hurt": {
+"loop": false,
+"lufs": -19,
+"n": 4,
+"note": "",
+"src": [
+"kenney/impactPunch_medium_000",
+"kenney/impactPunch_medium_001",
+"kenney/impactPunch_medium_002",
+"kenney/impactPunch_medium_003"
+]
+},
+"World/lamp_break": {
+"loop": false,
+"lufs": -19,
+"n": 3,
+"note": "síntese própria",
+"src": []
+},
+"World/lamp_hit": {
+"loop": false,
+"lufs": -22,
+"n": 3,
+"note": "",
+"src": [
+"kenney/impactTin_medium_000",
+"kenney/impactTin_medium_001",
+"kenney/impactTin_medium_002",
+"kenney/impactTin_medium_003",
+"kenney/impactTin_medium_004"
+]
+},
+"World/pickup": {
+"loop": false,
+"lufs": -24,
+"n": 2,
+"note": "",
+"src": [
+"kenney/beltHandle1",
+"kenney/handleSmallLeather",
+"kenney/handleSmallLeather2",
+"kenney/metalClick"
+]
+},
+"World/relay": {
+"loop": false,
+"lufs": -22,
+"n": 2,
+"note": "",
+"src": [
+"kenney/metalLatch"
+]
+},
+"World/shield_lower": {
+"loop": false,
+"lufs": -30,
+"n": 1,
+"note": "",
+"src": [
+"kenney/beltHandle1",
+"kenney/cloth3",
+"kenney/impactPlate_light_001"
+]
+},
+"World/shield_raise": {
+"loop": false,
+"lufs": -28,
+"n": 1,
+"note": "",
+"src": [
+"kenney/beltHandle2",
+"kenney/cloth2",
+"kenney/impactPlate_light_000"
+]
+},
+"World/tyre_leak": {
+"loop": false,
+"lufs": -23,
+"n": 1,
+"note": "",
+"src": [
+"red/R17-34"
+]
+},
+"World/tyre_pop": {
+"loop": false,
+"lufs": -14,
+"n": 2,
 "note": "síntese própria",
 "src": []
 }

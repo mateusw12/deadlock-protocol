@@ -33,3 +33,26 @@ Nomes públicos dos arquivos de `data`, `combat`, `persistence`, `match` (config
 **Partida.** `ModeConfig { Level, Skill, FriendlyFire }` é a base de `MatchConfig` e `BombConfig`. `Squads.Get(id)`; `SquadsRules.SidesOf/BodyOf`; `RosterRules.ProfileOf/Gunner`; `ArsenalRules.Shopping/Outfit/Unfit/FighterDef/Catalog/Armory`. `Refusal.None` é o "pode comprar". `Scoreboard.Winner` é `int?`. `Tally.On(SimEvent, BombMatch)`.
 
 **Gravação.** `SaveRules`, `EconomyRules`, `SettingsStore`, `MatchConfigRules` e `BombConfigRules` recebem um `ISaveStore`. Chaves: `save`, `settings`, `match`, `bomb`. `SaveData` é tratado como imutável: cada compra devolve uma cópia em `ShopResult { Ok, Save, Reason }`.
+
+## Som (Deadlock.Audio)
+
+Integração em `Game`:
+
+```csharp
+var audio = AudioDirector.Create(transform);
+audio.SetListener(camera.transform);          // o AudioListener fica na câmera
+audio.OcclusionMask = camadasDoCenario;       // parede que abafa e faz teto
+audio.EnemyWeapon = id => armaDoInimigo(id);  // sem isto, todos soam como carabina
+audio.TeamMatch = sim.Teams;                  // cair não toca derrota
+audio.Apply(settings);                        // de novo a cada mudança de volume
+audio.StartLevel(level.Env, posicoesDosPortoes);
+audio.On(simEvent);                           // todo SimEvent, já em coordenadas do Unity
+audio.SetCondition(vida01, daze.muffle);      // por quadro
+```
+
+Sem evento na simulação, chamados à mão: `BombBeep(pos, near)` e `BombKey(pos)` (ritmo de `BombView` da web: intervalo `0,11 + 0,89 * resto/pavio`; tecla a cada 0,36 s ao armar), `PlayUi(UiSound.*)` (menus e loja), `Aim()`, `Selector()`, `PlayMusic(clip)`, `Hold(pausado)`, `StopAll()`.
+
+- Pausa usa `AudioListener.pause`; só a interface e a música seguem.
+- Audio Mixer é opcional: `SfxGroup`, `AmbienceGroup`, `UiGroup`, `MusicGroup`. Os volumes de `GameSettings` já são aplicados nas fontes; se criar o mixer, deixe os grupos em 0 dB.
+- A biblioteca (`Audio/Resources/Audio/AudioLibrary.asset`) é montada pelo Editor; à mão: menu Deadlock/Audio/Montar biblioteca.
+- Gerar e conferir clipes: `python -I tools/unity/audio/fetch.py`, `build.py`, `check.py` (mesma pasta).

@@ -1,0 +1,1175 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3be0ff87b3a54645a2ce6a507094d96, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: Deadlock.Audio::Deadlock.Audio.AudioLibrary
+  Entries:
+  - Id: Ambience/bed_city
+    Clips:
+    - {fileID: 8300000, guid: 4a7211c15b9c0fb448c392aa8769c146, type: 3}
+  - Id: Ambience/bed_lab
+    Clips:
+    - {fileID: 8300000, guid: 8b314956252f70649bccf08a4d335a3e, type: 3}
+  - Id: Ambience/bed_port
+    Clips:
+    - {fileID: 8300000, guid: f06583a630baae043bf225253c30c897, type: 3}
+  - Id: Ambience/bed_station
+    Clips:
+    - {fileID: 8300000, guid: 2d486c0fc90224940b451f10ec0303bc, type: 3}
+  - Id: Ambience/bed_warehouse
+    Clips:
+    - {fileID: 8300000, guid: c5ad8b67cb6911a4d939ee03b6854687, type: 3}
+  - Id: Ambience/dist_city
+    Clips:
+    - {fileID: 8300000, guid: 4109e1ca2c03fad429bc2003f73d48e9, type: 3}
+    - {fileID: 8300000, guid: 1b28665f0a6e6954ea354079f7b68d22, type: 3}
+    - {fileID: 8300000, guid: 6201032b022b9f54b8ffbc6f8d173262, type: 3}
+  - Id: Ambience/dist_lab
+    Clips:
+    - {fileID: 8300000, guid: afbe7f9977dd67f4aae9a268bb7f2a3a, type: 3}
+    - {fileID: 8300000, guid: e89a6084ceef17f4fabde69e7b28f648, type: 3}
+  - Id: Ambience/dist_port
+    Clips:
+    - {fileID: 8300000, guid: 4744d29ed41735142952cdead4e43701, type: 3}
+    - {fileID: 8300000, guid: 7ccf44ab327b6724695856a0efb702d1, type: 3}
+    - {fileID: 8300000, guid: 8fe7284869cd37741be26eeb1730e4bd, type: 3}
+    - {fileID: 8300000, guid: cf7078c7cb55cd94980f83c575a3961d, type: 3}
+    - {fileID: 8300000, guid: fce04d0799f7a7f41b234e76458f003e, type: 3}
+  - Id: Ambience/dist_station
+    Clips:
+    - {fileID: 8300000, guid: 0fb0930fdfd1ab34ebf613d2d9447750, type: 3}
+    - {fileID: 8300000, guid: 2ffac5441325c1b4ab2898027b6a4ed2, type: 3}
+    - {fileID: 8300000, guid: 16d2a99bf5854f542a1c92f6f4c04643, type: 3}
+    - {fileID: 8300000, guid: fc364844b802b8042a32844b3038ac15, type: 3}
+    - {fileID: 8300000, guid: 57e44f8a330d18e45bf8d2ba4c22b3c0, type: 3}
+  - Id: Ambience/dist_warehouse
+    Clips:
+    - {fileID: 8300000, guid: a39a8d3c9f10c5649934170c8ad0dda5, type: 3}
+    - {fileID: 8300000, guid: 2298e46d1f99092489f1cad58e3b1a8c, type: 3}
+    - {fileID: 8300000, guid: 2260e14886ca76a4b9510c491a5272d2, type: 3}
+    - {fileID: 8300000, guid: d5d22415dafd597409f39e0f17f5fa39, type: 3}
+    - {fileID: 8300000, guid: f663c74ec2edec5479e4b75fabd63ac2, type: 3}
+    - {fileID: 8300000, guid: 4c2ba75722473ba4f86c781112fad61d, type: 3}
+  - Id: Ambience/rain_indoor
+    Clips:
+    - {fileID: 8300000, guid: ef9aad9a2ddf6514688ef4f1c9c77905, type: 3}
+  - Id: Ambience/rain_outdoor
+    Clips:
+    - {fileID: 8300000, guid: 8e6811b0777625446a015bfa5c3adce0, type: 3}
+  - Id: Ambience/thunder
+    Clips:
+    - {fileID: 8300000, guid: 8442573864825854eb91632b7efac920, type: 3}
+    - {fileID: 8300000, guid: a234c67737e4c93408a8d91967e37de9, type: 3}
+    - {fileID: 8300000, guid: 55d2696ce12c13c4fa886e982673695e, type: 3}
+  - Id: Bomb/arm
+    Clips:
+    - {fileID: 8300000, guid: be3d721504e24b7469e4dd50c1d0cf7b, type: 3}
+  - Id: Bomb/beep
+    Clips:
+    - {fileID: 8300000, guid: 817b136ffc332484a9bc61932b59e985, type: 3}
+  - Id: Bomb/disarm
+    Clips:
+    - {fileID: 8300000, guid: a5dffa1ff388a904a8458c6ab0440612, type: 3}
+  - Id: Bomb/key
+    Clips:
+    - {fileID: 8300000, guid: 99524a61d47113841812db8dc0893616, type: 3}
+    - {fileID: 8300000, guid: 0ed1c1581047e944a96c47676fec86f6, type: 3}
+    - {fileID: 8300000, guid: 194bad62b46b112479c511aaa7e5f13d, type: 3}
+    - {fileID: 8300000, guid: ec1e139eafe0fe241926d9d30f79c655, type: 3}
+  - Id: Ears/ringing
+    Clips:
+    - {fileID: 8300000, guid: 80d7a2945a4cc18488f5cb8d1722e903, type: 3}
+  - Id: Footsteps/cloth
+    Clips:
+    - {fileID: 8300000, guid: cfae8171b43c65d41885be4b18d638cc, type: 3}
+    - {fileID: 8300000, guid: fdb5286f5c40ca84eb97a3682469c2b9, type: 3}
+    - {fileID: 8300000, guid: 15006a13e6dbe3a4f8ea30243d6f8f72, type: 3}
+    - {fileID: 8300000, guid: 3fc171a79cd12c6458d5be06a5ee3aa2, type: 3}
+    - {fileID: 8300000, guid: 702e9d57f69f3324f982c850f98d2081, type: 3}
+    - {fileID: 8300000, guid: bb858dd423107f948be8afb5e2051a8f, type: 3}
+  - Id: Footsteps/gear
+    Clips:
+    - {fileID: 8300000, guid: 6f8a92ea8b71edb46a4fd22cf85cbbcc, type: 3}
+    - {fileID: 8300000, guid: 185d4c2ada77ae5458e0c36db2aa694f, type: 3}
+    - {fileID: 8300000, guid: d8f37edf207265b42a3c5a874aa89d51, type: 3}
+    - {fileID: 8300000, guid: 9f92a064fe6686a42a3c91a6ab85a90e, type: 3}
+    - {fileID: 8300000, guid: a247cbb582ab2564b9c237e7941db739, type: 3}
+    - {fileID: 8300000, guid: 6e2d48905d95ce54c841673f2bb025f5, type: 3}
+  - Id: Footsteps/jump
+    Clips:
+    - {fileID: 8300000, guid: 807b3a36a6959fb41afd259a9f881387, type: 3}
+    - {fileID: 8300000, guid: c8fcc0d8188f92b4193e86017abc6239, type: 3}
+    - {fileID: 8300000, guid: a9ce276396865e34b938a05caba8229f, type: 3}
+  - Id: Footsteps/land_concrete
+    Clips:
+    - {fileID: 8300000, guid: 81947714725add945bff2d8cde0b6ac1, type: 3}
+    - {fileID: 8300000, guid: a0c04e1a23d48d5489419cd1eee45e17, type: 3}
+    - {fileID: 8300000, guid: 3a135b75103d82146924ceb64407c3fd, type: 3}
+  - Id: Footsteps/land_dirt
+    Clips:
+    - {fileID: 8300000, guid: 3199d17f00166004585a99d9b400d1b8, type: 3}
+    - {fileID: 8300000, guid: b2f3fb9c91bcde44c8ffd61a609309b3, type: 3}
+    - {fileID: 8300000, guid: 37ce6c1dbd2d4c148b5c91d1f05558b0, type: 3}
+  - Id: Footsteps/land_glass
+    Clips:
+    - {fileID: 8300000, guid: 8278903bda486924a84adfd51f59435d, type: 3}
+    - {fileID: 8300000, guid: d57d09cefbab9e24cb21b145ae4735d3, type: 3}
+    - {fileID: 8300000, guid: d743c8dccfa81a04cb379c6a6f43aa1d, type: 3}
+  - Id: Footsteps/land_metal
+    Clips:
+    - {fileID: 8300000, guid: 97ff9d4e0451f2242aaf215a42492d76, type: 3}
+    - {fileID: 8300000, guid: 0c4c5226d125d2648be2aa184ddbe357, type: 3}
+    - {fileID: 8300000, guid: db2e5c8ea20a13b4c8e23094c98ee681, type: 3}
+  - Id: Footsteps/land_wood
+    Clips:
+    - {fileID: 8300000, guid: e9bd88563f7763e4da1adb036a228aae, type: 3}
+    - {fileID: 8300000, guid: 54ff104d2c39a054f853f6d69877073f, type: 3}
+    - {fileID: 8300000, guid: f32d460f28e625e449c026aeb5535653, type: 3}
+  - Id: Footsteps/step_concrete_crouch
+    Clips:
+    - {fileID: 8300000, guid: 9de7bcf75fada224d81bcb2d20ccdcb9, type: 3}
+    - {fileID: 8300000, guid: 3349f43c82e8e314a9b155cad8a270d8, type: 3}
+    - {fileID: 8300000, guid: 87c5069fcd993544391adb1c4951839d, type: 3}
+    - {fileID: 8300000, guid: ba073e82147d25143819d0d9687c6b76, type: 3}
+    - {fileID: 8300000, guid: 15b92489f0651b14f9ff2cb214a7b9a9, type: 3}
+    - {fileID: 8300000, guid: 1e84dec7635437343b364f6824730f94, type: 3}
+  - Id: Footsteps/step_concrete_run
+    Clips:
+    - {fileID: 8300000, guid: 555c46a0c01923a4ea103fd244db5309, type: 3}
+    - {fileID: 8300000, guid: e803c28286728b4439652305ff86e198, type: 3}
+    - {fileID: 8300000, guid: e40437fd7a4643f4490b47a4c6456a02, type: 3}
+    - {fileID: 8300000, guid: 2f5419e1689639d48a30ce1f897bea8e, type: 3}
+    - {fileID: 8300000, guid: 3cebbfe1f830cfd49a267db606ab7b53, type: 3}
+    - {fileID: 8300000, guid: ef54f5a4db7bc314b86e60acb1f2aeed, type: 3}
+    - {fileID: 8300000, guid: 98ba1be234bc5a34aaa0128a704d14ed, type: 3}
+    - {fileID: 8300000, guid: dfc97ae2bc6995b418e802f79918a935, type: 3}
+  - Id: Footsteps/step_concrete_walk
+    Clips:
+    - {fileID: 8300000, guid: f97fad4c66634ba4db5caac647cbdf22, type: 3}
+    - {fileID: 8300000, guid: b6b0859462d91414e8b6933749e2cb8f, type: 3}
+    - {fileID: 8300000, guid: 4346a7ecf8d9303448a5e08875b75621, type: 3}
+    - {fileID: 8300000, guid: 7d4cfcc2f5811ef4c8752ca7ebb51734, type: 3}
+    - {fileID: 8300000, guid: ef4d09a7bdc728047a9b31d1d6a4ad58, type: 3}
+    - {fileID: 8300000, guid: 5abe2eb55e036174db23d2150eb87498, type: 3}
+    - {fileID: 8300000, guid: f158661d74ed59f47a58a6137cfb7e55, type: 3}
+    - {fileID: 8300000, guid: 8f489ef34ca15894589bcd644eb1ecdc, type: 3}
+  - Id: Footsteps/step_dirt_crouch
+    Clips:
+    - {fileID: 8300000, guid: 25feeec2cf5310d4a8188fe03a893882, type: 3}
+    - {fileID: 8300000, guid: b4a70a2490b5e0d4283a9d77d92bbdc2, type: 3}
+    - {fileID: 8300000, guid: 90853e4ad08228c408713ccff65a4d7b, type: 3}
+    - {fileID: 8300000, guid: e009b78945bf055478f1f19df90181a7, type: 3}
+    - {fileID: 8300000, guid: 9f3402459a99f2642808e84c779e95b7, type: 3}
+    - {fileID: 8300000, guid: 8c3b2ee7ef64520438ad9804c7f87628, type: 3}
+  - Id: Footsteps/step_dirt_run
+    Clips:
+    - {fileID: 8300000, guid: 71694e7b2802db6438181bc96303297c, type: 3}
+    - {fileID: 8300000, guid: 4a616662236662e458ccad84c93adb08, type: 3}
+    - {fileID: 8300000, guid: a33fa49689eb2c64bb4624968a7cb0f4, type: 3}
+    - {fileID: 8300000, guid: ee786a0efc5606e4b87fb1f2e63aa662, type: 3}
+    - {fileID: 8300000, guid: 3a88b2fb9e26fe84f9f6fe13106f72f4, type: 3}
+    - {fileID: 8300000, guid: ff75967eb8330ff4486457ade8d258cb, type: 3}
+    - {fileID: 8300000, guid: f0e5e305f0ecd21428872ca081ac0117, type: 3}
+    - {fileID: 8300000, guid: 5a048aa3fa853df4aa07331c70981d6b, type: 3}
+  - Id: Footsteps/step_dirt_walk
+    Clips:
+    - {fileID: 8300000, guid: 9059670cd0054de4bbc6737ce765cc53, type: 3}
+    - {fileID: 8300000, guid: 5b0840e5465f63048bd40d5bd264abd4, type: 3}
+    - {fileID: 8300000, guid: efcbb31d168ac5943aa8ce88f4de8069, type: 3}
+    - {fileID: 8300000, guid: e20bfa3ce1450b44f91f955c490bfb9c, type: 3}
+    - {fileID: 8300000, guid: a48dbefe862f7b74eacd4ebfc6153c82, type: 3}
+    - {fileID: 8300000, guid: 97185bef3a0b2594eac12acb3858e475, type: 3}
+    - {fileID: 8300000, guid: 3ae91782f871a5e4e905182da2e5b74a, type: 3}
+    - {fileID: 8300000, guid: 988e6d2378c48344ab0894733a32b7fc, type: 3}
+  - Id: Footsteps/step_glass_crouch
+    Clips:
+    - {fileID: 8300000, guid: 28acdd934942be944a694cd26ced25de, type: 3}
+    - {fileID: 8300000, guid: dcce39680f53ee34c8e138af743710c0, type: 3}
+    - {fileID: 8300000, guid: 6e0cdf97b8bcbbf46a1658bfce866fa3, type: 3}
+    - {fileID: 8300000, guid: d4f1df11b169eea4cbabe7138a3d024c, type: 3}
+    - {fileID: 8300000, guid: 6b11c265aec0417418f90ee2d68fa6e9, type: 3}
+    - {fileID: 8300000, guid: bc5c0d471ba886343937fac336b36ab8, type: 3}
+  - Id: Footsteps/step_glass_run
+    Clips:
+    - {fileID: 8300000, guid: 6b5d3cc12dc14664f87fdab7fa3c867b, type: 3}
+    - {fileID: 8300000, guid: ab05fbe68a2be2d4c8fabf025b7aba67, type: 3}
+    - {fileID: 8300000, guid: 1b51d056b13239b4d87ff328151d8362, type: 3}
+    - {fileID: 8300000, guid: a005a4e7ca48c6d489ee9f688e24b398, type: 3}
+    - {fileID: 8300000, guid: ebf4e20283f552b4f9d7b352133901b3, type: 3}
+    - {fileID: 8300000, guid: 94ad5e071cc8e8943a8235726dd5e758, type: 3}
+    - {fileID: 8300000, guid: 32ac5baadfe97394cbaa6299742135fd, type: 3}
+    - {fileID: 8300000, guid: 62ac2835da3d0a443a4d81170c30c044, type: 3}
+  - Id: Footsteps/step_glass_walk
+    Clips:
+    - {fileID: 8300000, guid: 91b92fcce393dfe48a760a65b670f51f, type: 3}
+    - {fileID: 8300000, guid: a064bc22829feb241b1d9483cecc0a30, type: 3}
+    - {fileID: 8300000, guid: c607d9a3853021f418170a447685d3b9, type: 3}
+    - {fileID: 8300000, guid: 4dae27212d4849c468a3fa4e21079f30, type: 3}
+    - {fileID: 8300000, guid: b3255e52e213ff343ad5fada25df5e2a, type: 3}
+    - {fileID: 8300000, guid: cb0e314cda73c74419851b4d8f4b254c, type: 3}
+    - {fileID: 8300000, guid: f5b46adf417adc1469c92578b3b370f0, type: 3}
+    - {fileID: 8300000, guid: 049e462a8e2252b4594ddac54ab0ffdc, type: 3}
+  - Id: Footsteps/step_metal_crouch
+    Clips:
+    - {fileID: 8300000, guid: 21901ed9c3d74c343bbbb7961db51b24, type: 3}
+    - {fileID: 8300000, guid: a3fa6494ca6413a48a81b03cc7cb8829, type: 3}
+    - {fileID: 8300000, guid: f0e65356da3131d47afa2b138575f83c, type: 3}
+    - {fileID: 8300000, guid: bbbbdd8982e1d4143a553fd2b09436eb, type: 3}
+    - {fileID: 8300000, guid: 28b837f72b148ee458486aee9241f972, type: 3}
+    - {fileID: 8300000, guid: 479885819eeb8254ab554e9f8f6f3df9, type: 3}
+  - Id: Footsteps/step_metal_run
+    Clips:
+    - {fileID: 8300000, guid: e80b4292b2e7c4844a374171e0c1fda6, type: 3}
+    - {fileID: 8300000, guid: c92c4f6a17df2fe44bfdcd4adb7956cb, type: 3}
+    - {fileID: 8300000, guid: 99a6f691cc4fd80478a0605843d6aea3, type: 3}
+    - {fileID: 8300000, guid: fccc36067aa16f649960312c9e23972b, type: 3}
+    - {fileID: 8300000, guid: 62a7f396efb8f124abc75403ec5fc73c, type: 3}
+    - {fileID: 8300000, guid: 9a4aa007a53f84a45b2f7391b587d39c, type: 3}
+    - {fileID: 8300000, guid: 9b11647e6987c4043ae446d9c163eb27, type: 3}
+    - {fileID: 8300000, guid: 4b12801f735f3034584801ad55fe8c0a, type: 3}
+  - Id: Footsteps/step_metal_walk
+    Clips:
+    - {fileID: 8300000, guid: c6c8926795abb2b498224998080d0012, type: 3}
+    - {fileID: 8300000, guid: be33af47c60bfde43bebdb30d733d185, type: 3}
+    - {fileID: 8300000, guid: 33a45827c5eea564e93a76e448f3150f, type: 3}
+    - {fileID: 8300000, guid: 04196240313d5f4449ebe62ce46506c9, type: 3}
+    - {fileID: 8300000, guid: 7a05283ed1c841f4ab681ac729da08c0, type: 3}
+    - {fileID: 8300000, guid: e545e30e1ae03f442bc4eb09eaa5f2f7, type: 3}
+    - {fileID: 8300000, guid: f3c7a87e3a8d7924881f4cdbcd9c2622, type: 3}
+    - {fileID: 8300000, guid: 394de45ec300b6e47a9c9de44cf81922, type: 3}
+  - Id: Footsteps/step_wood_crouch
+    Clips:
+    - {fileID: 8300000, guid: 421229cede1644e48a752c8439056408, type: 3}
+    - {fileID: 8300000, guid: 9b6801afe1cb7f243897310e34fc4d15, type: 3}
+    - {fileID: 8300000, guid: e1da0ba23a1b9924faa56056043b9d3f, type: 3}
+    - {fileID: 8300000, guid: 8f577116ea34c50408b8e5b87b1a19ad, type: 3}
+    - {fileID: 8300000, guid: 2075ae2b22a280c408ebded44426db3b, type: 3}
+    - {fileID: 8300000, guid: 399182cad2dee844182760ffed2662f5, type: 3}
+  - Id: Footsteps/step_wood_run
+    Clips:
+    - {fileID: 8300000, guid: bfe0a02658d8ed04ead95a71f8edba13, type: 3}
+    - {fileID: 8300000, guid: 187d755261ef9404c8344a37d9a9431c, type: 3}
+    - {fileID: 8300000, guid: 9e267d5a55ee39f4ba4327d8f5e40c56, type: 3}
+    - {fileID: 8300000, guid: 499214e3ac316c14aa1e111888dd4038, type: 3}
+    - {fileID: 8300000, guid: cb7081b2b03467e4c90c94469b3253c1, type: 3}
+    - {fileID: 8300000, guid: f6c7b72d6b8817841aa6a3d71f3121ee, type: 3}
+    - {fileID: 8300000, guid: 2d46fa9f3c20eb443b400a9b449d1a9a, type: 3}
+    - {fileID: 8300000, guid: 109b3414ffb797444b46c994b5bc88a0, type: 3}
+  - Id: Footsteps/step_wood_walk
+    Clips:
+    - {fileID: 8300000, guid: 3ef702d04641b49418c2a9451ebf8009, type: 3}
+    - {fileID: 8300000, guid: be907ff740320dc43b4b45ef4d26622d, type: 3}
+    - {fileID: 8300000, guid: 8122714a2952346409e08a2dbb667c1d, type: 3}
+    - {fileID: 8300000, guid: c13ac46eaffc46a4aab64b1bc78d3e37, type: 3}
+    - {fileID: 8300000, guid: 5ee54b6e2c5bdfd4d98fcf767bfea8b6, type: 3}
+    - {fileID: 8300000, guid: c31a2c3e5baaf204b901c0cb100c723b, type: 3}
+    - {fileID: 8300000, guid: 221bb90623b2bc34cb4a065e08ece154, type: 3}
+    - {fileID: 8300000, guid: 0e0f9480a50f480489116348a034dd43, type: 3}
+  - Id: Grenades/bounce_hard
+    Clips:
+    - {fileID: 8300000, guid: 2d821ead04a6f434f94f65ecf6a7ad47, type: 3}
+    - {fileID: 8300000, guid: d5b464e4dd8b814479c62784c4707591, type: 3}
+    - {fileID: 8300000, guid: 13c114ebcb28043428283b6a34b334ea, type: 3}
+    - {fileID: 8300000, guid: c7d02fd32b6fd3341ba6460829296241, type: 3}
+    - {fileID: 8300000, guid: fe4b5c3a6052ab746a1aa4d738458945, type: 3}
+  - Id: Grenades/bounce_soft
+    Clips:
+    - {fileID: 8300000, guid: f46bf53f723a8c849894778b1e573818, type: 3}
+    - {fileID: 8300000, guid: f960d647fcd26744cb5f2a4dfeeee62e, type: 3}
+    - {fileID: 8300000, guid: d1ffe7a32d0ba564f8974990b34e9cee, type: 3}
+    - {fileID: 8300000, guid: b4ce13adef948be4d8298ef6c1ad51f7, type: 3}
+  - Id: Grenades/flash
+    Clips:
+    - {fileID: 8300000, guid: e00ec72201af19e4d81c2f9e0616bef7, type: 3}
+    - {fileID: 8300000, guid: 0f799d52ebd09e9428337e7acbc2aed0, type: 3}
+  - Id: Grenades/flash_far
+    Clips:
+    - {fileID: 8300000, guid: 3e95a44bad36f1848870cd509801b8bd, type: 3}
+    - {fileID: 8300000, guid: e193df639ca4dd4409142e0af173a948, type: 3}
+  - Id: Grenades/pin
+    Clips:
+    - {fileID: 8300000, guid: 548852761a12ab64f8746ec41cd46bb3, type: 3}
+    - {fileID: 8300000, guid: eeca43daa5a21654eaf03165a3f0bd41, type: 3}
+    - {fileID: 8300000, guid: 0eddd37bf2d2cb14bb1a795f1ac30193, type: 3}
+  - Id: Grenades/smoke
+    Clips:
+    - {fileID: 8300000, guid: 8a8071e766535b14f9f15a89dac73b3b, type: 3}
+    - {fileID: 8300000, guid: 64ca81f2176bf0d4782470e0da53426e, type: 3}
+  - Id: Grenades/toss
+    Clips:
+    - {fileID: 8300000, guid: 7856b1ca02214f74da5ac8a85246e48c, type: 3}
+    - {fileID: 8300000, guid: ebc5fbb2b623b7540909a6c3c7e0e942, type: 3}
+    - {fileID: 8300000, guid: f68108cc882f78f4ba00b43c18ed8b15, type: 3}
+  - Id: Impacts/blade_flesh
+    Clips:
+    - {fileID: 8300000, guid: c9a9159e414bb014b86a36674bbe3ed8, type: 3}
+    - {fileID: 8300000, guid: 2d2593ca572356645a2f8a5bb6d659a8, type: 3}
+    - {fileID: 8300000, guid: 9797b6a875821b148adaef68d02c751e, type: 3}
+  - Id: Impacts/blade_wall
+    Clips:
+    - {fileID: 8300000, guid: eb3d5e5e6b236434ab0489b3587b637d, type: 3}
+    - {fileID: 8300000, guid: 1b94547d6977e954daddb5f623c721f5, type: 3}
+    - {fileID: 8300000, guid: 6f5bdf88b9d3296499c8156175b7cd0a, type: 3}
+  - Id: Impacts/imp_body
+    Clips:
+    - {fileID: 8300000, guid: 05958a282bbeabf4d9269ffc28fc0208, type: 3}
+    - {fileID: 8300000, guid: 081567a4a18ed4743961dfbb875ee7ea, type: 3}
+    - {fileID: 8300000, guid: 7403669674f69224db97064a8cf0b0fa, type: 3}
+    - {fileID: 8300000, guid: 22443febf654b3f42ac452e7e607bb6e, type: 3}
+    - {fileID: 8300000, guid: 6360b3c70ae727845bae67de1f21cb1d, type: 3}
+  - Id: Impacts/imp_concrete
+    Clips:
+    - {fileID: 8300000, guid: af6463e29d3a2b149b28331e7fa54b9d, type: 3}
+    - {fileID: 8300000, guid: d2b8b1aa83bf92e408dd51c68e94b680, type: 3}
+    - {fileID: 8300000, guid: 9420684a2266f0a428f7bf77ae3e7273, type: 3}
+    - {fileID: 8300000, guid: e02662c47c9f7ad439374f02183bca8f, type: 3}
+    - {fileID: 8300000, guid: 76a14bc2cde7ea9408e5e6285a91c884, type: 3}
+    - {fileID: 8300000, guid: 0112e8b6ba5dbaa41a4c7736c3de1c29, type: 3}
+  - Id: Impacts/imp_dirt
+    Clips:
+    - {fileID: 8300000, guid: 2f13a06b515fa6c47b3c30c323d149b2, type: 3}
+    - {fileID: 8300000, guid: 9d01f35fbf4c5e542b8f1f7d2e806dd2, type: 3}
+    - {fileID: 8300000, guid: bc5d39fa45d33ae4b8fc0680dfbc63c1, type: 3}
+    - {fileID: 8300000, guid: f9c3e1694269c684ca7c6a39ed8be725, type: 3}
+    - {fileID: 8300000, guid: 64eca3542191085458ee72879578162e, type: 3}
+  - Id: Impacts/imp_glass
+    Clips:
+    - {fileID: 8300000, guid: 3fc6a1a488cdb6f46893640c745d01a9, type: 3}
+    - {fileID: 8300000, guid: 83b5bc19bbf3d8743b384dbaaca3612b, type: 3}
+    - {fileID: 8300000, guid: 7a5ae7d4cfa610a40b73261e803d5f6d, type: 3}
+    - {fileID: 8300000, guid: e98b659fb13532b4c85e0d1bf62bde9a, type: 3}
+    - {fileID: 8300000, guid: a56569e95ad03cf4cba4abdc43fce09d, type: 3}
+  - Id: Impacts/imp_helmet
+    Clips:
+    - {fileID: 8300000, guid: 90fd95a256a378741a9ce0fe3f750d71, type: 3}
+    - {fileID: 8300000, guid: f484413b8f56d11498072348f95721cb, type: 3}
+    - {fileID: 8300000, guid: f11ce814bdd30514e8ec3964949ed332, type: 3}
+    - {fileID: 8300000, guid: f81458b8c1dd1814ab38845232048b0e, type: 3}
+  - Id: Impacts/imp_metal
+    Clips:
+    - {fileID: 8300000, guid: 0250f8e0320ba7143b08d1db9ef5db02, type: 3}
+    - {fileID: 8300000, guid: 9100a1d7d7e101648be5fe2a84e123e1, type: 3}
+    - {fileID: 8300000, guid: 2004bd1100b26a549aee7a34c6fe8e69, type: 3}
+    - {fileID: 8300000, guid: cf5d34ce430112a48ae589958684ccea, type: 3}
+    - {fileID: 8300000, guid: 89c62fd6e067bcd49979370208368bc7, type: 3}
+    - {fileID: 8300000, guid: 94bd7a3ee31a14145b25dec0d1341824, type: 3}
+  - Id: Impacts/imp_shield
+    Clips:
+    - {fileID: 8300000, guid: 8819f41ffd6fbb44bb81cca5e8612521, type: 3}
+    - {fileID: 8300000, guid: 14143256fbfe53c47897ea4599073c74, type: 3}
+    - {fileID: 8300000, guid: e7242a955dcb5cf4e878357d3a4833a7, type: 3}
+    - {fileID: 8300000, guid: b29664a721f676745a7ac46c6965def3, type: 3}
+  - Id: Impacts/imp_vest
+    Clips:
+    - {fileID: 8300000, guid: 18de90147ea2f5f4ea9972f2a1aa8b7a, type: 3}
+    - {fileID: 8300000, guid: 07dc1476d503e0941aeebab5914dd1fe, type: 3}
+    - {fileID: 8300000, guid: b59953bb54e44c74791547957ee43961, type: 3}
+    - {fileID: 8300000, guid: db7b82025a1ab484ca2ace5d2361b54b, type: 3}
+    - {fileID: 8300000, guid: 6d568b1916f427a4aab6e9ee482ec949, type: 3}
+  - Id: Impacts/imp_wood
+    Clips:
+    - {fileID: 8300000, guid: 0215ce9d6f2fc474a8fd2bf55683f3ef, type: 3}
+    - {fileID: 8300000, guid: d5648d292aba42f4d8d9b3e98cd6a31d, type: 3}
+    - {fileID: 8300000, guid: 6f076b79a1555fa4986f645f05b5d283, type: 3}
+    - {fileID: 8300000, guid: b56949c14e923ab42ab93906e5ea17a4, type: 3}
+    - {fileID: 8300000, guid: bfd9d112d375a9048af1391a31039129, type: 3}
+  - Id: Impacts/ricochet
+    Clips:
+    - {fileID: 8300000, guid: 73c7a1ac9bbb7674da2c91d82639dbf4, type: 3}
+    - {fileID: 8300000, guid: ace3417cb9f4fe74f8cf867af725658a, type: 3}
+    - {fileID: 8300000, guid: a93d69f0dd64f354593643b98d7ec8e9, type: 3}
+    - {fileID: 8300000, guid: 2c4f6d87c9db99a45afb36417fcb63e3, type: 3}
+    - {fileID: 8300000, guid: 0d6419e41d7bcb54db1d158b56a22877, type: 3}
+    - {fileID: 8300000, guid: c805664b534fa9840bfdf418f9057673, type: 3}
+    - {fileID: 8300000, guid: 63c82d87689c220498aa6ccc496bbd7f, type: 3}
+  - Id: Impacts/shell_concrete
+    Clips:
+    - {fileID: 8300000, guid: fce1781d49cf6934bb521d3de9a0ca1e, type: 3}
+    - {fileID: 8300000, guid: 7e9fd50759eae1d46affbc99ef19e37b, type: 3}
+    - {fileID: 8300000, guid: a8b38ae9dd987564790c292c617018eb, type: 3}
+    - {fileID: 8300000, guid: c6dcb44a34aa371448dcbc3ab6feec7d, type: 3}
+  - Id: Impacts/shell_dirt
+    Clips:
+    - {fileID: 8300000, guid: 41d251fa4e7bee04595612092cfbba44, type: 3}
+    - {fileID: 8300000, guid: 0761b444c61b018469e6d2e8fdf0d24c, type: 3}
+    - {fileID: 8300000, guid: 8595e108a882e9d419163a5488779546, type: 3}
+    - {fileID: 8300000, guid: 3dd6e21fb0eb11a44a4b580704396c5a, type: 3}
+  - Id: Impacts/shell_hull
+    Clips:
+    - {fileID: 8300000, guid: da1aaa834a3095a40b21d38f829ef4d7, type: 3}
+    - {fileID: 8300000, guid: 173ccf6c191f1ec41ae8f92f3b583908, type: 3}
+    - {fileID: 8300000, guid: ce25fcc8d7fa357409a92f5dd34d0ec1, type: 3}
+    - {fileID: 8300000, guid: 80ac4172a155546468e31926bfd439ec, type: 3}
+  - Id: Impacts/shell_metal
+    Clips:
+    - {fileID: 8300000, guid: eb413e52710b99a4da706288d54e90df, type: 3}
+    - {fileID: 8300000, guid: ef04a8437fecc074d88dd7d51620c0e4, type: 3}
+    - {fileID: 8300000, guid: eb155965bbd573f4ab700a8530f98ee7, type: 3}
+    - {fileID: 8300000, guid: da1ba34aff25be04983055767ed970ff, type: 3}
+  - Id: Impacts/shell_wood
+    Clips:
+    - {fileID: 8300000, guid: f227a69da119d334aaeec1a31b341eac, type: 3}
+    - {fileID: 8300000, guid: 1d5ee51811b9ec2429e06b41aa69fc68, type: 3}
+    - {fileID: 8300000, guid: abd8f82c5074ee746adeafaedd0b5432, type: 3}
+    - {fileID: 8300000, guid: 675b87d9563d4964f94c0a2df8d32002, type: 3}
+  - Id: UI/alert
+    Clips:
+    - {fileID: 8300000, guid: de6e16246d5a27e449a138f23db1a8c2, type: 3}
+  - Id: UI/beep
+    Clips:
+    - {fileID: 8300000, guid: 12cca75d0cd32e4448cf2f605d36a70c, type: 3}
+  - Id: UI/buy
+    Clips:
+    - {fileID: 8300000, guid: 727b6116152bddb41ab9731c366e42b4, type: 3}
+  - Id: UI/click
+    Clips:
+    - {fileID: 8300000, guid: a55369373d806074dac7b92f096ca1c2, type: 3}
+    - {fileID: 8300000, guid: df2e9791fcf49a147823e12a834b7e48, type: 3}
+    - {fileID: 8300000, guid: 1106bbd1576519b4f84488d2b2559377, type: 3}
+  - Id: UI/deny
+    Clips:
+    - {fileID: 8300000, guid: 08eac94238448124c80e623ccdeff922, type: 3}
+  - Id: UI/head
+    Clips:
+    - {fileID: 8300000, guid: b4e0e62e4940ff24a92b273df003e7b7, type: 3}
+  - Id: UI/hit
+    Clips:
+    - {fileID: 8300000, guid: c7e7a9ceb9c4b08458414fa33ce83efb, type: 3}
+  - Id: UI/hover
+    Clips:
+    - {fileID: 8300000, guid: d1106735968e6964ba2deed66c7b0c22, type: 3}
+    - {fileID: 8300000, guid: 1c32b5d0c3ffd7148b5f1ab561def51c, type: 3}
+    - {fileID: 8300000, guid: f0d86eb0ec4f7da409c0436307052f79, type: 3}
+  - Id: UI/kill
+    Clips:
+    - {fileID: 8300000, guid: 7975cd890fb94074c8b60933edd52bea, type: 3}
+  - Id: UI/lose
+    Clips:
+    - {fileID: 8300000, guid: 52c9cd8a85894c346ad6cd3298245125, type: 3}
+  - Id: UI/objective
+    Clips:
+    - {fileID: 8300000, guid: 8958e0606b240bb4caba3a2624bf549b, type: 3}
+  - Id: UI/terminal
+    Clips:
+    - {fileID: 8300000, guid: b71103528a376a64bb8291894fef1db7, type: 3}
+  - Id: UI/win
+    Clips:
+    - {fileID: 8300000, guid: af4dbda7f911fba49b1dd1af7baeda9e, type: 3}
+  - Id: Weapons/aim
+    Clips:
+    - {fileID: 8300000, guid: 4104bc08649304a4484acba389a101f4, type: 3}
+    - {fileID: 8300000, guid: 271b20b6c0db6784da9dd9f891f9b357, type: 3}
+    - {fileID: 8300000, guid: e391f930d5aa7d8448f08349ef442b37, type: 3}
+  - Id: Weapons/bolt_heavy
+    Clips:
+    - {fileID: 8300000, guid: 2fec1022a5afb5e479ae3149174718c2, type: 3}
+    - {fileID: 8300000, guid: b7ddeac975116db4dbf5dadec58ee6dd, type: 3}
+    - {fileID: 8300000, guid: 69011aab2dd115142bca0e933ec37659, type: 3}
+    - {fileID: 8300000, guid: c8cc431a8d9487249a233a1675392f5c, type: 3}
+  - Id: Weapons/bolt_pistol
+    Clips:
+    - {fileID: 8300000, guid: af2487a961d81c74e956856a21be6dc1, type: 3}
+    - {fileID: 8300000, guid: 693219ff2fbdeaa4a9de37c81bb45fef, type: 3}
+    - {fileID: 8300000, guid: fc4f631296000f543b3a2b3d983c1b44, type: 3}
+  - Id: Weapons/bolt_rifle
+    Clips:
+    - {fileID: 8300000, guid: c8a748a1970100541ac7098ed1ecdfe9, type: 3}
+    - {fileID: 8300000, guid: 68d52c7e478802b4cb446ddf82dca12c, type: 3}
+    - {fileID: 8300000, guid: 31a3aca423d60084ca05adb8c91d1ff3, type: 3}
+  - Id: Weapons/bolt_smg
+    Clips:
+    - {fileID: 8300000, guid: 390804bbe00e39947a0aaa441e79984f, type: 3}
+    - {fileID: 8300000, guid: dd0f9ba8102da6041980b9e9f6dd5a51, type: 3}
+    - {fileID: 8300000, guid: f856d52bd2a735041b2118d4757d1646, type: 3}
+    - {fileID: 8300000, guid: 47023fc36f403d847815a8c1e22fa16c, type: 3}
+  - Id: Weapons/bolt_sniper
+    Clips:
+    - {fileID: 8300000, guid: abf647698c18ab241b112de44e89e5bf, type: 3}
+    - {fileID: 8300000, guid: 8c6526440ca888949b1a561558668137, type: 3}
+    - {fileID: 8300000, guid: 9a4a97b6405a3f54eaab2d733b297447, type: 3}
+    - {fileID: 8300000, guid: 4157ccdef0535e5449d15e5716de27b4, type: 3}
+  - Id: Weapons/boltcycle
+    Clips:
+    - {fileID: 8300000, guid: f4d23dc8cb5108a43a3ccde99f0f9870, type: 3}
+    - {fileID: 8300000, guid: 6a79974421fcd5145b049e2d3f14c2c1, type: 3}
+    - {fileID: 8300000, guid: a34b75a576a1b8c4d910669d1adede5d, type: 3}
+  - Id: Weapons/by_crack
+    Clips:
+    - {fileID: 8300000, guid: 4aefd1d908b82ec4c9d93694f248f295, type: 3}
+    - {fileID: 8300000, guid: 213071bf387ac674d98aaae4ac1b33c8, type: 3}
+    - {fileID: 8300000, guid: 9ea7251d41569bd44825ddc32780010c, type: 3}
+    - {fileID: 8300000, guid: ed36beb10c177cb4e9cacb9449cfa134, type: 3}
+    - {fileID: 8300000, guid: 5128d9c1eb7ae394c92f7f303fcfac12, type: 3}
+  - Id: Weapons/by_whiz
+    Clips:
+    - {fileID: 8300000, guid: 66fcb31cc2a3df249b587e8392aaaa62, type: 3}
+    - {fileID: 8300000, guid: c76d8162d12750443bb562fae5d8ff43, type: 3}
+    - {fileID: 8300000, guid: b0360545845aef2408b2af3f73fa29d6, type: 3}
+    - {fileID: 8300000, guid: c898ca7e83b7ce544966af14969f1c1d, type: 3}
+    - {fileID: 8300000, guid: e6b741e24892a2c45b05b974e2fa3305, type: 3}
+    - {fileID: 8300000, guid: f65626036ba890147b5d71e3784f9ae3, type: 3}
+  - Id: Weapons/cylclose
+    Clips:
+    - {fileID: 8300000, guid: 82196a743560e5d42bd7e050d5854e4d, type: 3}
+    - {fileID: 8300000, guid: 790fdc64a29978942b1380b40789a5ad, type: 3}
+  - Id: Weapons/cyleject
+    Clips:
+    - {fileID: 8300000, guid: ddc7c15436db8a04cb9d34066ab769f4, type: 3}
+    - {fileID: 8300000, guid: d983023b2dc787d458cd9f8594238b71, type: 3}
+  - Id: Weapons/cylload
+    Clips:
+    - {fileID: 8300000, guid: d1df4f6c5b0a12c41a0179d2bf963692, type: 3}
+    - {fileID: 8300000, guid: 656dd01c63fac8146bddb5275b05aae8, type: 3}
+    - {fileID: 8300000, guid: 659300727dab37c448b5e6cd6aba321c, type: 3}
+    - {fileID: 8300000, guid: b9fb089d56651204f9eba383d4d0926b, type: 3}
+    - {fileID: 8300000, guid: b606fdd2136c5f44f8331b738bb2d56b, type: 3}
+  - Id: Weapons/cylopen
+    Clips:
+    - {fileID: 8300000, guid: 38a650ab54ec04b42a7f087c4efad02a, type: 3}
+    - {fileID: 8300000, guid: 352d3d748b2468f4abdb39d7242525a1, type: 3}
+  - Id: Weapons/draw
+    Clips:
+    - {fileID: 8300000, guid: cff13f0afdd6d1448968eaebab456559, type: 3}
+    - {fileID: 8300000, guid: ce43383353a421245bee762fd9d0e93a, type: 3}
+    - {fileID: 8300000, guid: e7011eb0e9724bc49a89f90a1e4c66b9, type: 3}
+    - {fileID: 8300000, guid: a7a1c07739f80f04797d9696650668dc, type: 3}
+  - Id: Weapons/dry
+    Clips:
+    - {fileID: 8300000, guid: e854de1fb3430404ba29d54bd4a56768, type: 3}
+    - {fileID: 8300000, guid: a6849b36c96a5ea4e9bc631b21b44e70, type: 3}
+    - {fileID: 8300000, guid: cf800b57bd92c1148b2a494fbcc077a6, type: 3}
+    - {fileID: 8300000, guid: b803cd7bd9b3ac449a11b95836137d7f, type: 3}
+    - {fileID: 8300000, guid: 22dd587f8ffe92244a391f45b5c3ec91, type: 3}
+  - Id: Weapons/hammer
+    Clips:
+    - {fileID: 8300000, guid: 206b2e993f7c200449b406392c0bd496, type: 3}
+    - {fileID: 8300000, guid: dac9695ce9df66c41b6a897b01b7d309, type: 3}
+  - Id: Weapons/knife_draw
+    Clips:
+    - {fileID: 8300000, guid: 6b190ca90465f36499463034cc9ccf34, type: 3}
+    - {fileID: 8300000, guid: 2076c14ef1908d94da9ab2c0fcba524f, type: 3}
+    - {fileID: 8300000, guid: 53bf7ce08a497934da224fc992848c41, type: 3}
+  - Id: Weapons/knife_slash
+    Clips:
+    - {fileID: 8300000, guid: bbd01d35ed75a934d8c1adcc1c103cce, type: 3}
+    - {fileID: 8300000, guid: 77e8b44bdb8cbef44bf6d58c31a0ecfd, type: 3}
+    - {fileID: 8300000, guid: 159bc40c25a3e7245896e360021746b0, type: 3}
+    - {fileID: 8300000, guid: 25059ddecb202f742b88edabcab854bd, type: 3}
+  - Id: Weapons/knife_stab
+    Clips:
+    - {fileID: 8300000, guid: fbded3dd2fabc124b88e32d4b1f1648f, type: 3}
+    - {fileID: 8300000, guid: e3e7eece5adf60d41b196664cb45142f, type: 3}
+    - {fileID: 8300000, guid: a2d4c2a5d4860f445b29705a8588ec44, type: 3}
+  - Id: Weapons/levercycle
+    Clips:
+    - {fileID: 8300000, guid: 1c788c0a7b830514ba5481a43ccaa3c7, type: 3}
+    - {fileID: 8300000, guid: 144057c0d9cf3de4db0d48758a92d4e7, type: 3}
+    - {fileID: 8300000, guid: 0ce8362adc88e5949a0a2ea9f1dae700, type: 3}
+  - Id: Weapons/magin_heavy
+    Clips:
+    - {fileID: 8300000, guid: 4be622c6bbb14a94b9033de7622e117f, type: 3}
+    - {fileID: 8300000, guid: 0d27c1839bcc93340900b652c91a78d3, type: 3}
+    - {fileID: 8300000, guid: 85ea9fde1eb1f9d48b05101ad3ac863b, type: 3}
+  - Id: Weapons/magin_pistol
+    Clips:
+    - {fileID: 8300000, guid: 34ae78aec47c3d74ab9c07dc7b505ad4, type: 3}
+    - {fileID: 8300000, guid: 882f6bd0536574c45a74696ec0e66f93, type: 3}
+    - {fileID: 8300000, guid: bb7bde31743ba1846a913b3a1e512ee5, type: 3}
+    - {fileID: 8300000, guid: f797dbb071750d54a8414360597c27aa, type: 3}
+    - {fileID: 8300000, guid: 22b1b6fe3c747a84b94854a2eec46614, type: 3}
+  - Id: Weapons/magin_rifle
+    Clips:
+    - {fileID: 8300000, guid: 82ca711506df98e4b82d6dfdb59938e7, type: 3}
+    - {fileID: 8300000, guid: bbd9ed08fc6246449818fdeb65baa9b4, type: 3}
+    - {fileID: 8300000, guid: daeccf690fcca3d4ea560cb7cc4e0485, type: 3}
+  - Id: Weapons/magin_smg
+    Clips:
+    - {fileID: 8300000, guid: bd4c31fcc85238540a1bc3a2ca9b587f, type: 3}
+    - {fileID: 8300000, guid: 1dd5f75409b661f468bd058a20f3ef7c, type: 3}
+    - {fileID: 8300000, guid: a5b8a615cb6bd44408c55391292fa78e, type: 3}
+  - Id: Weapons/magin_sniper
+    Clips:
+    - {fileID: 8300000, guid: e7bf5bfecc95a5947bc02d58d7ebf63f, type: 3}
+    - {fileID: 8300000, guid: b3c09fdbf8649f04f841a37d105760a7, type: 3}
+    - {fileID: 8300000, guid: 8cc97faa80abbf1419f79f6ebdd7b7d6, type: 3}
+  - Id: Weapons/magout_heavy
+    Clips:
+    - {fileID: 8300000, guid: 68eb1cb8d45fceb4a83c178842fe7cf7, type: 3}
+    - {fileID: 8300000, guid: 317f631af09404446a5ade7fa355e24c, type: 3}
+    - {fileID: 8300000, guid: a50c7cf3b5a7d5a4c824b319dfb0ff58, type: 3}
+  - Id: Weapons/magout_pistol
+    Clips:
+    - {fileID: 8300000, guid: df782701e500fc6449e1403f4edecd31, type: 3}
+    - {fileID: 8300000, guid: 5dede03d572c5974988e19592af80020, type: 3}
+    - {fileID: 8300000, guid: cffe7eaf59df3b649b46f84c5aa91c34, type: 3}
+  - Id: Weapons/magout_rifle
+    Clips:
+    - {fileID: 8300000, guid: 54f811fddf148084380393a3480b2c3d, type: 3}
+    - {fileID: 8300000, guid: 026971a7e1fdda344a32844916445818, type: 3}
+    - {fileID: 8300000, guid: 74adc6af7b891f24a986c13d8f61fc3f, type: 3}
+    - {fileID: 8300000, guid: e48b1c4791c126c41b8f30aff6e53429, type: 3}
+  - Id: Weapons/magout_smg
+    Clips:
+    - {fileID: 8300000, guid: 71b618cf598244649a1374598bd475fe, type: 3}
+    - {fileID: 8300000, guid: b768e1a20301efe44bd7b7e56c523429, type: 3}
+    - {fileID: 8300000, guid: 4d1f0bdfd49ca83499937d239ab6dee6, type: 3}
+  - Id: Weapons/magout_sniper
+    Clips:
+    - {fileID: 8300000, guid: c111f28aa9e9aa04eb0095995f8fa612, type: 3}
+    - {fileID: 8300000, guid: 40c4d1a26e1d11d46a66076a4899b65e, type: 3}
+    - {fileID: 8300000, guid: 26024903e3e13f34ba471f44803fd2d7, type: 3}
+  - Id: Weapons/mech_bolt
+    Clips:
+    - {fileID: 8300000, guid: f47db36f281ff134bad7623af9a6c0f8, type: 3}
+    - {fileID: 8300000, guid: b5af2af23c480d2479229135e6e51dae, type: 3}
+    - {fileID: 8300000, guid: 94ddb957cbb1a9e4ca16487b8495f46e, type: 3}
+  - Id: Weapons/mech_heavy
+    Clips:
+    - {fileID: 8300000, guid: 25080fe09c51ecb4b984e1fa48dbf7b9, type: 3}
+    - {fileID: 8300000, guid: 5422a8f834696fe4097c60109c6cd400, type: 3}
+    - {fileID: 8300000, guid: 3dd2d767bba755c4ba65ba5ca2861893, type: 3}
+  - Id: Weapons/mech_open
+    Clips:
+    - {fileID: 8300000, guid: ef45df096b2a8cc42be409be4f069963, type: 3}
+    - {fileID: 8300000, guid: 7cb3d06c2fb84134996899e63b94b94f, type: 3}
+    - {fileID: 8300000, guid: 7ef93ff0b2b91ab40a61da6b0312b4e1, type: 3}
+  - Id: Weapons/mech_slide
+    Clips:
+    - {fileID: 8300000, guid: fc46a560562e59342ac5893e958a5b79, type: 3}
+    - {fileID: 8300000, guid: 2d415c1ff281a164f80fa145092d55f6, type: 3}
+    - {fileID: 8300000, guid: c775e27debdbe914fbb25ebc61617f45, type: 3}
+  - Id: Weapons/pumpcycle
+    Clips:
+    - {fileID: 8300000, guid: 6bfb4a03a2781af40ae2d89a5b4f8fdf, type: 3}
+    - {fileID: 8300000, guid: 456e59ea470a6e249b668df7a9e9fb04, type: 3}
+    - {fileID: 8300000, guid: f307ef4cc64f1d344b78d64dae492019, type: 3}
+  - Id: Weapons/selector
+    Clips:
+    - {fileID: 8300000, guid: 414605ec190d0fd43b6bf5ab179f496e, type: 3}
+    - {fileID: 8300000, guid: 7528c34829ed6bc42a7fe17cd5f24f2b, type: 3}
+  - Id: Weapons/shellin
+    Clips:
+    - {fileID: 8300000, guid: a0a09b303684d0c45abab93156d28381, type: 3}
+    - {fileID: 8300000, guid: 645fe88c87c5174469b59bbd42d94b88, type: 3}
+    - {fileID: 8300000, guid: ea57c9813323cd24bb8e3c597faf70dd, type: 3}
+    - {fileID: 8300000, guid: 985709b456099414da2aed7878b96275, type: 3}
+    - {fileID: 8300000, guid: ae6776a4f608fba4eb200a07ebf83426, type: 3}
+  - Id: Weapons/shot_antimat_close
+    Clips:
+    - {fileID: 8300000, guid: e0970ea3b384af143829210c098bcc38, type: 3}
+    - {fileID: 8300000, guid: 5ea553f12101b2d4d8a49d252a477586, type: 3}
+    - {fileID: 8300000, guid: 9b261cbb31d778744b4c5c2fe3364e76, type: 3}
+    - {fileID: 8300000, guid: 07a2c8a46b9e3584cadf4c19bd9d77a6, type: 3}
+  - Id: Weapons/shot_antimat_far
+    Clips:
+    - {fileID: 8300000, guid: e95e31f4b932eb249a914611e98fe261, type: 3}
+    - {fileID: 8300000, guid: d5607bee670c54b438d64a3a370496b5, type: 3}
+    - {fileID: 8300000, guid: e22b3d9cde9dd344797fbae9d43138e6, type: 3}
+  - Id: Weapons/shot_antimat_tailin
+    Clips:
+    - {fileID: 8300000, guid: 5365bf4d938846e4586fd6aa235ca901, type: 3}
+    - {fileID: 8300000, guid: 4d75c629c5197604192162c8ff87baff, type: 3}
+  - Id: Weapons/shot_antimat_tailout
+    Clips:
+    - {fileID: 8300000, guid: db158f330ade36446a088f3ca4082911, type: 3}
+    - {fileID: 8300000, guid: d5629877f809db84b83f8fb1588d9f8b, type: 3}
+  - Id: Weapons/shot_autopistol_close
+    Clips:
+    - {fileID: 8300000, guid: c26d9a5b51af8ea4c8ef9656524ffd3d, type: 3}
+    - {fileID: 8300000, guid: 2bb41b76ca96bdd4f8344c9cf6a0ad3a, type: 3}
+    - {fileID: 8300000, guid: 8381989c28711c24a9f1ca463d4de91a, type: 3}
+    - {fileID: 8300000, guid: 9593ccf4b68b94745b915a88093ac58b, type: 3}
+  - Id: Weapons/shot_autopistol_far
+    Clips:
+    - {fileID: 8300000, guid: 222211798e86d4043aaf21cbdf3c7cd9, type: 3}
+    - {fileID: 8300000, guid: 1af0ae76e8eb47045b3ae032b0ca0700, type: 3}
+    - {fileID: 8300000, guid: 86e7629669d9c9942816bf91b0ce6f84, type: 3}
+  - Id: Weapons/shot_autopistol_tailin
+    Clips:
+    - {fileID: 8300000, guid: e582579782275f14188a942c4e0640d3, type: 3}
+    - {fileID: 8300000, guid: eeadf5aea4affcc4388ab3fd17b686f6, type: 3}
+  - Id: Weapons/shot_autopistol_tailout
+    Clips:
+    - {fileID: 8300000, guid: 36bd458d1e4c1c3469a7b8d6e885b4eb, type: 3}
+    - {fileID: 8300000, guid: e75ec9cc47431ca4094d713d57099e06, type: 3}
+  - Id: Weapons/shot_battle_close
+    Clips:
+    - {fileID: 8300000, guid: 97c71984fbf19994683d955aaa578476, type: 3}
+    - {fileID: 8300000, guid: c5f678a92ef5b124b9d002363fb0fce9, type: 3}
+    - {fileID: 8300000, guid: bb282a380edcf324883f43950d6545fc, type: 3}
+    - {fileID: 8300000, guid: 40aed5ebf718dfd40a2aebdbbd70228f, type: 3}
+  - Id: Weapons/shot_battle_far
+    Clips:
+    - {fileID: 8300000, guid: 712566ef4a2b6c24eb55bf4a123aa29b, type: 3}
+    - {fileID: 8300000, guid: 43d3725b3e2bb114badb01318e413136, type: 3}
+    - {fileID: 8300000, guid: e8fcf8cb2db508f44abae239e816447c, type: 3}
+  - Id: Weapons/shot_battle_tailin
+    Clips:
+    - {fileID: 8300000, guid: 244e090673e442b4db2c7087f470c780, type: 3}
+    - {fileID: 8300000, guid: a1d378dffd8450c46b81344cfe7248d8, type: 3}
+  - Id: Weapons/shot_battle_tailout
+    Clips:
+    - {fileID: 8300000, guid: fdb0980f2a02396439578de214481d84, type: 3}
+    - {fileID: 8300000, guid: 9f6bcf3790cf86b4fbfc0922d0387a99, type: 3}
+  - Id: Weapons/shot_bullpup_close
+    Clips:
+    - {fileID: 8300000, guid: c24dad287c361ab4dbad025916ef9601, type: 3}
+    - {fileID: 8300000, guid: aeee4d86fe9c0214ebe58e39df0a6ea8, type: 3}
+    - {fileID: 8300000, guid: 81be0c2294c3268458af62921f107192, type: 3}
+    - {fileID: 8300000, guid: 68769807cc0bff141b144d038cc94e1a, type: 3}
+  - Id: Weapons/shot_bullpup_far
+    Clips:
+    - {fileID: 8300000, guid: 31a8f76c231846741a9a079270b1ce18, type: 3}
+    - {fileID: 8300000, guid: 9888aa06547a30845a2561712151d5fe, type: 3}
+    - {fileID: 8300000, guid: 65471b2492157cd4b862bc7b325dc287, type: 3}
+  - Id: Weapons/shot_bullpup_tailin
+    Clips:
+    - {fileID: 8300000, guid: e113b81966990f147af6f161be03005e, type: 3}
+    - {fileID: 8300000, guid: 156c920df3eb3104881b4941c991e3e9, type: 3}
+  - Id: Weapons/shot_bullpup_tailout
+    Clips:
+    - {fileID: 8300000, guid: 82fd2c7fca59ba04f869d8a2b0260015, type: 3}
+    - {fileID: 8300000, guid: edaeb6279b9a0744ca2e085df21c2860, type: 3}
+  - Id: Weapons/shot_carbine_close
+    Clips:
+    - {fileID: 8300000, guid: 0a1bf2447a1f7614eb6ae961f7b2bf70, type: 3}
+    - {fileID: 8300000, guid: 9a77a745e7fb162479720272d407d6c8, type: 3}
+    - {fileID: 8300000, guid: 46c0b2b525a50f549bf764b3c0440538, type: 3}
+    - {fileID: 8300000, guid: c524c6930d9989f428ddd6ad261e2a05, type: 3}
+  - Id: Weapons/shot_carbine_far
+    Clips:
+    - {fileID: 8300000, guid: 23596926515f113418ec8b44e3a7760e, type: 3}
+    - {fileID: 8300000, guid: 34700d52bb11b8242b3503ff77946540, type: 3}
+    - {fileID: 8300000, guid: 7d31f2d9232836d4ab47cd4cd3ed4296, type: 3}
+  - Id: Weapons/shot_carbine_tailin
+    Clips:
+    - {fileID: 8300000, guid: a01c03faa910e864f88e119bd675a641, type: 3}
+    - {fileID: 8300000, guid: d200ed99420d3c14b82104c552aa63d5, type: 3}
+  - Id: Weapons/shot_carbine_tailout
+    Clips:
+    - {fileID: 8300000, guid: 9b8e100e9577085498190fbe60f4fe61, type: 3}
+    - {fileID: 8300000, guid: 2d348e03f67be8d479a8e12d4457acc4, type: 3}
+  - Id: Weapons/shot_dmr_close
+    Clips:
+    - {fileID: 8300000, guid: 860e1b3aea7c6b0409004e585ce4f617, type: 3}
+    - {fileID: 8300000, guid: 2b43a971cac14fd4081a9793be646169, type: 3}
+    - {fileID: 8300000, guid: 8575aaf5d75d9b249a5575445cfc195f, type: 3}
+    - {fileID: 8300000, guid: 0f85327ad075fd24eadd6fc7d862f9a8, type: 3}
+  - Id: Weapons/shot_dmr_far
+    Clips:
+    - {fileID: 8300000, guid: 002e84c4648d6bf468488234c6711365, type: 3}
+    - {fileID: 8300000, guid: d77cb80cdadf80e4384aa576a5c914f1, type: 3}
+    - {fileID: 8300000, guid: a5afd1d2904654441bf1776445c59a7e, type: 3}
+  - Id: Weapons/shot_dmr_tailin
+    Clips:
+    - {fileID: 8300000, guid: 92e619e4795893b4ab92396823cec845, type: 3}
+    - {fileID: 8300000, guid: 59845a8347980824a82bcf7cf98749dd, type: 3}
+  - Id: Weapons/shot_dmr_tailout
+    Clips:
+    - {fileID: 8300000, guid: 57617c8ce2b997f408799a155f8960dd, type: 3}
+    - {fileID: 8300000, guid: 3aefcf05b95040a4e86ad75e636a3018, type: 3}
+  - Id: Weapons/shot_drum_close
+    Clips:
+    - {fileID: 8300000, guid: c6070f92cd7e21242a0359c82bf6bc36, type: 3}
+    - {fileID: 8300000, guid: 1f6881caa32286746aa72239f265c8b0, type: 3}
+    - {fileID: 8300000, guid: bbd7e48fe41751441977cf6640183dba, type: 3}
+    - {fileID: 8300000, guid: b0682323f4bcce446a1c095532899dc0, type: 3}
+  - Id: Weapons/shot_drum_far
+    Clips:
+    - {fileID: 8300000, guid: 762be39e9eb63024da321901dca9d9c4, type: 3}
+    - {fileID: 8300000, guid: f826b28d2a320f342b2195d24b499e60, type: 3}
+    - {fileID: 8300000, guid: ad803f90bdafc06418634bb72266bf2e, type: 3}
+  - Id: Weapons/shot_drum_tailin
+    Clips:
+    - {fileID: 8300000, guid: a27d39b3109e94a4fba7d767a04bb678, type: 3}
+    - {fileID: 8300000, guid: 7a93ac2814e72eb4cb2843c63c5fa4df, type: 3}
+  - Id: Weapons/shot_drum_tailout
+    Clips:
+    - {fileID: 8300000, guid: cf5124c9ba76c184ab6ddf140ec8c756, type: 3}
+    - {fileID: 8300000, guid: 7d1098a3bd5dd6642ae910e61d308d56, type: 3}
+  - Id: Weapons/shot_lever_close
+    Clips:
+    - {fileID: 8300000, guid: b309071cd629032429edfdfcb9301b02, type: 3}
+    - {fileID: 8300000, guid: 6d16ebb1925a5da48b1b59754bba3b3e, type: 3}
+    - {fileID: 8300000, guid: 0e92aed8dec40ab479712a56d2efcbd2, type: 3}
+    - {fileID: 8300000, guid: 340cf23b02622c74381a4ecbe980c4ba, type: 3}
+  - Id: Weapons/shot_lever_far
+    Clips:
+    - {fileID: 8300000, guid: 2e1d41f800367b84da993ab3ebdd4530, type: 3}
+    - {fileID: 8300000, guid: a80547e044ca4d54b851926e84d80445, type: 3}
+    - {fileID: 8300000, guid: 9bb39e66e8dd8c7469c57fcd2822812d, type: 3}
+  - Id: Weapons/shot_lever_tailin
+    Clips:
+    - {fileID: 8300000, guid: 232f95447e53ab345a1b2c89c3620870, type: 3}
+    - {fileID: 8300000, guid: 82f4f1823caa42943a7cdfde26a07d84, type: 3}
+  - Id: Weapons/shot_lever_tailout
+    Clips:
+    - {fileID: 8300000, guid: f3a41e474705b7547a2572f26f22c6c1, type: 3}
+    - {fileID: 8300000, guid: ab29c8d02e2bcac44824d4d3e0177f57, type: 3}
+  - Id: Weapons/shot_lmg_close
+    Clips:
+    - {fileID: 8300000, guid: c8e4e851d7c9899409623ae8aca007ec, type: 3}
+    - {fileID: 8300000, guid: 67892e77fbb4cfb479547f25074a4777, type: 3}
+    - {fileID: 8300000, guid: 9e24935ccd7b5b44fb071753845d8d96, type: 3}
+    - {fileID: 8300000, guid: e15eb828cf1d103498a7d8b0f71cf695, type: 3}
+  - Id: Weapons/shot_lmg_far
+    Clips:
+    - {fileID: 8300000, guid: 64b287615f8478f4fa4720f7bf6c8e67, type: 3}
+    - {fileID: 8300000, guid: dd31f664a2c624248a905330be4bef14, type: 3}
+    - {fileID: 8300000, guid: 118d24e4c1b68094d98fd9718def9924, type: 3}
+  - Id: Weapons/shot_lmg_tailin
+    Clips:
+    - {fileID: 8300000, guid: 4cfa5df6dfdce814ba8b89b1d16f0978, type: 3}
+    - {fileID: 8300000, guid: a841c7dfdc5ad4d4c9d7945739a01f0a, type: 3}
+  - Id: Weapons/shot_lmg_tailout
+    Clips:
+    - {fileID: 8300000, guid: d9822919754a5aa458e2fbf8ee131a9e, type: 3}
+    - {fileID: 8300000, guid: 4ce5bcb148edc9d4cbdbdb6d4760fa3e, type: 3}
+  - Id: Weapons/shot_marksman_close
+    Clips:
+    - {fileID: 8300000, guid: 1969b7705e9340942b45875567e81d6a, type: 3}
+    - {fileID: 8300000, guid: 48d1e3d98931e0f4389d15554371bbed, type: 3}
+    - {fileID: 8300000, guid: 0f698931ae67d5c469ae24124ab6bbef, type: 3}
+    - {fileID: 8300000, guid: 8c9b74e1a04b6834abca157e38a0fd1f, type: 3}
+  - Id: Weapons/shot_marksman_far
+    Clips:
+    - {fileID: 8300000, guid: 270bdd39def7f404da48c227d3bfdb9b, type: 3}
+    - {fileID: 8300000, guid: b5349e99b1907a54caea214ca21e3b66, type: 3}
+    - {fileID: 8300000, guid: 65a4622d7774ddd4cbbab3c09f9ff6ff, type: 3}
+  - Id: Weapons/shot_marksman_tailin
+    Clips:
+    - {fileID: 8300000, guid: 66dc054cf10a57243aeb59bdf7b74229, type: 3}
+    - {fileID: 8300000, guid: 19414eec6c3c652429fd6da5be702a20, type: 3}
+  - Id: Weapons/shot_marksman_tailout
+    Clips:
+    - {fileID: 8300000, guid: 9b33ac14780a13945a9a5efa57d03c24, type: 3}
+    - {fileID: 8300000, guid: 4a876ad8e457e0c4196274ae9e349d33, type: 3}
+  - Id: Weapons/shot_minigun_close
+    Clips:
+    - {fileID: 8300000, guid: 280662d64ac275647b5fb885b7f97e78, type: 3}
+    - {fileID: 8300000, guid: 38bf9b7c21101bf428b23342577726b5, type: 3}
+    - {fileID: 8300000, guid: 756d2905eda86744e8d667ea8ea7abb7, type: 3}
+    - {fileID: 8300000, guid: 968b46dd529f5c54f8e8386f75446947, type: 3}
+  - Id: Weapons/shot_minigun_far
+    Clips:
+    - {fileID: 8300000, guid: 457e54fe19b15ae4c8bcc1b7d6b94c4b, type: 3}
+    - {fileID: 8300000, guid: f8d8f8b7769c3174994d48fe1b6fc452, type: 3}
+    - {fileID: 8300000, guid: c9592b3c2fb97d0418d8b021e7fa395c, type: 3}
+  - Id: Weapons/shot_minigun_tailin
+    Clips:
+    - {fileID: 8300000, guid: fe908d098e7bf244eadc593f873e44f2, type: 3}
+    - {fileID: 8300000, guid: 726f225501b10d546a9b1eb0577a6d87, type: 3}
+  - Id: Weapons/shot_minigun_tailout
+    Clips:
+    - {fileID: 8300000, guid: 3c5c225f052d7734b801a668a9b2f7fc, type: 3}
+    - {fileID: 8300000, guid: 999869b4b162931449da1534c43eb506, type: 3}
+  - Id: Weapons/shot_pdw_close
+    Clips:
+    - {fileID: 8300000, guid: 829ae9b8922407c409046c646074331a, type: 3}
+    - {fileID: 8300000, guid: a56b33618d6b149409b5f09eab345c7e, type: 3}
+    - {fileID: 8300000, guid: c4f02cd39f7516443b4f12f1af4a59ab, type: 3}
+    - {fileID: 8300000, guid: 64acab407b6b53746bcd9d7b65a6b197, type: 3}
+  - Id: Weapons/shot_pdw_far
+    Clips:
+    - {fileID: 8300000, guid: b3fd879563345e9419d61e1e694d60bd, type: 3}
+    - {fileID: 8300000, guid: ea4bc68dabbd9f34fae0042eb0329720, type: 3}
+    - {fileID: 8300000, guid: fa9329e817186ba488c0dc55fffc3cbb, type: 3}
+  - Id: Weapons/shot_pdw_tailin
+    Clips:
+    - {fileID: 8300000, guid: 5f0e0b2a1891d4e418c6f515f4a83829, type: 3}
+    - {fileID: 8300000, guid: 0852b9c13d6e999418e35c07da792367, type: 3}
+  - Id: Weapons/shot_pdw_tailout
+    Clips:
+    - {fileID: 8300000, guid: 9cad1f03563511e459ee5c79413ef904, type: 3}
+    - {fileID: 8300000, guid: 00038e56688a9c147ba1592aeb45c6d4, type: 3}
+  - Id: Weapons/shot_pistol_close
+    Clips:
+    - {fileID: 8300000, guid: 76854fb7783c5024d8b9d1e411fd150b, type: 3}
+    - {fileID: 8300000, guid: f5fa63525272f0642b7a8813b8178ba8, type: 3}
+    - {fileID: 8300000, guid: e5bda303671cf604d823e5c4b39b7f91, type: 3}
+    - {fileID: 8300000, guid: 9abe66fe5b608b64a8a655dac27395aa, type: 3}
+  - Id: Weapons/shot_pistol_far
+    Clips:
+    - {fileID: 8300000, guid: 1c71c92d2231acb448d0d1133df58b9b, type: 3}
+    - {fileID: 8300000, guid: ab23ddd33f84786418c9ea575643ffb8, type: 3}
+    - {fileID: 8300000, guid: dee3b29ff34d6a646897a8524d5f8c1e, type: 3}
+  - Id: Weapons/shot_pistol_tailin
+    Clips:
+    - {fileID: 8300000, guid: 4557d26542d0efd40a22edc0d2973865, type: 3}
+    - {fileID: 8300000, guid: f3edaeeb39b33dc4bbd6609f6f9e29a2, type: 3}
+  - Id: Weapons/shot_pistol_tailout
+    Clips:
+    - {fileID: 8300000, guid: 22a77861679254343839b899387f5d80, type: 3}
+    - {fileID: 8300000, guid: 738e68b924dfb64498186a0a76a9f799, type: 3}
+  - Id: Weapons/shot_precision_close
+    Clips:
+    - {fileID: 8300000, guid: ae33fc284222c09488b253528a1f2d12, type: 3}
+    - {fileID: 8300000, guid: 953a33bd2ae990e4895f43aa9b12d537, type: 3}
+    - {fileID: 8300000, guid: 8ecf46bad30a88c40808f6f19dd298ed, type: 3}
+    - {fileID: 8300000, guid: d040652c6f130514bbf4692ae1fdb694, type: 3}
+  - Id: Weapons/shot_precision_far
+    Clips:
+    - {fileID: 8300000, guid: 58e6e8e3f2673a74696f067a667619ab, type: 3}
+    - {fileID: 8300000, guid: 1e1847b8d83d47146a01a4b16ddb3706, type: 3}
+    - {fileID: 8300000, guid: 6127fcc9c90fc004ebe86e00acdbaa30, type: 3}
+  - Id: Weapons/shot_precision_tailin
+    Clips:
+    - {fileID: 8300000, guid: f9247767480c69346b00182036b20769, type: 3}
+    - {fileID: 8300000, guid: be48efb6ec458df4d94f79e3bc6a76af, type: 3}
+  - Id: Weapons/shot_precision_tailout
+    Clips:
+    - {fileID: 8300000, guid: d142558b4b026d3479e484e3a7e4721a, type: 3}
+    - {fileID: 8300000, guid: eb6a5aeaa4c66a244a79348ae27cdcc6, type: 3}
+  - Id: Weapons/shot_pump_close
+    Clips:
+    - {fileID: 8300000, guid: 45ae3261b9ca576449162818da954eac, type: 3}
+    - {fileID: 8300000, guid: 7aba51002ab20124983b7f90706762e2, type: 3}
+    - {fileID: 8300000, guid: c140c01572fe1b444a806554d3884967, type: 3}
+    - {fileID: 8300000, guid: 00f64894ee39f1f4f898aff0fbc52c1f, type: 3}
+  - Id: Weapons/shot_pump_far
+    Clips:
+    - {fileID: 8300000, guid: b5d3b623b86afeb4989c31511a271cac, type: 3}
+    - {fileID: 8300000, guid: e74db2b3481131246ba273cac6810737, type: 3}
+    - {fileID: 8300000, guid: 45680bcf9345e734a8e6aebd3aff550c, type: 3}
+  - Id: Weapons/shot_pump_tailin
+    Clips:
+    - {fileID: 8300000, guid: aa012443b4ea0a646b194563a65170eb, type: 3}
+    - {fileID: 8300000, guid: d6686c8368150474fa74054cf9f4dc7b, type: 3}
+  - Id: Weapons/shot_pump_tailout
+    Clips:
+    - {fileID: 8300000, guid: 083fbf66478e273459a3d9a9da60473c, type: 3}
+    - {fileID: 8300000, guid: b0d3c051c39e76841a146210559f76e4, type: 3}
+  - Id: Weapons/shot_revolver_close
+    Clips:
+    - {fileID: 8300000, guid: a980cde1896dc8945a6a3c7b63a962f5, type: 3}
+    - {fileID: 8300000, guid: c08cd9d7d36865d44b7322a3c8a434aa, type: 3}
+    - {fileID: 8300000, guid: 2123e80e2d987214a9eb06943221d5a8, type: 3}
+    - {fileID: 8300000, guid: e2d6f405eedabe1499bdc422af13a372, type: 3}
+  - Id: Weapons/shot_revolver_far
+    Clips:
+    - {fileID: 8300000, guid: e521a2eba98d49b45a04b990c74809b1, type: 3}
+    - {fileID: 8300000, guid: 4fad35404c2c61c4cb97dd8d0885a999, type: 3}
+    - {fileID: 8300000, guid: 28d9f8de50f393f49b53234e41fd6643, type: 3}
+  - Id: Weapons/shot_revolver_tailin
+    Clips:
+    - {fileID: 8300000, guid: 5e6145cd2e4189b45a412db866913a0c, type: 3}
+    - {fileID: 8300000, guid: f12ce42e519a7634f958dd39cfd61782, type: 3}
+  - Id: Weapons/shot_revolver_tailout
+    Clips:
+    - {fileID: 8300000, guid: 4024c618c6542f447a9f9db9b2a9484f, type: 3}
+    - {fileID: 8300000, guid: d9e9d20a77a44aa44b07d2bbab26a51b, type: 3}
+  - Id: Weapons/shot_rotary_close
+    Clips:
+    - {fileID: 8300000, guid: b2688ea198c51cb4bb6d441919f0d169, type: 3}
+    - {fileID: 8300000, guid: b394d2ee99b98a24f8ebdf34d1910418, type: 3}
+    - {fileID: 8300000, guid: ba660a6bcf8be9d4581c0431c671c659, type: 3}
+    - {fileID: 8300000, guid: 256e17193833b2f4395aa2194981d110, type: 3}
+  - Id: Weapons/shot_rotary_far
+    Clips:
+    - {fileID: 8300000, guid: 19b9539bfb3c5f4478edd2b63c65f37a, type: 3}
+    - {fileID: 8300000, guid: bde055d8db4b6954ebb2995708f8b7aa, type: 3}
+    - {fileID: 8300000, guid: f04f785c633fbd84ea5fd2d9a9795575, type: 3}
+  - Id: Weapons/shot_rotary_tailin
+    Clips:
+    - {fileID: 8300000, guid: f487122cdfd33cb4d87567c04b588ed5, type: 3}
+    - {fileID: 8300000, guid: 1a5a9bae21c11084d9e01c83c6e3f7b6, type: 3}
+  - Id: Weapons/shot_rotary_tailout
+    Clips:
+    - {fileID: 8300000, guid: 45a30bec9111a35498d0789054c98d07, type: 3}
+    - {fileID: 8300000, guid: 280d5d5fb67e8744aa54ee83124dc56b, type: 3}
+  - Id: Weapons/shot_scout_close
+    Clips:
+    - {fileID: 8300000, guid: bd5ff028b319d274ca6f85cae4756e2a, type: 3}
+    - {fileID: 8300000, guid: f5cbe72e6d70d4c4c9a85ffd7c6c3a33, type: 3}
+    - {fileID: 8300000, guid: a15d6fcbcc7af824283f99939f752f60, type: 3}
+    - {fileID: 8300000, guid: b8880fb36516c1a4193e487907a33c3e, type: 3}
+  - Id: Weapons/shot_scout_far
+    Clips:
+    - {fileID: 8300000, guid: 046a6119cdab72b4a86fbfe0fc46a172, type: 3}
+    - {fileID: 8300000, guid: 11f5ff053f86d2349aed58c2fd066997, type: 3}
+    - {fileID: 8300000, guid: a60018dbcc562604c8d0f294671044b6, type: 3}
+  - Id: Weapons/shot_scout_tailin
+    Clips:
+    - {fileID: 8300000, guid: c054c5a965b28a24bb48fef8c08784ca, type: 3}
+    - {fileID: 8300000, guid: e88ef0e806a1ace4188e46fc96c27b00, type: 3}
+  - Id: Weapons/shot_scout_tailout
+    Clips:
+    - {fileID: 8300000, guid: 00284851035c79a4780bc25791113eff, type: 3}
+    - {fileID: 8300000, guid: 5ea8f05141f6a1647a17e5aed482894c, type: 3}
+  - Id: Weapons/shot_shotgun_close
+    Clips:
+    - {fileID: 8300000, guid: edf7a5f9a3109124ea726bad725a9c4b, type: 3}
+    - {fileID: 8300000, guid: 57c4d730005ef1b4f95fa8a97e2108b6, type: 3}
+    - {fileID: 8300000, guid: 2948a4b5c99e88c459504b5f9880f7da, type: 3}
+    - {fileID: 8300000, guid: eb1921ff317dfef499fa7331a0717fe4, type: 3}
+  - Id: Weapons/shot_shotgun_far
+    Clips:
+    - {fileID: 8300000, guid: 5646be6acf69e164181911b0b51496e5, type: 3}
+    - {fileID: 8300000, guid: 4adf00534b0489a4381b3861d0814f1a, type: 3}
+    - {fileID: 8300000, guid: 38e1da27e8adb684a8b329499bf48efb, type: 3}
+  - Id: Weapons/shot_shotgun_tailin
+    Clips:
+    - {fileID: 8300000, guid: 559037bc018795e4c898f1c54cb58df8, type: 3}
+    - {fileID: 8300000, guid: 680034d39d403774399fb1d4a4078107, type: 3}
+  - Id: Weapons/shot_shotgun_tailout
+    Clips:
+    - {fileID: 8300000, guid: 0018a9d766224624e80eca519d1d8645, type: 3}
+    - {fileID: 8300000, guid: d2358cf90b56a1047b6781b88210bedb, type: 3}
+  - Id: Weapons/shot_smg_close
+    Clips:
+    - {fileID: 8300000, guid: 18b75579a4a84db459d49b8d063e5547, type: 3}
+    - {fileID: 8300000, guid: 72945f4a75db70e448638dc9156e68d0, type: 3}
+    - {fileID: 8300000, guid: 11a856c62825a264c812b12800fd8ac7, type: 3}
+    - {fileID: 8300000, guid: 40ca68e1b8389f240807d6388b91399f, type: 3}
+  - Id: Weapons/shot_smg_far
+    Clips:
+    - {fileID: 8300000, guid: 635bc01f5dbcfb847b17fc516e4ae4b1, type: 3}
+    - {fileID: 8300000, guid: fcb43ed63ff68034a8df17464cf683cd, type: 3}
+    - {fileID: 8300000, guid: e7339e7b708ec234d8ddefefda181466, type: 3}
+  - Id: Weapons/shot_smg_tailin
+    Clips:
+    - {fileID: 8300000, guid: 2128ccdb065da1b4bb48dba679c32bd8, type: 3}
+    - {fileID: 8300000, guid: 735cc231953ddd34f8c025301509b6d7, type: 3}
+  - Id: Weapons/shot_smg_tailout
+    Clips:
+    - {fileID: 8300000, guid: e416f8830272d5845936da523130ede0, type: 3}
+    - {fileID: 8300000, guid: bcae3773b9a8f284690464fde1976f78, type: 3}
+  - Id: Weapons/spin_down
+    Clips:
+    - {fileID: 8300000, guid: f022eb512438b9148a587623a655f530, type: 3}
+  - Id: Weapons/spin_loop
+    Clips:
+    - {fileID: 8300000, guid: 97625ae4d033c9b43961b7d91e2411ad, type: 3}
+  - Id: Weapons/spin_up
+    Clips:
+    - {fileID: 8300000, guid: 3187ac5f9762f0b49a97de553ae190d5, type: 3}
+  - Id: World/blast_debris
+    Clips:
+    - {fileID: 8300000, guid: 9b7a40f90a8024949a22b9e45a587a9b, type: 3}
+    - {fileID: 8300000, guid: 58a80ce0a749cd54bb395b1d2eff0ed3, type: 3}
+    - {fileID: 8300000, guid: 91db0a690896b6241aeec196c9684418, type: 3}
+  - Id: World/blast_far
+    Clips:
+    - {fileID: 8300000, guid: b9c2db80c4be99445b0c9ed7b2c0de14, type: 3}
+    - {fileID: 8300000, guid: e5fef7a700186054aa8ea0e24b2d6515, type: 3}
+    - {fileID: 8300000, guid: 92d5c20eb9d2b53429e4a005096e35c1, type: 3}
+  - Id: World/blast_near
+    Clips:
+    - {fileID: 8300000, guid: 4c3dc95c4c71d5446ada8407f9f3dcd2, type: 3}
+    - {fileID: 8300000, guid: 64a8866d8a59c73468476f4fb6c6ecc5, type: 3}
+    - {fileID: 8300000, guid: c3f4ad22830b6d642bfab50fb3b6cc91, type: 3}
+    - {fileID: 8300000, guid: 7ed83855395fbca41948d213e2150ef0, type: 3}
+  - Id: World/body_fall
+    Clips:
+    - {fileID: 8300000, guid: ab804dfd9696f5d4d8fc41ad8781dcf0, type: 3}
+    - {fileID: 8300000, guid: 6b88c3330b09e0a47a1e2e97c97f7ba2, type: 3}
+    - {fileID: 8300000, guid: ed14e20ba070fea48924004703b1c9ea, type: 3}
+    - {fileID: 8300000, guid: 0c10895e0d6d31f4fbb9c7bcc2c59be8, type: 3}
+  - Id: World/bomb_blast
+    Clips:
+    - {fileID: 8300000, guid: ed4f4cbf463254f4f8f0f6d667d7557a, type: 3}
+    - {fileID: 8300000, guid: 12bdbfdeac5e7d643a9e0a42fa9bb671, type: 3}
+  - Id: World/door_lab_close
+    Clips:
+    - {fileID: 8300000, guid: 8ba9f7281179e9b4fb7aef3d04e2f04b, type: 3}
+  - Id: World/door_lab_open
+    Clips:
+    - {fileID: 8300000, guid: 14a1052fbc304f04d8a5fee887b2b589, type: 3}
+  - Id: World/door_steel_close
+    Clips:
+    - {fileID: 8300000, guid: 978cbc0c30d68af4eb7559bbff76538c, type: 3}
+    - {fileID: 8300000, guid: 549fa831bdcb1d94783dbb9e50b0d905, type: 3}
+  - Id: World/door_steel_open
+    Clips:
+    - {fileID: 8300000, guid: 2f5f108521364174bb6badc5ccf55f8e, type: 3}
+    - {fileID: 8300000, guid: cebc040fc44a84b46b9e6767a281d91f, type: 3}
+  - Id: World/door_wood_close
+    Clips:
+    - {fileID: 8300000, guid: a4a786317037b744eab30544dda52598, type: 3}
+    - {fileID: 8300000, guid: 2d7cf954bdf1fe749b6e2655642b0fbf, type: 3}
+    - {fileID: 8300000, guid: 067e7c153a665a447a2b99daaa133adb, type: 3}
+  - Id: World/door_wood_open
+    Clips:
+    - {fileID: 8300000, guid: 289463eac8375ae459eaab5fb2d5441c, type: 3}
+    - {fileID: 8300000, guid: 7482e46f54a9e9b488909e272b511ad0, type: 3}
+  - Id: World/drop_metal
+    Clips:
+    - {fileID: 8300000, guid: b84d0d3243aa1dc4bbefa34a02361319, type: 3}
+    - {fileID: 8300000, guid: f46a4c021378e7e42939a959b40e941f, type: 3}
+    - {fileID: 8300000, guid: 383468d7e6b491740a3998084e4c07c2, type: 3}
+    - {fileID: 8300000, guid: 11500c8132c40394fa50ab90fb33c49c, type: 3}
+  - Id: World/drop_wood
+    Clips:
+    - {fileID: 8300000, guid: 2283d386ae2391045a79f56a016f9ee9, type: 3}
+    - {fileID: 8300000, guid: 727ed7c5fdfbfd34dbf203360c31e455, type: 3}
+    - {fileID: 8300000, guid: f9859fec53b5bb44783f94948e50659f, type: 3}
+    - {fileID: 8300000, guid: 55828df0bcf83784c862eaa5c7d7ec90, type: 3}
+  - Id: World/gate_loop
+    Clips:
+    - {fileID: 8300000, guid: d51567d981657b848a00ca0b07835e4f, type: 3}
+  - Id: World/gate_open
+    Clips:
+    - {fileID: 8300000, guid: 558cd92aff32fa74dbe9f0a2d25c3ebc, type: 3}
+  - Id: World/gate_start
+    Clips:
+    - {fileID: 8300000, guid: ab5ef5586d858f742a7422f9782ab070, type: 3}
+  - Id: World/gate_stop
+    Clips:
+    - {fileID: 8300000, guid: 9db330ec5886d42479b0e29375fe064c, type: 3}
+  - Id: World/glass_break
+    Clips:
+    - {fileID: 8300000, guid: efba082c682e2924dbfe85951683abb2, type: 3}
+    - {fileID: 8300000, guid: 521e5d613ad7e0048ae8c2bd067a3ef3, type: 3}
+    - {fileID: 8300000, guid: f1e5860d917430f45a0676c253c82132, type: 3}
+    - {fileID: 8300000, guid: 83d6a863f1f508c46a36bd300c115a87, type: 3}
+  - Id: World/glass_fall
+    Clips:
+    - {fileID: 8300000, guid: 8dbfa25c44b18ac439b6ad8cf7db2905, type: 3}
+    - {fileID: 8300000, guid: 750ac8dee504e6f4abd4770f8e99f83c, type: 3}
+    - {fileID: 8300000, guid: a4f66fa5ce498894f9b6cb75127828c7, type: 3}
+  - Id: World/hurt
+    Clips:
+    - {fileID: 8300000, guid: 871f2b52a69208c45916a7a3ecfc94ee, type: 3}
+    - {fileID: 8300000, guid: 7a55ed65409cba74a87a7491b8d236f8, type: 3}
+    - {fileID: 8300000, guid: 5047543c784478d42b881fa29dae8990, type: 3}
+    - {fileID: 8300000, guid: b54836d9bc03c4946bcbd3e015f76fee, type: 3}
+  - Id: World/lamp_break
+    Clips:
+    - {fileID: 8300000, guid: 9a4e6c16bbdb9c94f99c1b53fdfab2fb, type: 3}
+    - {fileID: 8300000, guid: 7de29a0c16e1c254786fc8ac59d3a2ed, type: 3}
+    - {fileID: 8300000, guid: ca2351b04e5cdae4b8562c0a2069e383, type: 3}
+  - Id: World/lamp_hit
+    Clips:
+    - {fileID: 8300000, guid: b99263f729ecdc94da1a28acd07e8c8f, type: 3}
+    - {fileID: 8300000, guid: 95fbeb9be1c470b4d8ae662f7861dfdb, type: 3}
+    - {fileID: 8300000, guid: 5e3c6c02eb01aa343ae6220f81d6f87f, type: 3}
+  - Id: World/pickup
+    Clips:
+    - {fileID: 8300000, guid: dba9cc4fd49760d459956417ff3b6166, type: 3}
+    - {fileID: 8300000, guid: c427a627016d22247884a113dc69982c, type: 3}
+  - Id: World/relay
+    Clips:
+    - {fileID: 8300000, guid: c577ec56319530645b3ad7b09c0ab08d, type: 3}
+    - {fileID: 8300000, guid: ac8bf4946313a0b4181316b49e90cc92, type: 3}
+  - Id: World/shield_lower
+    Clips:
+    - {fileID: 8300000, guid: 66e8ed2549e457d46af4b2c9a3b6525b, type: 3}
+  - Id: World/shield_raise
+    Clips:
+    - {fileID: 8300000, guid: c1441c2ddb5e82846be0e2eb0cecb630, type: 3}
+  - Id: World/tyre_leak
+    Clips:
+    - {fileID: 8300000, guid: efb4b5f71cc899a4ca109c4fd0b06693, type: 3}
+  - Id: World/tyre_pop
+    Clips:
+    - {fileID: 8300000, guid: 2127d3d581ca846409a703402fab6586, type: 3}
+    - {fileID: 8300000, guid: b0462a9c81444f4498c0e8261536ef11, type: 3}

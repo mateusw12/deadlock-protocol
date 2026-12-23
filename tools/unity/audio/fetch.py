@@ -17,12 +17,12 @@ MASTER = ('X_2 X_3 X_4 X_8 X_11 X_16 X_18 A_4 A_5 A_8 A_11 A_17 V_0 V_2 V_3 V_6 
           'D_3 D_4 D_5 D_9 D_13 D_14 D_16 G_3 G_8 G_9 G_10 G_2 O_4 O_5 O_6 O_8 H_3 H_4 H_5 H_7 H_8 K_6 I_2 I_4 I_8 I_10 W_4 W_5 W_9 W_12 W_13 W_16 B_1 B_3 B_5 B_6 U_4 U_5 U_6 U_11 X_26')
 RED = {
  'Guns_Misc': 'R18-09 R18-10 R11-51', 'Explosions': 'R30-06 R09-50 R09-49 R29-33 R09-52 R09-53', 'Guns_Artillery': 'R12-39',
- 'Nature_Rain': 'R22-17 R30-24 R30-25a R22-23 R30-28 R30-29 R30-30', 'Nature_Wind': 'R22-11 R22-15',
+ 'Nature_Rain': 'R22-13 R22-17 R30-24 R30-25a R22-23 R30-28 R30-29 R30-30', 'Nature_Wind': 'R22-11 R22-15',
  'Crashes': 'R28-11 R28-12 R28-13 R28-09 R28-14 R27-17', 'Doors': 'R18-37 R09-01 R09-10 R09-05 R09-06 R09-20 R18-51 R09-83',
  'Impacts': 'R19-29 R28-56 R29-27', 'Metal': 'R16-35 R08-55 R16-31 R27-39 R16-34', 'Boats': 'R05-35', 'Water_1': 'R23-11 R23-15',
- 'Animals_Birds': 'R04-46 R01-71 R04-34 R01-24 R30-39', 'Machines_2': 'R29-19 R17-53 R18-32 R21-36', 'Sci-Fi': 'R21-41',
+ 'Animals_Birds': 'R04-46 R01-71 R04-34 R01-24 R30-39', 'Machines_2': 'R29-07 R29-19 R17-53 R18-32 R21-36', 'Sci-Fi': 'R21-41',
  'Ambience_1': 'R08-47', 'Ambience_2': 'R20-05 R10-02', 'Ambience_3': 'R22-40', 'Trains': 'R08-20 R20-46',
- 'Footsteps_1': 'R10-09 R10-21', 'Footsteps_2': 'R10-56 R10-31 R10-46 R10-50', 'Footsteps_3': 'R11-14 R11-11', 'Footsteps_4': 'R11-41 R27-45 R19-19',
+ 'Footsteps_1': 'R10-09 R10-21', 'Footsteps_2': 'R10-56 R10-50', 'Footsteps_3': 'R11-14 R11-11', 'Footsteps_4': 'R11-41 R27-45 R19-19',
  'Foley_Props_5': 'R27-41 R29-08', 'Air_Industry': 'R28-37 R17-34 R19-39',
 }
 KEN_RE = ('kenney_impactsounds/', 'kenney_rpgaudio/', 'kenney_interfacesounds/', 'kenney_uiaudio/')

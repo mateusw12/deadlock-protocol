@@ -38,7 +38,6 @@ def build(emit):
     boots = [x for x in hits('red/R27-45', .26, .3, .2, clean=16, hpf=70)][:16]
     metal = [x for x in hits('red/R10-56', .3, .3, .2, clean=14, hpf=80)] + [x for x in hits('red/R11-41', .28, .3, .25, clean=14, hpf=80)][:10]
     wood = [x for x in hits('red/R10-21', .3, .3, .22, clean=14, hpf=60)] + [x for x in hits('red/R10-09', .3, .35, .25, clean=14, hpf=60)][:12]
-    water = [x for x in hits('red/R10-31', .5, .3, .35, clean=12, hpf=120)][:10]; wrun = [x for x in hits('red/R10-46', .42, .45, .25, clean=12, hpf=120)][:10]
     dirt = [x for x in hits('red/R19-19', .4, .25, .4, clean=14, hpf=60)][:10]; clothes = [load(f'kenney/cloth{i}') for i in (1, 2, 3, 4)]
     heel = lambda s, hz=95, d=.03: modal(.2, [hz, hz * 1.9], [d, d * .6], [1, .4], s, .15, .0, .002)
     pk = peak
@@ -49,15 +48,13 @@ def build(emit):
         if surf == 'wood': return mix((pk(wood[i % len(wood)]), 0, .8), (pk(kw[i % 5]), .001, .7), (modal(.2, [148, 262, 431], [.035, .025, .016], [1, .5, .3], s, .1), .001, .4))
         if surf == 'dirt': return mix((pk(dirt[i % len(dirt)]), 0, .55), (pk(kg[i % 5]), .002, .8), (crunch(.24, s, 60, 900, 4200, .05), .004, .3))
         if surf == 'glass': return mix((pk(boots[i % len(boots)]), 0, .55), (pk(shards(.36, s, 22, 2600, 8500, .06, .018)), .004, .75), (crunch(.22, s + 1, 50, 2500, 8000, .045), .004, .35))
-        return mix((pk(water[i % len(water)]), 0, 1), (pk(kc[i % 5]), 0, .25))
-    for surf in ('concrete', 'metal', 'wood', 'dirt', 'glass', 'water'):
+    for surf in ('concrete', 'metal', 'wood', 'dirt', 'glass'):
         walk, run, crouch, land = [], [], [], []
         for i in range(8):
-            b = pk(base(surf, i)); r = rng(i + 900); q = 1 + r.uniform(-.05, .05); dur = .5 if surf == 'water' else .34
+            b = pk(base(surf, i)); r = rng(i + 900); q = 1 + r.uniform(-.05, .05); dur = .34
             toe = pk(base(surf, i + 3))[:n(.16)]; w = mix((pitch(b, q), 0, 1), (pitch(lp(toe, 5200, 1), 1.12), .085 + r.uniform(0, .02), .34), (heel(i), 0, .22))
             walk.append(fade(w[:n(dur)], .0005, .08))
-            rb = pk(wrun[i % len(wrun)]) if surf == 'water' and wrun else b
-            u = mix((pitch(rb, q * .95), 0, 1), (pitch(lp(toe, 6500, 1), 1.05), .052 + r.uniform(0, .012), .45), (heel(i + 20, 82, .04), 0, .45), (pk(clothes[i % 4])[:n(.2)], .01, .12)); run.append(fade(drive(u[:n(dur)], 1.3), .0005, .08))
+            u = mix((pitch(b, q * .95), 0, 1), (pitch(lp(toe, 6500, 1), 1.05), .052 + r.uniform(0, .012), .45), (heel(i + 20, 82, .04), 0, .45), (pk(clothes[i % 4])[:n(.2)], .01, .12)); run.append(fade(drive(u[:n(dur)], 1.3), .0005, .08))
             if i < 6: crouch.append(fade(eq(lp(pitch(b, q * .97), 3400, 1), (120, -3, 0))[:n(.26)] * np.minimum(1, tt(.26)[:min(n(.26), len(pitch(b, q * .97)))] / .008), .004, .09))
             if i < 3: land.append(fade(drive(mix((pitch(b, .84), 0, 1), (pitch(pk(base(surf, i + 4)), .88), .028, .8), (heel(i + 40, 62, .07), 0, 1), (pk(clothes[i])[:n(.35)], .02, .25)), 1.5), .0005, .12))
         emit(f'Footsteps/step_{surf}_walk', walk, -27.5); emit(f'Footsteps/step_{surf}_run', run, -23.5); emit(f'Footsteps/step_{surf}_crouch', crouch, -33.5); emit(f'Footsteps/land_{surf}', land, -20)
