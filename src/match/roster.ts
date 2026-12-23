@@ -1,4 +1,5 @@
 import { ENEMIES, type EnemyDef, type EnemyKind } from '../data/enemies';
+import type { GunId } from '../data/weapons';
 import { bodyOf, type SquadId } from './squads';
 
 const make = (kind: EnemyKind, o: Partial<EnemyDef>): EnemyDef => ({ ...ENEMIES[kind], health: 100, armor: 0, holdsPosition: false, roams: true, sightHalfAngle: 70, reaction: 0.45, ...o });
@@ -13,11 +14,17 @@ const PROFILES = {
   breach: make('scout', { name: 'Arrombador', weapon: 'shotgun', walkSpeed: 3.5, runSpeed: 5.1, sightRange: 40, damage: 46, burst: [1, 2], shotInterval: 0.7, burstPause: [0.8, 1.2], aimError: 3.2, preferred: [2, 7], aggression: 1 }),
   compact: make('scout', { name: 'Fuzileiro', weapon: 'bullpup', walkSpeed: 3.4, runSpeed: 4.8, sightRange: 50, damage: 12, burst: [3, 6], shotInterval: 0.077, burstPause: [0.4, 0.9], aimError: 2.1, preferred: [7, 18], aggression: 0.6 }),
   spotter: make('marksman', { name: 'Vigia', weapon: 'dmr', walkSpeed: 3.2, runSpeed: 4.6, sightRange: 65, damage: 27, burst: [1, 3], shotInterval: 0.25, burstPause: [0.8, 1.4], aimError: 1.2, reaction: 0.6, preferred: [12, 34], aggression: 0.3, linger: [2, 5] }),
+  sidearm: make('scout', { name: 'Atirador', weapon: 'pistol', walkSpeed: 3.5, runSpeed: 5, sightRange: 40, damage: 16, burst: [2, 3], shotInterval: 0.22, burstPause: [0.4, 0.9], aimError: 2.2, preferred: [5, 14], aggression: 0.6 }),
 } satisfies Record<string, EnemyDef>;
 
 const ORDER: readonly (keyof typeof PROFILES)[] = ['rifle', 'rush', 'sniper', 'flank', 'tank', 'breach', 'compact', 'spotter'];
 /** Mesma mistura nos dois times; o que muda é a roupa. */
 export function profileOf(seat: number, squad: SquadId): EnemyDef {
   const def = PROFILES[ORDER[seat % ORDER.length]!];
+  return { ...def, body: bodyOf(squad, def.kind) };
+}
+/** Quem luta com esta arma; sem jeito próprio, vale o do fuzileiro. */
+export function gunner(weapon: GunId, squad: SquadId): EnemyDef {
+  const def: EnemyDef = Object.values(PROFILES).find((p) => p.weapon === weapon) ?? { ...PROFILES.rifle, weapon };
   return { ...def, body: bodyOf(squad, def.kind) };
 }

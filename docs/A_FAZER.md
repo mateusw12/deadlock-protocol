@@ -2,13 +2,14 @@
 
 ## 1. Modo principal: 5 contra 5 com bomba
 
-**Situação:** etapas 1 e 2 prontas em 23/12/2026 (`src/match/bomb/`), ainda sem ligação com o jogo. Próxima: etapa 3.
+**Situação:** etapas 1 a 3 prontas em 23/12/2026 (`src/match/bomb/`). A partida roda na simulação, mas ainda não aparece no menu nem na tela. Próxima: etapa 4.
 
 ### Decidido
 
 - Dois times de 5, Polícia contra Ferrugem. O jogador escolhe em qual começa; os outros nove são bots.
 - Rodadas de plantar e desarmar a bomba, no ponto A ou no B.
 - Compra no início de cada rodada e troca de lado no meio da partida.
+- Desarmar leva 15 s na mão e 7 s com o kit, que só a defesa compra (400 do dinheiro da partida). O kit se perde com quem morre.
 - A Ferrugem sempre ataca e a Polícia sempre defende: na troca de lado, os jogadores trocam também de time e de roupa.
 - Vira o modo principal do menu. Campanha e Partida Livre continuam como modos secundários.
 - Online fica para a versão em Unity. Aqui a regra já nasce separada do desenho, para poder ser portada.
@@ -22,7 +23,7 @@
 | Rodada | 1 min 45 s |
 | Plantar | 3 s parado, só dentro de A ou B |
 | Explosão | 40 s depois de plantada |
-| Desarmar | 7 s parado; interrompeu, recomeça |
+| Desarmar | 15 s parado, ou 7 s com kit; interrompeu, recomeça |
 | Quem morre | Só volta na rodada seguinte e assiste a um aliado |
 | Fogo amigo | Mesma opção da Partida Livre |
 
@@ -41,7 +42,7 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 | Placar | `Scoreboard.ts`: conta abates | Contar rodadas e dinheiro |
 | Nascimento | `spawns.ts`: sorteia as duas bases | Bases fixas nos outros mapas (Galpão 12 pronto em `bomb/arenas.ts`) |
 | Mapas | Cinco cenários da campanha | Marcar pontos e bases nos outros quatro (Galpão 12 pronto) |
-| Bots | Procuram combate e avançam em grupo | Plantar, defender ponto, girar para o outro, desarmar, recolher a bomba, comprar |
+| Bots | Procuram combate e avançam em grupo | Lançar granadas; o resto está pronto |
 | Loja | Loja da campanha, com créditos do save | Compra rápida na rodada, com o dinheiro da partida |
 | Tela | `MatchHud.ts`, minimapa, placar no Tab | Rodadas, dinheiro, A e B, bomba, barra de plantar e desarmar, assistir aliado |
 | Modelos e sons | Granadas e barris que explodem | Bomba no chão e na mão, bipe que acelera, explosão grande, avisos |
@@ -50,7 +51,7 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 
 1. **Regra pura (pronta):** rodadas, bomba, dinheiro e troca de lado, com testes e sem desenho.
 2. **Um mapa (pronta):** Galpão 12. Ataque nasce no pátio, sob a marquise; defesa, no depósito sob o mezanino; A no corredor oeste e B entre as esteiras da triagem. Com bots andando, a defesa chega cerca de 5 s antes nos dois pontos; se ela vencer demais na etapa 3, aproximar a base do ataque.
-3. **Bots:** jogar o objetivo. Teste: partidas só de bots terminam, com vitórias dos dois lados.
+3. **Bots (pronta):** compram, plantam, guardam os pontos, trocam de ponto, recolhem a bomba e desarmam (`BombPlay.ts`, `Tactics.ts`, `arsenal.ts`). Rodadas vencidas pelo ataque, em séries de 80 a 140 rodadas só de bots: 47% no fácil, 55% no normal, 49% no difícil e cerca de 30% no muito difícil, que ainda favorece a defesa.
 4. **Jogador:** plantar, desarmar, comprar e assistir a aliado.
 5. **Tela, sons e modelo da bomba.** As telas novas passam por aprovação visual antes do código.
 6. **Menu:** o modo vira a primeira opção.

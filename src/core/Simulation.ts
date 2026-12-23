@@ -12,6 +12,8 @@ import type { EnemySpawn, LevelDef } from '../levels/types';
 import type { MatchConfig } from '../match/config';
 import { scatter } from '../match/spawns';
 import { TeamMatch } from '../match/TeamMatch';
+import { BombPlay } from '../match/bomb/BombPlay';
+import type { BombConfig } from '../match/bomb/config';
 import { Player, type Loadout } from '../player/Player';
 import { Fixtures } from '../world/Fixtures';
 import type { P3, PlayerInput, SimEvent } from './events';
@@ -56,6 +58,8 @@ export class Simulation {
   private readonly restockAt: number[];
   /** Só na Partida Livre. */
   readonly match: TeamMatch | null = null;
+  /** Só no modo com bomba. */
+  readonly bomb: BombPlay | null = null;
   status: SimStatus = 'running';
   time = 0;
   bounty = 0;
@@ -76,7 +80,7 @@ export class Simulation {
   private readonly targets: TargetView[];
   private readonly emit = (e: SimEvent): void => { this.events.push(e); };
 
-  constructor(readonly level: LevelDef, loadout: Loadout, seed = 1, mode?: MatchConfig) {
+  constructor(readonly level: LevelDef, loadout: Loadout, seed = 1, mode?: MatchConfig | BombConfig) {
     this.rng = new Rng(seed);
     this.phys = new PhysicsWorld(level);
     this.nav = new NavGrid(this.phys, level);
@@ -96,11 +100,11 @@ export class Simulation {
         if (id === PLAYER_ID) this.hurtPlayer(a, from, at, author); else this.hurtEnemy(id, a, head, at, dir, false, author);
       },
       heard: (by) => { by.safe = false; this.noise(Infinity, by.pos, 1, by); },
-      goal: (e) => this.match?.goal(e) ?? null,
+      goal: (e) => this.mode?.goal(e) ?? null,
       shoot: (from, dir, max, filter, out, by) => this.fixtures.shot(from, dir, max, this.friendly ? (filter | (by.team === 0 ? G.ALLY | G.PLAYER : G.ENEMY)) >>> 0 : filter, out, by.def.damage, { who: by, weapon: by.def.weapon }, by.body),
       waits: (at, dx, dz) => this.fixtures.waits(at, dx, dz),
       deflect: (from, dir, max, by) => (this.harms(by, this.me.team) ? this.deflect(from, dir, max) : null),
-      requestToken: (id) => this.match !== null || this.token(id),
+      requestToken: (id) => this.mode !== null || this.token(id),
       friendly: false,
     };
     this.objectives = new ObjectiveTracker(level, {
@@ -113,17 +117,21 @@ export class Simulation {
     });
     this.objectives.start();
     if (mode) {
-      this.match = new TeamMatch(mode, {
+      const world = {
         level, nav: this.nav, phys: this.phys, rng: this.rng, me: this.me, targets: this.targets, emit: this.emit,
-        spawn: (s, team, def) => this.spawnBot(s, team, def),
-        revive: (at, yaw) => { p.respawn(at, yaw); this.syncMe(); },
+        spawn: (s: EnemySpawn, team: Team, def: EnemyDef) => this.spawnBot(s, team, def),
+        revive: (at: P3, yaw: number) => { p.respawn(at, yaw); this.syncMe(); },
         finish: () => { this.status = 'over'; },
-      });
+        bench: () => { p.health = 0; p.fall(); this.targets.length = 0; this.syncMe(); },
+      };
+      if ('mode' in mode) this.bomb = new BombPlay(mode, world); else this.match = new TeamMatch(mode, world);
     }
     this.phys.step();
   }
 
-  private get friendly(): boolean { return this.match?.config.friendlyFire ?? false; }
+  /** Partida em times, seja qual for a regra. */
+  private get mode(): TeamMatch | BombPlay | null { return this.match ?? this.bomb; }
+  private get friendly(): boolean { return this.mode?.config.friendlyFire ?? false; }
   /** Quem ataca pode ferir alguém deste time. */
   private harms(by: TargetView, team: Team): boolean { return by.team !== team || this.friendly; }
   /** O que barra o tiro e a faca do jogador. */
@@ -185,6 +193,7 @@ export class Simulation {
     this.phys.step();
     this.objectives.update(dt);
     if (this.match) this.match.update(dt, input);
+    else if (this.bomb) this.bomb.update(dt);
     else if (!p.alive) { this.status = 'lost'; this.emit({ type: 'playerDeath' }); } else if (this.objectives.won) this.status = 'won';
   }
 
@@ -345,14 +354,14 @@ export class Simulation {
     // Bala de aliado dói, mas não vira briga.
     if (!res.killed) { if (e.team !== by.who.team) e.onDamaged(by.who); return; }
     e.die(this.phys);
-    this.match?.fell(e, by, head);
+    this.mode?.fell(e, by, head);
     const mine = by.who === this.me && e.team !== this.me.team;
     if (mine) {
       this.kills++;
       // Munição recolhida do inimigo.
       for (const w of this.player.slots) w?.addReserve(0.08);
     }
-    const bounty = mine && !this.match ? e.def.bounty + (stealth ? STEALTH_BONUS : 0) : 0;
+    const bounty = mine && !this.mode ? e.def.bounty + (stealth ? STEALTH_BONUS : 0) : 0;
     this.bounty += bounty;
     this.emit({ type: 'enemyDeath', id, p: { ...e.pos }, dir, bounty, stealth, head, by: by.who.id, power: blade ? 1.2 : Math.min(4.5, Math.max(1.5, amount / 24)) });
   }
@@ -363,11 +372,11 @@ export class Simulation {
     if (!p.alive || this.me.safe || (by.who !== this.me && !this.harms(by.who, this.me.team))) return;
     const head = at !== undefined && p.isHead(at);
     this.emit({ type: 'playerHit', amount: p.damage(amount, head), from });
-    if (p.alive || !this.match) return;
+    if (p.alive || !this.mode) return;
     p.fall();
     this.syncMe();
     this.emit({ type: 'playerDeath' });
-    this.match.fell(this.me, by, head);
+    this.mode.fell(this.me, by, head);
   }
 
   /** Tiro contra o escudo: devolve onde ele parou, ou nulo se passou por fora. */

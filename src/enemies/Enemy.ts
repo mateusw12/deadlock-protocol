@@ -40,6 +40,22 @@ interface Contact {
 }
 const nobody = (at: P3 = { x: 0, y: 0, z: 0 }): Contact => ({ who: null, awareness: 0, lostFor: 99, seen: false, at: { ...at } });
 
+/** Ordens do modo com bomba. Sem elas, o personagem circula por conta própria. */
+export interface Orders {
+  /** Corre até o destino em vez de andar. */
+  run: boolean;
+  /** Não sai do posto por barulho e desiste logo de quem perdeu de vista. */
+  focus: boolean;
+  /** Parado, plantando ou desarmando. */
+  hold: boolean;
+  /** Adversário além desta distância não desvia do objetivo, a não ser que tenha acabado de acertar. */
+  far: number;
+  /** Briga sem avançar nem perseguir. */
+  stay: boolean;
+  /** Para onde olhar enquanto espera. */
+  look: P3 | null;
+}
+
 export interface AIContext {
   phys: PhysicsWorld;
   nav: NavGrid;
@@ -91,6 +107,7 @@ export class Enemy implements Vitals, TargetView {
   crouched = false;
   firing = 0;
   safe = false;
+  orders: Orders | null = null;
   /** Segundos restantes atordoado pelo clarão e fugindo de uma granada. */
   stunned = 0;
   fleeing = 0;
@@ -206,7 +223,7 @@ export class Enemy implements Vitals, TargetView {
 
   /** Som ou aviso de aliado. */
   hear(p: P3, ctx: AIContext, from: TargetView): void {
-    if (!this.alive || this.state === 'attack' || this.state === 'chase') return;
+    if (!this.alive || this.orders?.focus || this.state === 'attack' || this.state === 'chase') return;
     if (!this.focus.seen) this.focus = this.contact(from);
     else if (this.focus.who !== from) return;
     Object.assign(this.lastSeen, p);
@@ -321,22 +338,31 @@ export class Enemy implements Vitals, TargetView {
     if (this.hunter && c === this.focus && c.lostFor > 4) { c.lostFor = 0.5; Object.assign(c.at, t.pos); c.awareness = 1; if (this.state !== 'attack' && this.state !== 'chase') this.set('chase'); }
   }
 
+  /** O objetivo vem antes deste adversário. */
+  private ignores(d: number): boolean { return this.orders !== null && d > this.orders.far && this.sinceHit > 1.2; }
+
   private spot(t: TargetView, ctx: AIContext): void {
-    this.reactIn = this.def.reaction * ctx.level.difficulty.reaction * ctx.rng.range(0.8, 1.25);
-    this.warmup = 1;
+    if (this.ignores(Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z))) return;
+    // Quem esperava parado, de arma apontada, reage antes.
+    const ready = this.orders?.look && this.state === 'patrol' && this.speed < 0.3 ? 0.4 : 1;
+    this.reactIn = this.def.reaction * ctx.level.difficulty.reaction * ctx.rng.range(0.8, 1.25) * ready;
+    this.warmup = ready;
     this.set('attack');
     ctx.emit({ type: 'enemySpotted', id: this.id, p: { ...this.pos } });
     for (const o of ctx.others) if (o !== this && o.team === this.team && Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) < 15 && Math.abs(o.pos.y - this.pos.y) < 5) o.hear(t.pos, ctx, t);
   }
 
   private decide(dt: number, d: number, ctx: AIContext): void {
-    if (this.seesTarget && this.awareness >= 1 && this.state !== 'attack') {
+    const pass = this.ignores(d);
+    if (pass && this.engaged) { this.burstLeft = 0; this.set('patrol'); }
+    if (!pass && this.seesTarget && this.awareness >= 1 && this.state !== 'attack') {
       this.reactIn = Math.max(this.reactIn, 0.18);
       this.set('attack');
     }
     this.coverIn -= dt;
     if (this.def.roams && this.state === 'attack' && this.coverIn <= 0 && this.health < this.def.health * 0.4 && this.hide(ctx)) return;
     this.repath -= dt;
+    if (this.orders?.focus && !this.seesTarget && (this.state === 'search' || (this.state === 'chase' && (this.orders.stay || this.stateTime > 1.5)))) this.set('return');
     switch (this.state) {
       case 'patrol': {
         if (this.def.roams) { this.roam(dt, ctx); break; }
@@ -394,12 +420,13 @@ export class Enemy implements Vitals, TargetView {
   /** Vai de ponto em ponto; destino que demora demais é trocado. */
   private roam(dt: number, ctx: AIContext): void {
     this.crouched = false;
+    if (this.orders?.hold) { this.path.length = 0; return; }
     if (!this.arrived()) { this.roamLeft -= dt; if (this.roamLeft <= 0) this.path.length = 0; return; }
     this.wait -= dt;
     if (this.wait > 0) return;
     const p = ctx.goal(this), [a, b] = this.def.linger ?? [0.2, 1];
     if (p) this.go(p, ctx);
-    this.wait = ctx.rng.range(a, b);
+    this.wait = this.orders ? 0.3 : ctx.rng.range(a, b);
     this.roamLeft = 30;
   }
 
@@ -452,7 +479,9 @@ export class Enemy implements Vitals, TargetView {
     if (d > far) along = Math.min(6, d - far + 2);
     else if (d < near) along = -3;
     else if (ctx.rng.next() < this.def.aggression * 0.5) along = 2.5;
-    const side = this.def.strafes || along === 0 ? ctx.rng.range(1.6, 4) * (ctx.rng.next() < 0.5 ? -1 : 1) : 0;
+    const stay = this.orders?.stay === true;
+    if (stay) along = Math.min(0, along);
+    const side = stay ? ctx.rng.range(-1.5, 1.5) : this.def.strafes || along === 0 ? ctx.rng.range(1.6, 4) * (ctx.rng.next() < 0.5 ? -1 : 1) : 0;
     this.crouched = this.def.kind !== 'heavy' && ctx.rng.next() < 0.22;
     const p = { x: this.pos.x + dx * along - dz * side, y: this.pos.y, z: this.pos.z + dz * along + dx * side };
     const n = ctx.nav.nearest(p.x, p.y, p.z, 1.5);
@@ -528,7 +557,7 @@ export class Enemy implements Vitals, TargetView {
   private walk(dt: number, ctx: AIContext): void {
     const wp = this.path[this.pathI];
     const flee = this.fleeing > 0;
-    const run = this.state === 'chase' || (this.state === 'attack' && !this.crouched);
+    const run = this.state === 'chase' || (this.state === 'attack' && !this.crouched) || (this.state === 'patrol' && this.orders?.run === true);
     const max = flee ? this.def.runSpeed * 1.1 : this.state === 'attack' ? this.def.runSpeed * 0.62 : run ? this.def.runSpeed : this.state === 'search' ? this.def.walkSpeed * 1.4 : this.def.walkSpeed;
     let dx = 0, dz = 0, want = 0;
     if (wp) {
@@ -557,6 +586,7 @@ export class Enemy implements Vitals, TargetView {
     else if (flee && want > 0) face = Math.atan2(-dx, -dz);
     else if (this.state === 'attack' || this.state === 'alert' || (this.def.holdsPosition && this.state === 'chase')) face = Math.atan2(-(this.lastSeen.x - this.pos.x), -(this.lastSeen.z - this.pos.z));
     else if (want > 0) face = Math.atan2(-dx, -dz);
+    else if (this.state === 'patrol' && this.orders?.look) face = Math.atan2(-(this.orders.look.x - this.pos.x), -(this.orders.look.z - this.pos.z));
     else if (this.state === 'search') face = this.yaw + Math.sin(this.stateTime * 1.4) * 0.03;
     let a = face - this.yaw;
     a = Math.atan2(Math.sin(a), Math.cos(a));

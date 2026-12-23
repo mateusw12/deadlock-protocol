@@ -4,7 +4,7 @@ import { initPhysics, PhysicsWorld } from '../src/core/physics';
 import { Rng } from '../src/core/rng';
 import { CELL, NavGrid } from '../src/enemies/nav';
 import { allLevels } from '../src/levels';
-import { ARENAS, baseSpots, inside, siteAt, type Area } from '../src/match/bomb/arenas';
+import { ARENAS, baseSpots, floorOf, grow, inside, middle as middleOf, routes, siteAt, type Area } from '../src/match/bomb/arenas';
 import type { Side, Site } from '../src/match/bomb/BombMatch';
 import { PER_TEAM } from '../src/match/bomb/rules';
 import { freeLevel } from '../src/match/config';
@@ -14,7 +14,6 @@ const SIDES: readonly Side[] = ['attack', 'defense'], SITES: readonly Site[] = [
 /** Passo médio dos bots sem adversário à vista, em m/s. */
 const PACE = 3.4;
 const flat = (a: P3, b: P3): number => Math.hypot(a.x - b.x, a.z - b.z);
-const grow = (a: Area, m: number): Area => ({ x0: a.x0 - m, z0: a.z0 - m, x1: a.x1 + m, z1: a.z1 + m, y: a.y });
 const length = (path: readonly P3[]): number => path.reduce((n, p, i) => (i ? n + flat(p, path[i - 1]!) : 0), 0);
 
 it('todo cenário marcado existe', () => {
@@ -24,10 +23,8 @@ it('todo cenário marcado existe', () => {
 
 describe.each(Object.entries(ARENAS))('%s', (id, arena) => {
   let phys: PhysicsWorld, nav: NavGrid;
-  const at = (n: number): P3 => ({ x: nav.px[n]!, y: nav.py[n]!, z: nav.pz[n]! });
-  const floor = (a: Area): P3[] => Array.from(nav.open, at).filter((p) => inside(a, p));
-  /** Ponto livre mais perto do meio da área. */
-  const middle = (a: Area): P3 => { const c = { x: (a.x0 + a.x1) / 2, y: a.y, z: (a.z0 + a.z1) / 2 }; return floor(a).sort((p, q) => flat(p, c) - flat(q, c))[0]!; };
+  const floor = (a: Area): P3[] => floorOf(nav, a);
+  const middle = (a: Area): P3 => middleOf(nav, a);
 
   beforeAll(async () => {
     await initPhysics();
@@ -72,13 +69,11 @@ describe.each(Object.entries(ARENAS))('%s', (id, arena) => {
 
   it('há dois caminhos separados de cada base para cada ponto', () => {
     for (const side of SIDES) for (const site of SITES) {
-      const base = arena.bases[side], goal = arena.sites[site], a = nav.nearest(...pos(middle(base))), b = nav.nearest(...pos(middle(goal)));
-      const first = nav.search(a, b), ends = [grow(base, 5), grow(goal, 5)];
-      const used = first.filter((n) => !ends.some((e) => inside(e, at(n)))).map(at);
-      const near = new Set(Array.from({ length: nav.size }, (_, n) => n).filter((n) => used.some((p) => flat(p, at(n)) < 1.5 && Math.abs(p.y - nav.py[n]!) < 1) && !ends.some((e) => inside(e, at(n)))));
-      const second = nav.search(a, b, near);
-      expect(second.filter((n) => near.has(n)), `${side} ${site}`).toEqual([]);
-      expect(length(second.map(at)) / length(first.map(at)), `${side} ${site}`).toBeLessThan(1.4);
+      const base = arena.bases[side], goal = arena.sites[site], [first, second] = routes(nav, base, goal), ends = [grow(base, 5), grow(goal, 5)];
+      const mid = (path: readonly P3[]): P3[] => path.filter((p) => !ends.some((e) => inside(e, p)));
+      expect(second.length, `${side} ${site}`).toBeGreaterThan(1);
+      expect(mid(second).filter((p) => mid(first).some((q) => flat(p, q) < 1.5 && Math.abs(p.y - q.y) < 1)), `${side} ${site}`).toEqual([]);
+      expect(length(second) / length(first), `${side} ${site}`).toBeLessThan(1.4);
     }
   });
 
@@ -92,5 +87,3 @@ describe.each(Object.entries(ARENAS))('%s', (id, arena) => {
     for (const side of SIDES) expect(siteAt(arena, middle(arena.bases[side]))).toBeNull();
   });
 });
-
-const pos = (p: P3): [number, number, number] => [p.x, p.y, p.z];

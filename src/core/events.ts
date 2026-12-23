@@ -5,6 +5,7 @@ import type { MeleeKind, SwingSide } from '../combat/melee';
 import type { GrenadeId } from '../data/grenades';
 import type { GunId, WeaponId } from '../data/weapons';
 import type { PickupDef } from '../levels/types';
+import type { BombEvent } from '../match/bomb/BombMatch';
 
 export interface P3 { x: number; y: number; z: number }
 
@@ -42,6 +43,8 @@ export type SimEvent =
   | { type: 'kill'; by: number | null; victim: number; weapon: WeaponId | GrenadeId; head: boolean }
   | { type: 'playerSpawn' }
   | { type: 'lastMinute' }
+  /** Modo com bomba: fases, bomba e resultado das rodadas. */
+  | { type: 'bomb'; event: BombEvent }
   | { type: 'matchOver'; winner: Team | null }
   | { type: 'footstep'; player: boolean; p: P3; surface: SurfaceKind; loud: number }
   /** Peças da fase que reagiram. */
