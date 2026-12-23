@@ -7,7 +7,9 @@ import { GRENADE_LIST, GRENADES } from '../data/grenades';
 import type { LevelDef } from '../levels/types';
 import type { MatchState } from '../match/TeamMatch';
 import type { BombPlay } from '../match/bomb/BombPlay';
+import type { FreeShop } from '../match/FreeShop';
 import { BombHud } from './BombHud';
+import type { BuyMenu } from './BuyMenu';
 import { clock, h } from './dom';
 import { MatchHud } from './MatchHud';
 import { Minimap } from './Minimap';
@@ -39,9 +41,10 @@ export class Hud {
 
   /** Tudo o que é só do modo com bomba. */
   readonly rounds: BombHud | null;
+  readonly shop: BuyMenu | null;
 
-  constructor(level: LevelDef, match: MatchState | null = null, bomb: BombPlay | null = null, play: (id: 'uiBuy' | 'uiDeny' | 'uiHover') => void = () => {}) {
-    this.versus = match ? new MatchHud(match) : null;
+  constructor(level: LevelDef, match: MatchState | null = null, bomb: BombPlay | null = null, play: (id: 'uiBuy' | 'uiDeny' | 'uiHover') => void = () => {}, store: FreeShop | null = null) {
+    this.versus = match ? new MatchHud(match, store, play) : null;
     const mk = (k: string, tag: 'div' | 'span' | 'b' | 'kbd' = 'div', cls = k): HTMLElement => (this.t[k] = h(tag, { class: cls }));
     this.map = new Minimap(level);
     const dirs = h('div', { class: 'hurt-dirs' });
@@ -62,6 +65,7 @@ export class Hud {
     if (this.versus) { this.el.classList.add('match'); this.el.style.cssText = tint(match!.board.sides); this.el.append(...this.versus.parts); }
     this.rounds = bomb ? new BombHud(bomb, (title, sub, seconds) => this.message(title, sub, seconds), play) : null;
     if (this.rounds) { this.el.classList.add('match', 'bomb'); this.el.append(...this.rounds.parts); }
+    this.shop = this.rounds?.shop ?? this.versus?.shop ?? null;
   }
 
   private text(k: string, s: string): void { if (this.cache.get(k) !== s) { this.cache.set(k, s); this.t[k]!.textContent = s; } }
@@ -71,7 +75,7 @@ export class Hud {
   options(o: { minimap: boolean; fps: boolean; keys: Bindings }): void {
     this.map.el.hidden = !o.minimap; this.t.fps!.hidden = !o.fps;
     (['primary', 'secondary', 'knife', 'grenade'] as const).forEach((a, i) => { this.t[`key${i}`]!.textContent = keyName(o.keys, a); });
-    this.rounds?.keys(o.keys);
+    this.rounds?.keys(o.keys); this.versus?.keys(o.keys);
     this.t.use!.textContent = keyName(o.keys, 'interact');
     this.t.far!.textContent = `${keyName(o.keys, 'fire')}: longe`; this.t.near!.textContent = `${keyName(o.keys, 'aim')}: perto`;
   }
@@ -97,7 +101,7 @@ export class Hud {
   update(dt: number, sim: Simulation, cam: PerspectiveCamera, scores = false): void {
     this.versus?.update(sim, cam, scores);
     this.rounds?.update(sim, cam, scores);
-    this.flag('down', sim.mode !== null && !sim.player.alive);
+    this.flag('down', sim.teams && !sim.player.alive);
     const p = sim.player, w = p.weapon;
     this.text('hp', String(Math.ceil(p.health)));
     this.text('ar', String(Math.ceil(p.armor)));

@@ -48,6 +48,8 @@ export class Replica extends Simulation {
   private n = 0;
   private readonly past: Past[] = [];
   private readonly inbox: Snap[] = [];
+  /** Compras que o servidor ainda não descontou. */
+  private spent: { n: number; paid: number }[] = [];
   /** Corpo daqui para cada identidade do servidor. */
   private readonly local = new Map<number, Enemy>();
   private readonly flip: boolean;
@@ -74,7 +76,12 @@ export class Replica extends Simulation {
     if (!this.live) return;
     const dt = FIXED_DT, h = this.humans[0]!, p = h.player;
     this.time += dt;
+    input.buy ||= h.shop!.take();
     this.send({ t: 'input', ticks: [packInput(++this.n, input)] });
+    // A compra vale já aqui; o servidor a refaz no mesmo passo e, se não puder, manda `denied`.
+    const paid = input.buy ? h.shop!.buy(input.buy, h.emit) : null;
+    if (paid !== null) this.spent.push({ n: this.n, paid });
+    input.buy = 0;
     if (p.alive) { p.update(dt, input, h.emit); this.attack(h, dt, input); }
     input.fireTap = input.aimTap = input.reload = input.inspect = input.quick = false;
     input.slot = 0;
@@ -106,6 +113,8 @@ export class Replica extends Simulation {
     for (const t of [0, 1] as const) board.score[this.team(t)] = s.score[t];
     for (let i = 0; i < board.members.length; i++) { const m = board.members[this.member(i)]!; m.kills = s.tally[i * 2] ?? 0; m.deaths = s.tally[i * 2 + 1] ?? 0; }
     this.match.wait = s.me.wait;
+    this.spent = this.spent.filter((b) => b.n > s.me.n);
+    this.humans[0]!.shop!.money = this.spent.reduce((m, b) => m - b.paid, s.me.cash);
     s.doors.forEach(([open, side, at], i) => this.fixtures.turn(i, open === 1, side, at));
     // Os corpos chegam no passado; adianta-os até o instante em que este jogador já está.
     const lead = Math.min(LEAD, Math.max(0, this.n - s.me.n) * FIXED_DT);
@@ -185,6 +194,7 @@ export class Replica extends Simulation {
         return;
       }
       case 'playerDeath': p.health = 0; p.fall(); this.sync(this.humans[0]!); break;
+      case 'denied': p.arm(e, this.humans[0]!.emit); this.past.length = 0; return;
       case 'pickup': case 'taken': if (e.index >= 0) this.pickupsTaken[e.index] = true; break;
       case 'restock': this.pickupsTaken[e.index] = false; break;
       case 'matchOver': this.match.board.over = true; this.emit({ ...e, winner: e.winner === null ? null : this.team(e.winner) }); return;

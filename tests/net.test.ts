@@ -9,7 +9,7 @@ const LEVELS = 5;
 
 describe('mensagens', () => {
   it('a entrada vai e volta igual', () => {
-    const i = { ...emptyInput(), right: -1, forward: 1, yaw: 7.25, pitch: -0.5, sprint: true, fireTap: true, quick: true, slot: 'prev' as const };
+    const i = { ...emptyInput(), right: -1, forward: 1, yaw: 7.25, pitch: -0.5, sprint: true, fireTap: true, quick: true, slot: 'prev' as const, buy: 7 };
     const out = emptyInput();
     unpackInput(packInput(9, i), out);
     expect(out).toEqual(i);
@@ -22,7 +22,7 @@ describe('mensagens', () => {
     }
   });
   it('descarta o que não é do jogo', () => {
-    for (const raw of ['', '{', 'null', '[]', '{"t":"x"}', '{"t":"side","side":"x"}', '{"t":"input","ticks":[[1,2]]}', '{"t":"input","ticks":[[1,0,null,0,0]]}', '{"t":"input","ticks":[[1,0,0,9,0]]}', JSON.stringify({ t: 'input', ticks: Array(50).fill([1, 0, 0, 0, 0]) })]) expect(parseClient(raw, LEVELS), raw).toBeNull();
+    for (const raw of ['', '{', 'null', '[]', '{"t":"x"}', '{"t":"side","side":"x"}', '{"t":"input","ticks":[[1,2]]}', '{"t":"input","ticks":[[1,0,null,0,0,0]]}', '{"t":"input","ticks":[[1,0,0,9,0,0]]}', '{"t":"input","ticks":[[1,0,0,0,0,-1]]}', JSON.stringify({ t: 'input', ticks: Array(50).fill([1, 0, 0, 0, 0, 0]) })]) expect(parseClient(raw, LEVELS), raw).toBeNull();
   });
   it('limpa o nome', () => {
     expect(cleanName('  Ana\n\u0000Clara ')).toBe('Ana Clara');
@@ -78,7 +78,7 @@ describe('sala', () => {
   it('repassa a partida e volta à sala no fim', () => {
     const { calls, join, over } = setup(), a = join('Ana'), b = join('Bia');
     a.say({ t: 'begin' });
-    b.say({ t: 'ready' }); b.say({ t: 'input', ticks: [[0, 0, 0, 0, 0], [1, 0, 0, 0, 0]] });
+    b.say({ t: 'ready' }); b.say({ t: 'input', ticks: [[0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]] });
     b.close();
     expect(calls.slice(1)).toEqual(['ready 1', 'input 1 2', 'leave 1']);
     over();

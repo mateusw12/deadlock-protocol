@@ -2,12 +2,24 @@ import { keyName, type Bindings } from '../core/keys';
 import { GEAR, type VestId } from '../data/gear';
 import { GRENADES, type GrenadeId } from '../data/grenades';
 import { WEAPONS, type GunId } from '../data/weapons';
-import { outfit, type Refusal } from '../match/bomb/arsenal';
-import { HUMAN, type BombPlay } from '../match/bomb/BombPlay';
-import { KIT, KIT_TIME, PER_TEAM } from '../match/bomb/rules';
-import { nameOf } from '../match/bomb/Tally';
+import { outfit, type Purchase, type Refusal } from '../match/bomb/arsenal';
+import { KIT, KIT_TIME } from '../match/bomb/rules';
 import { cash } from './bombMarks';
 import { fmt, h } from './dom';
+
+/** O que a loja mostra e a quem ela pede a compra. */
+export interface Store {
+  /** Pode abrir agora. */
+  readonly allowed: boolean;
+  readonly title: string;
+  readonly money: number;
+  readonly items: readonly string[];
+  readonly offers: readonly (Purchase & { refused: Refusal | null })[];
+  /** Compras dos aliados, ou nada se só o jogador compra. */
+  readonly mates?: readonly { name: string; items: readonly string[] }[];
+  readonly note?: string;
+  purchase(id: string): boolean;
+}
 
 /** Colunas da loja: o primeiro número escolhe a coluna e o segundo, o item. */
 export const SHELVES: readonly (readonly [string, readonly string[]])[] = [
@@ -42,8 +54,13 @@ export class BuyMenu {
   private y = 0;
   private shown = '';
 
-  constructor(private readonly bomb: BombPlay, private readonly play: (id: 'uiBuy' | 'uiDeny' | 'uiHover') => void) {
-    const grid = SHELVES.map(([name, ids], i) => {
+  private readonly racks: readonly (readonly string[])[];
+
+  constructor(private readonly store: Store, private readonly play: (id: 'uiBuy' | 'uiDeny' | 'uiHover') => void) {
+    const sold = new Set(store.offers.map((o) => o.id));
+    this.racks = SHELVES.map(([, ids]) => ids.filter((id) => sold.has(id)));
+    const grid = SHELVES.map(([name], i) => {
+      const ids = this.racks[i]!;
       const s = h('section', {}, h('h3', {}, h('kbd', {}, String(i + 1)), name), ...ids.map((id, k) => {
         const d = describe(id), side = h('span', { class: 'buy-price' }), el = h('div', { class: 'buy-item', 'data-id': id }, h('kbd', {}, String(k + 1)), h('span', { class: 'buy-name' }, h('b', {}, d.name), h('small', {}, SHORT[id] ?? d.kind)), side);
         this.rows.set(id, { el, side, key: '' });
@@ -55,15 +72,15 @@ export class BuyMenu {
     this.el = h('div', { class: 'buy', hidden: true },
       h('header', {}, h('div', { class: 'sign' }, h('h2', {}, 'Compra'), this.round), this.money),
       h('div', { class: 'buy-grid' }, ...grid),
-      h('footer', {}, h('div', {}, h('h3', {}, 'Você leva'), this.own), h('div', {}, h('h3', {}, 'Seu time comprou'), this.team), h('div', { class: 'buy-keys' }, this.tip, h('span', {}, this.shut, 'Fecha e volta ao jogo'))),
+      h('footer', {}, h('div', {}, h('h3', {}, 'Você leva'), this.own), store.mates ? h('div', {}, h('h3', {}, 'Seu time comprou'), this.team) : h('div', { class: 'buy-note' }, h('h3', {}, 'Como funciona'), h('p', {}, store.note ?? '')), h('div', { class: 'buy-keys' }, this.tip, h('span', {}, this.shut, 'Fecha e volta ao jogo'))),
       this.cursor);
   }
 
   keys(k: Bindings): void { this.shut.textContent = keyName(k, 'buy'); }
 
-  /** Abre só na fase de compra. */
+  /** Abre só quando pode comprar. */
   toggle(on = !this.open): void {
-    on &&= this.bomb.rules.phase === 'buy' && !this.bomb.config.watch;
+    on &&= this.store.allowed;
     if (on === this.open) return;
     this.open = on;
     this.el.hidden = !on;
@@ -80,7 +97,7 @@ export class BuyMenu {
     const n = digit(code);
     if (!n) return false;
     if (this.shelf < 0) { if (n <= SHELVES.length) { this.pick(n - 1); this.play('uiHover'); } return true; }
-    const id = SHELVES[this.shelf]![1][n - 1];
+    const id = this.racks[this.shelf]![n - 1];
     if (id) this.buy(id); else this.play('uiDeny');
     return true;
   }
@@ -98,33 +115,32 @@ export class BuyMenu {
 
   private pick(i: number): void { this.shelf = i; this.shelves.forEach((s, k) => s.classList.toggle('on', k === i)); }
   private buy(id: string): void {
-    const ok = this.bomb.purchase(id);
+    const ok = this.store.purchase(id);
     this.play(ok ? 'uiBuy' : 'uiDeny');
     if (ok) this.pick(-1);
   }
 
   update(): void {
-    const { rules } = this.bomb;
-    if (this.open && rules.phase !== 'buy') this.toggle(false);
+    const { store } = this;
+    if (this.open && !store.allowed) this.toggle(false);
     if (!this.open) return;
-    const key = `${rules.round}|${rules.money(HUMAN)}|${rules.members.slice(0, PER_TEAM).map((m) => m.items.join()).join('|')}|${this.over}`;
+    const { money, items, offers, mates } = store, key = `${store.title}|${money}|${items.join()}|${mates?.map((m) => m.items.join()).join('|')}|${offers.map((o) => o.refused).join()}|${this.over}`;
     if (key === this.shown) return;
     this.shown = key;
-    const money = rules.money(HUMAN), me = rules.members[HUMAN]!, side = rules.sideOf(me.team);
-    this.round.textContent = `Rodada ${rules.round}, você ${side === 'defense' ? 'defende' : 'ataca'}`;
+    this.round.textContent = store.title;
     this.money.replaceChildren(h('span', {}, 'Seu dinheiro'), cash(money));
-    for (const o of this.bomb.offers) {
+    for (const o of offers) {
       const r = this.rows.get(o.id)!;
-      const why: Record<Refusal, string> = { closed: 'Fechado', side: 'Só na defesa', owned: o.id in GRENADES && GRENADES[o.id as GrenadeId].max > 1 ? 'No limite' : 'Comprado', money: `Faltam ${fmt(o.price - money)}` };
+      const why: Record<Refusal, string> = { closed: 'Fechado', shield: 'Mão no escudo', side: 'Só na defesa', owned: o.id in GRENADES && GRENADES[o.id as GrenadeId].max > 1 ? 'No limite' : 'Comprado', money: `Faltam ${fmt(o.price - money)}` };
       r.el.className = `buy-item${o.refused ? ` ${o.refused}` : ''}${o.id === this.over ? ' on' : ''}`;
       const text = `${o.refused}${o.price}${o.refused === 'money' ? money : ''}`;
-      if (text !== r.key) { r.key = text; r.side.replaceChildren(...(o.refused === 'owned' || o.refused === 'side' ? [] : [cash(o.price)]), ...(o.refused ? [h('small', {}, why[o.refused])] : [])); }
+      if (text !== r.key) { r.key = text; r.side.replaceChildren(...(o.refused === 'owned' || o.refused === 'side' || o.refused === 'shield' ? [] : [cash(o.price)]), ...(o.refused ? [h('small', {}, why[o.refused])] : [])); }
     }
-    const kit = outfit(me.items), arms = [kit.primary, kit.sidearm].flatMap((g) => (g ? [WEAPONS[g].name] : []));
+    const kit = outfit(items), arms = [kit.primary, kit.sidearm].flatMap((g) => (g ? [WEAPONS[g].name] : []));
     const nades = (Object.keys(kit.grenades) as GrenadeId[]).filter((g) => kit.grenades[g]).map((g) => `${GRENADES[g].name}${kit.grenades[g] > 1 ? ` (${kit.grenades[g]})` : ''}`);
-    this.own.replaceChildren(h('li', {}, arms.join(' e ')), h('li', { class: kit.vest ? '' : 'none' }, kit.vest ? `${GEAR[kit.vest].name}, ${GEAR[kit.vest].armor} de proteção` : 'Sem colete'), h('li', { class: nades.length || me.items.includes(KIT) ? '' : 'none' }, [...nades, ...(me.items.includes(KIT) ? ['Kit'] : [])].join(', ') || 'Sem granadas'));
-    this.team.replaceChildren(...rules.members.filter((m) => m.team === 0 && m.id !== HUMAN).map((m) => h('li', {}, h('b', {}, nameOf(m.id, rules, HUMAN)), h('span', {}, [...new Set(m.items)].map((i) => describe(i).name).join(', ') || WEAPONS.pistol.name))));
-    const at = this.over ? SHELVES.findIndex(([, ids]) => ids.includes(this.over!)) : -1;
-    this.tip.replaceChildren(...(at < 0 ? [h('kbd', {}, '1'), h('kbd', {}, '1'), 'Coluna e item, ou clique'] : [h('kbd', {}, String(at + 1)), h('kbd', {}, String(SHELVES[at]![1].indexOf(this.over!) + 1)), `Compra: ${describe(this.over!).name}`]));
+    this.own.replaceChildren(h('li', {}, arms.join(' e ')), h('li', { class: kit.vest ? '' : 'none' }, kit.vest ? `${GEAR[kit.vest].name}, ${GEAR[kit.vest].armor} de proteção` : 'Sem colete'), h('li', { class: nades.length || items.includes(KIT) ? '' : 'none' }, [...nades, ...(items.includes(KIT) ? ['Kit'] : [])].join(', ') || 'Sem granadas'));
+    this.team.replaceChildren(...(mates ?? []).map((m) => h('li', {}, h('b', {}, m.name), h('span', {}, [...new Set(m.items)].map((i) => describe(i).name).join(', ') || WEAPONS.pistol.name))));
+    const at = this.over ? this.racks.findIndex((ids) => ids.includes(this.over!)) : -1;
+    this.tip.replaceChildren(...(at < 0 ? [h('kbd', {}, '1'), h('kbd', {}, '1'), 'Coluna e item, ou clique'] : [h('kbd', {}, String(at + 1)), h('kbd', {}, String(this.racks[at]!.indexOf(this.over!) + 1)), `Compra: ${describe(this.over!).name}`]));
   }
 }

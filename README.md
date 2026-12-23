@@ -42,6 +42,7 @@ Se o endereço não abrir, libere o Node.js no Firewall do Windows para esse tip
 | 4 | sacar a granada e trocar o tipo | | G | arremesso direto |
 | Q | última arma | | Roda | trocar de arma |
 | Espaço | pular | | Ctrl | agachar |
+| B | loja, na Partida Livre e no modo bomba | | Tab | placar |
 | Esc | pausar | | Setas, Enter | navegar nos menus e na loja |
 
 Todas podem ser trocadas em Configurações, na aba Teclas, inclusive por botões do mouse; só Esc e a roda são fixos.

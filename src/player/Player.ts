@@ -7,7 +7,7 @@ import { WeaponState } from '../combat/weapon';
 import type { P3, PlayerInput, SimEvent } from '../core/events';
 import { collisionGroups, G, newHit, RAPIER, SOLID_MASK, type PhysicsWorld, type SurfaceKind } from '../core/physics';
 import { GEAR, type GearDef, type VestId } from '../data/gear';
-import { GRENADE_LIST, type GrenadeCounts } from '../data/grenades';
+import { GRENADE_LIST, type GrenadeCounts, type GrenadeId } from '../data/grenades';
 import type { PlayerStats } from '../data/stats';
 import { PLAYER_ID, type Team } from '../enemies/Enemy';
 import { WEAPONS, type WeaponId } from '../data/weapons';
@@ -141,7 +141,9 @@ export class Player implements Vitals {
   get weapon(): WeaponState { return this.slots[this.active]!; }
   get alive(): boolean { return this.health > 0; }
   get eyeY(): number { return this.pos.y + this.height - EYE_DROP + this.eyeLag; }
-  get maxArmor(): number { return Math.max(100, this.loadout.stats.startArmor + (this.vest?.armor ?? 0)); }
+  /** Proteção com o colete novo. */
+  get fullArmor(): number { return this.loadout.stats.startArmor + (this.vest?.armor ?? 0); }
+  get maxArmor(): number { return Math.max(100, this.fullArmor); }
   /** Escudo na frente do corpo; a arma não atira. */
   get guarding(): boolean { return this.guard >= GUARD_UP; }
   /** Dispersão atual em graus, com movimento, pulo e mira considerados. */
@@ -406,14 +408,29 @@ export class Player implements Vitals {
     if (fresh.length || lost || (this.holding && this.belt.empty)) this.wield(fresh[0] ?? this.active, emit);
   }
 
-  /** Volta ao jogo em outro ponto, com o equipamento do começo. */
+  /** Troca armas e colete sem mexer nas granadas com que se renasce. */
+  arm(o: { primary: WeaponId | null; sidearm: WeaponId; vest: VestId | null }, emit: (e: SimEvent) => void): void {
+    const { grenades } = this.loadout;
+    this.equip({ ...o, grenades: { ...this.belt.count } }, emit);
+    this.loadout = { ...this.loadout, grenades };
+  }
+  /** Arma e colete atuais, como `arm` os recebe. */
+  get arms(): { primary: WeaponId | null; sidearm: WeaponId; vest: VestId | null } { return { primary: this.slots[0]?.def.id ?? null, sidearm: this.slots[1]!.def.id, vest: this.loadout.vest ?? null }; }
+  /** Recebe um item comprado no meio da partida. */
+  gain(id: WeaponId | GrenadeId | VestId, emit: (e: SimEvent) => void): void {
+    if (id === 'frag' || id === 'smoke' || id === 'flash') this.belt.set({ ...this.belt.count, [id]: this.belt.count[id] + 1 });
+    else if (id === 'vest' || id === 'military') { this.arm({ ...this.arms, vest: id }, emit); this.armor = this.fullArmor; }
+    else this.arm({ ...this.arms, [WEAPONS[id].slot === 'primary' ? 'primary' : 'sidearm']: id }, emit);
+  }
+
+  /** Volta ao jogo em outro ponto, com o equipamento que tem. */
   respawn(at: P3, yaw: number): void {
     Object.assign(this.pos, { x: at.x, y: at.y + 0.02, z: at.z });
     Object.assign(this.safe, this.pos);
     this.vel.x = this.vel.y = this.vel.z = this.kickPitch = this.kickYaw = this.pitch = this.aim = this.guard = this.switching = this.stepDist = this.jumpAsk = this.ledge = this.eyeLag = this.eyeLagVel = 0;
     this.yaw = yaw;
     this.health = this.loadout.stats.maxHealth;
-    this.armor = this.loadout.stats.startArmor + (this.vest?.armor ?? 0);
+    this.armor = this.fullArmor;
     this.sinceHit = 99;
     this.height = STAND;
     this.crouched = this.sprinting = this.holding = this.walked = false;
@@ -421,7 +438,7 @@ export class Player implements Vitals {
     for (const w of this.slots) if (w) { w.holster(); w.ammo = w.capacity; w.reserve = w.maxReserve; w.cooldown = w.bloom = 0; }
     this.melee.cancel();
     this.hand.cancel();
-    for (const { id } of GRENADE_LIST) this.belt.add(id, (this.loadout.grenades?.[id] ?? 0) - this.belt.count[id]);
+    for (const { id } of GRENADE_LIST) this.belt.add(id, Math.max(0, (this.loadout.grenades?.[id] ?? 0) - this.belt.count[id]));
     this.active = this.slots[0] ? 0 : 1;
     this.previous = this.slots[0] ? 1 : 2;
     this.body.setTranslation({ x: this.pos.x, y: this.pos.y + STAND / 2, z: this.pos.z }, false);

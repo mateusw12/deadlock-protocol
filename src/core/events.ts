@@ -2,6 +2,7 @@ import type { SurfaceKind } from './physics';
 import type { GrenadeEvent } from '../combat/grenades';
 import type { Team } from '../enemies/Enemy';
 import type { MeleeKind, SwingSide } from '../combat/melee';
+import type { VestId } from '../data/gear';
 import type { GrenadeId } from '../data/grenades';
 import type { GunId, WeaponId } from '../data/weapons';
 import type { PickupDef } from '../levels/types';
@@ -64,6 +65,8 @@ export type SimEvent =
   | { type: 'jump' }
   | { type: 'land'; speed: number }
   | { type: 'pickup'; kind: PickupDef['kind']; index: number }
+  /** Compra recusada pelas regras; traz o que a pessoa tem de verdade. */
+  | { type: 'denied'; primary: WeaponId | null; sidearm: WeaponId; vest: VestId | null }
   /** Outra pessoa recolheu o item. */
   | { type: 'taken'; index: number }
   /** Item recolhido voltou ao lugar. */
@@ -97,6 +100,8 @@ export interface PlayerInput {
   /** Arremesso direto da granada escolhida. */
   quick: boolean;
   slot: 0 | 1 | 2 | 3 | 4 | 'next' | 'prev' | 'last';
+  /** Item comprado na partida livre, pela posição na loja a partir de 1; zero é nenhum. */
+  buy: number;
 }
 
-export const emptyInput = (): PlayerInput => ({ right: 0, forward: 0, yaw: 0, pitch: 0, jump: false, sprint: false, crouch: false, fire: false, aim: false, interact: false, fireTap: false, aimTap: false, reload: false, inspect: false, quick: false, slot: 0 });
+export const emptyInput = (): PlayerInput => ({ right: 0, forward: 0, yaw: 0, pitch: 0, jump: false, sprint: false, crouch: false, fire: false, aim: false, interact: false, fireTap: false, aimTap: false, reload: false, inspect: false, quick: false, slot: 0, buy: 0 });

@@ -70,3 +70,5 @@
 .bomb-tables { display: grid; grid-template-columns: 1fr 17em; gap: 2.2em; } .bomb-tables .score-table:only-child { grid-column: 1 / -1; } .bomb-sheet .plate { background: rgba(10, 23, 22, .82); } .bomb-sheet .actions { display: flex; gap: .7em; }
 .mine h2 { height: 2.3em; display: flex; align-items: flex-end; padding-bottom: .15em; border-bottom: 3px solid var(--sodium); font-size: 1.3em; line-height: 1.2; font-weight: 800; } .mine li { display: flex; justify-content: space-between; padding: .5em 0; border-bottom: 1px solid var(--line); }
 @media (max-height: 640px) { .buy-item { height: 2.8em; } .buy footer { min-height: 6em; } }
+.shop-key { color: var(--dim); font-weight: 600; } .shop-key kbd { margin-right: .4em; } .earned { color: var(--sodium); font-size: 1.3em; animation: earned 1.8s forwards; } @keyframes earned { 60% { opacity: 1; } to { opacity: 0; transform: translateY(-.6em); } }
+.buy-note p { max-width: 34em; color: #c8d2c4; }

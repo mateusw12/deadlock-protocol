@@ -31,7 +31,7 @@ const EVERY = 2;
 /** Passos sem notícia (aba escondida, rede travada) até o jogador parar de andar e atirar sozinho. */
 const SILENCE = 20;
 /** Do que é só de uma pessoa, o que ela não consegue prever sozinha. */
-const PRIVATE = new Set<SimEvent['type']>(['playerHit', 'shieldHit', 'flashed', 'shocked', 'playerDeath', 'pickup']);
+const PRIVATE = new Set<SimEvent['type']>(['playerHit', 'shieldHit', 'flashed', 'shocked', 'playerDeath', 'pickup', 'denied']);
 /** Cada aparelho produz estes por conta própria, ou eles não existem em partida livre. */
 const LOCAL = new Set<SimEvent['type']>(['grenadeBounce', 'doorEnd', 'propLand', 'objectiveStart', 'objectiveDone', 'enemySpawn']);
 
@@ -82,16 +82,18 @@ export class ServerMatch implements Session {
   private next(l: Line): PlayerInput {
     const { input } = l, late = Math.max(0, l.queue.length - QUEUE);
     input.fireTap = input.aimTap = input.reload = input.inspect = input.quick = false;
-    input.slot = 0;
+    input.slot = input.buy = 0;
     l.idle = l.queue.length ? 0 : l.idle + 1;
     if (l.gone || l.idle > SILENCE) { Object.assign(input, emptyInput(), { yaw: input.yaw, pitch: input.pitch }); return input; }
     // Passos em atraso são juntados sem perder nenhum toque.
     for (let i = 0; i <= late; i++) {
+      // Uma compra por passo: juntar duas perderia a primeira.
+      if (input.buy && l.queue[0]?.[5]) break;
       const t = l.queue.shift();
       if (!t) break;
       const was: PlayerInput = { ...input };
       unpackInput(t, input);
-      input.fireTap ||= was.fireTap; input.aimTap ||= was.aimTap; input.reload ||= was.reload; input.inspect ||= was.inspect; input.quick ||= was.quick; input.slot ||= was.slot;
+      input.fireTap ||= was.fireTap; input.aimTap ||= was.aimTap; input.reload ||= was.reload; input.inspect ||= was.inspect; input.quick ||= was.quick; input.slot ||= was.slot; input.buy ||= was.buy;
       l.ack = t[0];
     }
     return input;
@@ -150,7 +152,7 @@ export class ServerMatch implements Session {
       for (const { player: q, me } of sim.humans) if (me !== h.me && q.alive) bodies.push([me.id, q.pos.x, q.pos.y, q.pos.z, q.yaw, q.pitch, q.vel.x, q.vel.z, STATES.indexOf(q.sprinting ? 'patrol' : 'attack') | (q.crouched ? 8 : 0), 0, 0, WEAPON_LIST.indexOf(q.weapon.def), packGear(q), q.guard]);
       const events = l.out;
       l.out = [];
-      l.seat.peer.send({ t: 'snap', me: { n: l.ack, p: [p.pos.x, p.pos.y, p.pos.z], v: [p.vel.x, p.vel.y, p.vel.z], hp: p.health, ar: p.armor, wait: match.waitOf(i), c: tally(p) }, bodies, doors, left: board.left, score: [...board.score], tally: tall, events });
+      l.seat.peer.send({ t: 'snap', me: { n: l.ack, p: [p.pos.x, p.pos.y, p.pos.z], v: [p.vel.x, p.vel.y, p.vel.z], hp: p.health, ar: p.armor, wait: match.waitOf(i), c: tally(p), cash: h.shop?.money ?? 0 }, bodies, doors, left: board.left, score: [...board.score], tally: tall, events });
     });
   }
 }

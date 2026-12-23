@@ -11,6 +11,7 @@ import { NavGrid } from '../enemies/nav';
 import { ObjectiveTracker } from '../levels/objectives';
 import type { EnemySpawn, LevelDef } from '../levels/types';
 import type { MatchConfig } from '../match/config';
+import { FreeShop } from '../match/FreeShop';
 import { SOLO, type Crew } from '../match/Scoreboard';
 import { scatter } from '../match/spawns';
 import { TeamMatch, type MatchState } from '../match/TeamMatch';
@@ -63,6 +64,8 @@ export interface Human {
   nearUse: string | null;
   interact: number;
   emptyFor: number;
+  /** Só na partida livre. */
+  readonly shop: FreeShop | null;
   readonly emit: (e: SimEvent) => void;
 }
 /** Partida em rede: quem joga além do primeiro e com o quê. */
@@ -113,7 +116,7 @@ export class Simulation {
     crew.forEach((c, i) => {
       const id = PLAYER_ID - i, p = new Player(this.phys, level, net?.loadouts[i] ?? loadout, c.team, id);
       const me: Me = { id, team: c.team, pos: p.pos, vel: p.vel, eyeY: p.eyeY, crouched: false, alive: true, safe: false };
-      this.humans.push({ crew: i, player: p, me, kills: 0, nearTerminal: null, nearUse: null, interact: 0, emptyFor: 0, emit: (e) => this.emit(e, i) });
+      this.humans.push({ crew: i, player: p, me, kills: 0, nearTerminal: null, nearUse: null, interact: 0, emptyFor: 0, shop: net || (mode && !('mode' in mode)) ? new FreeShop(p) : null, emit: (e) => this.emit(e, i) });
     });
     this.grenades = new GrenadeSystem(this.phys, level);
     this.pickupsTaken = level.pickups.map(() => false);
@@ -184,8 +187,10 @@ export class Simulation {
   /** Pessoas têm número negativo; bots, o índice em `enemies`. */
   private human(id: number): Human | undefined { return id < 0 ? this.humans[PLAYER_ID - id] : undefined; }
 
-  /** Partida em times, seja qual for a regra. */
-  get mode(): TeamMatch | BombPlay | null { return this.rules ?? this.bomb; }
+  /** Partida em times, também a que roda no servidor. */
+  get teams(): boolean { return this.match !== null || this.bomb !== null; }
+  /** Regra da partida em times que roda aqui; em rede, só o servidor a tem. */
+  private get mode(): TeamMatch | BombPlay | null { return this.rules ?? this.bomb; }
   private get friendly(): boolean { return this.mode?.config.friendlyFire ?? false; }
   /** Quem ataca pode ferir alguém deste time. */
   private harms(by: TargetView, team: Team): boolean { return by.id === BOMB_ID || by.team !== team || this.friendly; }
@@ -239,6 +244,7 @@ export class Simulation {
     const acts = this.bomb ? inputs.map((q) => this.bomb!.limit(q)) : inputs;
     this.humans.forEach((h, i) => {
       const input = acts[i]!;
+      this.trade(h, input);
       if (h.player.alive) { h.player.update(dt, input, h.emit); this.attack(h, dt, input); }
       // Consumidos também por quem está caído: o clique não espera o renascimento.
       input.fireTap = input.aimTap = false;
@@ -470,15 +476,24 @@ export class Simulation {
     if (!res.killed) { if (e.team !== by.who.team && by.who.id !== BOMB_ID) e.onDamaged(by.who); return; }
     e.die(this.phys);
     this.mode?.fell(e, by, head);
-    const mine = this.reward(by.who, e.team);
+    const mine = this.reward(by.who, e.team, id);
     const bounty = mine && !this.mode ? e.def.bounty + (stealth ? STEALTH_BONUS : 0) : 0;
     this.bounty += bounty;
     this.emit({ type: 'enemyDeath', id, p: { ...e.pos }, dir, bounty, stealth, head, by: by.who.id, power: thrown || (blade ? 1.2 : Math.min(4.5, Math.max(1.5, amount / 24))), blast: thrown > 0 });
   }
 
+  /** Compra pedida pela tela ou vinda da rede. */
+  private trade({ shop, player, emit }: Human, input: PlayerInput): void {
+    if (!shop) return;
+    input.buy ||= shop.take();
+    if (input.buy && shop.buy(input.buy, emit) === null) emit({ type: 'denied', ...player.arms });
+    input.buy = 0;
+  }
+
   /** Pessoa que derruba um adversário soma o abate e recolhe munição dele. */
-  private reward(by: TargetView, fallen: Team): boolean {
+  private reward(by: TargetView, fallen: Team, victim: number): boolean {
     const h = this.human(by.id);
+    if (h && by.id !== victim) h.shop?.kill(h.me.team === fallen);
     if (!h || h.me.team === fallen) return false;
     h.kills++;
     for (const w of h.player.slots) w?.addReserve(0.08);
@@ -503,7 +518,7 @@ export class Simulation {
     this.sync(h);
     h.emit({ type: 'playerDeath' });
     this.mode.fell(h.me, by, head);
-    this.reward(by.who, h.me.team);
+    this.reward(by.who, h.me.team, h.me.id);
   }
 
   /** Tiro contra o escudo de alguém que ele pode ferir: devolve onde parou, ou nulo se passou por fora. */

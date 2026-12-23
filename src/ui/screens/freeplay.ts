@@ -3,6 +3,7 @@ import type { Simulation } from '../../core/Simulation';
 import { WEAPONS } from '../../data/weapons';
 import { getLevel, LEVEL_COUNT } from '../../levels';
 import { MAX_TEAM, MINUTES, SKILL_LABEL, SKILLS, type MatchConfig } from '../../match/config';
+import { KILL_PRIZE } from '../../match/bomb/rules';
 import { sidesOf, SQUAD_IDS, SQUADS, type SquadId } from '../../match/squads';
 import { h } from '../dom';
 import type { Host, ScreenDef } from '../host';
@@ -55,7 +56,7 @@ export function freeplayScreen(app: Host, start: MatchConfig, use: { label: stri
         optionRow('Tempo', 'Minutos de partida', segment('Tempo, em minutos', MINUTES.map((m) => [m, String(m)] as const), c.minutes, (v) => { c.minutes = v; refresh(); })),
         optionRow('Bots', 'Vale para os dois times', segment('Dificuldade dos bots', SKILLS.map((k) => [k, SKILL_LABEL[k]] as const), c.skill, (v) => { c.skill = v; })),
         toggle('Fogo amigo', 'Aliado se fere, e abatê-lo tira um ponto', c.friendlyFire, (v) => { c.friendlyFire = v; })),
-      h('p', { class: 'hint' }, `Você leva ${gear}.${s.primary || s.shield ? '' : ` A ${WEAPONS.smg.name} é emprestada só para este modo.`} Partida livre não rende créditos.`),
+      h('p', { class: 'hint' }, `Você leva ${gear}.${s.primary || s.shield ? '' : ` A ${WEAPONS.smg.name} é emprestada só para este modo.`} Cada abate rende ${KILL_PRIZE} para gastar na loja, na tecla ${keyName(app.settings.keys, 'buy')}. Partida livre não rende créditos.`),
       button(use.label, () => use.run(c), { cls: 'btn primary go', first: true })),
     squadPair('Escolha seu time', c.squad, (id) => SQUADS[id].look, (id) => { c.squad = id; }),
     h('div', { class: 'halts', role: 'radiogroup', 'aria-label': 'Cenário' }, ...stops));
@@ -69,7 +70,7 @@ export function matchLoading(app: Host, c: MatchConfig, back = (): void => app.f
   return boarding(app, getLevel(c.level), back, [
     h('p', { class: 'outcome versus-line', style: tint([ours, theirs]) }, h('span', { class: 'ours' }, ours.name), ' contra ', h('span', { class: 'theirs' }, theirs.name)),
     h('p', { class: 'brief' }, `${versus(c)}, ${c.minutes} minutos, bots no ${SKILL_LABEL[c.skill].toLowerCase()}. Você joga ${ours.by}: ${ours.look.toLowerCase()}. Aliados têm uma marca sobre a cabeça. Fogo amigo ${c.friendlyFire ? 'ligado' : 'desligado'}.`),
-  ], [key(keyName(app.settings.keys, 'interact'), 'abrir porta'), key(keyName(app.settings.keys, 'scores'), 'placar')]);
+  ], [key(keyName(app.settings.keys, 'interact'), 'abrir porta'), key(keyName(app.settings.keys, 'buy'), 'loja'), key(keyName(app.settings.keys, 'scores'), 'placar')]);
 }
 
 export function matchResult(app: Host, sim: Simulation): ScreenDef {

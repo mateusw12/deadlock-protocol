@@ -35,6 +35,19 @@ ok('placar e relógio', /^(3:00|2:5\d)$/.test(await p.locator('.versus time').in
 ok('nomes no placar', (await p.locator('.versus .ours span').innerText()) === 'Ferrugem' && (await p.locator('.versus .theirs span').innerText()) === 'Polícia');
 ok('cada time com a sua roupa', await match("s.enemies.every((e) => e.def.body.startsWith(e.team === 0 ? 'rust_' : 'police_'))"));
 ok('sem objetivo da campanha', !(await p.locator('.goal').isVisible()));
+// Loja: abre em qualquer hora, compra por dois números e o abate paga.
+const shop = (f) => p.evaluate(`(() => { const s = app.game.run.sim, h = s.humans[0], k = h.shop; return ${f}; })()`);
+ok('dinheiro na tela', /800/.test(await p.locator('.bomb-cash').innerText()) && /Loja/.test(await p.locator('.bomb-cash').innerText())); await shot('4b-dinheiro');
+await p.keyboard.press('KeyB'); await p.waitForTimeout(200);
+ok('a loja abre sem o kit', (await p.locator('.buy').isVisible()) && (await p.locator('.buy-item[data-id=kit]').count()) === 0);
+await shop('(k.money = 5000, 0)'); await p.waitForTimeout(150); await shot('4c-loja');
+await p.keyboard.press('Digit3'); await p.keyboard.press('Digit2');
+ok('comprou a carabina', await until(() => shop('h.player.weapon.def.id === "carbine" && k.money === 3200')));
+await p.keyboard.press('KeyB'); await p.waitForTimeout(100);
+ok('fecha com a mesma tecla', !(await p.locator('.buy').isVisible()));
+ok('a arma aparece na mão', await until(() => p.evaluate(() => { const v = app.game.run.vm; return v.current === 'carbine' && !!v.guns.get('carbine')?.root.visible; })));
+await shop('(() => { const e = s.enemies.find((q) => q.alive && q.team === 1); e.safe = false; s.hurtEnemy(e.id, 9999, false, e.pos, { x: 0, y: 0, z: 1 }, false, { who: h.me, weapon: "carbine" }); })()');
+ok('o abate paga 300', await until(async () => (await shop('k.money')) === 3500 && /\+300/.test(await p.locator('.bomb-cash').innerText()))); await shot('4d-abate');
 // Atrás de um aliado, para ver a marca.
 await p.evaluate(() => { const g = app.game, s = g.run.sim, e = s.enemies.find((q) => q.alive && q.team === 0); e.update = function () {}; const q = s.nav.point(s.nav.nearest(e.pos.x + 3, e.pos.y, e.pos.z + 3, 4)); s.player.respawn({ x: q[0], y: q[1], z: q[2] }, 0); g.input.state.yaw = Math.atan2(-(e.pos.x - q[0]), -(e.pos.z - q[2])); g.input.state.pitch = 0; });
 await p.waitForTimeout(500);
@@ -42,8 +55,9 @@ ok('marca de aliado', await p.evaluate(() => [...document.querySelectorAll('.mat
 await shot('5-aliado');
 // Tiro no aliado: desligado não fere; a pausa não deixa mudar; ligado, fere e abater tira um ponto.
 const mate = (f) => p.evaluate(`(() => { const g = app.game, s = g.run.sim, e = s.enemies.find((q) => q.alive && q.team === 0 && Object.hasOwn(q, 'update')); return ${f}; })()`);
-const burst = async () => { await mate("(e.safe = false, s.hurtEnemy(e.id, 30, false, { x: e.pos.x, y: 1.2, z: e.pos.z }, { x: 0, y: 0, z: 1 }), 0)"); return mate('e.health'); };
-ok('desligado: aliado não se fere', (await burst()) === (await mate('e.def.health')));
+// Quanto a vida cai com este golpe só: um rival pode ter acertado o aliado antes.
+const burst = () => mate("((was) => { e.safe = false; s.hurtEnemy(e.id, 30, false, { x: e.pos.x, y: 1.2, z: e.pos.z }, { x: 0, y: 0, z: 1 }); return was - e.health; })(e.health)");
+ok('desligado: aliado não se fere', (await burst()) === 0);
 const pause = async () => { await p.evaluate(() => app.game.pause()); await p.locator('.pause').waitFor(); };
 const back = async () => { await p.getByRole('button', { name: 'Continuar' }).click(); await until(() => p.evaluate(() => app.game.phase === 'playing')); };
 const friendly = (on) => p.evaluate((v) => { app.game.run.sim.match.config.friendlyFire = v; }, on);
@@ -51,11 +65,11 @@ await pause(); await p.waitForTimeout(250); await shot('5b-pausa');
 ok('pausa não muda o fogo amigo', (await p.getByRole('switch', { name: 'Fogo amigo' }).count()) === 0);
 await back(); await friendly(true); await p.waitForTimeout(200);
 ok('aviso de fogo amigo ligado', await p.locator('.risk').isVisible());
-ok('ligado: aliado se fere', (await burst()) < (await mate('e.def.health')));
-const before = await match('b.score[0]');
+ok('ligado: aliado se fere', (await burst()) > 0);
+const before = await match('b.score[0]'), mine = await match('b.members[0].kills');
 await mate("(s.hurtEnemy(e.id, 999, false, { x: e.pos.x, y: 1.2, z: e.pos.z }, { x: 0, y: 0, z: 1 }), 0)");
 ok('abater aliado aparece como fogo amigo', await until(async () => (await p.locator('.kills .mate em').count()) > 0));
-ok('e tira um ponto', (await match('b.members[0].kills')) === -1 && (await match('b.score[0]')) <= before); await shot('5c-fogo-amigo');
+ok('e tira um ponto', (await match('b.members[0].kills')) === mine - 1 && (await match('b.score[0]')) <= before); await shot('5c-fogo-amigo');
 await friendly(false); await p.waitForTimeout(200);
 ok('desligado: sem aviso', !(await p.locator('.risk').isVisible()));
 ok('abates na lista', await until(async () => (await p.locator('.kills li').count()) > 0, 60000));

@@ -72,7 +72,14 @@ export class BombHud {
 
   constructor(private readonly bomb: BombPlay, private readonly say: (title: string, sub: string, seconds?: number) => void, play: (id: 'uiBuy' | 'uiDeny' | 'uiHover') => void) {
     this.human = bomb.config.watch ? null : HUMAN;
-    this.shop = new BuyMenu(bomb, play);
+    const { rules } = bomb;
+    this.shop = new BuyMenu({
+      get allowed() { return rules.phase === 'buy' && !bomb.config.watch; },
+      get title() { return `Rodada ${rules.round}, você ${rules.sideOf(rules.members[HUMAN]!.team) === 'defense' ? 'defende' : 'ataca'}`; },
+      get money() { return rules.money(HUMAN); }, get items() { return rules.members[HUMAN]!.items; }, get offers() { return bomb.offers; },
+      get mates() { return rules.members.filter((m) => m.team === 0 && m.id !== HUMAN).map((m) => ({ name: nameOf(m.id, rules, HUMAN), items: m.items })); },
+      purchase: (id) => bomb.purchase(id),
+    }, play);
     this.bar = h('div', { class: 'versus rounds' }, h('div', { class: 'ours' }, this.names[0], this.score[0]), h('time', {}, icon('bomb'), this.time), h('div', { class: 'theirs' }, this.score[1], this.names[1]), h('div', { class: 'ours pips-side' }, this.alive[0]), this.round, h('div', { class: 'theirs pips-side' }, this.alive[1]), this.risk);
     for (const p of this.alive) for (let i = 0; i < PER_TEAM; i++) p.append(h('i'));
     this.parts = [this.mates.el, ...Object.values(this.posts).map((p) => p.el), this.purse, this.act, this.seen, this.fell, this.kills.el, this.shop.el, this.end, this.bar, this.table];

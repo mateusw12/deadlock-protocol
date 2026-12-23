@@ -67,8 +67,8 @@ export function outfit(items: readonly string[]): Outfit {
   return { primary: last('primary'), sidearm: last('sidearm') ?? 'pistol', vest: items.includes('military') ? 'military' : items.includes('vest') ? 'vest' : null, grenades };
 }
 
-/** Por que um item não está à venda: fora da compra, é do outro lado, já tem ou falta dinheiro. */
-export type Refusal = 'closed' | 'side' | 'owned' | 'money';
+/** Por que um item não está à venda: fora da compra, é do outro lado, já tem, falta dinheiro ou o escudo ocupa a mão. */
+export type Refusal = 'closed' | 'side' | 'owned' | 'money' | 'shield';
 /** Só olha o que a pessoa carrega e o lado dela; fase e dinheiro são da partida. */
 export function unfit(id: string, items: readonly string[], side: Side): Extract<Refusal, 'side' | 'owned'> | null {
   if (id === KIT) return side !== 'defense' ? 'side' : items.includes(KIT) ? 'owned' : null;

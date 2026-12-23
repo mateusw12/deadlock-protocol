@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { emptyInput, type PlayerInput, type SimEvent } from '../src/core/events';
 import { initPhysics, SIGHT_MASK } from '../src/core/physics';
 import { NO_GEAR } from '../src/enemies/Enemy';
+import { WEAPONS } from '../src/data/weapons';
 import { getLevel } from '../src/levels';
 import { defaultMatch, type MatchConfig } from '../src/match/config';
 import { MAX_HUMANS, pack, parseClient, type Guest, type ServerMsg, type Side } from '../src/net/protocol';
@@ -91,6 +92,11 @@ describe('partida em rede', { timeout: 40_000 }, () => {
         expect(Math.hypot(other.pos.x - real.x, other.pos.z - real.z)).toBeLessThan(0.3);
       });
     }
+  });
+
+  it('o aparelho sabe que está numa partida em times', () => {
+    // A câmera de quem cai, os sons e a troca de arma dependem disto.
+    for (const c of new Lan('rival').clients) expect(c.sim.teams).toBe(true);
   });
 
   it('andar responde no mesmo passo e a posição acaba igual à do servidor', () => {
@@ -211,6 +217,39 @@ describe('partida em rede', { timeout: 40_000 }, () => {
       expect(q.events.filter((e) => e.type === 'grenadeThrow')).toHaveLength(1);
       expect(q.events.filter((e) => e.type === 'grenadeBurst')).toHaveLength(1);
     }
+  });
+
+  it('a compra vale na hora no aparelho e o servidor desconta uma vez só', () => {
+    const lan = new Lan('rival').quiet(), [a, b] = lan.clients as [Client, Client], real = lan.server.sim.humans[0]!;
+    real.shop!.money = 5000;
+    lan.run(0.3);
+    const shop = a.sim.humans[0]!.shop!;
+    expect(shop.money).toBe(5000);
+    expect(shop.purchase('carbine')).toBe(true);
+    const seen: number[] = [];
+    lan.run(1, () => seen.push(shop.money));
+    const left = 5000 - WEAPONS.carbine.cost;
+    expect([...new Set(seen)]).toEqual([5000, left]);
+    expect([real.shop!.money, real.player.weapon.def.id, a.sim.player.weapon.def.id]).toEqual([left, 'carbine', 'carbine']);
+    expect(b.sim.enemies.some((e) => e.alive && e.held === 'carbine')).toBe(true);
+    a.input.fire = true;
+    lan.run(1);
+    a.input.fire = false;
+    lan.run(1);
+    expect(a.sim.player.weapon.ammo).toBe(real.player.weapon.ammo);
+    expect(real.player.weapon.ammo).toBeLessThan(real.player.weapon.capacity);
+  });
+
+  it('compra que o servidor recusa volta atrás no aparelho', () => {
+    const lan = new Lan('rival').quiet(), a = lan.clients[0]!, real = lan.server.sim.humans[0]!, shop = a.sim.humans[0]!.shop!;
+    shop.money = 5000;
+    a.sim.receive = () => undefined;
+    expect(shop.purchase('carbine')).toBe(true);
+    delete (a.sim as { receive?: unknown }).receive;
+    lan.run(0.02);
+    lan.run(1);
+    expect([real.player.slots[0]!.def.id, a.sim.player.slots[0]!.def.id]).toEqual(['smg', 'smg']);
+    expect(shop.money).toBe(real.shop!.money);
   });
 
   it('quem sai deixa a partida seguir; sem ninguém ela acaba', () => {

@@ -210,12 +210,12 @@ export class Game {
     const blood = new Blood({ scene: view.scene, phys: sim.phys, probes: view.probes, tex: this.fxTex }, preset, reduce, this.settings.blood);
     const scenery = new FixtureView(view, sim.fixtures, sim.phys, fx, reduce);
     const flash = new FlashOverlay(reduce);
-    const hud = new Hud(level, sim.match, sim.bomb, (id) => this.audio.play(id, { bus: 'ui', gain: id === 'uiHover' ? 0.35 : 0.7, minGap: 0.04 }));
+    const hud = new Hud(level, sim.match, sim.bomb, (id) => this.audio.play(id, { bus: 'ui', gain: id === 'uiHover' ? 0.35 : 0.7, minGap: 0.04 }), sim.humans[0]!.shop);
     const charge = sim.bomb && new BombView(view.scene, view.probes, (at, near) => this.audio.play('beep', { at, gain: 2.2 + near, rate: near > 0.85 ? 1.25 : 1, wet: 0.3, minGap: 0.05 }), (at) => this.audio.play('beep', { at, gain: 0.7, rate: 0.7 + Math.random() * 0.5 }));
     hud.el.prepend(flash.el);
     hud.options({ minimap: this.settings.minimap, fps: this.settings.showFps, keys: this.settings.keys });
     this.run = { level, sim, net, view, vm, fx, gfx, blood, scenery, flash, hud, charge, enemies: new Map() };
-    this.input.onBuy = hud.rounds && (() => hud.rounds!.shop.toggle());
+    this.input.onBuy = hud.shop && (() => hud.shop!.toggle());
     this.input.clear();
     this.input.state.yaw = sim.player.yaw;
     this.input.state.pitch = 0;
@@ -395,7 +395,7 @@ export class Game {
     daze.update(dt, reduce);
     cam.rotation.x += daze.pitch; cam.rotation.y += daze.yaw; cam.rotation.z += daze.roll;
     // Caído: na campanha a partida acaba; na partida livre a câmera espera no chão.
-    const down = !!sim.mode && !p.alive, ally = sim.bomb?.watching ?? null;
+    const down = !!sim.teams && !p.alive, ally = sim.bomb?.watching ?? null;
     if (ally) this.follow(sim, ally, cam, dt);
     else if (down || sim.status === 'lost') {
       const f = down ? (sim.match ? RESPAWN - sim.match.wait : sim.bomb!.downFor) / 2 : 1 - Math.max(0, this.endIn) / 2, fall = Math.min(1, f * 2.2);
@@ -437,7 +437,7 @@ export class Game {
     r.flash.update(dt);
     if (this.phase === 'playing') r.charge?.update(dt, sim);
     r.hud.update(dt, sim, cam, this.input.scores);
-    this.input.panel = r.hud.rounds?.shop.open ? r.hud.rounds.shop : null;
+    this.input.panel = r.hud.shop?.open ? r.hud.shop : null;
     this.hurt = Math.max(0, this.hurt - dt * 1.7);
     // Quem assiste vê e ouve normalmente.
     const ratio = ally ? 1 : p.health / p.loadout.stats.maxHealth;
@@ -551,7 +551,7 @@ export class Game {
         vm.stopReload();
         if (p.weapon.def.perShell && !e.cut) { vm.rack(); this.later(r, 0.24, () => { if (p.weapon.def.perShell) a.play('pumpCycle', { gain: 0.6 }); }); }
         break;
-      case 'switch': vm.setWeapon(e.weapon); if (sim.bomb) void vm.bring(this.assets, e.weapon); a.play(p.weapon.def.melee ? 'bladeDraw' : 'switch', { gain: 0.6 }); break;
+      case 'switch': vm.setWeapon(e.weapon); if (sim.teams) void vm.bring(this.assets, e.weapon); a.play(p.weapon.def.melee ? 'bladeDraw' : 'switch', { gain: 0.6 }); break;
       case 'enemyHit':
         r.blood.hit(e.p, e.dir, e);
         if (e.by !== PLAYER_ID) { fx.bodyHit(e.p, e.armored, e.head); r.enemies.get(e.id)?.hit(); break; }
@@ -569,7 +569,7 @@ export class Game {
         const ev = r.enemies.get(e.id);
         ev?.die(e, sim.phys);
         if (ev) r.blood.body(ev);
-        if (!sim.mode) hud.note(`${e.stealth ? 'Abate furtivo · ' : ''}${ENEMIES[sim.enemies[e.id]!.def.kind].name}  +${e.bounty}`);
+        if (!sim.teams) hud.note(`${e.stealth ? 'Abate furtivo · ' : ''}${ENEMIES[sim.enemies[e.id]!.def.kind].name}  +${e.bounty}`);
         break;
       }
       case 'enemyShot': {
@@ -579,7 +579,7 @@ export class Game {
         if (from.distanceToSquared(w.set(e.from.x, e.from.y, e.from.z)) > 4) from.copy(w);
         fx.muzzle(from, 1, 0.8, w.set(e.to.x, e.to.y, e.to.z).sub(from).normalize());
         fx.tracer(from, e.to);
-        a.play(sim.mode ? sim.enemies[e.id]!.gun : 'enemyShot', { at: e.from, gain: 0.9, rate: 0.92 + Math.random() * 0.12, wet: 0.6 });
+        a.play(sim.teams ? sim.enemies[e.id]!.gun : 'enemyShot', { at: e.from, gain: 0.9, rate: 0.92 + Math.random() * 0.12, wet: 0.6 });
         if (!e.hit && near(e.to) < 4) a.play('whiz', { gain: 0.35, rate: 0.85 + Math.random() * 0.4, minGap: 0.12 });
         break;
       }
@@ -598,7 +598,7 @@ export class Game {
         a.play('impactWood', { gain: 0.7, rate: 0.5 + Math.random() * 0.08, minGap: 0.03 });
         break;
       case 'guard': a.play('switch', { gain: 0.4, rate: e.up ? 0.75 : 0.65 }); break;
-      case 'playerDeath': if (sim.mode) { vm.stopReload(); a.play('land', { gain: 0.9, rate: 0.7 }); } break;
+      case 'playerDeath': if (sim.teams) { vm.stopReload(); a.play('land', { gain: 0.9, rate: 0.7 }); } break;
       case 'kill': hud.kill(e); break;
       case 'bomb': this.onBomb(r, e.event); break;
       case 'playerSpawn':
