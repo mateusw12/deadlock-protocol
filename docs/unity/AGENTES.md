@@ -15,6 +15,8 @@ Leia inteiro antes de escrever código. O plano está em [../MIGRACAO_UNITY.md](
 - Todo trabalho pesado passa pela trava. `tools/unity/lock.sh heavy <comando>` para Blender; `tools/unity/u.sh <comando do pipeline>` para o Editor (já usa a trava); `tools/unity/check.sh` para compilar e testar sem Editor.
 - **Nunca** abra outro Editor, nem feche ou mate o que está aberto. Segure a trava pelo menor tempo: um script por vez, sem dormir com ela na mão.
 - Erro de compilação em qualquer pasta trava todos no Editor. Antes de recompilar no Editor, passe em `check.sh <Pasta>`.
+- **Em 23/12/2026 há 7,7 GB livres no disco e quase nenhuma RAM.** Até segunda ordem: confira o disco antes e depois de trabalho pesado, pare e relate se cair abaixo de 4 GB, baixe no máximo 300 MB por frente e não gere build do jogo sem combinar com o coordenador.
+- Comando lento: divida em partes de cerca de um minuto; rode a suíte inteira só no fim. Não encerre programa que você não iniciou e não apague o que não criou.
 - Downloads somados de todos: até 4 GB. Guarde brutos em `tools/_cache/` (fora do git) e apague o que baixou quando não precisar mais.
 - Extraia pacotes baixados em pasta própria e vazia; não execute nada que veio dentro. Python sobre esses arquivos com `-I`.
 - Requisições para fora: User-Agent genérico (`fps-asset-fetch/1.0`), sem nome, e-mail ou dado do dono.
@@ -28,12 +30,13 @@ Só entra conteúdo **CC0** ou próprio. CC-BY apenas sem alternativa, com créd
 | Pasta | Assembly | Conteúdo |
 |---|---|---|
 | `Contracts` | Deadlock.Contracts | Tipos compartilhados: ids, eventos, fase, física, configurações. Namespace `Deadlock.Core` |
+| `Characters` | Deadlock.Characters | Soldados, esqueleto e animação |
 | `Core~` | Deadlock.Core | Regras e simulação, **sem UnityEngine**. O `~` esconde do Editor até a integração |
 | `Tests~/Core` | testes NUnit das regras | |
 | `Art` | Deadlock.Art | Modelos, texturas, materiais e `ArtLibrary` |
 | `Render` | Deadlock.Render | Qualidade gráfica, shaders, efeitos visuais |
 | `Audio` | Deadlock.Audio | Sons e mixagem |
-| `UI` | Deadlock.UI | UI Toolkit: menus, HUD, loja |
+| `UI` | Deadlock.UI | UI Toolkit: menus, HUD, compra |
 | `Editor` | Deadlock.Editor | Importadores e montadores. Um subdiretório por frente |
 | `Game` | (integração) | Liga a simulação ao que se vê. Coordenador |
 
