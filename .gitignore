@@ -5,3 +5,33 @@ tools/_cache/
 *.blend1
 __pycache__/
 previa/
+
+# Unity: o que o Editor gera (o restante está em unity/.gitignore)
+unity/[Ll]ibrary/
+unity/[Tt]emp/
+unity/[Ll]ogs/
+unity/[Uu]ser[Ss]ettings/
+
+# Jogo compilado e saída do instalador (o script do instalador vai para o git)
+/[Bb]uilds/
+*_BurstDebugInformation_DoNotShip/
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+[Ii]nstaller/[Oo]utput/
+*.exe
+*.msi
+*.msix
+*.unitypackage
+
+# Assinatura e segredos
+*.pfx
+*.p12
+.env
+.env.*
+
+# Configuração pessoal e lixo do sistema
+.claude/settings.local.json
+.claude/*.lock
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
