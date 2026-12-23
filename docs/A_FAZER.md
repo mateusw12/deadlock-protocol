@@ -2,7 +2,7 @@
 
 ## 1. Modo principal: 5 contra 5 com bomba
 
-**Situação:** não iniciado. Anotado em 22/12/2026.
+**Situação:** etapa 1 pronta em 23/12/2026 (`src/match/bomb/`), ainda sem ligação com o jogo. Próxima: etapa 2.
 
 ### Decidido
 
@@ -47,7 +47,7 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 
 ### Etapas
 
-1. **Regra pura:** rodadas, bomba, dinheiro e troca de lado, com testes e sem desenho.
+1. **Regra pura (pronta):** rodadas, bomba, dinheiro e troca de lado, com testes e sem desenho.
 2. **Um mapa:** marcar A, B e bases em um cenário e testar que os dois times alcançam os dois pontos em tempo parecido.
 3. **Bots:** jogar o objetivo. Teste: partidas só de bots terminam, com vitórias dos dois lados.
 4. **Jogador:** plantar, desarmar, comprar e assistir a aliado.
@@ -64,10 +64,5 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 
 ## 2. Pendências menores
 
-- Mangas em primeira pessoa são verdes nos dois times; deveriam ter a cor do time.
-- A Polícia quase some de longe em lugar escuro, como a garagem.
-- Medir o desempenho com 8 contra 8 e os times novos em qualidade média e alta.
-- Itens do mapa não reaparecem na Partida Livre.
-- Cúpula da luminária continua clara depois de quebrada.
-- `rotary` mostra dois triângulos pretos em primeira pessoa.
-- Pequena dobra na base do polegar em `smg`, `carbine` e `dmr`.
+- Partida Livre 8 contra 8 é pesada em vídeo integrado. Medido em 23/12/2026 na Avenida do Relógio, 1920x1080, Intel UHD 770, resolução automática desligada: 73 FPS em baixa, 30 em média e 13 em alta. Falta medir em placa dedicada.
+- `tests/browser/melee.mjs` espera 21 itens de combate na loja e falha: a contagem precisa ser atualizada.
