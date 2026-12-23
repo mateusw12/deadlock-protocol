@@ -1,0 +1,1 @@
+{ "name": "Deadlock.Art", "rootNamespace": "Deadlock.Art", "references": ["Deadlock.Contracts"], "includePlatforms": [], "autoReferenced": true, "noEngineReferences": false }

@@ -1,0 +1,88 @@
+namespace Deadlock.Core
+{
+    /// <summary>Tudo que a simulação comunica para render, áudio e interface. Espelha SimEvent de src/core/events.ts.</summary>
+    public abstract class SimEvent { }
+
+    public sealed class GrenadePin : SimEvent { public GrenadeId Id; }
+    public sealed class GrenadeThrow : SimEvent { public GrenadeId Id; public int Uid; public ThrowKind How; public Vec3? From; }
+    public sealed class GrenadeBounce : SimEvent { public GrenadeId Id; public int Uid; public Vec3 P; public float Speed; public SurfaceKind Surface; }
+    /// <summary>N é a superfície de apoio, ou zero se estourou no ar. Barril que explode chega com Uid -1.</summary>
+    public sealed class GrenadeBurst : SimEvent { public GrenadeId Id; public int Uid; public Vec3 P, N; }
+    public sealed class GrenadeDraw : SimEvent { public GrenadeId Id; }
+    public sealed class Flashed : SimEvent { public float Strength; }
+    public sealed class EnemyStunned : SimEvent { public int Id; public float Seconds; }
+    public sealed class Shocked : SimEvent { public float Strength; public Vec3 From; }
+    public sealed class PlayerShot : SimEvent { public WeaponId Weapon; public Vec3[] Dirs, Ends; }
+    public sealed class SwingStart : SimEvent { public MeleeKind Kind; public int SwingSide; public float Seconds, Windup; }
+    public sealed class Inspect : SimEvent { }
+    public sealed class Impact : SimEvent { public Vec3 P, N; public SurfaceKind Surface; public bool ByPlayer, Blade; }
+    public sealed class DryFire : SimEvent { }
+    public sealed class SpinUp : SimEvent { }
+    public sealed class ReloadStart : SimEvent { public float Seconds; public bool Next; }
+    public sealed class ReloadEnd : SimEvent { public bool Cut; }
+    public sealed class WeaponSwitch : SimEvent { public WeaponId Weapon; }
+    public sealed class EnemyHit : SimEvent { public int Id; public Vec3 P; public bool Head, Killed, Armored, Blade; public Vec3 Dir; public float Dealt; public int By; }
+    public sealed class EnemyDeath : SimEvent { public int Id; public Vec3 P, Dir; public int Bounty; public bool Stealth, Head; public float Power; public bool Blast; public int By; }
+    public sealed class EnemyShot : SimEvent { public int Id; public Vec3 From, To; public bool Hit; }
+    public sealed class EnemySpotted : SimEvent { public int Id; public Vec3 P; }
+    public sealed class EnemySpawned : SimEvent { public int Id; }
+    public sealed class PlayerHit : SimEvent { public float Amount; public Vec3 From; }
+    public sealed class ShieldStruck : SimEvent { public Vec3 P, To, From; public float U, V; public bool Raised; }
+    public sealed class GuardChange : SimEvent { public bool Up; }
+    public sealed class PlayerDeath : SimEvent { }
+    /// <summary>By nulo é queda sem autor.</summary>
+    public sealed class Kill : SimEvent { public int? By; public int Victim; public CauseId Weapon; public bool Head; }
+    public sealed class PlayerSpawn : SimEvent { }
+    public sealed class LastMinute : SimEvent { }
+    public sealed class MatchOver : SimEvent { public int? Winner; }
+    public sealed class Footstep : SimEvent { public bool Player; public Vec3 P; public SurfaceKind Surface; public float Loud; }
+    public sealed class DoorMove : SimEvent { public DoorKind Kind; public bool Open, Wood; public Vec3 P; }
+    public sealed class DoorStop : SimEvent { public DoorKind Kind; public bool Open; public Vec3 P; }
+    public sealed class GlassBreak : SimEvent { public int Pane; public Vec3 P, Dir; }
+    public sealed class TyreBurst : SimEvent { public int Vehicle, Tyre; public Vec3 P, Out; }
+    public sealed class LampHit : SimEvent { public int Prop; public Vec3 P, Dir; public bool Broke; }
+    public sealed class PropLand : SimEvent { public Vec3 P; public float Speed; public bool Metal; }
+    public sealed class PropGone : SimEvent { public int Prop; }
+    public sealed class BeltToggle : SimEvent { public bool On; public Vec3 P; }
+    public sealed class Jump : SimEvent { }
+    public sealed class Land : SimEvent { public float Speed; }
+    public sealed class Pickup : SimEvent { public PickupKind Kind; public int Index; }
+    public sealed class PurchaseDenied : SimEvent { public WeaponId Primary, Sidearm; public GearId Vest; }
+    public sealed class PickupTaken : SimEvent { public int Index; }
+    public sealed class Restock : SimEvent { public int Index; }
+    public sealed class TerminalUsed : SimEvent { public string Id; }
+    public sealed class GateOpen : SimEvent { public int Index; }
+    public sealed class ObjectiveStart : SimEvent { public int Index; public string Label; }
+    public sealed class ObjectiveDone : SimEvent { public int Index, Reward; }
+    public sealed class Wave : SimEvent { public string Group; }
+    public sealed class LevelWon : SimEvent { }
+
+    // Modo com bomba (BombEvent de src/match/bomb/BombMatch.ts): aqui já são SimEvent, sem invólucro.
+    public sealed class BombPhase : SimEvent { public Phase Phase; public int Round; }
+    public sealed class BombRound : SimEvent { public int Round, Attacker, Carrier; }
+    public sealed class BombSides : SimEvent { public int Attacker; public bool Decisive; }
+    public sealed class BombDropped : SimEvent { public int By; public Vec3 At; }
+    public sealed class BombPicked : SimEvent { public int By; }
+    public sealed class BombPlanted : SimEvent { public int By; public Site Site; public Vec3 At; }
+    public sealed class BombDefused : SimEvent { public int By; }
+    public sealed class BombExploded : SimEvent { public Site Site; public Vec3 At; }
+    public sealed class BombRoundEnd : SimEvent { public int Round, Winner; public Side Side; public EndReason Reason; }
+    public sealed class BombMatchEnd : SimEvent { public int Winner; public int[] Score; }
+
+    public enum SlotPick { None = 0, Primary = 1, Sidearm = 2, Melee = 3, Grenade = 4, Next, Prev, Last }
+
+    /// <summary>Entrada de uma pessoa em um passo. Yaw e Pitch são absolutos, em radianos, sem recuo.</summary>
+    public sealed class PlayerInput
+    {
+        public float Right, Forward, Yaw, Pitch;
+        public bool Jump, Sprint, Crouch, Fire, Aim, Interact;
+        /// <summary>Aperto novo desde o último passo; a simulação consome.</summary>
+        public bool FireTap, AimTap;
+        /// <summary>Ações de um toque; a simulação consome.</summary>
+        public bool Reload, Inspect, Quick;
+        public SlotPick Slot;
+        /// <summary>Compra pedida, pela posição na loja a partir de 1; 0 é nenhuma.</summary>
+        public int Buy;
+        public PlayerInput Clone() => (PlayerInput)MemberwiseClone();
+    }
+}
