@@ -60,6 +60,8 @@ export class BombMatch {
   round = 0;
   attacker: Team;
   bomb: Bomb = { state: 'carried', by: 0 };
+  /** O que cada time recebeu pelo fim da última rodada. */
+  prizes: readonly [number, number] = [0, 0];
   /** Rodadas vencidas por time. */
   readonly score: [number, number] = [0, 0];
   private readonly crew: Mutable<Fighter>[] = [];
@@ -83,6 +85,8 @@ export class BombMatch {
     const a = this.act;
     return a && { kind: a.kind, by: a.by, progress: Math.min(1, Math.max(0, 1 - a.left / a.total)) };
   }
+  /** Chão onde a bomba está sendo posta. */
+  get placing(): P3 | null { return this.act?.kind === 'plant' ? this.act.at : null; }
   /** Identidade atual de cada time. */
   get squads(): readonly [SquadId, SquadId] { return [SQUAD_OF[this.sideOf(0)], SQUAD_OF[this.sideOf(1)]]; }
   sideOf(team: Team): Side { return team === this.attacker ? 'attack' : 'defense'; }
@@ -107,9 +111,12 @@ export class BombMatch {
   /** Morte de `victim` em `at`; `by` nulo é queda sem autor. O fim por eliminação sai no próximo `update`. */
   kill(by: number | null, victim: number, at: P3): void {
     const v = this.crew[victim];
-    if (!v?.alive || !this.fighting) return;
+    // Entre o fim da rodada e a próxima não há prêmio, mas quem cai também perde o que levava.
+    const over = this.phase === 'ended';
+    if (!v?.alive || (!this.fighting && !over)) return;
     v.alive = false;
     v.items = [];
+    if (over) return;
     if (by !== null) this.wallet.kill(by, victim);
     this.release(victim);
     if (this.bomb.state !== 'carried' || this.bomb.by !== victim) return;
@@ -229,7 +236,7 @@ export class BombMatch {
   private endRound(side: Side, reason: EndReason): void {
     const winner = side === 'attack' ? this.attacker : rival(this.attacker);
     this.score[winner]++;
-    this.wallet.round(winner);
+    this.prizes = this.wallet.round(winner);
     this.events.push({ type: 'roundEnd', round: this.round, winner, side, reason });
     this.enter('ended', END_TIME);
   }

@@ -3,9 +3,12 @@ import { GEAR_LIST } from '../../data/gear';
 import { WEAPON_LIST } from '../../data/weapons';
 import { getLevel, LEVEL_COUNT } from '../../levels';
 import type { LevelDef } from '../../levels/types';
+import { WIN_ROUNDS } from '../../match/bomb/rules';
 import { storeMatch } from '../../match/config';
+import { SQUADS } from '../../match/squads';
 import type { RewardBreakdown } from '../../persistence/economy';
 import type { SaveData } from '../../persistence/save';
+import { paintOf } from '../bombMarks';
 import { clock, fmt, h } from '../dom';
 import type { Host, ScreenDef } from '../host';
 import { button, coins, photo, sign, toggle } from '../parts';
@@ -41,13 +44,14 @@ export function boarding(app: Host, l: LevelDef, back: () => void, brief: HTMLEl
 
 export function pauseScreen(app: Host): ScreenDef {
   const r = app.game.run!, m = r.sim.match, b = r.sim.bomb, net = r.net !== null, what = m || b ? 'partida' : 'fase', again = m ? () => app.playMatch(m.config) : b ? () => app.playBomb(b.config) : () => app.play(r.level.index);
-  const el = h('div', { class: 'screen pause', role: 'dialog', 'aria-label': net ? 'Menu da partida' : 'Jogo pausado' }, h('div', { class: 'pause-box' }, sign(r.level, 'h1'), h('p', { class: 'brief' }, net ? 'A partida em rede continua enquanto este menu está aberto.' : m ? `Faltam ${clock(Math.ceil(m.board.left))}.` : r.sim.objectives.current?.label ?? ''),
+  const el = h('div', { class: 'screen pause', role: 'dialog', 'aria-label': net ? 'Menu da partida' : 'Jogo pausado' }, h('div', { class: 'pause-box' }, sign(r.level, 'h1'), h('p', { class: 'brief' }, net ? 'A partida em rede continua enquanto este menu está aberto.' : m ? `Faltam ${clock(Math.ceil(m.board.left))}.` : b ? `Rodada ${b.rules.round}. Vence quem ganhar ${WIN_ROUNDS}.` : r.sim.objectives.current?.label ?? ''),
+    b ? h('div', { class: 'pause-score', style: `--ours:${paintOf(b.rules)[0]};--theirs:${paintOf(b.rules)[1]}` }, ...([0, 1] as const).map((t) => h('p', { class: t === 0 ? 'ours' : 'theirs' }, h('span', {}, SQUADS[b.rules.squads[t]].name, t === 0 ? h('small', {}, 'Seu time') : null), h('b', {}, String(b.rules.score[t]))))) : null,
     m ? h('div', { class: 'pause-score', style: tint(m.board.sides) }, ...([0, 1] as const).map((t) => h('p', { class: t === 0 ? 'ours' : 'theirs' }, h('span', {}, m.board.sides[t].name, t === 0 ? h('small', {}, 'Seu time') : null), h('b', {}, String(m.board.score[t]))))) : null,
     h('nav', { class: 'menu-list' }, button('Continuar', () => { void app.resume(); }, { cls: 'item main', first: true }),
       button('Configurações', () => app.openSettings(), { cls: 'item' }),
       m && !net ? toggle('Fogo amigo', 'Vale na hora; abater aliado tira um ponto', m.config.friendlyFire, (v) => { m.config.friendlyFire = v; storeMatch(m.config); }) : null,
-      net ? null : button(`Reiniciar ${what}`, () => app.confirm({ title: `Reiniciar a ${what}?`, text: m ? 'O placar volta a zero.' : 'O progresso desta tentativa será perdido.', yes: `Reiniciar ${what}`, run: again }), { cls: 'item' }),
-      net ? button('Sair da sala', () => app.confirm({ title: 'Sair da sala?', text: 'Se você criou a sala, a partida acaba para os dois.', yes: 'Sair da sala', run: () => app.leaveRoom() }), { cls: 'item' }) : button('Sair para o menu', () => app.confirm({ title: 'Sair para o menu?', text: m ? 'A partida termina aqui, sem vencedor.' : 'O progresso desta tentativa será perdido. Créditos e melhorias continuam salvos.', yes: 'Sair para o menu', run: () => app.quit() }), { cls: 'item' }))));
+      net ? null : button(`Reiniciar ${what}`, () => app.confirm({ title: `Reiniciar a ${what}?`, text: m || b ? 'O placar volta a zero.' : 'O progresso desta tentativa será perdido.', yes: `Reiniciar ${what}`, run: again }), { cls: 'item' }),
+      net ? button('Sair da sala', () => app.confirm({ title: 'Sair da sala?', text: 'Se você criou a sala, a partida acaba para os dois.', yes: 'Sair da sala', run: () => app.leaveRoom() }), { cls: 'item' }) : button('Sair para o menu', () => app.confirm({ title: 'Sair para o menu?', text: m || b ? 'A partida termina aqui, sem vencedor.' : 'O progresso desta tentativa será perdido. Créditos e melhorias continuam salvos.', yes: 'Sair para o menu', run: () => app.quit() }), { cls: 'item' }))));
   return { el, overlay: true, back: () => { void app.resume(); } };
 }
 

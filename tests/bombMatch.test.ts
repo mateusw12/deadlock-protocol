@@ -116,7 +116,7 @@ describe('fim da rodada', () => {
 });
 
 describe('mortes', () => {
-  it('fora da rodada ou repetidas são ignoradas', () => {
+  it('na compra ou repetidas são ignoradas, e na pausa não rendem prêmio', () => {
     const m = start(), [a] = ids(m, 'attack'), [d] = ids(m, 'defense');
     m.kill(a!, d!, AT);
     expect([m.members[d!]!.alive, m.money(a!)]).toEqual([true, 800]);
@@ -126,7 +126,8 @@ describe('mortes', () => {
     m.update(LIVE_TIME);
     const before = m.money(a!);
     m.kill(a!, ids(m, 'defense')[1]!, AT);
-    expect([m.alive(1), m.money(a!)]).toEqual([4, before]);
+    // Cair na pausa não rende nada a ninguém, mas a pessoa sai de campo.
+    expect([m.alive(1), m.money(a!)]).toEqual([3, before]);
   });
   it('quem morre só volta na rodada seguinte', () => {
     const m = live(), [d] = ids(m, 'defense');

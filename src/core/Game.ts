@@ -26,6 +26,7 @@ import type { SaveData } from '../persistence/save';
 import { CameraMotion, STILL } from '../player/CameraMotion';
 import { Daze } from '../player/Daze';
 import { ViewModel } from '../player/ViewModel';
+import { BombView } from '../world/BombView';
 import { FlashOverlay } from '../ui/FlashOverlay';
 import { Hud } from '../ui/Hud';
 import { FixtureView } from '../world/FixtureView';
@@ -62,6 +63,8 @@ interface Run {
   scenery: FixtureView;
   flash: FlashOverlay;
   hud: Hud;
+  /** Só no modo com bomba. */
+  charge: BombView | null;
   enemies: Map<number, EnemyView>;
 }
 
@@ -207,10 +210,12 @@ export class Game {
     const blood = new Blood({ scene: view.scene, phys: sim.phys, probes: view.probes, tex: this.fxTex }, preset, reduce, this.settings.blood);
     const scenery = new FixtureView(view, sim.fixtures, sim.phys, fx, reduce);
     const flash = new FlashOverlay(reduce);
-    const hud = new Hud(level, sim.match);
+    const hud = new Hud(level, sim.match, sim.bomb, (id) => this.audio.play(id, { bus: 'ui', gain: id === 'uiHover' ? 0.35 : 0.7, minGap: 0.04 }));
+    const charge = sim.bomb && new BombView(view.scene, view.probes, (at, near) => this.audio.play('beep', { at, gain: 2.2 + near, rate: near > 0.85 ? 1.25 : 1, wet: 0.3, minGap: 0.05 }), (at) => this.audio.play('beep', { at, gain: 0.7, rate: 0.7 + Math.random() * 0.5 }));
     hud.el.prepend(flash.el);
     hud.options({ minimap: this.settings.minimap, fps: this.settings.showFps, keys: this.settings.keys });
-    this.run = { level, sim, net, view, vm, fx, gfx, blood, scenery, flash, hud, enemies: new Map() };
+    this.run = { level, sim, net, view, vm, fx, gfx, blood, scenery, flash, hud, charge, enemies: new Map() };
+    this.input.onBuy = hud.rounds && (() => hud.rounds!.shop.toggle());
     this.input.clear();
     this.input.state.yaw = sim.player.yaw;
     this.input.state.pitch = 0;
@@ -260,7 +265,7 @@ export class Game {
     if (first) {
       this.audio.startLevel(r.level.env);
       r.net?.ready();
-      if (r.net && !r.net.live) r.hud.message('Esperando o outro jogador', '', 120); else this.intro(r);
+      if (r.net && !r.net.live) r.hud.message('Esperando o outro jogador', '', 120); else if (r.hud.rounds) r.hud.rounds.shop.toggle(true); else this.intro(r);
     }
     return true;
   }
@@ -291,6 +296,8 @@ export class Game {
     this.renderer.teardown();
     r.hud.el.remove();
     for (const e of r.enemies.values()) e.dispose();
+    r.charge?.dispose();
+    this.input.onBuy = this.input.panel = null;
     r.scenery.dispose(); r.gfx.dispose(); r.blood.dispose(); r.fx.dispose(); r.vm.dispose(); r.view.dispose(); r.sim.dispose();
     this.renderer.gl.renderLists.dispose();
   }
@@ -428,7 +435,9 @@ export class Game {
     r.blood.update(dt, cam);
     this.renderer.clouds(sim.grenades.clouds, view.probes);
     r.flash.update(dt);
+    if (this.phase === 'playing') r.charge?.update(dt, sim);
     r.hud.update(dt, sim, cam, this.input.scores);
+    this.input.panel = r.hud.rounds?.shop.open ? r.hud.rounds.shop : null;
     this.hurt = Math.max(0, this.hurt - dt * 1.7);
     // Quem assiste vê e ouve normalmente.
     const ratio = ally ? 1 : p.health / p.loadout.stats.maxHealth;
@@ -458,6 +467,22 @@ export class Game {
       for (const [id, ev] of r.enemies) if (!ev.enemy.alive) { r.view.scene.remove(ev.root); ev.dispose(); r.enemies.delete(id); }
       r.blood.clear();
     } else if (e.type === 'sides') r.vm.sleeve(SQUADS[rules.squads[0]].sleeve);
+    r.hud.rounds!.on(e);
+    const a = this.audio;
+    if (e.type === 'phase' && e.phase === 'live') a.play('objective', { bus: 'ui', gain: 0.5 });
+    else if (e.type === 'planted') a.play('alert', { bus: 'ui', gain: 0.8, rate: 0.7 });
+    else if (e.type === 'picked') a.play('pickup', { at: this.run!.sim.player.pos, gain: 0.5 });
+    else if (e.type === 'defused') a.play('terminal', { bus: 'ui', gain: 0.8 });
+    else if (e.type === 'roundEnd' && rules.winner === null) this.later(r, e.reason === 'explosion' ? 1.2 : 0.3, () => a.play(e.winner === 0 ? 'win' : 'lose', { bus: 'ui', gain: 0.5 }));
+    else if (e.type === 'exploded') {
+      const c = this.renderer.camera.position, d = Math.hypot(c.x - e.at.x, c.y - e.at.y, c.z - e.at.z);
+      r.gfx.bomb(e.at);
+      // Mais grave e mais longa que a granada.
+      a.play('blast', { at: e.at, gain: 4.5, rate: 0.55, wet: 1.2 });
+      this.later(r, 0.5, () => a.play('blastDebris', { at: e.at, gain: 1.4, rate: 0.7, wet: 0.5 }));
+      r.gfx.jolt(d * 0.35, true);
+      for (const ev of r.enemies.values()) ev.blown(e.at);
+    }
   }
 
   private on(r: Run, e: SimEvent): void {

@@ -6,6 +6,8 @@ import { GEAR } from '../data/gear';
 import { GRENADE_LIST, GRENADES } from '../data/grenades';
 import type { LevelDef } from '../levels/types';
 import type { MatchState } from '../match/TeamMatch';
+import type { BombPlay } from '../match/bomb/BombPlay';
+import { BombHud } from './BombHud';
 import { clock, h } from './dom';
 import { MatchHud } from './MatchHud';
 import { Minimap } from './Minimap';
@@ -35,7 +37,10 @@ export class Hud {
   /** Placar, abates e aliados; só na partida livre. */
   private readonly versus: MatchHud | null;
 
-  constructor(level: LevelDef, match: MatchState | null = null) {
+  /** Tudo o que é só do modo com bomba. */
+  readonly rounds: BombHud | null;
+
+  constructor(level: LevelDef, match: MatchState | null = null, bomb: BombPlay | null = null, play: (id: 'uiBuy' | 'uiDeny' | 'uiHover') => void = () => {}) {
     this.versus = match ? new MatchHud(match) : null;
     const mk = (k: string, tag: 'div' | 'span' | 'b' | 'kbd' = 'div', cls = k): HTMLElement => (this.t[k] = h(tag, { class: cls }));
     this.map = new Minimap(level);
@@ -55,6 +60,8 @@ export class Hud {
       h('div', { class: 'gun' }, mk('gunName', 'span', 'gun-name'), h('div', { class: 'ammo' }, mk('ammo', 'b'), mk('reserve', 'span')), h('div', { class: 'bar' }, mk('reload', 'div', 'fill')), h('ol', { class: 'slots' }, ...this.slots, this.nades), h('div', { class: 'nade-tip' }, mk('far', 'span', ''), mk('near', 'span', ''))),
       h('div', { class: 'prompt' }, mk('use', 'kbd', ''), mk('promptText', 'span', 'prompt-text'), h('div', { class: 'bar' }, mk('promptBar', 'div', 'fill'))), this.feed, this.banner, mk('fps'));
     if (this.versus) { this.el.classList.add('match'); this.el.style.cssText = tint(match!.board.sides); this.el.append(...this.versus.parts); }
+    this.rounds = bomb ? new BombHud(bomb, (title, sub, seconds) => this.message(title, sub, seconds), play) : null;
+    if (this.rounds) { this.el.classList.add('match', 'bomb'); this.el.append(...this.rounds.parts); }
   }
 
   private text(k: string, s: string): void { if (this.cache.get(k) !== s) { this.cache.set(k, s); this.t[k]!.textContent = s; } }
@@ -64,6 +71,7 @@ export class Hud {
   options(o: { minimap: boolean; fps: boolean; keys: Bindings }): void {
     this.map.el.hidden = !o.minimap; this.t.fps!.hidden = !o.fps;
     (['primary', 'secondary', 'knife', 'grenade'] as const).forEach((a, i) => { this.t[`key${i}`]!.textContent = keyName(o.keys, a); });
+    this.rounds?.keys(o.keys);
     this.t.use!.textContent = keyName(o.keys, 'interact');
     this.t.far!.textContent = `${keyName(o.keys, 'fire')}: longe`; this.t.near!.textContent = `${keyName(o.keys, 'aim')}: perto`;
   }
@@ -84,10 +92,11 @@ export class Hud {
     setTimeout(() => n.remove(), 2600);
   }
 
-  kill(e: Extract<SimEvent, { type: 'kill' }>): void { this.versus?.kill(e); }
+  kill(e: Extract<SimEvent, { type: 'kill' }>): void { this.versus?.kill(e); this.rounds?.kill(e); }
 
   update(dt: number, sim: Simulation, cam: PerspectiveCamera, scores = false): void {
     this.versus?.update(sim, cam, scores);
+    this.rounds?.update(sim, cam, scores);
     this.flag('down', sim.mode !== null && !sim.player.alive);
     const p = sim.player, w = p.weapon;
     this.text('hp', String(Math.ceil(p.health)));

@@ -2,21 +2,27 @@ import type { P3, PlayerInput } from '../../core/events';
 import type { Author } from '../../core/Simulation';
 import type { Enemy, TargetView, Team } from '../../enemies/Enemy';
 import type { MatchWorld } from '../TeamMatch';
-import { ARENAS, baseSpots, siteAt, type Arena } from './arenas';
+import { ARENAS, baseSpots, siteAt, type Area, type Arena } from './arenas';
 import { CATALOG, fighterDef, outfit, shopping, unfit, type Outfit, type Purchase, type Refusal } from './arsenal';
-import { BombMatch, type BombEvent } from './BombMatch';
+import { BombMatch, type BombEvent, type Site } from './BombMatch';
 import type { BombConfig } from './config';
 import { DEFUSE_RANGE, PER_TEAM } from './rules';
+import { SOLID_MASK } from '../../core/physics';
 import { Tactics, type Bot } from './Tactics';
+import { Tally } from './Tally';
 
 export interface BombWorld extends MatchWorld {
   /** Tira o jogador de campo, para partidas só de bots. */
   bench(): void;
   equip(o: Outfit): void;
+  /** Explosão da bomba plantada em `at`. */
+  explode(at: P3): void;
 }
 
 /** Lugar do jogador na partida. */
-const HUMAN = 0;
+export const HUMAN = 0;
+/** Quanto à frente o jogador põe a bomba, em metros. */
+const PLACE = 0.55;
 /** Segundos olhando a própria queda, e a do aliado assistido, antes de passar a outro. */
 const FALL_VIEW = 2;
 const LOSS_VIEW = 1.5;
@@ -29,6 +35,10 @@ const reach = (a: P3, b: P3, r: number): boolean => flat(a, b) <= r && Math.abs(
 export class BombPlay {
   readonly rules: BombMatch;
   readonly config: BombConfig;
+  /** Números da partida para o placar. */
+  readonly tally = new Tally();
+  /** Meio de cada ponto. */
+  readonly sites: Readonly<Record<Site, P3>>;
   private readonly arena: Arena;
   private readonly tactics: Tactics;
   /** Quem está em campo nesta rodada, por lugar na partida. */
@@ -42,6 +52,7 @@ export class BombPlay {
   downFor = 0;
   private switchIn = 0;
   private clicked = false;
+  private yaw = 0;
   /** Rumo em que o jogador nasceu nesta rodada, até a mira dele receber. */
   private facing: number | null = null;
 
@@ -49,6 +60,8 @@ export class BombPlay {
     const arena = ARENAS[w.level.id];
     if (!arena) throw new Error(`Cenário sem pontos de bomba: ${w.level.id}`);
     this.arena = arena;
+    const mid = (a: Area): P3 => ({ x: (a.x0 + a.x1) / 2, y: a.y, z: (a.z0 + a.z1) / 2 });
+    this.sites = { A: mid(arena.sites.A), B: mid(arena.sites.B) };
     this.config = { ...config };
     this.rules = new BombMatch(w.rng, config.side);
     this.tactics = new Tactics(w, this.rules, arena, config.skill);
@@ -71,6 +84,7 @@ export class BombPlay {
     if (id === undefined || this.bodies.get(id) !== victim) return;
     const killer = by.who === victim ? null : this.memberOf(by.who.id);
     this.remove(id);
+    this.tally.kill(killer, id, head, this.rules);
     this.rules.kill(killer, id, victim.pos);
     this.tactics.fell(id);
     this.w.emit({ type: 'kill', by: killer, victim: id, weapon: by.weapon, head });
@@ -111,13 +125,19 @@ export class BombPlay {
     return out;
   }
 
+  /** Chão logo à frente do jogador, ou sob ele se houver algo no caminho. */
+  private ahead(): P3 {
+    const { me, phys } = this.w, { x, y, z } = me.pos, at = { x: x - Math.sin(this.yaw) * PLACE, y, z: z - Math.cos(this.yaw) * PLACE };
+    return phys.clear(x, y + 0.3, z, at.x, y + 0.3, at.z, SOLID_MASK) ? at : { x, y, z };
+  }
+
   /** Recolher ao passar; plantar e desarmar com o botão apertado. */
   private act(input: PlayerInput): void {
     const { me } = this.w, { rules } = this, { bomb } = rules;
     if (this.bodies.get(HUMAN) !== me) return;
     if (bomb.state === 'dropped' && reach(me.pos, bomb.at, Infinity)) rules.pickup(HUMAN, flat(me.pos, bomb.at));
     const what = input.interact ? this.chance : null, still = Math.hypot(me.vel.x, me.vel.y, me.vel.z) < STILL;
-    if (what === 'plant') rules.plant(HUMAN, siteAt(this.arena, me.pos), me.pos, still);
+    if (what === 'plant') rules.plant(HUMAN, siteAt(this.arena, me.pos), this.ahead(), still);
     else if (what === 'defuse' && bomb.state === 'planted') rules.defuse(HUMAN, flat(me.pos, bomb.at), still);
     else rules.release(HUMAN);
   }
@@ -152,6 +172,7 @@ export class BombPlay {
       this.facing = null;
       this.w.emit({ type: 'playerSpawn' });
     }
+    this.yaw = input.yaw;
     this.act(input);
     this.spectate(dt, input);
     const { bomb } = this.rules;
@@ -167,6 +188,8 @@ export class BombPlay {
   }
 
   private react(e: BombEvent): void {
+    this.tally.on(e, this.rules);
+    if (e.type === 'exploded') this.w.explode(e.at);
     if (e.type === 'round') this.deploy();
     else if (e.type === 'phase' && e.phase === 'live') {
       for (const b of this.bodies.values()) (b as { safe: boolean }).safe = false;

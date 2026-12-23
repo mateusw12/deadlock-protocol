@@ -26,13 +26,14 @@ export class Wallet {
     if (by !== victim) this.earn(by, this.teams[by] === this.teams[victim] ? -ALLY_FINE : KILL_PRIZE);
   }
 
-  /** Paga os dois times pelo fim da rodada. */
-  round(winner: Team): void {
+  /** Paga os dois times pelo fim da rodada e devolve quanto coube a cada um. */
+  round(winner: Team): [number, number] {
     const loser: Team = winner === 0 ? 1 : 0;
     const loss = Math.min(LOSS_MAX, LOSS_PRIZE + LOSS_STEP * this.losses[loser]);
     this.losses[winner] = 0;
     this.losses[loser]++;
     this.teams.forEach((team, id) => this.earn(id, team === winner ? WIN_PRIZE : loss));
+    return winner === 0 ? [WIN_PRIZE, loss] : [loss, WIN_PRIZE];
   }
 
   spend(id: number, price: number): boolean {

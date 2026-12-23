@@ -3,6 +3,8 @@ import { GRENADES } from '../data/grenades';
 
 /** Explosão como onda de choque. `radius` é o do dano; `power` 1 é a granada. */
 export interface Blast { radius: number; power: number }
+/** A bomba do ponto: mata em campo aberto até uns 11 m, e parede protege. */
+export const BOMB_BLAST: Blast = { radius: 20, power: 2.2 };
 export const FRAG_BLAST: Blast = { radius: GRENADES.frag.radius, power: 1 };
 
 /** O sopro vai mais longe que o estilhaço. */

@@ -1,6 +1,7 @@
 import type { Simulation } from '../core/Simulation';
 import type { LevelDef } from '../levels/types';
 import { SQUADS } from '../match/squads';
+import type { BombPlay } from '../match/bomb/BombPlay';
 import { h } from './dom';
 import { Hud } from './Hud';
 
@@ -61,6 +62,7 @@ export class Minimap {
     for (const e of sim.enemies) if (e.alive && e.team === 0) dot(e.pos.x, e.pos.z, 4.5, ours?.color ?? '#8fd0c8');
     for (const e of sim.enemies) if (e.alive && e.team === 1 && (e.firing > 0 || (e.seesPlayer && e.awareness >= 1))) dot(e.pos.x, e.pos.z, 5, theirs?.color ?? '#e2583a');
     c.restore();
+    if (sim.bomb) this.points(sim.bomb, p, zoom);
     const g = Hud.goalPoint(sim);
     if (g) {
       // Objetivo fora do alcance fica preso à borda.
@@ -71,5 +73,22 @@ export class Minimap {
       c.fillStyle = '#e8bd45'; c.save(); c.translate(SIZE / 2 + x, SIZE / 2 + y); c.rotate(Math.PI / 4); c.fillRect(-4.5, -4.5, 9, 9); c.restore();
     }
     c.fillStyle = '#fff'; c.beginPath(); c.moveTo(SIZE / 2, SIZE / 2 - 7); c.lineTo(SIZE / 2 + 5, SIZE / 2 + 5); c.lineTo(SIZE / 2, SIZE / 2 + 2); c.lineTo(SIZE / 2 - 5, SIZE / 2 + 5); c.fill();
+  }
+
+  /** Placas de A e B sempre em pé, presas à borda quando longe; o ponto da bomba fica vermelho. A bomba caída só o ataque vê. */
+  private points({ rules, sites }: BombPlay, p: { yaw: number; pos: { x: number; z: number } }, zoom: number): void {
+    const c = this.ctx, { bomb } = rules, R = SIZE / 2 - 13;
+    const put = (x: number, z: number, fill: string, text: string): void => {
+      const dx = (x - p.pos.x) * SCALE * zoom, dz = (z - p.pos.z) * SCALE * zoom, cos = Math.cos(p.yaw), sin = Math.sin(p.yaw);
+      let u = dx * cos - dz * sin, w = dx * sin + dz * cos;
+      const d = Math.hypot(u, w);
+      if (d > R) { u *= R / d; w *= R / d; }
+      const s = text ? 9 : 5;
+      c.fillStyle = '#dfe4d2'; c.fillRect(SIZE / 2 + u - s - 1.5, SIZE / 2 + w - s - 1.5, s * 2 + 3, s * 2 + 3);
+      c.fillStyle = fill; c.fillRect(SIZE / 2 + u - s, SIZE / 2 + w - s, s * 2, s * 2);
+      if (text) { c.fillStyle = '#dfe4d2'; c.font = "800 15px 'Saira Condensed', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, SIZE / 2 + u, SIZE / 2 + w + 1); }
+    };
+    for (const s of ['A', 'B'] as const) put(sites[s].x, sites[s].z, bomb.state === 'planted' && bomb.site === s ? '#b5432a' : '#12312f', s);
+    if (bomb.state === 'dropped' && rules.sideOf(0) === 'attack') put(bomb.at.x, bomb.at.z, '#b5432a', '');
   }
 }

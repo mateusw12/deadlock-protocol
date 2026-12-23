@@ -2,7 +2,7 @@
 
 ## 1. Modo principal: 5 contra 5 com bomba
 
-**Situação:** etapas 1 a 4 prontas em 23/12/2026 (`src/match/bomb/`). Já dá para jogar, mas sem telas próprias nem botão no menu: abra com `?debug` e chame no console `app.playBomb({ mode: 'bomb', skill: 'normal', side: 'attack', friendlyFire: false, watch: false })`; para comprar, `app.game.run.sim.bomb.purchase('smg')`. Próxima: etapa 5.
+**Situação:** etapas 1 a 5 prontas em 23/12/2026 (`src/match/bomb/`). Já dá para jogar, mas sem botão no menu: abra com `?debug` e chame no console `app.playBomb({ mode: 'bomb', skill: 'normal', side: 'attack', friendlyFire: false, watch: false })`. Próxima: etapa 6.
 
 ### Decidido
 
@@ -43,9 +43,9 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 | Nascimento | `spawns.ts`: sorteia as duas bases | Bases fixas nos outros mapas (Galpão 12 pronto em `bomb/arenas.ts`) |
 | Mapas | Cinco cenários da campanha | Marcar pontos e bases nos outros quatro (Galpão 12 pronto) |
 | Bots | Procuram combate e avançam em grupo | Lançar granadas; o resto está pronto |
-| Loja | Compra na rodada pronta na regra (`BombPlay.offers` e `purchase`) | A tela de compra |
-| Tela | `MatchHud.ts`, minimapa, placar no Tab, aviso e barra de plantar e desarmar, câmera de quem assiste | Rodadas, dinheiro, A e B, bomba, nome do aliado assistido, resultado |
-| Modelos e sons | Granadas e barris que explodem | Bomba no chão e na mão, bipe que acelera, explosão grande, avisos |
+| Loja | Compra na rodada, com tela própria na tecla B (`BuyMenu.ts`) | Pronto |
+| Tela | Rodadas, dinheiro, A e B, bomba, plantio, desarme, quem assiste, fim de rodada, troca de lado e resultado (`BombHud.ts`, `screens/bomb.ts`) | Trocar de mapa no resultado, quando houver mais de um |
+| Modelos e sons | Bomba no chão, plantada e nas costas do bot, bipe que acelera, explosão grande (`BombView.ts`) | Bomba na mão do jogador enquanto planta |
 
 ### Etapas
 
@@ -53,7 +53,7 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 2. **Um mapa (pronta):** Galpão 12. Ataque nasce no pátio, sob a marquise; defesa, no depósito sob o mezanino; A no corredor oeste e B entre as esteiras da triagem. Com bots andando, a defesa chega cerca de 5 s antes nos dois pontos; se ela vencer demais na etapa 3, aproximar a base do ataque.
 3. **Bots (pronta):** compram, plantam, guardam os pontos, trocam de ponto, recolhem a bomba e desarmam (`BombPlay.ts`, `Tactics.ts`, `arsenal.ts`). Rodadas vencidas pelo ataque, em séries de 55 a 142 rodadas só de bots, já com o kit: 64% no fácil, 50% no normal, 46% no difícil e 12% no muito difícil, que ainda favorece demais a defesa.
 4. **Jogador (pronta):** segurar E planta ou desarma, e enquanto isso ele não anda nem atira. A bomba caída é recolhida ao passar. Na compra fica parado na base; o que compra veste na hora. Caído, assiste a um aliado depois de 2 s: atirar passa ao próximo, mirar volta e o mouse gira a câmera. Os bots entram no ponto que ele escolher com a bomba e dão cobertura quando ele desarma. Todos começam iguais: melhorias e equipamento da campanha não valem aqui, só a faca. O escudo ficou de fora.
-5. **Tela, sons e modelo da bomba.** As telas novas passam por aprovação visual antes do código. Aqui entra também o dano e o sopro da explosão da bomba, que hoje só encerra a rodada (`shock.ts` já aceita raio e força maiores).
+5. **Tela, sons e modelo da bomba (pronta):** loja na tecla B, contagem exata da bomba para os dois times, bipe que acelera, fim de rodada, troca de lado e resultado. A explosão fere e empurra quem está a até 20 m e conta como morte pela bomba, sem abate para ninguém. Quem cai na pausa depois da rodada perde o que levava.
 6. **Menu:** o modo vira a primeira opção.
 7. **Outros mapas:** adaptar os que servirem, com melhoria gráfica junto.
 

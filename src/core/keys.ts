@@ -2,7 +2,7 @@
 export const ACTIONS = [
   'forward', 'back', 'left', 'right', 'sprint', 'crouch', 'crouchToggle', 'jump',
   'fire', 'aim', 'reload', 'inspect', 'interact',
-  'primary', 'secondary', 'knife', 'grenade', 'quick', 'last', 'scores',
+  'primary', 'secondary', 'knife', 'grenade', 'quick', 'last', 'buy', 'scores',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 /** Tecla principal e alternativa: `KeyboardEvent.code`, ou `Mouse0` a `Mouse4`. */
@@ -13,7 +13,7 @@ const DEFAULTS: Bindings = {
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'], crouch: ['ControlLeft', 'ControlRight'], crouchToggle: ['KeyC', null], jump: ['Space', null],
   fire: ['Mouse0', null], aim: ['Mouse2', null], reload: ['KeyR', null], inspect: ['KeyF', null], interact: ['KeyE', null],
-  primary: ['Digit1', null], secondary: ['Digit2', null], knife: ['Digit3', null], grenade: ['Digit4', null], quick: ['KeyG', null], last: ['KeyQ', null], scores: ['Tab', null],
+  primary: ['Digit1', null], secondary: ['Digit2', null], knife: ['Digit3', null], grenade: ['Digit4', null], quick: ['KeyG', null], last: ['KeyQ', null], buy: ['KeyB', null], scores: ['Tab', null],
 };
 export const defaultKeys = (): Bindings => ({ ...DEFAULTS });
 

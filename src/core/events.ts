@@ -44,7 +44,7 @@ export type SimEvent =
   | { type: 'guard'; up: boolean }
   | { type: 'playerDeath' }
   /** Partida livre: `by` e `victim` são participantes; `by` nulo é queda sem autor. */
-  | { type: 'kill'; by: number | null; victim: number; weapon: WeaponId | GrenadeId; head: boolean }
+  | { type: 'kill'; by: number | null; victim: number; weapon: WeaponId | GrenadeId | 'bomb'; head: boolean }
   /** Modo com bomba: fases, bomba e resultado das rodadas. */
   | { type: 'bomb'; event: BombEvent }
   | { type: 'playerSpawn' }

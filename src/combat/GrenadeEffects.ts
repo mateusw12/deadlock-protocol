@@ -206,6 +206,26 @@ export class GrenadeEffects {
     }
   }
 
+  /** A bomba do ponto: um clarão maior, explosões em volta e uma marca larga no piso. */
+  bomb(at: P3): void {
+    const e: Burst = { type: 'grenadeBurst', id: 'frag', uid: -1, p: { x: at.x, y: at.y + 0.5, z: at.z }, n: { x: 0, y: 0, z: 0 } }, floor = this.floorAt(e.p);
+    this.host.probes.sample(at.x, at.y + 1.3, at.z, amb);
+    this.explode(e, floor);
+    if (this.reduce) return;
+    this.host.light(e.p, 20, 0xff9a48, 14);
+    this.fire.emit(e.p, [0, 1, 0], 0.3, 6, 9, this.tmp.copy(HOT).multiplyScalar(3), { floor });
+    for (let i = 0; i < 26 * this.k; i++) {
+      const a = rnd(0, 6.28), up = rnd(0.1, 1), v = rnd(6, 15), h = Math.sqrt(1 - up * up);
+      this.fire.emit(e.p, [Math.cos(a) * h * v, up * v, Math.sin(a) * h * v], rnd(0.5, 1), rnd(1, 1.8), rnd(2.4, 4), this.tmp.copy(FIRE).multiplyScalar(rnd(0.7, 1.4)), { drag: 5, cool: 0.75, floor, spin: rnd(-2, 2) });
+    }
+    const soot = this.lit(SOOT, 1.6).clone();
+    for (let i = 0; i < 24 * this.k; i++) {
+      const a = rnd(0, 6.28), v = rnd(3, 8);
+      this.smoke.emit(e.p, [Math.cos(a) * v, rnd(2, 7), Math.sin(a) * v], rnd(2.4, 4.4), rnd(1.4, 2.2), rnd(2.6, 4.4), soot, { drag: 2.4, g: -0.3, alpha: rnd(0.7, 0.95), floor, spin: rnd(-0.5, 0.5) });
+    }
+    this.mark(e, floor, 7);
+  }
+
   /** Marca só até onde a superfície vai: encolhe perto de borda e canto. */
   private mark(e: Burst, floor: number, size: number): void {
     n.set(e.n.x, e.n.y, e.n.z);

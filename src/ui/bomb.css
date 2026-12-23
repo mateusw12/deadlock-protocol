@@ -1,0 +1,72 @@
+/* Modo com bomba. As peças comuns (placa, moeda, placar, tabela) ficam em styles.css. */
+.ico { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chip { display: inline-flex; align-items: center; gap: .35em; padding: .15em .6em .15em .45em; border-radius: 4px; background: var(--petrol); font-weight: 700; text-shadow: none; } .chip.hot { background: var(--red); color: #fff6ea; }
+.plate { padding: 1.1em 1.6em; border-radius: 8px; background: rgba(10, 23, 22, .94); text-shadow: none; }
+.sign.ours::before, .sign.theirs::before { background: var(--side); }
+.big-score { display: flex; align-items: center; gap: .22em; font-size: 5em; line-height: 1; } .big-score b { font-weight: 800; color: var(--side); font-variant-numeric: tabular-nums; } .big-score i { width: .3em; height: .06em; background: var(--tile); }
+
+/* placar do alto */
+.bomb .banner { top: 14%; } .bomb .hurt-dirs { z-index: 1; }
+.rounds { row-gap: .35em; } .rounds > .pips-side { height: auto; padding: 0 .5em; background: none; box-shadow: none; } .rounds .ours.pips-side { justify-content: flex-end; } .rounds .theirs.pips-side { justify-content: flex-start; }
+.pips { display: flex; gap: .3em; } .ours > .pips { flex-direction: row-reverse; } .pips i { width: 1.3em; height: .36em; border-radius: 2px; background: rgba(10, 23, 22, .7); box-shadow: 0 0 0 1px rgba(223, 228, 210, .35); } .pips .on { background: var(--side); box-shadow: 0 0 0 1px rgba(10, 23, 22, .4); }
+.rounds .round { justify-self: center; font-size: .9em; font-weight: 700; line-height: 1; white-space: nowrap; }
+.rounds time .ico { display: none; } .rounds.planted time { display: flex; justify-content: center; align-items: center; gap: .25em; width: 4.5em; height: 2.6em; background: var(--red); color: #fff6ea; font-size: 1.35em; } .rounds.planted time .ico { display: block; }
+.rounds .risk { top: 4.4em; }
+
+/* pontos */
+.post { position: absolute; left: 0; top: 0; } .post b { position: absolute; left: -1em; top: -1em; width: 2em; height: 2em; display: grid; place-items: center; border-radius: 5px; background: var(--petrol); box-shadow: inset 0 0 0 2px var(--tile), 0 0 0 2px var(--petrol); font-size: 1.15em; font-weight: 800; line-height: 1; text-shadow: none; }
+.post span { position: absolute; top: 1.35em; transform: translateX(-50%); white-space: nowrap; font-weight: 700; font-size: .92em; } .post.hot b { background: var(--red); box-shadow: inset 0 0 0 2px var(--tile), 0 0 0 2px var(--red); }
+.post i { display: none; position: absolute; left: -.45em; top: -.45em; width: .9em; height: .9em; transform: rotate(var(--a)) translateX(2.2em); background: var(--tile); clip-path: polygon(20% 0, 100% 50%, 20% 100%); } .post.edge i { display: block; }
+
+/* dinheiro, plantar e desarmar */
+.bomb-cash { position: absolute; left: 1.6em; bottom: 5.4em; display: flex; align-items: center; gap: .8em; } .bomb-cash[hidden] { display: none; } .bomb-cash .coins { font-size: 1.5em; } .bomb-cash .coins b { font-weight: 800; line-height: 1; }
+.bomb .prompt { padding: .55em .9em; border-radius: 6px; background: rgba(10, 23, 22, .88); font-weight: 700; } .bomb .prompt .bar, .acting .prompt, .scoring .prompt { display: none; } .rounds .ours { padding-right: 1.7em; } .rounds .theirs { padding-left: 1.7em; }
+.act { position: absolute; left: 50%; top: 60%; transform: translateX(-50%); width: 21em; padding: .7em 1em .85em; border-radius: 6px; background: rgba(10, 23, 22, .92); text-shadow: none; } .act strong { font-size: 1.15em; }
+.act-row { display: grid; grid-template-columns: 4.2em 1fr 3em; align-items: center; gap: .6em; } .act-row .bar { grid-column: auto; height: .55em; margin: 0; border-radius: 2px; overflow: hidden; background: rgba(223, 228, 210, .18); } .act-row .fill { display: block; } .act-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.act .work .fill { background: var(--sodium); } .act .boom .fill { background: #e2654a; } .act.lost .work b { color: #ee8a70; }
+
+/* caído */
+.seen { position: absolute; left: 50%; bottom: 1.6em; transform: translateX(-50%); width: 33em; padding: .7em 1.2em .8em 1.6em; border-radius: 6px; background: rgba(18, 49, 47, .95); box-shadow: inset .5em 0 0 var(--ours); text-shadow: none; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .5em 1.4em; }
+.seen-name { line-height: 1.15; } .seen-name b { display: block; font-size: 1.9em; font-weight: 800; line-height: 1.1; } .seen-body { display: flex; align-items: baseline; gap: 1.3em; } .seen-body b { font-size: 1.6em; font-weight: 800; line-height: 1.1; } .seen-body strong { font-size: 1.1em; }
+.seen-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; min-height: 2.3em; padding-top: .5em; border-top: 1px solid var(--line); } .seen kbd { margin-right: .5em; }
+.fell { position: absolute; left: 1.6em; bottom: 1.6em; } .fell strong { font-size: 1.5em; font-weight: 800; line-height: 1.1; } .fell .coins { margin-top: .4em; font-size: 1.2em; }
+
+/* linha das rodadas */
+.trail { display: flex; align-items: center; gap: 1em; } .trail > p { display: grid; align-content: space-between; height: 5.6em; font-weight: 700; line-height: 2em; white-space: nowrap; }
+.trail-line { flex: 1; display: flex; } .trail-line li { position: relative; flex: 1; height: 5.6em; display: grid; place-items: center; } .trail-line li::before { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 1.5px); height: 3px; background: var(--tile); }
+.trail-line b { position: relative; min-width: 1.55em; height: 1.55em; display: grid; place-items: center; border-radius: 1em; background: var(--deep); box-shadow: inset 0 0 0 2px var(--dim); font-size: .88em; line-height: 1; } .trail-line .done b { box-shadow: inset 0 0 0 2px var(--tile); } .trail-line .now b { background: var(--tile); color: var(--deep); }
+.trail-line i { position: absolute; left: calc(50% - .97em); width: 1.94em; height: 1.94em; display: grid; place-items: center; border-radius: 50%; color: var(--deep); } .trail-line .won i { top: 0; } .trail-line .lost i { bottom: 0; } .trail-line .ico { stroke-width: 2.4; }
+.trail-line .flip { margin-left: 1.5em; } .trail-line .flip::after { content: ''; position: absolute; left: -.85em; top: 18%; bottom: 18%; width: 4px; border-radius: 2px; background: var(--sodium); }
+.legend { display: flex; flex-wrap: wrap; gap: .3em 1.2em; } .legend li { display: flex; align-items: center; gap: .35em; } .legend .turned::before { content: ''; width: 4px; height: 1.1em; border-radius: 2px; background: var(--sodium); }
+
+/* placar no Tab, fim de rodada e troca de lado */
+.bomb-scores { width: min(56em, 92vw); padding: 1.2em 1.9em 1.4em; background: rgba(10, 23, 22, .96); } .bomb-scores .trail { margin-top: 1.2em; padding-top: 1em; border-top: 1px solid var(--line); }
+.score-table .out td { color: #93a59b; } .score-table td .ico { margin-left: .5em; vertical-align: -.2em; color: var(--side); } .score-table td small { margin-left: .5em; font-weight: 500; }
+.round-end { position: absolute; inset: 0; display: grid; align-content: center; justify-content: center; grid-template-columns: min(55em, 90vw); gap: 1.4em; padding-top: 4em; background: rgba(10, 23, 22, .6); text-shadow: none; } .round-end header { display: flex; justify-content: space-between; align-items: center; } .round-end .sign h2 { font-size: 2.9em; }
+.round-end .sign p { color: #c8d2c4; font-size: 1.1em; } .round-end .under { display: flex; justify-content: space-between; gap: 1.5em; margin-top: .8em; padding-top: .7em; border-top: 1px solid var(--line); }
+.gains { width: 25em; padding-block: .6em; } .gains li { display: flex; justify-content: space-between; align-items: center; padding: .35em 0; border-bottom: 1px solid var(--line); font-size: 1.05em; } .gains .sum { border: 0; border-top: 2px solid var(--tile); margin-top: -1px; padding-top: .5em; font-weight: 700; } .gains .sum .coins { font-size: 1.45em; }
+.round-end.turning { display: block; padding: 0; background: var(--deep); z-index: 1; } .turn-team { position: absolute; right: 0; bottom: 0; height: 88%; }
+.turn { position: absolute; left: 5vw; top: 13vh; width: min(40em, 52vw); display: grid; justify-items: start; gap: 1.6em; } .round-end .turn .sign h2 { font-size: 3em; } .turn-score { display: flex; align-items: center; gap: 1.6em; font-size: 1.05em; }
+.turn ul { width: 32em; max-width: 100%; border-bottom: 1px solid var(--line); font-size: 1.2em; } .turn ul li { display: flex; align-items: center; gap: .8em; padding: .6em 0; border-top: 1px solid var(--line); } .turn ul .ico, .turn ul .coins { width: 1.5em; height: 1.5em; color: var(--ours); justify-content: center; } .turn .plate { width: 100%; }
+
+.between .kills, .between .mates, .shopping .kills, .shopping .mates, .shopping .minimap { visibility: hidden; }
+
+/* loja */
+.buy { position: absolute; inset: 0; display: flex; flex-direction: column; background: rgba(10, 23, 22, .86); text-shadow: none; } .buy[hidden], .buy.away { display: none; }
+.buy header { display: flex; justify-content: space-between; align-items: flex-start; padding: 1.2em 2.3vw 0; } .buy .sign p { color: #c8d2c4; } .buy-money { display: grid; justify-items: end; padding: .3em .6em; background: var(--deep); border-radius: 6px; } .buy-money .coins { font-size: 2.4em; line-height: 1.1; } .buy-money b { font-weight: 800; }
+.buy h3 { margin: 0; display: flex; align-items: center; gap: .45em; font-size: 1.1em; font-weight: 800; }
+.buy-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .7em; padding: 1.4em 2.3vw 0; } .buy-grid h3 { padding-bottom: .4em; margin-bottom: .5em; border-bottom: 3px solid var(--line); } .buy-grid .on h3 { border-color: var(--tile); }
+.buy-grid kbd { background: rgba(223, 228, 210, .22); color: var(--tile); } .buy-grid .on kbd, .buy-item.on kbd { background: var(--tile); color: var(--deep); }
+.buy-item { pointer-events: auto; display: flex; align-items: center; gap: .5em; height: 3.35em; margin-bottom: .35em; padding: 0 .55em 0 .4em; border-radius: 4px; background: rgba(18, 49, 47, .94); line-height: 1.1; }
+.buy-name { flex: 1; min-width: 0; } .buy-name b { display: block; font-size: 1.08em; white-space: nowrap; } .buy-item small { display: block; white-space: nowrap; font-size: .84em; color: #b7c4b8; } .buy-price { display: grid; justify-items: end; gap: .15em; } .buy-price small { font-weight: 700; white-space: nowrap; }
+.buy-item.money, .buy-item.side { background: rgba(10, 23, 22, .6); color: #93a59b; } .buy-item.money small, .buy-item.side small { color: #93a59b; } .buy-item.money .buy-price small { color: #ee8a70; } .buy-item.owned { background: rgba(143, 208, 200, .15); } .buy-item.owned .buy-price small { color: var(--blue); }
+.buy-item.on { box-shadow: 0 0 0 2px var(--tile); } .buy-item.on:not(.money, .side, .owned) { background: var(--red); color: #fff6ea; } .buy-item.on:not(.money, .side, .owned) small { color: #fff6ea; }
+.buy footer { display: grid; grid-template-columns: 1fr 2fr auto; gap: 2em; min-height: 8em; padding: .9em 2.3vw 1em; background: var(--deep); border-top: 1px solid var(--line); } .buy footer h3 { margin-bottom: .3em; } .buy footer .none { color: var(--dim); }
+.buy-team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1em; line-height: 1.2; } .buy-team b { display: block; color: var(--ours); } .buy-team span { font-size: .92em; } .buy-keys { display: grid; align-content: start; gap: .5em; } .buy-keys kbd { margin-right: .4em; }
+.buy-cursor { position: absolute; left: 0; top: 0; width: 1.5em; height: 1.5em; pointer-events: none; background: #fff; clip-path: polygon(0 0, 0 82%, 24% 62%, 40% 98%, 56% 90%, 41% 56%, 72% 56%); filter: drop-shadow(0 1px 2px #000); }
+
+/* resultado */
+.bomb-result .photo::after { background: rgba(10, 23, 22, .84); } .bomb-sheet { position: relative; z-index: 1; min-height: 100%; display: grid; align-content: center; gap: 1.5em; padding: 3vh 4.7vw; } .bomb-sheet header { display: flex; justify-content: space-between; align-items: center; } .bomb-sheet .sign h1 { font-size: 3.1em; } .bomb-sheet .big-score { font-size: 6em; }
+.bomb-tables { display: grid; grid-template-columns: 1fr 17em; gap: 2.2em; } .bomb-tables .score-table:only-child { grid-column: 1 / -1; } .bomb-sheet .plate { background: rgba(10, 23, 22, .82); } .bomb-sheet .actions { display: flex; gap: .7em; }
+.mine h2 { height: 2.3em; display: flex; align-items: flex-end; padding-bottom: .15em; border-bottom: 3px solid var(--sodium); font-size: 1.3em; line-height: 1.2; font-weight: 800; } .mine li { display: flex; justify-content: space-between; padding: .5em 0; border-bottom: 1px solid var(--line); }
+@media (max-height: 640px) { .buy-item { height: 2.8em; } .buy footer { min-height: 6em; } }

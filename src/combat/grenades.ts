@@ -155,11 +155,10 @@ const BLAST = 280;
 /** O jogador sente menos a própria granada: a três metros, sobrevive ferido. */
 export const SELF_BLAST = 0.55;
 
-export function blastDamage(dist: number): number {
-  const r = GRENADES.frag.radius;
+export function blastDamage(dist: number, { radius: r, power }: { radius: number; power: number } = { radius: GRENADES.frag.radius, power: 1 }): number {
   if (dist >= r) return 0;
   const k = Math.min(1, (r - dist) / (r - LETHAL));
-  return BLAST * k * k;
+  return BLAST * power * k * k;
 }
 
 /** Alvo em pé: pés e altura. */

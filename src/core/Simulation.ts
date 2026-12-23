@@ -2,7 +2,7 @@ import { applyDamage, damageAtDistance } from '../combat/damage';
 import { blastDamage, exposure, facing, flashStrength, GrenadeSystem, launch, SELF_BLAST, stunSeconds, type GrenadeSignal, type ThrowKind } from '../combat/grenades';
 import { isBehind, type Swing } from '../combat/melee';
 import { GUARD_BLAST, ricochet, shieldHit } from '../combat/shield';
-import { blastDir, dazeSeconds, shockStrength, shoveSpeed, staggerSeconds, throwSpeed } from '../combat/shock';
+import { blastDir, BOMB_BLAST, dazeSeconds, FRAG_BLAST, shockStrength, shoveSpeed, staggerSeconds, throwSpeed, type Blast } from '../combat/shock';
 import type { GrenadeId } from '../data/grenades';
 import type { GunId, WeaponId } from '../data/weapons';
 import type { EnemyDef } from '../data/enemies';
@@ -44,7 +44,10 @@ const SWEEP: readonly (readonly [number, number])[] = [[0, 0], [0.5, 0], [-0.5, 
 export type SimStatus = 'running' | 'won' | 'lost' | 'over';
 
 /** Autor de um dano e com o quê. */
-export interface Author { who: TargetView; weapon: WeaponId | GrenadeId }
+export interface Author { who: TargetView; weapon: WeaponId | GrenadeId | 'bomb' }
+/** A bomba do ponto não é de ninguém e fere os dois times. */
+const BOMB_ID = -100;
+const BOMB: Author = { who: { id: BOMB_ID, team: 1, pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, eyeY: 0, crouched: false, alive: false, safe: false }, weapon: 'bomb' };
 
 type Me = TargetView & { eyeY: number; crouched: boolean; alive: boolean; safe: boolean };
 /** Uma pessoa na partida e o que só interessa a ela. */
@@ -150,6 +153,11 @@ export class Simulation {
         revive: (at: P3, yaw: number, i = 0) => { const h = this.humans[i]!; h.player.respawn(at, yaw); this.sync(h); },
         finish: () => { this.status = 'over'; },
         equip: (o: Outfit) => p.equip(o, this.emit),
+        explode: (at: P3) => {
+          const p = { x: at.x, y: at.y + 0.6, z: at.z };
+          this.blast(p, BOMB, BOMB_BLAST);
+          this.noise(this.me, Infinity, p, BURST_LOUD);
+        },
         bench: () => { p.health = 0; p.fall(); this.targets.length = 0; this.sync(this.humans[0]!); },
       };
       if ('mode' in mode) this.bomb = new BombPlay(mode, world); else this.match = this.rules = new TeamMatch(mode, world, crew);
@@ -171,7 +179,7 @@ export class Simulation {
   get mode(): TeamMatch | BombPlay | null { return this.rules ?? this.bomb; }
   private get friendly(): boolean { return this.mode?.config.friendlyFire ?? false; }
   /** Quem ataca pode ferir alguém deste time. */
-  private harms(by: TargetView, team: Team): boolean { return by.team !== team || this.friendly; }
+  private harms(by: TargetView, team: Team): boolean { return by.id === BOMB_ID || by.team !== team || this.friendly; }
   /** O que barra o tiro e a faca de uma pessoa. */
   private aimMask(h: Human): number {
     const mate = h.me.team === 0 ? G.ALLY | G.PLAYER : G.ENEMY | G.RIVAL, base = h.me.team === 0 ? PLAYER_SHOT_MASK : ENEMY_SHOT_MASK;
@@ -305,31 +313,31 @@ export class Simulation {
     this.noise(me, s.id === 'smoke' ? SMOKE_NOISE : Infinity, s.p, s.id === 'smoke' ? 1 : BURST_LOUD);
   }
 
-  private blast(at: P3, by: Author = { who: this.me, weapon: 'frag' }): void {
+  private blast(at: P3, by: Author = { who: this.me, weapon: 'frag' }, b: Blast = FRAG_BLAST): void {
     this.fixtures.blast(at, by);
     for (const e of this.enemies) {
       // Sem fogo amigo, o time de quem detonou não se fere.
       if (!e.alive || e.safe || !this.harms(by.who, e.team)) continue;
-      const { near, shown } = exposure(this.phys, at, e.body3), dmg = blastDamage(near) * shown;
+      const { near, shown } = exposure(this.phys, at, e.body3), dmg = blastDamage(near, b) * shown;
       // Parede inteira na frente: nem estilhaço nem sopro.
       if (!shown) continue;
       const c = { x: e.pos.x, y: e.pos.y + e.def.height * 0.55, z: e.pos.z }, dir = blastDir(at, c), bulk = e.def.kind === 'heavy' ? 0.7 : 1;
-      if (dmg > 0) this.hurtEnemy(e.id, dmg, false, c, dir, false, by, throwSpeed(near) * bulk);
-      const s = e.alive ? shockStrength(near, shown) : 0, seconds = staggerSeconds(s), v = shoveSpeed(s) * bulk;
+      if (dmg > 0) this.hurtEnemy(e.id, dmg, false, c, dir, false, by, throwSpeed(near, b) * bulk);
+      const s = e.alive ? shockStrength(near, shown, b) : 0, seconds = staggerSeconds(s), v = shoveSpeed(s) * bulk;
       if (seconds > 0) { e.shove(dir.x * v, dir.z * v, seconds); this.emit({ type: 'enemyStunned', id: e.id, seconds }); }
     }
-    for (const h of this.humans) if (h.player.alive) this.blastPlayer(h, at, by);
+    for (const h of this.humans) if (h.player.alive) this.blastPlayer(h, at, by, b);
   }
 
   /** Dano, empurrão e atordoamento. Atrás de parede sobra só o abalo. */
-  private blastPlayer(h: Human, at: P3, by: Author): void {
-    const p = h.player, { near, shown } = exposure(this.phys, at, p), own = blastDamage(near) * shown * (by.who === h.me ? SELF_BLAST : 1);
+  private blastPlayer(h: Human, at: P3, by: Author, b: Blast): void {
+    const p = h.player, { near, shown } = exposure(this.phys, at, p), own = blastDamage(near, b) * shown * (by.who === h.me ? SELF_BLAST : 1);
     const covered = p.guarding && facing(p.yaw, 0, p.pos, { x: at.x, y: p.pos.y, z: at.z }) > 0.35;
     const c = { x: p.pos.x, y: p.pos.y + p.height * 0.55, z: p.pos.z };
-    if (own > 0) this.hurtPlayer(h, own * (covered ? GUARD_BLAST : 1), at, undefined, blastDir(at, c), by, throwSpeed(near));
+    if (own > 0) this.hurtPlayer(h, own * (covered ? GUARD_BLAST : 1), at, undefined, blastDir(at, c), by, throwSpeed(near, b));
     if (!p.alive || !this.open(h, by.who)) return;
     const dist = shown ? near : Math.hypot(c.x - at.x, c.y - at.y, c.z - at.z);
-    const strength = shockStrength(dist, shown) * (covered ? 0.6 : 1), dir = blastDir(at, c), v = shown ? shoveSpeed(strength) : 0;
+    const strength = shockStrength(dist, shown, b) * (covered ? 0.6 : 1), dir = blastDir(at, c), v = shown ? shoveSpeed(strength) : 0;
     if (dazeSeconds(strength) <= 0) return;
     if (v > 0) p.shove(dir.x * v, dir.y * v, dir.z * v);
     h.emit({ type: 'shocked', strength, from: { ...at } });
@@ -450,7 +458,7 @@ export class Simulation {
     const res = applyDamage(e, amount);
     this.emit({ type: 'enemyHit', id, p: at, head, killed: res.killed, armored, blade, dir, dealt: res.dealt, by: by.who.id });
     // Bala de aliado dói, mas não vira briga.
-    if (!res.killed) { if (e.team !== by.who.team) e.onDamaged(by.who); return; }
+    if (!res.killed) { if (e.team !== by.who.team && by.who.id !== BOMB_ID) e.onDamaged(by.who); return; }
     e.die(this.phys);
     this.mode?.fell(e, by, head);
     const mine = this.reward(by.who, e.team);

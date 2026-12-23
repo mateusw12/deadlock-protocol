@@ -6,6 +6,9 @@ const LIMIT = Math.PI / 2 - 0.02;
 /** Alguns navegadores soltam saltos enormes ao travar o cursor. Passado o começo (ms desde o primeiro movimento da captura), um valor alto é giro real: com FPS baixo, o quadro inteiro chega num evento só. */
 export const falseJump = (dx: number, dy: number, since: number): boolean => since < 100 && Math.max(Math.abs(dx), Math.abs(dy)) > 400;
 
+/** Janela do jogo que usa o teclado e o mouse sem soltar o cursor. */
+export interface Panel { key(code: string): boolean; move(dx: number, dy: number): void; click(): void }
+
 /** Teclado e mouse. Nunca deixa comando preso: perder foco ou cursor zera tudo. */
 export class Input {
   readonly state: PlayerInput = emptyInput();
@@ -13,6 +16,9 @@ export class Input {
   /** Fator de sensibilidade ao mirar. */
   zoom = 1;
   onPause: (() => void) | null = null;
+  onBuy: (() => void) | null = null;
+  /** Enquanto houver um, números, movimento e cliques do mouse são dele. */
+  panel: Panel | null = null;
   private readonly keys = new Set<string>();
   private crouchToggle = false;
   /** Hora do primeiro movimento desta captura. */
@@ -106,6 +112,7 @@ export class Input {
       case 'quick': s.quick = true; break;
       case 'last': s.slot = 'last'; break;
       case 'inspect': s.inspect = true; break;
+      case 'buy': this.onBuy?.(); break;
       case 'crouchToggle': this.crouchToggle = !this.crouchToggle; break;
     }
     this.keys.add(code);
@@ -116,13 +123,14 @@ export class Input {
     if (!this.active) return;
     if (e.code === 'Escape') { this.onPause?.(); return; }
     if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'F1'].includes(e.code) || e.ctrlKey || actionOf(this.settings.keys, e.code)) e.preventDefault();
-    if (!e.repeat) this.press(e.code);
+    if (!e.repeat && !this.panel?.key(e.code)) this.press(e.code);
   };
   private readonly up = (e: KeyboardEvent): void => { this.keys.delete(e.code); if (this.active) this.refresh(); };
   private readonly move = (e: MouseEvent): void => {
     if (!this.locked) return;
     this.firstMove ??= e.timeStamp;
     if (!this.active || falseJump(e.movementX, e.movementY, e.timeStamp - this.firstMove)) return;
+    if (this.panel) { this.panel.move(e.movementX, e.movementY); return; }
     const k = 0.0021 * this.settings.sensitivity * this.zoom;
     this.state.yaw -= e.movementX * k;
     this.state.pitch = Math.max(-LIMIT, Math.min(LIMIT, this.state.pitch - e.movementY * k * (this.settings.invertY ? -1 : 1)));
@@ -132,6 +140,7 @@ export class Input {
     // Botões laterais e do meio não voltam a página nem ligam a rolagem.
     if (e.button !== 0) e.preventDefault();
     const code = `Mouse${e.button}`;
+    if (this.panel && e.type === 'mousedown') { if (e.button === 0) this.panel.click(); return; }
     if (e.type === 'mousedown') this.press(code); else { this.keys.delete(code); this.refresh(); }
   };
   private readonly wheel = (e: WheelEvent): void => { if (this.active && Math.abs(e.deltaY) > 5) this.state.slot = e.deltaY > 0 ? 'next' : 'prev'; };

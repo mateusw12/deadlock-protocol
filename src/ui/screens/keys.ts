@@ -8,7 +8,7 @@ const LABEL: Record<Action, readonly [string, string?]> = {
   forward: ['Andar para a frente'], back: ['Andar para trás'], left: ['Andar para a esquerda'], right: ['Andar para a direita'],
   sprint: ['Correr'], crouch: ['Agachar', 'Enquanto segura'], crouchToggle: ['Agachar fixo', 'Um toque liga, outro desliga'], jump: ['Pular'],
   fire: ['Disparar', 'Com a faca, corta; com a granada, arremessa longe'], aim: ['Mirar', 'Com a faca, estoca; com a granada, arremessa perto'], reload: ['Recarregar'], inspect: ['Examinar a faca'], interact: ['Interagir'],
-  primary: ['Arma principal'], secondary: ['Arma secundária'], knife: ['Faca'], grenade: ['Granada', 'De novo, troca o tipo'], quick: ['Arremesso direto', 'Sem sacar a granada'], last: ['Último equipamento'], scores: ['Placar', 'Só na Partida Livre'],
+  primary: ['Arma principal'], secondary: ['Arma secundária'], knife: ['Faca'], grenade: ['Granada', 'De novo, troca o tipo'], quick: ['Arremesso direto', 'Sem sacar a granada'], last: ['Último equipamento'], buy: ['Loja da rodada', 'Só no modo com bomba'], scores: ['Placar', 'Só nas partidas em times'],
 };
 const GROUPS: readonly (readonly [string, readonly Action[]])[] = [
   ['Movimento', ACTIONS.slice(0, ACTIONS.indexOf('fire'))],
