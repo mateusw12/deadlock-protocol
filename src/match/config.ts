@@ -1,10 +1,10 @@
 import type { LevelDef } from '../levels/types';
 import { SQUAD_IDS, type SquadId } from './squads';
 
-export type BotSkill = 'easy' | 'normal' | 'hard';
+export type BotSkill = 'easy' | 'normal' | 'hard' | 'extreme';
 export const MINUTES = [3, 5, 10, 15] as const;
-export const SKILLS: readonly BotSkill[] = ['easy', 'normal', 'hard'];
-export const SKILL_LABEL: Record<BotSkill, string> = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil' };
+export const SKILLS: readonly BotSkill[] = ['easy', 'normal', 'hard', 'extreme'];
+export const SKILL_LABEL: Record<BotSkill, string> = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil', extreme: 'Muito difícil' };
 export const MAX_TEAM = 8;
 
 export interface MatchConfig {
@@ -47,6 +47,7 @@ const DIFFICULTY: Record<BotSkill, LevelDef['difficulty']> = {
   easy: { reaction: 1.7, accuracy: 0.6, health: 1 },
   normal: { reaction: 1, accuracy: 1, health: 1 },
   hard: { reaction: 0.6, accuracy: 1.45, health: 1 },
+  extreme: { reaction: 0.35, accuracy: 2, health: 1 },
 };
 
 /** O cenário sem nada da campanha: portões abertos, sem objetivos, terminais nem inimigos marcados. */
