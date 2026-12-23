@@ -195,6 +195,8 @@ const Z = new Vector3(0, 0, 1);
 /** Punho 0-2, dedos 3-18, polegar 19-23. */
 const SIZE = 24;
 const THUMB = 19;
+/** Torção da base do polegar, em graus, a partir da qual a luva dobra sobre a costura. */
+const THUMB_TWIST = 16;
 
 const v = new Vector3(), a = new Vector3(), q = new Quaternion(), q2 = new Quaternion(), m = new Matrix4(), held = new Matrix4(), one = new Vector3(1, 1, 1);
 
@@ -213,6 +215,11 @@ class Fit {
     this.at.lerp(o.at, k); this.turn.slerp(o.turn, k);
     for (let i = 0; i < SIZE; i++) this.bend[i]! += (o.bend[i]! - this.bend[i]!) * k;
     return this;
+  }
+  /** Alivia a base do polegar quando a pose torce demais, na mesma direção. */
+  easeThumb(): void {
+    const b = this.bend, k = THUMB_TWIST / Math.max(THUMB_TWIST, b[THUMB]!);
+    for (let i = 0; i < 3; i++) b[THUMB + i]! *= k;
   }
   /** Dobra ou estica um dedo: base, meio e ponta. */
   curl(finger: number, base: number, mid: number, tip: number): void {
@@ -293,7 +300,7 @@ export class HandRig {
   private take(p: WeaponHands, melee: boolean): void {
     this.grip.right.set(p.right); this.grip.left.set(p.left);
     this.hasReload = p.reload !== undefined; this.hasSpin = p.spin !== undefined;
-    if (p.reload) this.grip.reload.set(p.reload);
+    if (p.reload) this.grip.reload.set(p.reload).easeThumb();
     if (p.spin) this.grip.spin.set(p.spin);
     this.melee = melee;
     this.trigger = 0;
