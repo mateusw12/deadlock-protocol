@@ -12,6 +12,7 @@ Pedido do dono em 23/12/2026:
 | Memória de vídeo | Mínimo 1 GB, recomendado 2 GB, gráficos no máximo em até 4 GB |
 | Taxa de quadros | 30 FPS no mínimo exigido, 60 ou mais no recomendado |
 | Modo de vídeo | **Qualidade:** trava em 60 FPS. **Desempenho:** sem trava, ou no limite que o jogador escolher |
+| Modos | **Só Partida Livre, sem campanha.** O jogador configura modo, cenário, tamanho de cada time (1 a 8, com bots nas vagas) e condição de vitória |
 | Regras | Portadas da versão web com os mesmos valores e testes |
 | Telas | Refeitas, com distribuição melhor e paleta nova |
 | Fases | Refeitas em qualidade e desenho, no padrão de mapas competitivos, e fases novas |
@@ -40,7 +41,7 @@ São metas. O número medido entra aqui ao fim de cada etapa. Máquina de teste:
 | Render | **URP**, com Forward+ | O Unity não planeja recursos novos para o HDRP. O URP também roda em placa integrada e no Steam Deck |
 | Licença | Unity Personal | Gratuita com receita e investimento de até US$ 200 mil em 12 meses; tela "Made with Unity" opcional |
 | Plataforma | Windows 64 bits primeiro; Steam Deck pelo Proton, sem versão Linux própria | Uma só versão para manter |
-| Jogadores | **Decidido em 22/12/2026:** solo e cooperativo de 2 a 4 já na primeira versão em Unity | A simulação já nasce com várias pessoas e anfitrião decidindo; o transporte entra na etapa F |
+| Jogadores | **Decidido em 23/12/2026:** só Partida Livre, sozinho com bots ou com outras pessoas | A simulação já nasce com várias pessoas e anfitrião decidindo; o transporte entra na etapa F |
 | Repositório | Pasta `unity/` ao lado da versão web, com Git LFS para arte | As duas versões usam os mesmos dados e modelos |
 
 ## 2. O que se aproveita
@@ -119,30 +120,31 @@ As marcas ficam até o fim da fase, dentro de um limite por qualidade gráfica. 
 
 ### 4.4 Quantidade de jogadores
 
-| Modo | Jogadores | Recomendação |
+A versão Unity não tem campanha. Na Partida Livre, cada modo tem suas opções:
+
+| Modo | Vitória | Opções |
 |---|---|---|
-| Campanha solo | 1 | Sempre disponível, sem internet |
-| **Campanha cooperativa** | **2 a 4** | **Primeira versão com rede.** Usa as mesmas fases e inimigos, e o custo é baixo |
-| Sobrevivência cooperativa | 2 a 4 | Logo depois, nas mesmas fases |
-| Competitivo | 5 contra 5 | Só depois do lançamento, se houver público |
+| Equipes | Mais abates quando acaba o tempo, ou primeiro time a chegar ao limite | 3, 5, 10, 15 min ou sem limite; 25, 50, 75, 100 abates ou sem limite. Um dos dois é obrigatório |
+| Bomba | Primeiro a vencer o número de rodadas | 4, 7, 10 ou 13 vitórias; rodada de 75, 105 ou 150 s; dinheiro inicial de 800, 2400 ou 9000 |
+
+Nos dois: 1 a 8 por time, com tamanhos que podem ser diferentes, bots nas vagas, nível dos bots e fogo amigo.
 
 - **Conexão:** um jogador hospeda a partida pela rede da Steam, com convite de amigos. Não exige servidor próprio.
 - **Base técnica:** Netcode for GameObjects, com o anfitrião decidindo dano, inimigos, economia e destruição.
 - **Destruição e clima em rede:** só trafegam o evento e a semente. Cada máquina simula os pedaços pequenos por conta própria, e apenas objetos que servem de cobertura são sincronizados.
-- **Dificuldade:** quantidade e resistência dos inimigos sobem com o número de jogadores. O dinheiro é individual.
-- **Queda e entrada:** aliado caído pode ser levantado, e é possível entrar com a partida em andamento no início de cada objetivo.
+- **Entrada:** é possível entrar com a partida em andamento, no lugar de um bot.
 
-O competitivo fica para depois porque exige servidor dedicado, proteção contra trapaça, mapas equilibrados e público suficiente para formar partidas.
+Partida ranqueada fica para depois do lançamento: exige servidor dedicado, proteção contra trapaça e público suficiente.
 
-**Decidido:** o cooperativo de 2 a 4 faz parte da primeira versão. Toda regra, inimigo, objeto destrutível e clima é feito para rede desde o começo, e o modo solo roda como uma partida hospedada localmente com um jogador.
+**Decidido:** toda regra, objeto destrutível e clima é feito para rede desde o começo, e jogar sozinho é uma partida hospedada localmente com um jogador e bots.
 
 ### 4.5 Fases maiores
 
 Hoje o Galpão 12 ocupa cerca de 94 × 122 m. Esticar o mapa só aumentaria a caminhada, então o crescimento vem de áreas novas com função:
 
 - **Alvo inicial:** de duas a três vezes a área jogável de hoje, confirmado na etapa D.
-- **Estrutura:** de três a cinco setores por fase, ligados por pelo menos duas rotas, com um atalho que se abre depois.
-- **Cooperativo:** corredores e portas mais largos, coberturas para quatro pessoas e objetivos que podem ser divididos.
+- **Estrutura:** de três a cinco setores por fase, ligados por pelo menos duas rotas.
+- **Times:** corredores e portas largos o bastante para até 8 por time.
 - **Combate:** trechos curtos, médios e longos em cada fase, para que todas as armas tenham utilidade.
 - **Desempenho:** setores carregados e descarregados por proximidade, com oclusão entre eles.
 
@@ -195,14 +197,14 @@ Destruição em três níveis, marcas e clima (seção 4), começando pelo Galp�
 
 ### Etapa F. Rede
 
-Cooperativo de 2 a 4 e modo bomba entre pessoas, com o anfitrião decidindo.
+Os dois modos entre pessoas, com bots nas vagas e o anfitrião decidindo.
 *Pronto quando:* duas máquinas terminam uma partida juntas.
 
 ### Etapa G. Steam, teste e lançamento
 
 Convites, conquistas, salvamento na nuvem, tela do Steam Deck, playtest, demo e lançamento.
 
-**Metas de desempenho, a medir e não a prometer:** as da seção 0, e 40 a 60 FPS no Steam Deck. O pior caso do teste é uma granada em área cheia de objetos, com chuva e quatro jogadores.
+**Metas de desempenho, a medir e não a prometer:** as da seção 0, e 40 a 60 FPS no Steam Deck. O pior caso do teste é uma granada em área cheia de objetos, com chuva e 8 contra 8.
 
 **Limites iniciais por qualidade, a ajustar na etapa E** (Ultra usa os de Alta com o dobro de marcas)**:**
 
@@ -217,10 +219,10 @@ Vai ser preciso um segundo PC para testar a rede.
 
 ## 6. O que falta para vender na Steam
 
-As cinco fases de hoje são curtas para um jogo pago. Fases maiores e cooperativo ajudam a justificar um preço. Antes de definir, vale decidir entre estes caminhos:
+Sem campanha, o jogo depende dos modos, dos mapas e de jogar com amigos. Antes de definir o preço, vale decidir entre estes caminhos:
 
-- **Gratuito ou bem barato**, com a campanha atual;
-- **Pago**, com fases ampliadas, cooperativo, sobrevivência, chefe e mais tipos de inimigo;
+- **Gratuito ou bem barato**, com os dois modos e sete mapas;
+- **Pago**, com mais modos, mais mapas e partidas pela Steam;
 - **Demo gratuita** primeiro, para medir interesse pela lista de desejos.
 
 ## 7. Publicação na Steam

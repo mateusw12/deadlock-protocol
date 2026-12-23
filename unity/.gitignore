@@ -20,3 +20,6 @@
 *.unityproj
 /Assets/StreamingAssets/aa*
 crashlytics-build.properties
+
+# Registros do plugin Coplay (MCP)
+/Packages/Coplay/
