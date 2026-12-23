@@ -151,5 +151,19 @@ export function dynamicMaterial<T extends MeshStandardMaterial>(m: T, cube: Ambi
   return m;
 }
 
+/** Troca o verde da manga por `color` e deixa a luva como está; dobras e costuras continuam pelo brilho da textura. Chamar depois de `dynamicMaterial`. */
+export function dyeSleeves(m: MeshStandardMaterial, color: string): void {
+  const base = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, gl) => {
+    base.call(m, sh, gl);
+    sh.uniforms.uDye = { value: new Color(color) };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uDye;').replace('#include <map_fragment>', `#include <map_fragment>
+      float top = max( diffuseColor.r, diffuseColor.g );
+      float cloth = smoothstep( 0.15, 0.35, ( min( diffuseColor.r, diffuseColor.g ) - diffuseColor.b ) / max( top, 0.001 ) );
+      diffuseColor.rgb = mix( diffuseColor.rgb, uDye * top / 0.127, cloth );`);
+  };
+  m.customProgramCacheKey = () => 'sleeves';
+}
+
 export const isStandard = (m: Material): m is MeshStandardMaterial => (m as MeshStandardMaterial).isMeshStandardMaterial === true;
 export const tmpColor = new Color();

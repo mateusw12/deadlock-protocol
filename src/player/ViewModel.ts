@@ -1,7 +1,7 @@
 import { AdditiveBlending, CanvasTexture, Euler, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Scene, Vector3, type Texture } from 'three';
 import { clone as cloneTree } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { AssetManager } from '../assets/AssetManager';
-import { AmbientCube, dynamicMaterial } from '../assets/shading';
+import { AmbientCube, dyeSleeves, dynamicMaterial } from '../assets/shading';
 import type { MeleeKind, SwingSide } from '../combat/melee';
 import type { GrenadeId } from '../data/grenades';
 import { WEAPONS, type WeaponId } from '../data/weapons';
@@ -101,8 +101,8 @@ export class ViewModel {
     this.scene.add(this.dot);
   }
 
-  async load(assets: AssetManager, ids: readonly WeaponId[], grenades: readonly GrenadeId[] = [], shield = false): Promise<void> {
-    const prep = (o: Object3D): Object3D => {
+  async load(assets: AssetManager, ids: readonly WeaponId[], grenades: readonly GrenadeId[] = [], shield = false, sleeve: string | null = null): Promise<void> {
+    const prep = (o: Object3D, dye: string | null = null): Object3D => {
       const c = cloneTree(o);
       c.traverse((n) => {
         const m = n as Mesh;
@@ -111,13 +111,14 @@ export class ViewModel {
         const src = m.material as MeshStandardMaterial;
         if (src.name === 'glass' || m.name.startsWith('lens')) { m.material = new MeshBasicMaterial({ color: 0x6fa0b0, transparent: true, opacity: 0.07, depthWrite: false }); return; }
         const mat = dynamicMaterial(src.clone(), this.cube, 1.25);
+        if (dye) dyeSleeves(mat, dye);
         this.mats.push(mat);
         m.material = mat;
       });
       return c;
     };
     const [arms, ...guns] = await Promise.all([assets.model('models/weapons/arms.glb', true), ...ids.map((i) => assets.model(`models/weapons/${i}.glb`, true))]);
-    this.hands = new HandRig(prep(arms!));
+    this.hands = new HandRig(prep(arms!, sleeve));
     this.hands.setWeapon(this.current);
     this.rig.add(this.hands.root);
     this.left = this.hands.root.getObjectByName('hand_l');

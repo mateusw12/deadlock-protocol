@@ -14,7 +14,7 @@ import { LevelView } from '../levels/LevelView';
 import type { LevelDef } from '../levels/types';
 import { freeLevel, type MatchConfig } from '../match/config';
 import { profileOf } from '../match/roster';
-import { sidesOf } from '../match/squads';
+import { sidesOf, SQUADS } from '../match/squads';
 import { RESPAWN } from '../match/TeamMatch';
 import type { LevelOutcome } from '../persistence/economy';
 import type { SaveData } from '../persistence/save';
@@ -154,7 +154,7 @@ export class Game {
     const guns: WeaponId[] = primary ? [save.sidearm, save.melee, primary] : [save.sidearm, save.melee];
     const models = {} as Record<GrenadeId, Object3D>;
     await Promise.all([
-      view.load(this.renderer.gl), vm.load(this.assets, guns, GRENADE_LIST.map((g) => g.id), save.shield),
+      view.load(this.renderer.gl), vm.load(this.assets, guns, GRENADE_LIST.map((g) => g.id), save.shield, match ? SQUADS[match.squad].sleeve : null),
       ...GRENADE_LIST.map(async ({ id }) => { models[id] = await this.assets.model(`models/grenades/${id}.glb`, true); }),
       ...bodies.map((b) => this.assets.model(`models/enemies/${b}.glb`, !match)),
       ...kinds.map((k) => this.assets.model(`models/weapons/${ENEMY_WEAPON[k]}.glb`, true)),
