@@ -35,6 +35,8 @@ npm run preview    # serve o dist/ para conferir
 
 Todas podem ser trocadas em Configurações, na aba Teclas, inclusive por botões do mouse; só Esc e a roda são fixos.
 
+Sangue (gotas, respingos e poças) liga e desliga em Configurações, na aba Vídeo, e vale na hora, até no meio da partida.
+
 No Chrome e no Firefox, `Ctrl+W` fecha a aba e a página não consegue impedir. Para agachar e andar para a frente sem risco, use C, que liga e desliga o agachamento.
 
 ## Estrutura
@@ -42,7 +44,7 @@ No Chrome e no Firefox, `Ctrl+W` fecha a aba e a página não consegue impedir. 
 ```
 src/core         laço, renderização, entrada, configurações
 src/player       jogador e arma em primeira pessoa
-src/combat       armas, facas, granadas, escudo e dano
+src/combat       armas, facas, granadas, escudo, dano e sangue
 src/enemies      IA, navegação e modelos animados
 src/match        Partida Livre: times, nascimento, placar e regras
 src/world        portas, vidros, pneus, objetos soltos e o que explode
@@ -72,6 +74,7 @@ O que aparece além do muro nas fases a céu aberto fica em `src/levels/surround
 - `node tests/browser/flow.mjs chrome` ou `firefox`, com o `npm run dev` ligado: joga com mouse e teclado de verdade no navegador instalado (compra, tiro, recarga, pausa, reinício, progresso salvo). Para testar o build, rode `npm run preview` e defina `URL1=http://localhost:4173/`.
 - `node tests/browser/freeplay.mjs <pasta>`: configura e joga uma Partida Livre.
 - `node tests/browser/gear.mjs <pasta>`, `grenades.mjs` e `melee.mjs`: compram, usam e fotografam proteção, granadas e facas. O endereço com `?debug` vai em `URL0`.
+- `node tests/browser/blood.mjs <pasta> [qualidade]`: sangue ligado e desligado, com fotos e custo por quadro.
 - Abrir com `?debug` expõe `window.app` no console e dispensa a captura do cursor. O contador de FPS fica em Configurações → Mostrar FPS.
 
 ## Assets e luz

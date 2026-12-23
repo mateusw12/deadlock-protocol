@@ -25,6 +25,8 @@ export interface ColliderTag {
   /** Índice do vidro ou do objeto solto atingido. */
   pane?: number;
   prop?: number;
+  /** Face lisa e fixa, igual ao que se vê: aceita mancha sem ela boiar. */
+  flat?: boolean;
 }
 
 export interface RayHit { dist: number; nx: number; ny: number; nz: number; tag: ColliderTag }
@@ -65,7 +67,7 @@ export class PhysicsWorld {
       const desc = s.shape === 'cyl' ? RAPIER.ColliderDesc.cylinder(s.s[1] / 2, s.s[0] / 2) : RAPIER.ColliderDesc.cuboid(s.s[0] / 2, s.s[1] / 2, s.s[2] / 2);
       q.setFromEuler(e.set(s.rx, s.ry, s.rz));
       desc.setTranslation(s.p[0], s.p[1], s.p[2]).setRotation(q).setCollisionGroups(groups(s.collider === 'world' ? G.WORLD : G.CLIP, 0xffff));
-      this.tag(this.world.createCollider(desc), { kind: 'world', surface: surfaceOf(s.mat), enemyId: -1, head: false });
+      this.tag(this.world.createCollider(desc), { kind: 'world', surface: surfaceOf(s.mat), enemyId: -1, head: false, flat: s.visible && s.shape === 'box' });
     }
     level.props.forEach((p, i) => {
       const info = propInfo(p.id);

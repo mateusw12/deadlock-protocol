@@ -144,6 +144,14 @@ export class EnemyView {
     this.ragdoll = new Ragdoll(JOINTS.map(world), { x: this.vel.x, y: 0, z: this.vel.z }, shot, phys, this.enemy.id + Math.floor(this.phase * 7));
   }
 
+  /** Meio do tronco do corpo caído; falso enquanto ele ainda se mexe. */
+  lying(out: P3): boolean {
+    if (!this.ragdoll?.settled) return false;
+    this.ragdoll.at('hips', v1); this.ragdoll.at('neck', v2);
+    out.x = (v1.x + v2.x) / 2; out.y = (v1.y + v2.y) / 2; out.z = (v1.z + v2.z) / 2;
+    return true;
+  }
+
   update(dt: number, probes: ProbeGrid, eye: Vector3, forward: Vector3): void {
     const e = this.enemy;
     const dist = v1.set(e.pos.x, e.pos.y + 1, e.pos.z).distanceTo(eye);

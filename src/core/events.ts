@@ -27,7 +27,7 @@ export type SimEvent =
   | { type: 'reloadStart'; seconds: number }
   | { type: 'reloadEnd' }
   | { type: 'switch'; weapon: WeaponId }
-  | { type: 'enemyHit'; id: number; p: P3; head: boolean; killed: boolean; armored: boolean; blade: boolean; /** Quem acertou; -1 é o jogador. */ by: number }
+  | { type: 'enemyHit'; id: number; p: P3; head: boolean; killed: boolean; armored: boolean; blade: boolean; /** Rumo do disparo. */ dir: P3; /** Vida perdida. */ dealt: number; /** Quem acertou; -1 é o jogador. */ by: number }
   /** `power`: empurrão no corpo, em m/s. */
   | { type: 'enemyDeath'; id: number; p: P3; dir: P3; bounty: number; stealth: boolean; head: boolean; power: number; by: number }
   /** `hit` vale para o corpo e para o escudo do jogador. */

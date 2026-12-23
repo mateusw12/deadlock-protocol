@@ -350,7 +350,7 @@ export class Simulation {
     if (!e?.alive || e.safe || !this.harms(by.who, e.team)) return;
     const armored = e.armor > 0, stealth = blade && e.awareness < 1;
     const res = applyDamage(e, amount);
-    this.emit({ type: 'enemyHit', id, p: at, head, killed: res.killed, armored, blade, by: by.who.id });
+    this.emit({ type: 'enemyHit', id, p: at, head, killed: res.killed, armored, blade, dir, dealt: res.dealt, by: by.who.id });
     // Bala de aliado dói, mas não vira briga.
     if (!res.killed) { if (e.team !== by.who.team) e.onDamaged(by.who); return; }
     e.die(this.phys);

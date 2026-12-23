@@ -4,10 +4,10 @@ import type { SurfaceKind } from '../core/physics';
 import type { QualityPreset } from '../core/settings';
 import type { LevelEnv } from '../levels/types';
 
-const m4 = new Matrix4(), q = new Quaternion(), q2 = new Quaternion(), p = new Vector3(), s = new Vector3(), z = new Vector3(0, 0, 1), n = new Vector3(), up = new Vector3(0, 1, 0);
+const m4 = new Matrix4(), q = new Quaternion(), q2 = new Quaternion(), p = new Vector3(), s = new Vector3(), z = new Vector3(0, 0, 1), n = new Vector3(), up = new Vector3(0, 1, 0), x3 = new Vector3(), z3 = new Vector3();
 const ZERO = new Matrix4().makeScale(0, 0, 0);
 
-function canvasTex(size: number, draw: (c: CanvasRenderingContext2D, s: number) => void): CanvasTexture {
+export function canvasTex(size: number, draw: (c: CanvasRenderingContext2D, s: number) => void): CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   draw(c.getContext('2d')!, size);
@@ -75,13 +75,13 @@ export function makeFxTextures(): FxTextures {
 interface Part { life: number; max: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; size: number; grow: number; drag: number }
 
 /** Partículas em pool fixo: nenhuma alocação durante a partida. */
-class ParticlePool {
+export class ParticlePool {
   readonly mesh: InstancedMesh;
   private readonly parts: Part[] = [];
   private readonly alpha: InstancedBufferAttribute;
   private readonly color: InstancedBufferAttribute;
   private next = 0;
-  constructor(readonly size: number, tex: Texture, additive: boolean, private readonly streak: boolean) {
+  constructor(readonly size: number, tex: Texture, additive: boolean, private readonly streak: boolean, /** Risco sempre de frente para a câmera, mesmo voando na direção dela. */ private readonly facing = false) {
     const geo = new PlaneGeometry(1, 1);
     this.alpha = new InstancedBufferAttribute(new Float32Array(size), 1);
     this.color = new InstancedBufferAttribute(new Float32Array(size * 3), 3);
@@ -101,7 +101,8 @@ class ParticlePool {
     this.color.setXYZ(i, c.r, c.g, c.b);
     this.color.needsUpdate = true;
   }
-  update(dt: number, cam: Camera): void {
+  /** Verdadeiro enquanto houver alguma viva. */
+  update(dt: number, cam: Camera): boolean {
     let any = false;
     this.parts.forEach((a, i) => {
       if (a.life <= 0) return;
@@ -113,7 +114,14 @@ class ParticlePool {
       a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
       const t = 1 - a.life / a.max, k = a.size + a.grow * t;
       p.set(a.x, a.y, a.z);
-      if (this.streak) {
+      if (this.facing) {
+        z3.copy(cam.position).sub(p).normalize();
+        n.set(a.vx, a.vy, a.vz).addScaledVector(z3, -(a.vx * z3.x + a.vy * z3.y + a.vz * z3.z));
+        const l = n.length();
+        if (l > 0.01) n.divideScalar(l); else n.copy(up).applyQuaternion(cam.quaternion);
+        q.setFromRotationMatrix(m4.makeBasis(x3.crossVectors(n, z3), n, z3));
+        s.set(k * 0.3, k * 0.45 + l * 0.026, 1);
+      } else if (this.streak) {
         n.set(a.vx, a.vy, a.vz);
         const l = n.length();
         q.setFromUnitVectors(up, n.divideScalar(l || 1));
@@ -123,7 +131,9 @@ class ParticlePool {
       this.alpha.setX(i, this.streak ? 1 - t : (1 - t) * Math.min(1, t * 12));
     });
     if (any) { this.mesh.instanceMatrix.needsUpdate = true; this.alpha.needsUpdate = true; }
+    return any;
   }
+  clear(): void { this.parts.forEach((a, i) => { a.life = 0; this.mesh.setMatrixAt(i, ZERO); }); this.mesh.instanceMatrix.needsUpdate = true; }
   dispose(): void { this.mesh.geometry.dispose(); (this.mesh.material as ShaderMaterial).dispose(); this.mesh.dispose(); }
 }
 

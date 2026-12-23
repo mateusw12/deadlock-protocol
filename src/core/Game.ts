@@ -1,6 +1,7 @@
 import { MathUtils, Vector3, type Object3D, type Texture } from 'three';
 import { AssetManager } from '../assets/AssetManager';
 import { AudioEngine } from '../audio/AudioEngine';
+import { Blood, makeBloodTexture } from '../combat/Blood';
 import { Effects, makeFxTextures, type FxTextures } from '../combat/Effects';
 import { GrenadeEffects } from '../combat/GrenadeEffects';
 import { ENEMIES, type EnemyKind } from '../data/enemies';
@@ -49,6 +50,7 @@ interface Run {
   vm: ViewModel;
   fx: Effects;
   gfx: GrenadeEffects;
+  blood: Blood;
   scenery: FixtureView;
   flash: FlashOverlay;
   hud: Hud;
@@ -76,7 +78,7 @@ export class Game {
   stage: ((dt: number) => void) | null = null;
   /** Câmera solta, usada para capturar imagens. */
   freeCam: { p: [number, number, number]; yaw: number; pitch: number; fov?: number } | null = null;
-  private fxTex: FxTextures | null = null;
+  private fxTex: (FxTextures & { blood: Texture }) | null = null;
   private loadId = 0;
   private lastLevel = -1;
   private lastT = 0;
@@ -118,6 +120,7 @@ export class Game {
     const r = this.run;
     if (!r) return;
     r.hud.options({ minimap: s.minimap, fps: s.showFps, keys: s.keys });
+    r.blood.enable(s.blood);
     this.renderer.setup(r.view.scene, r.vm.scene, r.vm.camera, r.level.env.exposure);
     if (this.phase === 'paused') this.draw(0);
   }
@@ -141,7 +144,7 @@ export class Game {
     const primary = save.primary ?? (match && !save.shield ? 'smg' : null);
     const preset = QUALITY[this.settings.quality];
     const stats = computeStats(save.upgrades);
-    this.fxTex ??= makeFxTextures();
+    this.fxTex ??= { ...makeFxTextures(), blood: makeBloodTexture() };
     const sim = new Simulation(level, { primary, sidearm: save.sidearm, melee: save.melee, grenades: save.grenades, vest: save.vest, shield: save.shield, stats }, (Math.random() * 1e9) | 0, match);
     const view = new LevelView(level, this.assets, preset);
     const vm = new ViewModel(this.fxTex.flash);
@@ -167,12 +170,13 @@ export class Game {
     const fx = new Effects(view.scene, this.fxTex, preset, level.env, this.settings.reduceEffects);
     const reduce = this.settings.reduceEffects;
     const gfx = new GrenadeEffects({ scene: view.scene, phys: sim.phys, probes: view.probes, models, light: (at, power) => fx.muzzle(at, 1, power) }, preset, reduce);
+    const blood = new Blood({ scene: view.scene, phys: sim.phys, probes: view.probes, tex: this.fxTex }, preset, reduce, this.settings.blood);
     const scenery = new FixtureView(view, sim.fixtures, sim.phys, fx, reduce);
     const flash = new FlashOverlay(reduce);
     const hud = new Hud(level, sim.match);
     hud.el.prepend(flash.el);
     hud.options({ minimap: this.settings.minimap, fps: this.settings.showFps, keys: this.settings.keys });
-    this.run = { level, sim, view, vm, fx, gfx, scenery, flash, hud, enemies: new Map() };
+    this.run = { level, sim, view, vm, fx, gfx, blood, scenery, flash, hud, enemies: new Map() };
     this.input.clear();
     this.input.state.yaw = sim.player.yaw;
     this.input.state.pitch = 0;
@@ -241,7 +245,7 @@ export class Game {
     this.renderer.teardown();
     r.hud.el.remove();
     for (const e of r.enemies.values()) e.dispose();
-    r.scenery.dispose(); r.gfx.dispose(); r.fx.dispose(); r.vm.dispose(); r.view.dispose(); r.sim.dispose();
+    r.scenery.dispose(); r.gfx.dispose(); r.blood.dispose(); r.fx.dispose(); r.vm.dispose(); r.view.dispose(); r.sim.dispose();
     this.renderer.gl.renderLists.dispose();
   }
 
@@ -355,6 +359,7 @@ export class Game {
     vm.scene.visible = !this.freeCam && !down;
     fx.update(dt, this.clock, cam, window.innerHeight);
     gfx.update(dt, sim.grenades, k);
+    r.blood.update(dt, cam);
     this.renderer.clouds(sim.grenades.clouds, view.probes);
     r.flash.update(dt);
     r.hud.update(dt, sim, cam, this.input.scores);
@@ -419,6 +424,7 @@ export class Game {
       case 'reloadEnd': vm.stopReload(); break;
       case 'switch': vm.setWeapon(e.weapon); a.play(p.weapon.def.melee ? 'bladeDraw' : 'switch', { gain: 0.6 }); break;
       case 'enemyHit':
+        r.blood.hit(e.p, e.dir, e);
         if (e.by !== PLAYER_ID) { fx.bodyHit(e.p, e.armored, e.head); r.enemies.get(e.id)?.hit(); break; }
         {
           const mate = sim.enemies[e.id]?.team === 0;
@@ -430,10 +436,13 @@ export class Game {
         if (e.blade) { vm.jolt(); a.play('bladeFlesh', { gain: 0.8, rate: 0.92 + Math.random() * 0.16 }); }
         a.play(e.killed ? 'kill' : e.head ? 'head' : 'hit', { gain: 0.7, minGap: 0.03 });
         break;
-      case 'enemyDeath':
-        r.enemies.get(e.id)?.die({ dir: e.dir, head: e.head, power: e.power }, sim.phys);
+      case 'enemyDeath': {
+        const ev = r.enemies.get(e.id);
+        ev?.die({ dir: e.dir, head: e.head, power: e.power }, sim.phys);
+        if (ev) r.blood.body(ev);
         if (!sim.match) hud.note(`${e.stealth ? 'Abate furtivo · ' : ''}${ENEMIES[sim.enemies[e.id]!.def.kind].name}  +${e.bounty}`);
         break;
+      }
       case 'enemyShot': {
         const ev = r.enemies.get(e.id);
         ev?.shoot();
@@ -450,6 +459,7 @@ export class Game {
       case 'playerHit':
         this.hurt = Math.min(1, this.hurt + 0.25 + e.amount / 60);
         hud.hurt(e.from.x, e.from.z);
+        r.blood.self({ x: p.pos.x, y: p.eyeY - 0.3, z: p.pos.z }, e.from);
         a.play('hurt', { gain: 0.6, minGap: 0.12 });
         break;
       case 'shieldHit':
