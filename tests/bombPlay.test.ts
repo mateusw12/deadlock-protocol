@@ -16,7 +16,7 @@ import { BUY_TIME, KIT, KIT_TIME, MAX_MONEY, START_MONEY, WIN_ROUNDS } from '../
 beforeAll(() => initPhysics());
 
 const arena = ARENAS.warehouse!;
-const open = (seed: number, o: Partial<BombConfig> = {}): Simulation => new Simulation(bombLevel(getLevel(0), 'normal'), { primary: null, stats: computeStats({}) }, seed, { mode: 'bomb', skill: 'normal', side: 'attack', friendlyFire: false, watch: true, ...o });
+const open = (seed: number, o: Partial<BombConfig> = {}): Simulation => new Simulation(bombLevel(getLevel(o.level ?? 0), 'normal'), { primary: null, stats: computeStats({}) }, seed, { mode: 'bomb', level: 0, skill: 'normal', side: 'attack', friendlyFire: false, watch: true, ...o });
 const bombs = (list: readonly SimEvent[]): BombEvent[] => list.flatMap((e) => (e.type === 'bomb' ? [e.event] : []));
 const FAR = { x: 0, y: 0, z: 0 };
 /** Quem está em campo por um dos lados. */
@@ -142,8 +142,8 @@ describe('rodada', () => {
 });
 
 /** Partidas inteiras só de bots. O equilíbrio fino foi medido em centenas de rodadas; aqui só se pega o que quebrar feio. */
-it.each([11, 14])('partida só de bots, semente %i: vai até o fim, com vitórias dos dois lados', async (seed) => {
-  const sim = open(seed, { side: seed % 2 ? 'attack' : 'defense' }), { rules } = sim.bomb!, input = emptyInput();
+it.each([[0, 11], [0, 14], [2, 11], [2, 14]])('partida só de bots, cenário %i, semente %i: vai até o fim, com vitórias dos dois lados', async (level, seed) => {
+  const arena = ARENAS[getLevel(level).id]!, sim = open(seed, { level, side: seed % 2 ? 'attack' : 'defense' }), { rules } = sim.bomb!, input = emptyInput();
   const wins = { attack: 0, defense: 0 }, rest = new Map<number, { x: number; z: number; t: number }>(), astray = new Set<number>();
   let planted = 0, off = 0, alone = 0, still = 0, over: BombEvent | null = null;
   for (let i = 0; sim.status === 'running' && sim.time < 2400; i++) {

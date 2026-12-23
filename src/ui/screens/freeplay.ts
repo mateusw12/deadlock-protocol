@@ -28,23 +28,28 @@ export function squadPair(title: string, chosen: SquadId, look: (id: SquadId) =>
 /** Uma regra da partida, com o controle à direita. */
 export const optionRow = (label: string, note: string, control: HTMLElement): HTMLElement => h('div', { class: 'opt' }, h('span', {}, label, h('small', {}, note)), control);
 
+/** Linha de cenários, um por parada. `levels` são os índices oferecidos. */
+export function mapRow(levels: readonly number[], chosen: number, pick: (level: number) => void): HTMLElement {
+  const stops = levels.map((i) => {
+    const l = getLevel(i);
+    return h('button', { type: 'button', role: 'radio', class: 'halt', onclick: () => { mark(i); pick(i); } }, h('i', { 'aria-hidden': 'true' }), photo(l.id, 'halt-photo'), h('span', {}, l.name));
+  });
+  const mark = (level: number): void => stops.forEach((b, i) => b.setAttribute('aria-checked', String(levels[i] === level)));
+  mark(chosen);
+  return h('div', { class: 'halts', role: 'radiogroup', 'aria-label': 'Cenário' }, ...stops);
+}
+
 /** Monta a partida: cenário na linha de baixo, regras em cima. */
 export function freeplayScreen(app: Host, start: MatchConfig, use: { label: string; run: (c: MatchConfig) => void; back: () => void } = { label: 'Começar partida', run: (c) => app.playMatch(c), back: () => app.menu() }): ScreenDef {
   const c = { ...start }, s = app.save;
   const back = h('div', { class: 'backdrop', 'aria-hidden': 'true' }), plate = h('div', { class: 'plate' });
   const rule = h('p', { class: 'brief' });
-  const stops: HTMLButtonElement[] = [];
   const refresh = (): void => {
     const l = getLevel(c.level);
     back.replaceChildren(photo(l.id));
     plate.replaceChildren(sign(l, 'h2'));
     rule.textContent = `${versus(c)}. Quem cai volta em outro ponto, e em ${c.minutes} minutos vence o time com mais abates.`;
-    stops.forEach((b, i) => b.setAttribute('aria-checked', String(i === c.level)));
   };
-  for (let i = 0; i < LEVEL_COUNT; i++) {
-    const l = getLevel(i);
-    stops.push(h('button', { type: 'button', role: 'radio', class: 'halt', onclick: () => { c.level = i; refresh(); } }, h('i', { 'aria-hidden': 'true' }), photo(l.id, 'halt-photo'), h('span', {}, l.name)));
-  }
   const people = Array.from({ length: MAX_TEAM }, (_, i) => [i + 1, String(i + 1)] as const);
   const gear = [s.shield ? null : WEAPONS[s.primary ?? 'smg'].name, WEAPONS[s.sidearm].name, WEAPONS[s.melee].name].filter((n) => n !== null).join(', ');
   refresh();
@@ -59,7 +64,7 @@ export function freeplayScreen(app: Host, start: MatchConfig, use: { label: stri
       h('p', { class: 'hint' }, `Você leva ${gear}.${s.primary || s.shield ? '' : ` A ${WEAPONS.smg.name} é emprestada só para este modo.`} Cada abate rende ${KILL_PRIZE} para gastar na loja, na tecla ${keyName(app.settings.keys, 'buy')}. Partida livre não rende créditos.`),
       button(use.label, () => use.run(c), { cls: 'btn primary go', first: true })),
     squadPair('Escolha seu time', c.squad, (id) => SQUADS[id].look, (id) => { c.squad = id; }),
-    h('div', { class: 'halts', role: 'radiogroup', 'aria-label': 'Cenário' }, ...stops));
+    mapRow(Array.from({ length: LEVEL_COUNT }, (_, i) => i), c.level, (i) => { c.level = i; refresh(); }));
   return { el, back: use.back };
 }
 

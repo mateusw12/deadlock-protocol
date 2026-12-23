@@ -2,7 +2,7 @@
 
 ## 1. Modo principal: 5 contra 5 com bomba
 
-**Situação:** etapas 1 a 6 prontas em 23/12/2026 (`src/match/bomb/`). Joga-se pelo menu, em **Modo bomba**. Próxima: etapa 7.
+**Situação:** etapas 1 a 6 prontas em 23/12/2026 (`src/match/bomb/`), e a 7 pronta para a Avenida do Relógio. Joga-se pelo menu, em **Modo bomba**. Próxima: etapa 7.
 
 ### Decidido
 
@@ -40,11 +40,11 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 | Times, nomes e roupas | `src/match/squads.ts`, `roster.ts` | Trocar a roupa dos personagens na troca de lado |
 | Partida | `TeamMatch.ts`: mata-mata com retorno em 4 s | Regra de rodadas em arquivo próprio, sem retorno |
 | Placar | `Scoreboard.ts`: conta abates | Contar rodadas e dinheiro |
-| Nascimento | `spawns.ts`: sorteia as duas bases | Bases fixas nos outros mapas (Galpão 12 pronto em `bomb/arenas.ts`) |
-| Mapas | Cinco cenários da campanha | Marcar pontos e bases nos outros quatro (Galpão 12 pronto) |
+| Nascimento | `spawns.ts`: sorteia as duas bases | Bases fixas nos outros mapas (Galpão 12 e Avenida do Relógio prontos em `bomb/arenas.ts`) |
+| Mapas | Cinco cenários da campanha | Marcar pontos e bases nos outros três (Galpão 12 e Avenida do Relógio prontos) |
 | Bots | Procuram combate e avançam em grupo | Pronto; no difícil e no muito difícil lutam em equipe e lançam granadas (`src/enemies/doctrine.ts`) |
 | Loja | Compra na rodada, com tela própria na tecla B (`BuyMenu.ts`) | Pronto |
-| Tela | Rodadas, dinheiro, A e B, bomba, plantio, desarme, quem assiste, fim de rodada, troca de lado e resultado (`BombHud.ts`, `screens/bomb.ts`) | Trocar de mapa no resultado, quando houver mais de um |
+| Tela | Rodadas, dinheiro, A e B, bomba, plantio, desarme, quem assiste, fim de rodada, troca de lado e resultado (`BombHud.ts`, `screens/bomb.ts`) | Pronto |
 | Modelos e sons | Bomba no chão, plantada e nas costas do bot, bipe que acelera, explosão grande (`BombView.ts`) | Bomba na mão do jogador enquanto planta |
 
 ### Etapas
@@ -55,7 +55,9 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 4. **Jogador (pronta):** segurar E planta ou desarma, e enquanto isso ele não anda nem atira. A bomba caída é recolhida ao passar. Na compra fica parado na base; o que compra veste na hora. Caído, assiste a um aliado depois de 2 s: atirar passa ao próximo, mirar volta e o mouse gira a câmera. Os bots entram no ponto que ele escolher com a bomba e dão cobertura quando ele desarma. Todos começam iguais: melhorias e equipamento da campanha não valem aqui, só a faca. O escudo ficou de fora.
 5. **Tela, sons e modelo da bomba (pronta):** loja na tecla B, contagem exata da bomba para os dois times, bipe que acelera, fim de rodada, troca de lado e resultado. A explosão fere e empurra quem está a até 20 m e conta como morte pela bomba, sem abate para ninguém. Quem cai na pausa depois da rodada perde o que levava.
 6. **Menu (pronta):** **Modo bomba** é a primeira opção e abre a tela de montar a partida: time em que começa, dificuldade dos bots e fogo amigo, guardados para a próxima vez (`bombSetup`).
-7. **Outros mapas:** adaptar os que servirem, com melhoria gráfica junto.
+7. **Outros mapas (em andamento):** adaptar os que servirem, com melhoria gráfica junto. O cenário se escolhe na tela de montar a partida.
+   - **Avenida do Relógio (pronta):** ataque nasce no recuo da praça, atrás do quarteirão; defesa, no vão entre dois prédios ao norte; A no beco oeste e B no canteiro de obra a leste do cruzamento (`buildingLot`). O ataque leva cerca de 17 s até cada ponto e a defesa chega entre 1 e 4 s antes. Para isso abriram-se a viela do meio, a oeste, e a viela e o quintal a leste, que antes eram fechados. Rodadas vencidas pelo ataque, só com bots, em séries de 114 a 129 rodadas: 34% no fácil, 56% no normal, 61% no difícil e 64% no muito difícil, antes do reforço do ataque no muito difícil.
+   - **Faltam:** Estação Lameiro, Complexo Ícaro e Cais Morto.
 
 ### Pronto quando
 

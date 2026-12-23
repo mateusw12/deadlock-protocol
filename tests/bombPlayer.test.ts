@@ -31,7 +31,7 @@ class Play {
   frozen = true;
 
   constructor(side: Side, seed = 6) {
-    this.sim = new Simulation(bombLevel(getLevel(0), 'normal'), { primary: null, stats: { ...computeStats({}), startArmor: 0 } }, seed, { mode: 'bomb', skill: 'normal', side, friendlyFire: false, watch: false });
+    this.sim = new Simulation(bombLevel(getLevel(0), 'normal'), { primary: null, stats: { ...computeStats({}), startArmor: 0 } }, seed, { mode: 'bomb', level: 0, skill: 'normal', side, friendlyFire: false, watch: false });
   }
   get bomb() { return this.sim.bomb!; }
   get rules() { return this.bomb.rules; }

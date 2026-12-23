@@ -2,7 +2,7 @@
 
 FPS single-player para navegador: cinco fases, três tipos de inimigo, vinte armas de fogo e duas facas fictícias, granadas, coletes, escudo, loja e upgrades. TypeScript, Vite, Three.js (WebGL 2) e Rapier. O progresso fica no `localStorage`.
 
-Modo principal: 5 contra 5 com bomba, no Galpão 12. Próxima tarefa: levar esse modo a outros mapas. Plano e pendências em [docs/A_FAZER.md](docs/A_FAZER.md).
+Modo principal: 5 contra 5 com bomba, no Galpão 12 e na Avenida do Relógio. Próxima tarefa: levar esse modo aos outros mapas. Plano e pendências em [docs/A_FAZER.md](docs/A_FAZER.md).
 
 ## Rodar
 

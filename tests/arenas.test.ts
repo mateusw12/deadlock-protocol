@@ -3,9 +3,10 @@ import type { P3 } from '../src/core/events';
 import { initPhysics, PhysicsWorld } from '../src/core/physics';
 import { Rng } from '../src/core/rng';
 import { CELL, NavGrid } from '../src/enemies/nav';
-import { allLevels } from '../src/levels';
+import { allLevels, getLevel } from '../src/levels';
 import { ARENAS, baseSpots, floorOf, grow, inside, middle as middleOf, routes, siteAt, type Area } from '../src/match/bomb/arenas';
 import type { Side, Site } from '../src/match/bomb/BombMatch';
+import { BOMB_LEVELS, parseBomb } from '../src/match/bomb/config';
 import { PER_TEAM } from '../src/match/bomb/rules';
 import { freeLevel } from '../src/match/config';
 import { exposed } from '../src/match/spawns';
@@ -86,4 +87,10 @@ describe.each(Object.entries(ARENAS))('%s', (id, arena) => {
     }
     for (const side of SIDES) expect(siteAt(arena, middle(arena.bases[side]))).toBeNull();
   });
+});
+
+it('a escolha de mapa oferece os cenários marcados, e guardado inválido volta ao primeiro', () => {
+  expect(BOMB_LEVELS.map((i) => getLevel(i).id).sort()).toEqual(Object.keys(ARENAS).sort());
+  for (const level of BOMB_LEVELS) expect(parseBomb(JSON.stringify({ level })).level).toBe(level);
+  for (const level of [1, 99, '2', null]) expect(parseBomb(JSON.stringify({ level })).level).toBe(BOMB_LEVELS[0]);
 });

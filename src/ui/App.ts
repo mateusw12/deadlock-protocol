@@ -2,7 +2,7 @@ import { Game } from '../core/Game';
 import { loadSettings, storeSettings, type Settings } from '../core/settings';
 import type { Simulation } from '../core/Simulation';
 import { LEVEL_COUNT } from '../levels';
-import { BOMB_LEVEL, loadBomb, storeBomb, type BombConfig } from '../match/bomb/config';
+import { loadBomb, storeBomb, type BombConfig } from '../match/bomb/config';
 import { loadMatch, storeMatch, type MatchConfig } from '../match/config';
 import { Link, type LoadOrder, type RoomState } from '../net/Link';
 import type { ClientMsg } from '../net/protocol';
@@ -160,7 +160,7 @@ export class App implements Host {
   bomb(): void { this.show(bombSetup(this, loadBomb())); }
   playBomb(c: BombConfig): void {
     storeBomb(c);
-    this.board(bombLoading(this, c), BOMB_LEVEL, () => this.playBomb(c), c);
+    this.board(bombLoading(this, c), c.level, () => this.playBomb(c), c);
   }
   private board(screen: LoadingScreen, index: number, retry: () => void, mode?: MatchConfig | BombConfig, join?: () => Replica): void {
     this.retry = retry;

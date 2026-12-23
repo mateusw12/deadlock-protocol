@@ -24,6 +24,19 @@ export const ARENAS: Readonly<Record<string, Arena>> = {
       defense: { x0: 9.5, z0: -29.5, x1: 21.5, z1: -24, y: 0 },
     },
   },
+  city: {
+    sites: {
+      // Beco oeste, na boca da viela que vem da avenida.
+      A: { x0: -27.5, z0: 12, x1: -21.5, z1: 19, y: 0 },
+      // Canteiro de obra a leste do cruzamento, atrás do tapume.
+      B: { x0: 12.5, z0: 8, x1: 19.5, z1: 15, y: 0 },
+    },
+    bases: {
+      // Recuo da praça, atrás do quarteirão, e vão entre dois prédios ao norte: nenhum dos dois é visto da avenida.
+      attack: { x0: -22, z0: 50.4, x1: -13, z1: 54.4, y: 0 },
+      defense: { x0: -19, z0: -28, x1: -10, z1: -24, y: 0 },
+    },
+  },
 };
 
 /** Meio andar de folga: quem está na passarela por cima não conta. */

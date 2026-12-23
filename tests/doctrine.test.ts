@@ -103,7 +103,7 @@ describe('em campo', () => {
 describe('cerco no modo com bomba', () => {
   /** Uma rodada só de bots: quem espera parado no posto e quantos deles agachados, antes e depois de plantar. */
   const siege = async (skill: BotSkill): Promise<{ waiting: number; low: number; after: number }> => {
-    const sim = new Simulation(bombLevel(getLevel(0), skill), { primary: null, stats: computeStats({}) }, 3, { mode: 'bomb', skill, side: 'attack', friendlyFire: false, watch: true });
+    const sim = new Simulation(bombLevel(getLevel(0), skill), { primary: null, stats: computeStats({}) }, 3, { mode: 'bomb', level: 0, skill, side: 'attack', friendlyFire: false, watch: true });
     const out = { waiting: 0, low: 0, after: 0 };
     await run(sim, 420, () => undefined, () => {
       const { rules } = sim.bomb!;

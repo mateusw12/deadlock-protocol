@@ -1,7 +1,7 @@
 import { LevelBuilder } from './builder';
 import { bareTree, building, reseed, rnd, sandbags } from './kit';
 import type { LevelDef } from './types';
-import { clockSquare } from './zones';
+import { buildingLot, clockSquare } from './zones';
 
 /** Fase 3: avenida sob céu nublado, cruzamento bloqueado, prédio com telhado de comunicação. */
 export function city(): LevelDef {
@@ -25,11 +25,12 @@ export function city(): LevelDef {
   // Fechamentos.
   building(b, -14, -62, 14, -56, 4, { mat: 'plasterBlue', trim: 0xe3e6e4, shops: true }, 's');
   building(b, -52, -10, -42, 8, 5, { mat: 'plaster', trim: 0xbfb8aa, shops: true }, 'e'); building(b, 46, -10, 56, 8, 4, { mat: 'plasterRose', trim: 0xe2d6c6, shops: true }, 'w');
-  b.wall(-42, 30, -24, 30, 0, 3, 'brickPainted'); b.wall(-41, -30, -26, -30, 0, 3, 'brickPainted'); b.wall(26, -40, 44, -40, 0, 3, 'brickPainted'); b.wall(22, 30, 32, 30, 0, 3, 'brickPainted');
+  b.wall(-42, 30, -24, 30, 0, 3, 'brickPainted'); b.wall(-41, -30, -26, -30, 0, 3, 'brickPainted'); b.wall(26, -40, 44, -40, 0, 3, 'brickPainted'); b.wall(22, 30, 32, 30, 0, 3, 'brickPainted', { gaps: [{ a: 2, b: 5.4, y1: 2.7 }] });
   b.wall(-26, -56, -14, -56, 0, 3, 'concrete'); b.wall(14, -56, 28, -56, 0, 3, 'concrete'); b.wall(-26, -56, -26, -50, 0, 3, 'concrete'); b.wall(28, -56, 28, -40, 0, 3, 'concrete');
   b.wall(-24, 50, -12, 50.2, 0, 3, 'concrete'); b.wall(12, 50, 24, 50.2, 0, 3, 'concrete'); b.wall(-42, 8, -42, 30, 0, 3, 'concrete'); b.wall(44, -40, 44, -10, 0, 3, 'concrete'); b.wall(-41, -30, -41, -10, 0, 3, 'concrete');
   b.wall(-42, -9.9, -40, -9.9, 0, 3, 'concrete'); b.wall(44, -9.9, 46, -9.9, 0, 3, 'concrete'); b.wall(44, 7.9, 46, 7.9, 0, 3, 'concrete');
   b.wall(-44, 30, -42, 30, 0, 3, 'brickPainted'); b.wall(-44, 30, -44, 40, 0, 3, 'brickPainted'); b.wall(44, 30, 44, 40, 0, 3, 'brickPainted'); b.wall(-24.3, 40, -24.3, 50, 0, 4.4, 'concreteDark', { t: 0.9 }); b.wall(24.3, 40, 24.3, 50, 0, 4.4, 'concreteDark', { t: 0.9 });
+  b.floor(10, 33, 24, 36, 'concreteWorn', 0.02, 0.02);
   // Quintais dos fundos: garagens, entulho e varal.
   for (const s of [-1, 1]) {
     const x = (o: number): number => s * o;
@@ -71,11 +72,11 @@ export function city(): LevelDef {
   // Mobiliário urbano.
   for (const z of [44, 28, 12, -14, -28, -44]) for (const s of [-1, 1]) b.prop('street_lamp_01', s * 6.7, 0.14, z + s * 2, s > 0 ? 90 : -90, 1.25);
   for (const [x, z] of [[-8.4, 40], [8.2, 30], [-8.4, 24], [-8.2, -16], [-8.4, -36], [8.6, -46]] as const) bareTree(b, x, z, rnd(5.5, 7.5), 0.14);
-  b.prop('hydrant', 6.9, 0.14, 16, 90).prop('hydrant', -6.9, 0.14, -34, -90).prop('trash_can', -9.3, 0.14, 18.4, 90).prop('trashbag', -9.3, 0.14, 19.3, 0).prop('trashbag', -9, 0.14, 32.6, 50).prop('trash_can_rust', 9.4, 0.14, 34.4, -90);
-  b.prop('industrial_pastic_container', -9.4, 0.14, 32, 90, 1.7).prop('industrial_pastic_container', 9.3, 0.14, 35.4, -90, 1.7).prop('utility_box_02', -9.6, 0.14, 5.4, 90).prop('utility_box_01', 9.5, 0.14, 12, -90);
+  b.prop('hydrant', 6.9, 0.14, 16, 90).prop('hydrant', -6.9, 0.14, -34, -90).prop('trash_can', -9.3, 0.14, 21.4, 90).prop('trashbag', -9.3, 0.14, 22.3, 0).prop('trashbag', -9, 0.14, 32.6, 50).prop('trash_can_rust', 9.4, 0.14, 37, -90);
+  b.prop('industrial_pastic_container', -9.4, 0.14, 32, 90, 1.7).prop('industrial_pastic_container', 9.3, 0.14, 38.4, -90, 1.7).prop('utility_box_02', -9.6, 0.14, 5.4, 90).prop('utility_box_01', 9.5, 0.14, 12, -90);
   // Beco oeste (rota alternativa): x -28..-20, z -9..30.
-  b.floor(-28, 7, -10, 34, 'concreteWorn', 0.03, 0.03); b.prop('trash_can', -20.8, 0.03, 18.3, 0).prop('industrial_pastic_container', -27.3, 0.03, 12, 90, 1.8).prop('industrial_pastic_container', -27.3, 0.03, 13.4, 90, 1.8).crate(-22, 0.03, 32.6, 1.2, 0.3).crate(-24.5, 0.03, 17.6, 1.2, 0.1).crate(-24.3, 1.23, 17.6, 0.9, 0.4);
-  b.prop('modular_fire_escape', -27.2, 1.4, 22, 90, 0.95); b.prop('barrel_01', -26.8, 0.03, 26, 0).prop('old_tyre', -25.5, 0.03, 28.8, 0).prop('trashbag', -21, 0.03, 19.2, 30);
+  b.floor(-28, 7, -10, 34, 'concreteWorn', 0.03, 0.03); b.prop('trash_can', -17.6, 0.03, 19.5, 0).prop('industrial_pastic_container', -27.3, 0.03, 12, 90, 1.8).prop('industrial_pastic_container', -27.3, 0.03, 13.4, 90, 1.8).crate(-22, 0.03, 32.6, 1.2, 0.3).crate(-24.5, 0.03, 17.6, 1.2, 0.1).crate(-24.3, 1.23, 17.6, 0.9, 0.4);
+  b.prop('modular_fire_escape', -27.2, 1.4, 22, 90, 0.95); b.prop('barrel_01', -26.8, 0.03, 26, 0).prop('old_tyre', -25.5, 0.03, 28.8, 0).prop('trashbag', -16.6, 0.03, 19.5, 30);
   // Pátio leste atrás do prédio.
   b.floor(26, -34, 32, -9, 'concreteWorn', 0.03, 0.03); b.crate(29.5, 0.03, -14, 1.3, 0.2).crate(28.4, 0.03, -23, 1.2, 0.1).prop('ammo_crate', 27.4, 0.03, -28, 30).prop('wooden_military_crate', 30.6, 0.03, -29, 80); b.prop('portable_generator', 27, 0.03, -18.4, 80);
   // Postes e fiação.
@@ -92,6 +93,7 @@ export function city(): LevelDef {
   b.enemy('scout', 'w3', 40, 0, -1, 90, [], true).enemy('scout', 'w3', 40, 0, 1.5, 90, [], true).enemy('heavy', 'w3', 2, 0, 12.6, 0, [], true).enemy('marksman', 'w3', -2, 0, -47, 180, [], true);
   b.pickup('ammo', 24, 0.14, -27.5).pickup('armor', 13.5, 3.85, -27.5).pickup('health', -23, 0.03, 25).pickup('ammo', -22, 0, -4.6).pickup('health', 23.6, 3.85, -28).pickup('ammo', 7.9, 0.14, -41);
   clockSquare(b);
+  buildingLot(b);
 
   return b.build({
     index: 2, id: 'city', name: 'Avenida do Relógio', place: 'Centro de Vila Aurora · 11h05',

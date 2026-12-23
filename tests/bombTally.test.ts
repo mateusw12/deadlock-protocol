@@ -73,7 +73,7 @@ it('a loja mostra todos os itens à venda, uma vez só', () => {
 });
 
 it('a explosão mata quem está no ponto, dos dois times, e poupa quem está longe', () => {
-  const sim = new Simulation(bombLevel(getLevel(0), 'normal'), { primary: null, stats: { ...computeStats({}), startArmor: 0 } }, 6, { mode: 'bomb', skill: 'normal', side: 'attack', friendlyFire: false, watch: false });
+  const sim = new Simulation(bombLevel(getLevel(0), 'normal'), { primary: null, stats: { ...computeStats({}), startArmor: 0 } }, 6, { mode: 'bomb', level: 0, skill: 'normal', side: 'attack', friendlyFire: false, watch: false });
   const { rules, tally } = sim.bomb!, input = emptyInput(), step = (): void => { for (const e of sim.enemies) if (e.alive) e.stunned = 1; sim.step(input); };
   while (rules.phase === 'buy') step();
   const at = { x: sim.player.pos.x, y: sim.player.pos.y, z: sim.player.pos.z }, far = sim.enemies.filter((e) => e.team === 1);

@@ -1,5 +1,6 @@
 import type { LevelBuilder } from './builder';
-import { conveyor, hColumn } from './details';
+import { scaffold } from './clutter';
+import { cone, conveyor, hColumn, pallets, spool } from './details';
 import { bareTree, building, fence, forklift, guardhouse, labBench, mast, pallet, planter, rack, rnd, sandbags, serverRack, stall, truck, wagon } from './kit';
 
 /** Áreas que ampliam cada fase. São chamadas depois do miolo para não mudar o sorteio dele. */
@@ -197,6 +198,33 @@ export function clockSquare(b: LevelBuilder): void {
   b.enemy('scout', 'praca', -5, 0.1, 70, 180, [[-7, 66], [6, 66]]).enemy('scout', 'praca', -30, 0.1, 74, 180, [[-35, 62], [-35, 88]]).enemy('scout', 'praca', 30.6, 0.1, 74, 180, [[30.6, 65], [30.6, 88]]).enemy('heavy', 'praca', 9, 0.1, 76, 180, [[9, 70], [9, 85]]).enemy('scout', 'praca', -11, 0.1, 80, 180, [[-11, 74], [-10, 86]]);
   squareDetails(b);
   b.pickup('ammo', -35.6, 0.1, 101).pickup('health', 35.6, 0.1, 64.6).pickup('ammo', 17, 0, 54.6);
+}
+
+/** Avenida do Relógio: canteiro de obra a leste do cruzamento (x 11..30, z 7..22). Não sorteia. */
+export function buildingLot(b: LevelBuilder): void {
+  b.floor(11, 7.2, 29.9, 21.9, 'gravel', 0.03, 0.03);
+  // Tapume com sapatas; o vão central e a ponta sul dão passagem.
+  const panels = (x0: number, z0: number, x1: number, z1: number): void => {
+    b.wall(x0, z0, x1, z1, 0, 2.3, 'corrugatedTint', { t: 0.08, tint: 0x7fc4b4 });
+    const ax = x1 - x0 > z1 - z0, len = ax ? x1 - x0 : z1 - z0, n = Math.round(len / 2.2);
+    b.deco([(x0 + x1) / 2, 2.34, (z0 + z1) / 2], ax ? [len, 0.1, 0.14] : [0.14, 0.1, len], 'paintedSteel', { tint: 0xd8752a });
+    for (let i = 0; i <= n; i++) { const o = (i / n) * len, x = ax ? x0 + o : x0, z = ax ? z0 : z0 + o; b.deco([x, 1.16, z], [0.1, 2.3, 0.1], 'wood', { tint: 0xc8b490 }); b.deco([x, 0.12, z], ax ? [0.34, 0.24, 0.7] : [0.7, 0.24, 0.34], 'concrete'); }
+  };
+  panels(11, 7.4, 11, 12.4); panels(11, 15.6, 11, 19.4); panels(11.1, 7.4, 14.6, 7.4);
+  // Barracão da obra e andaime na empena.
+  b.container(14.6, 0.03, 20.5, 0xb5652a); b.deco([14.6, 1.6, 19.27], [1.5, 0.7, 0.05], 'windowDark', { unlit: true }); b.deco([14.6, 1.6, 19.29], [1.66, 0.06, 0.06], 'flat', { tint: 0xdcdad0 });
+  scaffold(b, 20.4, 0.03, 21.1, 2, 's'); scaffold(b, 28.9, 0.03, 13, 4, 'w');
+  // Cobertura dentro do canteiro: blocos, tubos de concreto, bobina e material.
+  for (const [x, z, r] of [[18.6, 7.3, 0], [20.8, 7.4, 4], [25.4, 9.6, 90]] as const) b.prop('concrete_road_barrier_02', x, 0.03, z, r);
+  for (const [x, y] of [[14.2, 0.53], [15.24, 0.53], [14.72, 1.43]] as const) { b.cyl([x, y, 10.6], 1, 2.4, 'concrete', { rx: Math.PI / 2, collider: 'none' }); for (const k of [-1.205, 1.205]) b.cyl([x, y, 10.6 + k], 0.74, 0.02, 'flat', { rx: Math.PI / 2, collider: 'none', tint: 0x1c1f20 }); }
+  b.clip(13.7, 0, 9.4, 15.74, 1.05, 11.8, 'world'); b.clip(14.3, 1.05, 9.4, 15.14, 1.93, 11.8, 'world');
+  spool(b, 24.2, 16.2, 1.5, true, 0x2b3134, 0.03); pallets(b, 18.6, 16.6, 6, 0.03);
+  for (const [x, z, n] of [[21.2, 12.4, 3], [25.6, 13.4, 4]] as const) { pallets(b, x, z, 1, 0.03); for (let i = 0; i < n; i++) for (const k of [-0.28, 0.28]) b.prop('cement_bag', x + k, 0.2 + i * 0.17, z, 90 + (i % 2) * 8, 1.15); b.clip(x - 0.6, 0.03, z - 0.5, x + 0.6, 0.2 + n * 0.17, z + 0.5, 'world'); }
+  b.container(27.9, 0.03, 19.4, 0x4f6a78, { alongZ: true });
+  for (const [x, z] of [[11.6, 12.2], [11.6, 15.8], [16.4, 7.5], [23, 7.7]] as const) cone(b, x, z, 0.03);
+  b.prop('barrel_03', 17.9, 0.03, 20.9, 0).prop('barrel_01', 18.5, 0.03, 21.3, 40).prop('portable_generator', 23, 0.03, 20.8, 10).prop('hand_truck', 11.7, 0.03, 18.6, 80);
+  // Viela e quintal que levam ao canteiro pelo sul.
+  b.prop('trashbag', 13.4, 0.02, 33.5, 20).prop('trashbag', 14.1, 0.02, 33.4, 70).prop('aircon', 18, 2.9, 33.2, 0).prop('barrel_01', 20.8, 0.02, 35.5, 0).prop('old_tyre', 23.4, 0.02, 33.6, 0);
 }
 
 /** Complexo Ícaro: garagem subterrânea ao sul (x -32..32, z 28..66). */

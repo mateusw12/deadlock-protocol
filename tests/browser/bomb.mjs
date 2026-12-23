@@ -1,7 +1,7 @@
-// Jogador no modo com bomba: compra, plantio pela tecla, queda, câmera de quem assiste, rodada nova e troca de lado. Uso: URL0='http://localhost:<porta>/?debug' node tests/browser/bomb.mjs <pasta das fotos> [qualidade]
+// Jogador no modo com bomba: compra, plantio pela tecla, queda, câmera de quem assiste, rodada nova e troca de lado. Uso: URL0='http://localhost:<porta>/?debug' node tests/browser/bomb.mjs <pasta das fotos> [qualidade] [cenário]
 import { mkdirSync } from 'node:fs';
 import { open } from './lib.mjs';
-const [out, quality = 'low'] = process.argv.slice(2);
+const [out, quality = 'low', map = 'Galpão 12'] = process.argv.slice(2);
 if (!out) throw new Error('informe a pasta de saída');
 mkdirSync(out, { recursive: true });
 const { b, p, log } = await open({ w: 1366, h: 768 });
@@ -16,8 +16,9 @@ const calm = () => on('(g, r, s) => { for (const e of s.enemies) { e.stun(600); 
 await p.evaluate((q) => { app.setSettings({ quality: q, autoResolution: false, resolution: 1 }); }, quality);
 await shot('0-menu');
 await p.getByRole('button', { name: /^Modo bomba/ }).click();
-await p.getByRole('radio', { name: /^Polícia/ }).click(); await p.getByRole('radio', { name: 'Difícil', exact: true }).click(); await shot('0b-montar');
+await p.getByRole('radio', { name: /^Polícia/ }).click(); await p.getByRole('radio', { name: 'Difícil', exact: true }).click(); await p.getByRole('radio', { name: map, exact: true }).click(); await shot('0b-montar');
 await p.getByRole('button', { name: 'Começar partida' }).click(); await p.locator('.loading.ready').waitFor({ timeout: 120000 }); await p.keyboard.press('Escape');
+ok('o cenário escolhido fica guardado', await p.getByRole('radio', { name: map, exact: true }).getAttribute('aria-checked') === 'true' && await p.locator('.plate h2').textContent() === map);
 ok('a escolha fica guardada', await p.getByRole('radio', { name: /^Polícia/ }).getAttribute('aria-checked') === 'true' && await p.getByRole('radio', { name: 'Difícil', exact: true }).getAttribute('aria-checked') === 'true');
 await p.getByRole('radio', { name: /^Ferrugem/ }).click(); await p.getByRole('radio', { name: 'Normal', exact: true }).click();
 await p.getByRole('button', { name: 'Começar partida' }).click();
@@ -25,6 +26,7 @@ await p.locator('.loading.ready').waitFor({ timeout: 120000 });
 await p.getByRole('button', { name: 'Começar' }).click();
 await p.waitForFunction(() => app.game.phase === 'playing');
 await calm();
+ok('joga no cenário escolhido', await p.evaluate(() => app.game.run.sim.level.name) === map);
 
 // ---- compra
 ok('começa de pistola e sem colete', await on('(g, r, s) => s.player.weapon.def.id === "pistol" && s.player.armor === 0'));
@@ -52,7 +54,7 @@ await p.waitForTimeout(400); await shot('1b-rodada');
 ok('a rodada começou', await until('(g, r, s, m) => m.rules.phase === "live"'));
 
 // ---- plantar
-await on('(g, r, s, m) => { m.rules.bomb = { state: "carried", by: 0 }; const q = [...s.nav.open].map((n) => s.nav.point(n)).filter(([x, y, z]) => y < 0.5 && x > 38 && x < 42 && z > -4 && z < 0)[0]; Object.assign(s.player.pos, { x: q[0], y: q[1] + 0.02, z: q[2] }); g.input.state.pitch = -0.3; }');
+await on('(g, r, s, m) => { m.rules.bomb = { state: "carried", by: 0 }; const c = m.sites.B, q = [c.x, c.y, c.z]; Object.assign(s.player.pos, { x: q[0], y: q[1] + 0.02, z: q[2] }); g.input.state.pitch = -0.3; }');
 await p.waitForTimeout(400);
 ok('aviso de plantar', (await p.locator('.prompt-text').textContent()) === 'Segure para plantar a bomba' && await p.locator('.prompt').isVisible());
 await p.keyboard.down('KeyE'); await p.waitForTimeout(1500); await shot('2-plantando');
