@@ -148,12 +148,6 @@ namespace Deadlock.Core
             foreach (var (x, z) in new[] { (-6d, -6d), (6d, -6d), (-6d, 8d), (6d, 8d) }) b.Tube(x, 7.8, z, false, cool, 46d);
             foreach (var y in new[] { 2.8, 5d }) foreach (var (dx, dz) in new[] { (1.6, 0d), (-1.6, 0d), (0d, 1.6), (0d, -1.6) }) b.Light(V(dx, y, 1d + dz), 0x4fc4f0, 22d);
             b.Light(V(0d, 6.5, -5d), 0x9fe0ff, 40d, new LightOpts { Spot = true, Dir = V(0d, -1d, 0.1), Angle = 62d, Range = 12d, Realtime = true });
-            b.Enemy(EnemyKind.Scout, "start", -8.5, 0d, 14d, 90d, new[] { (-10d, 14d), (10d, 14d) }).Enemy(EnemyKind.Scout, "start", -26d, 0d, 14d, 180d, new[] { (-28d, 14d), (-14d, 14d) }).Enemy(EnemyKind.Scout, "start", 25d, 0d, 14d, 180d, new[] { (28d, 14d), (14d, 14d) }).Enemy(EnemyKind.Heavy, "start", -24d, 0d, 21d, 0d, new[] { (-28d, 22d), (-22d, 20d) });
-            b.Enemy(EnemyKind.Scout, "start", -22d, 0d, 3d, 180d, new[] { (-28d, 3.4), (-15d, 3.4) }).Enemy(EnemyKind.Scout, "start", 23.2, 0d, 3d, 180d, new[] { (23d, 2.4), (15d, 6.4) }).Enemy(EnemyKind.Scout, "start", 11d, 0d, -4d, 180d, new[] { (11d, 8d), (11d, -7d) }).Enemy(EnemyKind.Marksman, "start", -11d, 0d, -7.4, 180d);
-            b.Enemy(EnemyKind.Heavy, "core", -7d, 0d, -7d, 180d).Enemy(EnemyKind.Scout, "core", 6d, 0d, 4d, 90d).Enemy(EnemyKind.Scout, "core", -6d, 0d, 5d, -90d).Enemy(EnemyKind.Scout, "core", 0d, 0d, -6d, 180d, new[] { (-6d, -7.6), (6d, -7.6) });
-            b.Enemy(EnemyKind.Scout, "w1", -22d, 0d, -11.5, 180d, null, true).Enemy(EnemyKind.Scout, "w1", 22d, 0d, -11.5, 180d, null, true).Enemy(EnemyKind.Scout, "w1", 0d, 0d, -16.5, 180d, null, true);
-            b.Enemy(EnemyKind.Heavy, "w2", 1.4, 0d, -17.4, 180d, null, true).Enemy(EnemyKind.Scout, "w2", -28d, 0d, 14d, 180d, null, true).Enemy(EnemyKind.Scout, "w2", 28d, 0d, 14d, 180d, null, true);
-            b.Enemy(EnemyKind.Heavy, "w3", -5d, 0d, -24d, 180d, null, true).Enemy(EnemyKind.Marksman, "w3", 6d, 0d, -26d, 180d, null, true).Enemy(EnemyKind.Scout, "w3", 11d, 0d, -23d, 180d, null, true);
             b.Pickup(PickupKind.Ammo, -30.5, 0d, 25d).Pickup(PickupKind.Armor, 30.5, 0d, 26.8).Pickup(PickupKind.Health, -29.6, 0d, 9.6).Pickup(PickupKind.Ammo, 29.4, 0d, -8d).Pickup(PickupKind.Ammo, -5d, 0d, 9.8).Pickup(PickupKind.Health, 5d, 0d, 9.8).Pickup(PickupKind.Armor, -29d, 0d, -8d);
             Garage(b);
             ContainmentWing(b);
@@ -178,22 +172,8 @@ namespace Deadlock.Core
                 Particles = "none",
                 Reverb = 0.9f,
                 Ambience = "lab" },
-                Objectives = new List<ObjectiveDef> { new ObjectiveDef { Type = ObjectiveType.Activate, Label = "Libere o acesso na sala de segurança", Terminals = new List<string> { "acesso" }, Spawn = new List<string> {  }, Reward = 250 },
-                    new ObjectiveDef { Type = ObjectiveType.Activate, Label = "Desligue a quarentena na ala leste", Terminals = new List<string> { "quarentena" }, Spawn = new List<string> { "quar" }, Reward = 280 },
-                    new ObjectiveDef { Type = ObjectiveType.Activate, Label = "Conecte-se ao núcleo", Terminals = new List<string> { "nucleo" }, Spawn = new List<string> { "core" }, Reward = 300 },
-                    new ObjectiveDef { Type = ObjectiveType.Defend, Label = "Proteja a cópia dos dados", Seconds = 55f, Zone = new Zone { P = V(0d, 0d, 1d), R = 13f }, Waves = new List<WaveDef> { new WaveDef { At = 1f, Group = "w1" }, new WaveDef { At = 18f, Group = "w2" }, new WaveDef { At = 36f, Group = "w3" } }, Reward = 400 },
-                    new ObjectiveDef { Type = ObjectiveType.Reach, Label = "Saia pela doca de carga", Zone = new Zone { P = V(0d, 0d, -27.2), R = 2.6f }, Reward = 100 } },
-                Terminals = new List<TerminalDef> { new TerminalDef { Id = "acesso", Label = "Controle de acesso", P = V(-22d, 0d, 27.4), Yaw = 0f, HoldSeconds = 2.5f },
-                    new TerminalDef { Id = "quarentena", Label = "Controle de quarentena", P = V(50d, 0d, -28.4), Yaw = 0f, HoldSeconds = 3f },
-                    new TerminalDef { Id = "nucleo", Label = "Núcleo", P = V(0d, 0d, 5.4), Yaw = (float)(Math.PI), HoldSeconds = 3.5f } },
-                Gates = new List<GateDef> { new GateDef { P = V(0d, 1.4, 11d), S = V(3d, 2.8, 0.2), Mat = "paintedSteel", Tint = 0xd0783a, OpensOn = 1 },
-                    new GateDef { P = V(-9d, 1.3, 0.9), S = V(0.2, 2.6, 2.6), Mat = "paintedSteel", Tint = 0xd0783a, OpensOn = 1 },
-                    new GateDef { P = V(9d, 1.3, 0.9), S = V(0.2, 2.6, 2.6), Mat = "paintedSteel", Tint = 0xd0783a, OpensOn = 1 },
-                    new GateDef { P = V(0d, 1.4, -9d), S = V(3d, 2.8, 0.2), Mat = "paintedSteel", Tint = 0xd0783a, OpensOn = 1 } },
                 StartP = V(25d, 0d, 60.4), StartYaw = (float)(0.6),
-                Exit = new Zone { P = V(0d, 0d, -27.2), R = 2.6f },
-                Reward = 850,
-                Difficulty = new Difficulty { Reaction = 0.88f, Accuracy = 1.1f, Health = 1.1f } });
+                });
         }
     }
 }

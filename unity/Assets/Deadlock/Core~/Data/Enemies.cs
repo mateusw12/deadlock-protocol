@@ -21,7 +21,7 @@ namespace Deadlock.Core
         public float Aggression;
         /// <summary>Troca de posição lateral durante o combate.</summary>
         public bool Strafes; public bool HoldsPosition;
-        public float HeadY, Height, Radius; public int Bounty; public WeaponId Weapon;
+        public float HeadY, Height, Radius; public WeaponId Weapon;
         /// <summary>Modelo do corpo ("police_scout"); nulo é o da função.</summary>
         public string Body;
         /// <summary>Só na Partida Livre: circula pelo mapa atrás de combate, procura cobertura e se recupera.</summary>
@@ -40,21 +40,21 @@ namespace Deadlock.Core
             {
                 Kind = EnemyKind.Scout, Name = "Batedor", Health = 80, Armor = 0, WalkSpeed = 1.5f, RunSpeed = 4.6f, Reaction = 0.55f, SightRange = 38,
                 SightHalfAngle = 62, Hearing = 26, Damage = 7, Burst = new[] { 3, 5 }, ShotInterval = 0.1f, BurstPause = new float[] { 0.7f, 1.4f }, AimError = 2.6f,
-                Preferred = new float[] { 6, 16 }, Aggression = 0.7f, Strafes = true, HeadY = 1.62f, Height = 1.76f, Radius = 0.32f, Bounty = 25,
+                Preferred = new float[] { 6, 16 }, Aggression = 0.7f, Strafes = true, HeadY = 1.62f, Height = 1.76f, Radius = 0.32f,
                 Weapon = WeaponId.Smg,
             },
             new EnemyDef
             {
                 Kind = EnemyKind.Heavy, Name = "Couraça", Health = 170, Armor = 90, WalkSpeed = 1.2f, RunSpeed = 2.7f, Reaction = 0.85f, SightRange = 32,
                 SightHalfAngle = 52, Hearing = 22, Damage = 10, Burst = new[] { 6, 10 }, ShotInterval = 0.12f, BurstPause = new float[] { 1.1f, 1.9f },
-                AimError = 3.2f, Preferred = new float[] { 3, 12 }, Aggression = 0.95f, HeadY = 1.74f, Height = 1.9f, Radius = 0.4f, Bounty = 60,
+                AimError = 3.2f, Preferred = new float[] { 3, 12 }, Aggression = 0.95f, HeadY = 1.74f, Height = 1.9f, Radius = 0.4f,
                 Weapon = WeaponId.Carbine,
             },
             new EnemyDef
             {
                 Kind = EnemyKind.Marksman, Name = "Vigia", Health = 75, Armor = 15, WalkSpeed = 1.3f, RunSpeed = 3.8f, Reaction = 1.1f, SightRange = 70,
                 SightHalfAngle = 48, Hearing = 34, Damage = 30, Burst = new[] { 1, 1 }, ShotInterval = 0.2f, BurstPause = new float[] { 2, 3 }, AimError = 0.9f,
-                Preferred = new float[] { 18, 45 }, Aggression = 0.1f, HoldsPosition = true, HeadY = 1.66f, Height = 1.8f, Radius = 0.32f, Bounty = 45,
+                Preferred = new float[] { 18, 45 }, Aggression = 0.1f, HoldsPosition = true, HeadY = 1.66f, Height = 1.8f, Radius = 0.32f,
                 Weapon = WeaponId.Marksman,
             },
         };

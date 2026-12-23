@@ -11,7 +11,7 @@ namespace Deadlock.Core
         /// <summary>Distância em que o contato já é resolvido, antes de encostar.</summary>
         private const float Margin = 0.015f, Slop = 0.003f;
         private const float SleepAfter = 0.5f, SleepLinear = 0.08f, SleepAngular = 0.2f;
-        private const int LooseMask = G.World | G.Clip | G.Gate | G.Door | G.Glass | G.Shell | G.Loose | G.Player | G.Rival;
+        private const int LooseMask = G.World | G.Clip | G.Door | G.Glass | G.Shell | G.Loose | G.Player | G.Rival;
 
         private struct Contact
         {

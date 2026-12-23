@@ -15,13 +15,19 @@ namespace Deadlock.Core
         private struct Prize { public int Id; public FeatKind What; public int Value; }
 
         public readonly List<RoundLog> Rounds = new List<RoundLog>();
-        public readonly Marks[] Marks = new Marks[BombRules.PerTeam * 2];
+        public readonly Marks[] Marks;
+        private readonly int _mine;
         /// <summary>Prêmios de cada um nesta rodada, fora o do resultado.</summary>
         private readonly List<Prize> _earned = new List<Prize>();
         /// <summary>Quem desarmou ou plantou nesta rodada.</summary>
         public int? Hero;
 
-        public Tally() { for (int i = 0; i < Marks.Length; i++) Marks[i] = new Marks(); }
+        public Tally(int mine = BombRules.PerTeam, int rivals = BombRules.PerTeam)
+        {
+            _mine = mine;
+            Marks = new Marks[mine + rivals];
+            for (int i = 0; i < Marks.Length; i++) Marks[i] = new Marks();
+        }
 
         /// <summary>Chamar antes de avisar a regra: vale a fase em que a queda aconteceu.</summary>
         public void Kill(int? by, int victim, bool head, BombMatch rules)
@@ -68,7 +74,7 @@ namespace Deadlock.Core
         public List<int> Ranking(int team)
         {
             var ids = new List<int>();
-            for (int id = 0; id < Marks.Length; id++) if ((id < BombRules.PerTeam ? 0 : 1) == team) ids.Add(id);
+            for (int id = 0; id < Marks.Length; id++) if ((id < _mine ? 0 : 1) == team) ids.Add(id);
             ids.Sort((a, b) => Marks[b].Kills != Marks[a].Kills ? Marks[b].Kills - Marks[a].Kills : Marks[a].Deaths != Marks[b].Deaths ? Marks[a].Deaths - Marks[b].Deaths : a - b);
             return ids;
         }
@@ -77,6 +83,6 @@ namespace Deadlock.Core
     public static class TallyRules
     {
         /// <summary>Nome de um participante: muda com o lado, junto com a roupa.</summary>
-        public static string NameOf(int id, BombMatch rules, int? human) => id == human ? "Você" : Squads.Get(rules.Squads[id < BombRules.PerTeam ? 0 : 1]).Names[id % BombRules.PerTeam];
+        public static string NameOf(int id, BombMatch rules, int? human) => id == human ? "Você" : Squads.Get(rules.Squads[rules.Members[id].Team]).Names[rules.SeatOf(id)];
     }
 }

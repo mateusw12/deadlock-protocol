@@ -38,11 +38,7 @@ namespace Deadlock.Core
         /// <summary>Por id do cenário. Quem não está aqui ainda não serve para o modo.</summary>
         public static readonly IReadOnlyDictionary<string, Arena> Arenas = new Dictionary<string, Arena>
         {
-            ["warehouse"] = new Arena(
-                // A: corredor oeste, entre as caixas e a primeira estante. B: triagem, entre as duas linhas de esteiras.
-                new BySite<Area>(new Area(-14, -9, -8, -1), new Area(37, -6, 43, 2)),
-                // Ataque: pátio, sob a marquise e ao lado do portão, para não haver linha de visão até o depósito. Defesa: depósito sob o mezanino.
-                new BySide<Area>(new Area(8, 31, 16, 35), new Area(9.5f, -29.5f, 21.5f, -24))),
+            ["warehouse"] = ArenaWarehouse.Plan.Arena,
             ["city"] = new Arena(
                 // A: beco oeste, na boca da viela que vem da avenida. B: canteiro de obra a leste do cruzamento, atrás do tapume.
                 new BySite<Area>(new Area(-27.5f, 12, -21.5f, 19), new Area(12.5f, 8, 19.5f, 15)),

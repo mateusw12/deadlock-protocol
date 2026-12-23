@@ -123,7 +123,7 @@ namespace Deadlock.Core
         public const int Shell = G.Shell;
         public const int RestMask = G.GrenadeRest;
         internal const int FlyMask = RestMask | G.Enemy;
-        internal const int PuffMask = G.World | G.Gate | G.Door | G.Shell;
+        internal const int PuffMask = G.World | G.Door | G.Shell;
 
         /// <summary>De onde e com que velocidade a granada sai da mão.</summary>
         public static LaunchState Launch(Thrower who, ThrowKind how)

@@ -36,7 +36,6 @@ namespace Deadlock.Core
         private readonly AabbTree _static = new AabbTree(), _moving = new AabbTree();
         private readonly List<Body> _bodies = new List<Body> { null };
         private readonly List<Body> _loose = new List<Body>();
-        private readonly int[] _gates;
         private readonly BodyId[] _byProp;
         private readonly int[] _stack = new int[256];
         private int[] _found = new int[256];
@@ -66,20 +65,6 @@ namespace Deadlock.Core
                 shape.Group = info.Collider == SolidCollider.World ? G.World : info.Mass > 0 ? G.Loose | (info.Collider == SolidCollider.Clip ? G.Clip : 0) : G.Clip;
                 shape.Turn(0, MathF.Sin(p.Ry / 2), 0, MathF.Cos(p.Ry / 2));
                 if (info.Mass > 0) { shape.Tag.Prop = i; loose.Add((i, shape, info.Mass, p.Ry)); } else list.Add(shape);
-            }
-            foreach (var t in level.Terminals)
-            {
-                var shape = new Shape { Kind = ShapeKind.Box, C = new Vec3(t.P.X, t.P.Y + 0.62f, t.P.Z), H = new Vec3(0.4f, 0.62f, 0.24f), Group = G.World, Tag = Tagged(HitKind.World, SurfaceKind.Metal) };
-                shape.Turn(0, MathF.Sin(t.Yaw / 2), 0, MathF.Cos(t.Yaw / 2));
-                list.Add(shape);
-            }
-            _gates = new int[level.Gates.Count];
-            for (int i = 0; i < _gates.Length; i++)
-            {
-                var g = level.Gates[i];
-                var shape = new Shape { Kind = ShapeKind.Box, C = g.P, H = g.S * 0.5f, Group = G.Gate, Tag = Tagged(HitKind.Gate, SurfaceKind.Metal) };
-                shape.Turn(0, 0, 0, 1);
-                _gates[i] = list.Count; list.Add(shape);
             }
 
             int fixedCount = list.Count;
@@ -247,14 +232,6 @@ namespace Deadlock.Core
             if (b.Kind == BodyKind.Loose) _loose.Remove(b);
             b.Removed = true;
             _bodies[body.Value] = null;
-        }
-
-        public void OpenGate(int index)
-        {
-            if (index < 0 || index >= _gates.Length) return;
-            if (!_shapes[_gates[index]].Enabled) return;
-            Rouse(_gates[index]);
-            _shapes[_gates[index]].Enabled = false;
         }
 
         public BodyId Loose(int prop) => prop >= 0 && prop < _byProp.Length && Get(_byProp[prop]) != null ? _byProp[prop] : default;

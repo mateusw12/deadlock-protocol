@@ -3,6 +3,7 @@ namespace Deadlock.Core
     /// <summary>Valores do modo com bomba, a ajustar jogando. Tempos em segundos, distâncias em metros.</summary>
     public static class BombRules
     {
+        // PerTeam, LiveTime, WinRounds, HalfRounds e StartMoney são o padrão; o que vale vem de RoundConfig.
         public const int PerTeam = 5;
 
         public const float BuyTime = 15;

@@ -93,11 +93,22 @@ namespace Deadlock.Core.Tests
             Assert.That((w.Ammo, w.Reloading > 0), Is.EqualTo((1, true)));
             Assert.That((w.Trigger(true), w.Ammo, w.Reserve, w.Reloading), Is.EqualTo((TriggerResult.Fire, 0, 8, 0f)));
         }
-        [Test] public void UpgradesAlteramReservaERecarga()
+        [Test] public void AtributosAlteramReservaERecarga()
         {
-            var w = Gun(WeaponId.Carbine, StatsRules.ComputeStats(new UpgradeLevels { [UpgradeId.Reserve] = 2, [UpgradeId.Reload] = 3 }));
+            var w = Gun(WeaponId.Carbine, new PlayerStats { MaxHealth = 100, SpeedMul = 1, RecoilMul = 1, ReserveMul = 1.5f, ReloadMul = 0.7f });
             Assert.That(w.MaxReserve, Is.EqualTo(180));
             Assert.That(w.ReloadTime, Is.EqualTo(2.2f * 0.7f).Within(0.005f));
+        }
+        [Test] public void NenhumaArmaDeFogoEPiorEmTudoQueOutraMaisBarata()
+        {
+            var guns = Weapons.List.Where(w => w.Melee == null).ToArray();
+            float[] Score(WeaponDef w) => new[] { w.Damage * w.Pellets, w.Damage * w.Pellets * w.FireRate / 60, w.Range, w.Capacity, w.Capacity * w.Damage * w.Pellets, -w.Spread * w.AimSpread, -w.ReloadTime, w.Mobility, -w.Recoil, -w.AimZoom };
+            foreach (var w in guns) foreach (var o in guns)
+            {
+                if (o == w || o.Slot != w.Slot || o.Cost > w.Cost) continue;
+                var rival = Score(o);
+                Assert.That(Score(w).Where((v, i) => v > rival[i]).Any(), Is.True, $"{w.Id} não supera {o.Id} em nada");
+            }
         }
         [Test] public void DispersaoCresceAtirandoEVoltaAoNormal()
         {

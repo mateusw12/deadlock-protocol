@@ -3,10 +3,10 @@ using System.Collections.Generic;
 
 namespace Deadlock.Core
 {
-    /// <summary>Fases do jogo, na ordem da campanha. Geradas sob demanda e idênticas a cada chamada.</summary>
+    /// <summary>Cenários do jogo. Gerados sob demanda e idênticos a cada chamada.</summary>
     public static class Levels
     {
-        private static readonly Func<LevelDef>[] Factories = { ClassicWarehouse.Warehouse, ClassicStation.Station, ClassicCity.City, ClassicLab.Lab, ClassicPort.Port };
+        private static readonly Func<LevelDef>[] Factories = { ArenaWarehouse.Warehouse, ClassicStation.Station, ClassicCity.City, ClassicLab.Lab, ClassicPort.Port };
         /// <summary>As fases da versão web, só para referência e comparação.</summary>
         private static readonly Func<LevelDef>[] Old = { ClassicWarehouse.Warehouse, ClassicStation.Station, ClassicCity.City, ClassicLab.Lab, ClassicPort.Port };
         private static readonly Dictionary<Func<LevelDef>, LevelDef> Cache = new Dictionary<Func<LevelDef>, LevelDef>();

@@ -79,7 +79,7 @@ namespace Deadlock.Core
         /// <summary>Altura do pé da porta e do portão acima do piso.</summary>
         private const float Gap = 0.012f;
         private const float BeltSpeed = 0.55f, BeltNear = 45, BlastReach = 8, LampR = 0.3f;
-        private const int Walls = G.World | G.Gate;
+        private const int Walls = G.World;
 
         private sealed class Charge { public int Prop; public float Left, Fuse; public Author By; public bool Spent; }
 

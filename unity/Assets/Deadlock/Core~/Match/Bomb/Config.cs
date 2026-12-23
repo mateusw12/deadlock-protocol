@@ -2,7 +2,35 @@ using System.Collections.Generic;
 
 namespace Deadlock.Core
 {
-    public sealed class BombConfig : ModeConfig
+    /// <summary>Opções dos modos em rodadas, com compra e troca de lado.</summary>
+    public abstract class RoundConfig : ModeConfig
+    {
+        /// <summary>Vitórias que fecham a partida; a troca de lado vem depois de WinRounds - 1 rodadas.</summary>
+        public int WinRounds = BombRules.WinRounds;
+        /// <summary>Segundos de rodada, fora a compra.</summary>
+        public int RoundTime = (int)BombRules.LiveTime;
+        public int StartMoney = BombRules.StartMoney;
+    }
+
+    public static class RoundConfigRules
+    {
+        public static readonly IReadOnlyList<int> WinRounds = new[] { 4, 7, 10, 13 };
+        public static readonly IReadOnlyList<int> RoundTimes = new[] { 75, 105, 150 };
+        public static readonly IReadOnlyList<int> StartMoney = new[] { 800, 2400, 9000 };
+        internal static void Read(JsonObject d, RoundConfig o)
+        {
+            MatchConfigRules.ReadSizes(d, o, MatchConfigRules.MaxTeam);
+            o.WinRounds = MatchConfigRules.Listed(d, "winRounds", WinRounds, o.WinRounds);
+            o.RoundTime = MatchConfigRules.Listed(d, "roundTime", RoundTimes, o.RoundTime);
+            o.StartMoney = MatchConfigRules.Listed(d, "startMoney", StartMoney, o.StartMoney);
+        }
+        internal static void Write(JsonObject d, RoundConfig c)
+        {
+            d["perTeam"] = c.PerTeam; d["rivals"] = c.Rivals; d["winRounds"] = c.WinRounds; d["roundTime"] = c.RoundTime; d["startMoney"] = c.StartMoney;
+        }
+    }
+
+    public sealed class BombConfig : RoundConfig
     {
         /// <summary>Lado em que o time do jogador começa.</summary>
         public Side Side = Side.Attack;
@@ -29,17 +57,20 @@ namespace Deadlock.Core
             if (Names.TryParse(d.Text("skill"), out BotSkill skill)) o.Skill = skill;
             if (d.Text("side") == "defense") o.Side = Side.Defense;
             o.FriendlyFire = d.Is("friendlyFire");
+            RoundConfigRules.Read(d, o);
             return o;
         }
 
         public static BombConfig LoadBomb(ISaveStore store) => ParseBomb(Storage.Read(store, Key));
         public static bool StoreBomb(ISaveStore store, BombConfig c) => Storage.Write(store, Key, WriteBomb(c));
-        public static string WriteBomb(BombConfig c) => Json.Write(new JsonObject
+        public static string WriteBomb(BombConfig c)
         {
-            ["mode"] = "bomb", ["level"] = c.Level, ["skill"] = Names.Of(c.Skill), ["side"] = Names.Of(c.Side), ["friendlyFire"] = c.FriendlyFire, ["watch"] = c.Watch,
-        });
+            var d = new JsonObject { ["mode"] = "bomb", ["level"] = c.Level, ["skill"] = Names.Of(c.Skill), ["side"] = Names.Of(c.Side), ["friendlyFire"] = c.FriendlyFire, ["watch"] = c.Watch };
+            RoundConfigRules.Write(d, c);
+            return Json.Write(d);
+        }
 
-        /// <summary>O cenário sem nada da campanha e sem itens no chão: aqui munição e colete se compram.</summary>
+        /// <summary>O cenário sem itens no chão: aqui munição e colete se compram.</summary>
         public static LevelDef BombLevel(LevelDef l, BotSkill skill)
         {
             var o = MatchConfigRules.FreeLevel(l, skill);

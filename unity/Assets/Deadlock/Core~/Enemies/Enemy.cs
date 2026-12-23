@@ -141,7 +141,6 @@ namespace Deadlock.Core
             Yaw = spawn.Yaw;
             Health = Def.Health * level.Difficulty.Health;
             Armor = Def.Armor;
-            _hunter = spawn.Alerted;
             Doctrine = level.Difficulty.Doctrine;
             Nades = new GrenadeCounts();
             if (Doctrine != null) { Nades[GrenadeId.Frag] = Doctrine.NadeFrag; Nades[GrenadeId.Smoke] = Doctrine.NadeSmoke; Nades[GrenadeId.Flash] = Doctrine.NadeFlash; }
@@ -791,7 +790,7 @@ namespace Deadlock.Core
             if (ctx.Friendly && _burstLeft > 0 && Blocked(t, ctx)) _burstLeft = 0;
             if (_burstLeft <= 0)
             {
-                if (!(SeesTarget || Suppresses(ctx)) || !ctx.RequestToken(Id)) { _nextShot = 0.25f; return; }
+                if (!(SeesTarget || Suppresses(ctx))) { _nextShot = 0.25f; return; }
                 if (Def.Roams && Blocked(t, ctx)) { _nextShot = 0.2f; if (Arrived) _strafeIn = 0; return; }
                 _burstLeft = ctx.Rng.Int(Def.Burst[0], Def.Burst[1]);
             }

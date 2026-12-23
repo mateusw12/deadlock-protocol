@@ -143,11 +143,6 @@ namespace Deadlock.Core
             b.Tube(50d, 4.2, 0d, false, 0xff3420, 30d);
             b.Tube(59d, 4.2, 0d, false, 0xdcecff, 40d);
             b.Light(V(12d, 5d, 0d), 0x9fc2ff, 30d, new LightOpts { Spot = true, Angle = 60d, Range = 14d, Realtime = true });
-            b.Enemy(EnemyKind.Scout, "start", -34d, 0d, 11d, 90d, new[] { (-38d, 11d), (-20d, 10.8) }).Enemy(EnemyKind.Scout, "start", -34d, 0d, -11d, 90d, new[] { (-38d, -11d), (-24d, -10d) });
-            b.Enemy(EnemyKind.Scout, "start", -4d, 0d, 9d, 90d, new[] { (-14d, 9d), (0d, 9.4) }).Enemy(EnemyKind.Heavy, "start", 14d, 0d, 11d, 90d, new[] { (14d, 11d), (27d, 10d) });
-            b.Enemy(EnemyKind.Scout, "start", 8d, 0d, -11d, 90d, new[] { (0d, -12d), (20d, -10.6) }).Enemy(EnemyKind.Marksman, "start", 39d, 0d, -9.5, 90d).Enemy(EnemyKind.Scout, "start", 22d, 0d, 18d, 0d, new[] { (20d, 17d), (26d, 20.5) });
-            b.Enemy(EnemyKind.Scout, "a", 39d, 0d, 8d, 90d, null, true).Enemy(EnemyKind.Scout, "a", 39d, 0d, 10d, 90d, null, true).Enemy(EnemyKind.Scout, "a", -46d, 0d, -11.5, -90d, null, true);
-            b.Enemy(EnemyKind.Heavy, "b", -40d, 0d, -11d, -90d, null, true).Enemy(EnemyKind.Scout, "b", -40d, 0d, 11d, -90d, null, true).Enemy(EnemyKind.Marksman, "b", 48d, -1.1, -2d, 90d, null, true).Enemy(EnemyKind.Scout, "b", 47d, -1.1, 2d, 90d, null, true);
             b.Pickup(PickupKind.Ammo, 24.5, 0d, 21.4).Pickup(PickupKind.Armor, 34.5, 0d, 21.8).Pickup(PickupKind.Health, 20d, 0d, -2.6).Pickup(PickupKind.Ammo, -22d, 0d, 2.6).Pickup(PickupKind.Ammo, 39.8, 0d, -11.6);
             ShopArcade(b);
             TrainDepot(b);
@@ -172,19 +167,8 @@ namespace Deadlock.Core
                 Particles = "dust",
                 Reverb = 2.8f,
                 Ambience = "station" },
-                Objectives = new List<ObjectiveDef> { new ObjectiveDef { Type = ObjectiveType.Activate, Label = "Religue os quadros de energia", Terminals = new List<string> { "quadroA", "quadroB" }, Reward = 300 },
-                    new ObjectiveDef { Type = ObjectiveType.Eliminate, Label = "Quebre o cerco", Groups = new List<string> { "b" }, Spawn = new List<string> { "b" }, Reward = 200 },
-                    new ObjectiveDef { Type = ObjectiveType.Activate, Label = "Destrave o portão da oficina", Terminals = new List<string> { "portao" }, Spawn = new List<string> { "depot" }, Reward = 250 },
-                    new ObjectiveDef { Type = ObjectiveType.Reach, Label = "Saia pelos fundos da oficina", Zone = new Zone { P = V(128d, -1.1, 0d), R = 2.6f }, Spawn = new List<string> { "last" }, Reward = 100 } },
-                Terminals = new List<TerminalDef> { new TerminalDef { Id = "quadroA", Label = "Quadro A", P = V(31d, 0d, -13.5), Yaw = (float)(Math.PI), HoldSeconds = 2.5f },
-                    new TerminalDef { Id = "quadroB", Label = "Quadro B", P = V(34d, 0d, 22.3), Yaw = 0f, HoldSeconds = 2.5f },
-                    new TerminalDef { Id = "portao", Label = "Comando do portão", P = V(66.5, 2.9, 19.6), Yaw = (float)(Math.PI / 2d), HoldSeconds = 3f } },
-                Gates = new List<GateDef> { new GateDef { P = V(44d, 1.55, 0d), S = V(0.25, 5.3, 9.7), Mat = "paintedSteel", Tint = 0x6b6f66, OpensOn = 0 },
-                    new GateDef { P = V(120d, 1.1, 0d), S = V(0.2, 4.4, 6d), Mat = "shutter", Tint = 0xffffff, OpensOn = 2 } },
                 StartP = V(-101.6, 3.6, 2.4), StartYaw = (float)(-Math.PI / 2d),
-                Exit = new Zone { P = V(128d, -1.1, 0d), R = 2.6f },
-                Reward = 550,
-                Difficulty = new Difficulty { Reaction = 1.15f, Accuracy = 0.9f, Health = 1f } });
+                });
         }
     }
 }

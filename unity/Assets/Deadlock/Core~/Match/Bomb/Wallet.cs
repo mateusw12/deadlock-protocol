@@ -3,17 +3,19 @@ using System.Collections.Generic;
 
 namespace Deadlock.Core
 {
-    /// <summary>Dinheiro da partida, separado dos créditos da campanha. Lógica pura: quando se pode gastar é decisão da partida.</summary>
+    /// <summary>Dinheiro da partida. Lógica pura: quando se pode gastar é decisão da partida.</summary>
     public sealed class Wallet
     {
         private readonly int[] _cash;
         private readonly int[] _teams;
+        private readonly int _start;
         /// <summary>Derrotas seguidas de cada time.</summary>
         private readonly int[] _losses = new int[2];
 
         /// <summary>Time de cada participante, na ordem dos ids.</summary>
-        public Wallet(IReadOnlyList<int> teams)
+        public Wallet(IReadOnlyList<int> teams, int start = BombRules.StartMoney)
         {
+            _start = start;
             _teams = new int[teams.Count]; _cash = new int[teams.Count];
             for (int i = 0; i < _teams.Length; i++) _teams[i] = teams[i];
             Reset();
@@ -23,7 +25,7 @@ namespace Deadlock.Core
         public int Of(int id) => Has(id) ? _cash[id] : 0;
 
         /// <summary>Todos voltam ao valor inicial e as sequências de derrota zeram.</summary>
-        public void Reset() { for (int i = 0; i < _cash.Length; i++) _cash[i] = BombRules.StartMoney; _losses[0] = _losses[1] = 0; }
+        public void Reset() { for (int i = 0; i < _cash.Length; i++) _cash[i] = _start; _losses[0] = _losses[1] = 0; }
 
         /// <summary>Soma ou desconta, sempre entre zero e o teto.</summary>
         public void Earn(int id, int amount) { if (Has(id)) _cash[id] = Math.Min(BombRules.MaxMoney, Math.Max(0, _cash[id] + amount)); }

@@ -64,15 +64,14 @@ namespace Deadlock.Core.Tests
             SettingsStore.Load(new Memory(), out bool first);
             Assert.That(first, Is.True);
             var bad = new Broken();
-            Assert.That(SaveRules.StoreSave(bad, SaveRules.NewSave()) || SettingsStore.Store(bad, new GameSettings()) || MatchConfigRules.StoreMatch(bad, new MatchConfig()) || BombConfigRules.StoreBomb(bad, new BombConfig()), Is.False);
-            Assert.That(SaveRules.LoadSave(bad, 5).Credits, Is.EqualTo(900));
+            Assert.That(SettingsStore.Store(bad, new GameSettings()) || MatchConfigRules.StoreMatch(bad, new MatchConfig()) || BombConfigRules.StoreBomb(bad, new BombConfig()), Is.False);
             Assert.That((MatchConfigRules.LoadMatch(bad, 5).PerTeam, BombConfigRules.LoadBomb(bad).Side, SettingsStore.Load(bad, out _).Fov), Is.EqualTo((5, Side.Attack, 75f)));
         }
         [Test] public void CadaGravacaoTemASuaChave()
         {
-            var m = new Memory(); var save = SaveRules.NewSave(); save.Credits = 1234;
-            SaveRules.StoreSave(m, save); SettingsStore.Store(m, new GameSettings { Fov = 90 }); MatchConfigRules.StoreMatch(m, new MatchConfig { PerTeam = 3 }); BombConfigRules.StoreBomb(m, new BombConfig { Level = 2 });
-            Assert.That((SaveRules.LoadSave(m, 5).Credits, SettingsStore.Load(m, out _).Fov, MatchConfigRules.LoadMatch(m, 5).PerTeam, BombConfigRules.LoadBomb(m).Level), Is.EqualTo((1234, 90f, 3, 2)));
+            var m = new Memory();
+            SettingsStore.Store(m, new GameSettings { Fov = 90 }); MatchConfigRules.StoreMatch(m, new MatchConfig { PerTeam = 3 }); BombConfigRules.StoreBomb(m, new BombConfig { Level = 2 });
+            Assert.That((SettingsStore.Load(m, out _).Fov, MatchConfigRules.LoadMatch(m, 5).PerTeam, BombConfigRules.LoadBomb(m).Level), Is.EqualTo((90f, 3, 2)));
         }
     }
 }

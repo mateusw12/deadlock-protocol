@@ -3,17 +3,17 @@ namespace Deadlock.Core
     /// <summary>Grupos de colisão (src/core/physics.ts). Na implementação do Unity viram camadas.</summary>
     public static class G
     {
-        public const int World = 1, Clip = 2, Player = 4, Enemy = 8, Gate = 16, Shell = 32, Ally = 64, Glass = 128, Door = 256, Loose = 512, Rival = 1024;
+        public const int World = 1, Clip = 2, Player = 4, Enemy = 8, Shell = 32, Ally = 64, Glass = 128, Door = 256, Loose = 512, Rival = 1024;
         // Máscaras de consulta: só o conjunto de grupos vistos (sem os 16 bits de "membro" do Rapier).
-        public const int Solid = World | Clip | Gate | Door | Glass;
-        public const int Sight = World | Gate | Door;
-        public const int PlayerShot = World | Gate | Door | Glass | Loose | Enemy | Rival;
-        public const int EnemyShot = World | Gate | Door | Glass | Loose | Player | Ally;
+        public const int Solid = World | Clip | Door | Glass;
+        public const int Sight = World | Door;
+        public const int PlayerShot = World | Door | Glass | Loose | Enemy | Rival;
+        public const int EnemyShot = World | Door | Glass | Loose | Player | Ally;
         public const int Nav = World | Clip;
-        public const int GrenadeRest = World | Clip | Gate | Door | Shell;
+        public const int GrenadeRest = World | Clip | Door | Shell;
     }
 
-    public enum HitKind { World, Enemy, Player, Gate }
+    public enum HitKind { World, Enemy, Player }
 
     public struct ColliderTag
     {
@@ -61,7 +61,6 @@ namespace Deadlock.Core
         void SetBox(BodyId body, Vec3 center, float qx, float qy, float qz, float qw);
         void SetEnabled(BodyId body, bool enabled);
         void Remove(BodyId body);
-        void OpenGate(int index);
 
         /// <summary>Corpo do objeto solto de índice prop em LevelDef.Props; inválido se for fixo.</summary>
         BodyId Loose(int prop);

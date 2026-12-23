@@ -118,14 +118,6 @@ namespace Deadlock.Core
             b.HangingLamp(-8d, 7.9, 25.5, 0xffd2a0, 700d, new LightOpts { Realtime = true });
             b.HangingLamp(8d, 7.9, 25.5, 0xffd2a0, 700d);
             foreach (var (z, x) in new[] { (-20d, -10.5), (-8d, -10.5), (4d, -10.5), (16d, -10.5), (-14d, 8.5), (4d, 8.5) }) b.Shaft(V(x, 9d, z), V(0.52, -0.8, -0.18), 11d, 1.7, 2.3, 0xffd9a0, 0.075);
-            b.Enemy(EnemyKind.Scout, "start", -4d, 0d, 17d, 180d, new[] { (-10d, 17d), (4d, 17d) });
-            b.Enemy(EnemyKind.Scout, "start", 8d, 0d, 2d, 180d, new[] { (8d, 14d), (8d, 0d) });
-            b.Enemy(EnemyKind.Scout, "start", -9.5, 0d, 0d, 180d, new[] { (-9.5, 6d), (-9.5, -9d) });
-            b.Enemy(EnemyKind.Scout, "start", 8d, 0d, -8d, 90d, new[] { (8d, -4d), (-8d, -15.5) });
-            b.Enemy(EnemyKind.Heavy, "start", 0d, 0d, -17d, 180d, new[] { (-9d, -17d), (7d, -15d) });
-            b.Enemy(EnemyKind.Marksman, "start", 11d, 3.5, -18.5, 180d);
-            b.Enemy(EnemyKind.Scout, "w2", -16d, 0d, -25d, 180d, null, true).Enemy(EnemyKind.Scout, "w2", -12d, 0d, -25d, 180d, null, true);
-            b.Enemy(EnemyKind.Scout, "w2", 13d, 3.5, -21d, 180d, null, true).Enemy(EnemyKind.Heavy, "w2", 11d, 0d, -21d, 180d, null, true);
             b.Pickup(PickupKind.Ammo, 18.4, 3.5, -28d).Pickup(PickupKind.Armor, 13.3, 0d, -27d).Pickup(PickupKind.Health, -16.2, 0.1, 9d).Pickup(PickupKind.Ammo, 19d, 0d, -1.5);
             TruckYard(b);
             SortingHall(b);
@@ -150,19 +142,8 @@ namespace Deadlock.Core
                 Particles = "dust",
                 Reverb = 1.7f,
                 Ambience = "warehouse" },
-                Objectives = new List<ObjectiveDef> { new ObjectiveDef { Type = ObjectiveType.Eliminate, Label = "Limpe o pátio de carretas", Groups = new List<string> { "yard" }, Spawn = new List<string> { "yard" }, Reward = 120 },
-                    new ObjectiveDef { Type = ObjectiveType.Eliminate, Label = "Neutralize a guarda do galpão", Groups = new List<string> { "start" }, Reward = 150 },
-                    new ObjectiveDef { Type = ObjectiveType.Activate, Label = "Pegue o manifesto na triagem", Terminals = new List<string> { "manifesto" }, Spawn = new List<string> { "annex" }, Reward = 180 },
-                    new ObjectiveDef { Type = ObjectiveType.Eliminate, Label = "Contenha os reforços", Groups = new List<string> { "w2" }, Spawn = new List<string> { "w2" }, Reward = 200 },
-                    new ObjectiveDef { Type = ObjectiveType.Reach, Label = "Saia pelo portão norte", Zone = new Zone { P = V(-16d, 0d, -36d), R = 2.6f }, Reward = 100 } },
-                Terminals = new List<TerminalDef> { new TerminalDef { Id = "manifesto", Label = "Manifesto de carga", P = V(57.4, 3.5, -27.4), Yaw = (float)(-Math.PI / 2d), HoldSeconds = 2.5f } },
-                Gates = new List<GateDef> { new GateDef { P = V(-16d, 1.7, -30d), S = V(4d, 3.4, 0.16), Mat = "shutter", Tint = 0xffffff, OpensOn = 3 },
-                    new GateDef { P = V(22d, 1.6, -2d), S = V(0.16, 3.2, 4d), Mat = "shutter", Tint = 0xffffff, OpensOn = 1 },
-                    new GateDef { P = V(22d, 1.6, 10d), S = V(0.16, 3.2, 4d), Mat = "shutter", Tint = 0xffffff, OpensOn = 1 } },
                 StartP = V(0d, 0d, 75.4), StartYaw = (float)(0d),
-                Exit = new Zone { P = V(-16d, 0d, -36d), R = 2.6f },
-                Reward = 400,
-                Difficulty = new Difficulty { Reaction = 1.35f, Accuracy = 0.75f, Health = 0.9f } });
+                });
         }
     }
 }

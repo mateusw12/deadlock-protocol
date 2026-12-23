@@ -45,9 +45,6 @@ namespace Deadlock.Core
         /// <summary>Ela como alvo e como autora.</summary>
         public Me Me { get; internal set; }
         public int Kills;
-        /// <summary>Terminal ao alcance e progresso (0–1) da interação.</summary>
-        public string NearTerminal { get; internal set; }
-        public float Interact { get; internal set; }
         /// <summary>Porta ou esteira ao alcance; NearUse é o aviso em texto.</summary>
         public UseHint NearHint { get; internal set; }
         public string NearUse => FixturesRules.Text(NearHint);
@@ -58,13 +55,11 @@ namespace Deadlock.Core
     }
 
     /// <summary>Regras de uma partida, sem render, áudio ou motor. Roda igual no jogo, nos testes e em servidor.</summary>
-    public class Simulation : IObjectiveWorld
+    public class Simulation
     {
-        private const int MaxShooters = 3;
-        private const float InteractRange = 1.9f, PickupRange = 1.1f;
+        private const float PickupRange = 1.1f;
         /// <summary>Faca acertando corpo ou parede só chama quem está ao lado.</summary>
         private const float BladeNoise = 3;
-        private const int StealthBonus = 10;
         private const float RicochetRange = 30;
         /// <summary>Quique e chiado da fumaça chamam quem está perto; explosão e clarão, bem além da audição normal.</summary>
         private const float BounceNoise = 9, SmokeNoise = 12, BurstLoud = 1.6f;
@@ -88,7 +83,6 @@ namespace Deadlock.Core
         public readonly List<Enemy> Enemies = new List<Enemy>();
         public GrenadeSystem Grenades { get; }
         public Fixtures Fixtures { get; }
-        public ObjectiveTracker Objectives { get; }
         public Rng Rng { get; }
         public readonly bool[] PickupsTaken;
         /// <summary>Instante em que cada item recolhido volta.</summary>
@@ -101,14 +95,11 @@ namespace Deadlock.Core
         public SimStatus Status { get; protected set; } = SimStatus.Running;
         private double _time;
         public float Time => (float)_time;
-        public int Bounty { get; private set; }
         private List<SimEvent> _events = new List<SimEvent>(), _spare = new List<SimEvent>();
         /// <summary>De quem é cada evento da fila; -1 é de todos, e -2 para baixo, de todos menos aquela pessoa, que já o viu.</summary>
         private List<int> _owners = new List<int>(), _spareOwners = new List<int>();
         /// <summary>Quem lançou cada granada no ar.</summary>
         private readonly Dictionary<int, ITargetView> _throwers = new Dictionary<int, ITargetView>();
-        private readonly Dictionary<int, double> _shooters = new Dictionary<int, double>();
-        private readonly List<int> _expired = new List<int>();
         private readonly AIContext _ctx;
         private readonly List<ITargetView> _targets = new List<ITargetView>();
         private readonly List<Player> _walkers = new List<Player>();
@@ -119,7 +110,7 @@ namespace Deadlock.Core
         private readonly PlayerInput[] _one = new PlayerInput[1];
         private PlayerInput[] _acts;
 
-        /// <param name="mode">MatchConfig, BombConfig ou nulo para a campanha.</param>
+        /// <param name="mode">Um ModeConfig (MatchConfig, BombConfig) ou nulo para um cenário solto, sem regra de fim (testes).</param>
         /// <param name="physics">Outro motor no lugar do ManagedPhysics.</param>
         public Simulation(LevelDef level, Loadout loadout, int seed = 1, ModeConfig mode = null, NetCrew net = null, Func<LevelDef, IPhysicsWorld> physics = null)
         {
@@ -155,7 +146,6 @@ namespace Deadlock.Core
                 Shoot = (Vec3 from, Vec3 dir, float max, int filter, out RayHit hit, Enemy by) => Fixtures.Shot(from, dir, max, Friendly ? filter | (by.Team == Teams.Player ? G.Ally | G.Player : G.Enemy | G.Rival) : filter, out hit, by.Def.Damage, new Author(by, by.Def.Weapon), by.Body),
                 Waits = (at, dx, dz) => Fixtures.Waits(at, dx, dz),
                 Deflect = (from, dir, max, by) => Deflect(from, dir, max, by),
-                RequestToken = id => InMode || Token(id),
                 // Granada do próprio time não fere: não há por que correr dela.
                 Threat = e => Grenades.Threat(new Vec3(e.Pos.X, e.EyeY, e.Pos.Z), g => Harms(_throwers.TryGetValue(g.Uid, out var who) ? who : Me, e.Team)),
                 Toss = (by, id, from, v) =>
@@ -167,8 +157,6 @@ namespace Deadlock.Core
                     Emit(new GrenadeThrow { Id = id, Uid = g.Uid, How = ThrowKind.Long, From = from });
                 },
             };
-            Objectives = new ObjectiveTracker(level, this);
-            Objectives.Start();
             if (mode != null)
             {
                 var people = new List<ISafeTarget>(); foreach (var h in Humans) people.Add(h.Me);
@@ -182,7 +170,13 @@ namespace Deadlock.Core
                     Explode = at => { var p = new Vec3(at.X, at.Y + 0.6f, at.Z); Blast(p, BombAuthor, ShockRules.BombBlast); Noise(Me, float.PositiveInfinity, p, BurstLoud); },
                     Bench = () => { Player.Health = 0; Player.Fall(); _targets.Clear(); Me.Sync(); },
                 };
-                if (mode is BombConfig bomb) Bomb = new BombPlay(bomb, world); else Match = _rules = new TeamMatch((MatchConfig)mode, world, crew);
+                // Ponto de escolha do modo.
+                switch (mode)
+                {
+                    case BombConfig bomb: Bomb = new BombPlay(bomb, world); break;
+                    case MatchConfig match: Match = _rules = new TeamMatch(match, world, crew); break;
+                    default: throw new ArgumentException($"Modo sem regra: {mode.GetType().Name}");
+                }
             }
             Phys.Step(SimulationRules.FixedDt);
         }
@@ -191,10 +185,8 @@ namespace Deadlock.Core
         public Player Player => Humans[0].Player;
         public Me Me => Humans[0].Me;
         public int Kills => Humans[0].Kills;
-        public string NearTerminal => Humans[0].NearTerminal;
         public string NearUse => Humans[0].NearUse;
         public UseHint NearHint => Humans[0].NearHint;
-        public float Interact => Humans[0].Interact;
         public float Accuracy => Player.Shots > 0 ? (float)Player.Hits / Player.Shots : 0;
         /// <summary>Pessoas têm número negativo; bots, o índice em Enemies.</summary>
         private Human HumanOf(int id) { int i = Teams.PlayerId - id; return id < 0 && i < Humans.Count ? Humans[i] : null; }
@@ -219,30 +211,13 @@ namespace Deadlock.Core
 
         protected void Emit(SimEvent e, int crew = -1) { _events.Add(e); _owners.Add(crew); }
 
-        // ------------------------------------------------ o que os objetivos usam
-
-        int IObjectiveWorld.AliveIn(IReadOnlyList<string> groups) { int n = 0; foreach (var e in Enemies) if (e.Alive && Has(groups, e.Spawn.Group)) n++; return n; }
-        int IObjectiveWorld.TotalIn(IReadOnlyList<string> groups) { int n = 0; foreach (var s in Level.Spawns) if (Has(groups, s.Group)) n++; return n; }
-        private static bool Has(IReadOnlyList<string> list, string s) { for (int i = 0; i < list.Count; i++) if (list[i] == s) return true; return false; }
-        void IObjectiveWorld.SpawnGroup(string group) => SpawnGroup(group);
-        bool IObjectiveWorld.PlayerIn(Zone z) => Vec3.Flat(Player.Pos, z.P) < z.R && MathF.Abs(Player.Pos.Y - z.P.Y) < MathF.Max(3, z.R * 0.6f);
-        void IObjectiveWorld.OpenGate(int i) { Phys.OpenGate(i); Nav.OpenGate(i); Emit(new GateOpen { Index = i }); }
-        void IObjectiveWorld.Emit(SimEvent e) => Emit(e);
-
-        private void SpawnGroup(string group)
+        /// <summary>Inimigo posto à mão no cenário solto.</summary>
+        public Enemy AddEnemy(EnemySpawn s)
         {
-            var placed = new List<Vec3>(); Vec3 eye = Player.Eye;
-            foreach (var s in Level.Spawns)
-            {
-                if (s.Group != group) continue;
-                Vec3 at = SpawnsRules.Scatter(Nav, Phys, Rng, s, eye, placed);
-                placed.Add(at);
-                var spawn = s.Clone(); spawn.P = at;
-                var e = new Enemy(Enemies.Count, spawn, Phys, Nav, Level, Rng);
-                Enemies.Add(e);
-                if (s.Alerted) e.OnDamaged(Me);
-                Emit(new EnemySpawned { Id = e.Id });
-            }
+            var e = new Enemy(Enemies.Count, s.Clone(), Phys, Nav, Level, Rng);
+            Enemies.Add(e);
+            Emit(new EnemySpawned { Id = e.Id });
+            return e;
         }
 
         private Enemy SpawnBot(EnemySpawn s, int team, EnemyDef def)
@@ -252,16 +227,6 @@ namespace Deadlock.Core
             _targets.Add(e);
             Emit(new EnemySpawned { Id = e.Id });
             return e;
-        }
-
-        private bool Token(int id)
-        {
-            _expired.Clear();
-            foreach (var p in _shooters) if (p.Value < _time) _expired.Add(p.Key);
-            foreach (int k in _expired) _shooters.Remove(k);
-            if (!_shooters.ContainsKey(id) && _shooters.Count >= MaxShooters) return false;
-            _shooters[id] = _time + 0.9;
-            return true;
         }
 
         // ------------------------------------------------ passo
@@ -300,19 +265,16 @@ namespace Deadlock.Core
             for (int i = 0; i < Humans.Count; i++)
             {
                 var h = Humans[i]; var p = h.Player; var input = _acts[i];
-                if (p.Alive) { Pickups(h); Terminals(h, dt, input); Fixtures.Use(p.Pos, p.Yaw, input.Interact && h.NearTerminal == null, i); EmergencyAmmo(h, dt); }
-                h.NearHint = p.Alive && h.NearTerminal == null ? Fixtures.Hint(p.Pos, p.Yaw) : UseHint.None;
+                if (p.Alive) { Pickups(h); Fixtures.Use(p.Pos, p.Yaw, input.Interact, i); EmergencyAmmo(h, dt); }
+                h.NearHint = p.Alive ? Fixtures.Hint(p.Pos, p.Yaw) : UseHint.None;
                 h.Me.Sync();
             }
             _ctx.Time = (float)_time;
             _ctx.Friendly = Friendly;
             for (int i = 0; i < Enemies.Count; i++) Enemies[i].Update(dt, _ctx);
             Phys.Step(dt);
-            Objectives.Update(dt);
             if (_rules != null) _rules.Update(dt, inputs);
-            else if (Bomb != null) Bomb.Update(dt, inputs[0]);
-            else if (!Player.Alive) { Status = SimStatus.Lost; Emit(new PlayerDeath()); }
-            else if (Objectives.Won) Status = SimStatus.Won;
+            else Bomb?.Update(dt, inputs[0]);
         }
 
         /// <summary>Entrega os eventos acumulados e esvazia a fila. A lista é reutilizada: consuma antes do próximo passo.</summary>
@@ -541,17 +503,15 @@ namespace Deadlock.Core
         {
             var e = EnemyOf(id);
             if (e == null || !e.Alive || e.Safe || !Harms(by.Who, e.Team)) return;
-            bool armored = e.Armor > 0, stealth = blade && e.Awareness < 1;
+            bool armored = e.Armor > 0;
             var res = DamageRules.ApplyDamage(e, amount);
             Emit(new EnemyHit { Id = id, P = at, Head = head, Killed = res.Killed, Armored = armored, Blade = blade, Dir = dir, Dealt = res.Dealt, By = by.Who.Id });
             // Bala de aliado dói, mas não vira briga.
             if (!res.Killed) { if (e.Team != by.Who.Team && by.Who.Id != SimulationRules.BombId) e.OnDamaged(by.Who); return; }
             e.Die(Phys);
             Fell(e, by, head);
-            bool mine = Reward(by.Who, e.Team, id);
-            int bounty = mine && !InMode ? (int)e.Def.Bounty + (stealth ? StealthBonus : 0) : 0;
-            Bounty += bounty;
-            Emit(new EnemyDeath { Id = id, P = e.Pos, Dir = dir, Bounty = bounty, Stealth = stealth, Head = head, By = by.Who.Id, Power = thrown > 0 ? thrown : blade ? 1.2f : Mathx.Clamp(amount / 24, 1.5f, 4.5f), Blast = thrown > 0 });
+            Reward(by.Who, e.Team, id);
+            Emit(new EnemyDeath { Id = id, P = e.Pos, Dir = dir, Head = head, By = by.Who.Id, Power = thrown > 0 ? thrown : blade ? 1.2f : Mathx.Clamp(amount / 24, 1.5f, 4.5f), Blast = thrown > 0 });
         }
 
         /// <summary>Compra pedida pela tela ou vinda da rede.</summary>
@@ -564,14 +524,13 @@ namespace Deadlock.Core
         }
 
         /// <summary>Pessoa que derruba um adversário soma o abate e recolhe munição dele.</summary>
-        private bool Reward(ITargetView by, int fallen, int victim)
+        private void Reward(ITargetView by, int fallen, int victim)
         {
             var h = HumanOf(by.Id);
             if (h != null && by.Id != victim) h.Shop?.Kill(h.Me.Team == fallen);
-            if (h == null || h.Me.Team == fallen) return false;
+            if (h == null || h.Me.Team == fallen) return;
             h.Kills++;
             foreach (var w in h.Player.Slots) w?.AddReserve(0.08f);
-            return true;
         }
 
         /// <summary>Esta pessoa pode ser ferida por quem ataca.</summary>
@@ -634,7 +593,7 @@ namespace Deadlock.Core
             _rules?.Retire(i);
         }
 
-        // ------------------------------------------------ itens e terminais
+        // ------------------------------------------------ itens
 
         private void Restock()
         {
@@ -664,7 +623,7 @@ namespace Deadlock.Core
             }
         }
 
-        /// <summary>Sem nenhuma munição, a pistola recebe um pente de emergência: a fase nunca fica sem saída.</summary>
+        /// <summary>Sem nenhuma munição, a pistola recebe um pente de emergência: ninguém fica sem saída.</summary>
         private void EmergencyAmmo(Human h, float dt)
         {
             bool empty = true;
@@ -675,28 +634,6 @@ namespace Deadlock.Core
             var s = h.Player.Slots[1];
             s.Reserve = s.Capacity;
             h.Emit(new Pickup { Kind = PickupKind.Ammo, Index = -1 });
-        }
-
-        private void Terminals(Human h, float dt, PlayerInput input)
-        {
-            Vec3 p = h.Player.Pos;
-            h.NearTerminal = null;
-            var active = Objectives.ActiveTerminals();
-            for (int i = 0; i < active.Count; i++)
-            {
-                string id = active[i]; TerminalDef t = null;
-                foreach (var q in Level.Terminals) if (q.Id == id) { t = q; break; }
-                if (t == null || Vec3.Flat(t.P, p) > InteractRange || MathF.Abs(t.P.Y - p.Y) > 1.5f) continue;
-                h.NearTerminal = id;
-                if (input.Interact)
-                {
-                    h.Interact = MathF.Min(1, h.Interact + dt / t.HoldSeconds);
-                    if (h.Interact >= 1) { Objectives.UseTerminal(id); h.Interact = 0; h.NearTerminal = null; }
-                }
-                else h.Interact = MathF.Max(0, h.Interact - dt * 2);
-                return;
-            }
-            h.Interact = 0;
         }
     }
 }

@@ -37,7 +37,6 @@ namespace Deadlock.Audio
         private AudioReverbZone _room;
         private AudioSource _bed, _rain, _spin, _gate, _music;
         private AudioLowPassFilter _bedFilter, _rainFilter;
-        private IReadOnlyList<Vector3> _gates;
         private SoundSet _distant, _thunder;
         private float _reverb = 1f, _indoor, _health = 1f, _muffle, _deaf, _cut = 22000f;
         private float _nextProbe, _nextDistant, _nextThunder;
@@ -111,11 +110,9 @@ namespace Deadlock.Audio
             _music.volume = settings.VolMaster * settings.VolMusic;
         }
 
-        /// <param name="gates">Posição de cada portão, pelo índice de GateOpen, em coordenadas do Unity.</param>
-        public void StartLevel(LevelEnv env, IReadOnlyList<Vector3> gates = null)
+        public void StartLevel(LevelEnv env)
         {
             StopAll();
-            _gates = gates;
             string kind = string.IsNullOrEmpty(env.Ambience) ? "warehouse" : env.Ambience;
             _lab = kind == "lab";
             _reverb = Mathf.Max(0.2f, env.Reverb);

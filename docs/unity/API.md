@@ -17,9 +17,9 @@ Nomes públicos dos arquivos de `data`, `combat`, `persistence`, `match` (config
 
 **Texto e enum.** `Names.Of(id)` dá o id da web ("carbine"); `Names.TryParse<T>(texto, out T)` volta. Item comprado (arma, colete, granada, "kit") continua `string`: `Purchase { string Id; int Price }`, `items` é `IReadOnlyList<string>`. Por isso `Player.Gain(string id, Action<SimEvent> emit)`.
 
-**Tabelas.** `Weapons.Get/All/List(ordem da loja)/Starting/WeightLabel`, `Enemies.Get(EnemyKind)`, `Gears`, `Grenades`, `Upgrades`, `Materials.Get(string)`, `Props.Get(string)` (é o `propInfo`), `Props.All/Explosive/Wheels`, `Credits.All`. Pares da ficha são vetores: `int[] Burst`, `float[] BurstPause/Preferred/Linger`. Campo opcional ausente é `null` (`Melee`, `Body`, `Linger`), 0 (`SpinUp`) ou `float?` (materiais). `EnemyDef.Clone()` para variar uma ficha.
+**Tabelas.** `Weapons.Get/All/List(ordem da loja)/Starting/WeightLabel`, `Enemies.Get(EnemyKind)`, `Gears`, `Grenades`, `Materials.Get(string)`, `Props.Get(string)` (é o `propInfo`), `Props.All/Explosive/Wheels`, `Credits.All`. Pares da ficha são vetores: `int[] Burst`, `float[] BurstPause/Preferred/Linger`. Campo opcional ausente é `null` (`Melee`, `Body`, `Linger`), 0 (`SpinUp`) ou `float?` (materiais). `EnemyDef.Clone()` para variar uma ficha.
 
-**GrenadeCounts** é classe com `Frag/Smoke/Flash`, indexador por `GrenadeId` e `Clone()`; `new GrenadeCounts()` é o `noGrenades()`. **UpgradeLevels** idem, por `UpgradeId`. `StatsRules.ComputeStats(UpgradeLevels)` aceita nulo.
+**GrenadeCounts** é classe com `Frag/Smoke/Flash`, indexador por `GrenadeId` e `Clone()`; `new GrenadeCounts()` é o `noGrenades()`. `StatsRules.ComputeStats()` dá os atributos de base.
 
 **Combate.**
 - `IVitals { float Health {get;set;} float Armor {get;set;} }` no lugar de `Vitals`; `DamageRules.ApplyDamage(IVitals, amount, absorb = ArmorAbsorb)`, `DamageAtDistance(def, dist)`.
@@ -30,9 +30,25 @@ Nomes públicos dos arquivos de `data`, `combat`, `persistence`, `match` (config
 - Estruturas de entrada por valor: `Thrower(pos, eyeY, yaw, pitch, vel)`, `Body(pos, height)`, `Blast(radius, power)`, `Bearer(pos, yaw, pitch, crouched, guard)`. `ShieldRules.ShieldHit(bearer, from, dir, max)` devolve `ShieldHit?`.
 - `surfaceOf` fica em `PhysicsRules.SurfaceOf(string mat)`, junto de `core/physics.ts`.
 
-**Partida.** `ModeConfig { Level, Skill, FriendlyFire }` é a base de `MatchConfig` e `BombConfig`. `Squads.Get(id)`; `SquadsRules.SidesOf/BodyOf`; `RosterRules.ProfileOf/Gunner`; `ArsenalRules.Shopping/Outfit/Unfit/FighterDef/Catalog/Armory`. `Refusal.None` é o "pode comprar". `Scoreboard.Winner` é `int?`. `Tally.On(SimEvent, BombMatch)`.
+**Partida.** `ModeConfig { Level, Skill, FriendlyFire, PerTeam, Rivals }` é a base de todo modo (opções abaixo). `Squads.Get(id)`; `SquadsRules.SidesOf/BodyOf`; `RosterRules.ProfileOf/Gunner`; `ArsenalRules.Shopping/Outfit/Unfit/FighterDef/Catalog/Armory`. `Refusal.None` é o "pode comprar". `Scoreboard.Winner` é `int?`. `Tally.On(SimEvent, BombMatch)`.
 
-**Gravação.** `SaveRules`, `EconomyRules`, `SettingsStore`, `MatchConfigRules` e `BombConfigRules` recebem um `ISaveStore`. Chaves: `save`, `settings`, `match`, `bomb`. `SaveData` é tratado como imutável: cada compra devolve uma cópia em `ShopResult { Ok, Save, Reason }`.
+**Gravação.** `SettingsStore`, `MatchConfigRules` e `BombConfigRules` recebem um `ISaveStore`. Chaves: `settings`, `match`, `bomb`.
+
+**Sem campanha.** Não existem objetivos, terminais, portões, ondas, créditos, melhorias nem progresso. `SimStatus` é `Running` ou `Over`. `Simulation` sem modo é um cenário solto (testes): inimigos entram por `AddEnemy(EnemySpawn)`.
+
+**Opções de partida** (0 = sem limite; valor fora da lista volta ao padrão):
+
+| Onde | Campo | Opções (padrão em negrito) |
+|---|---|---|
+| `ModeConfig` | `PerTeam` | 1 a 8 (**5**), time 0, contando o jogador |
+| `ModeConfig` | `Rivals` | 1 a 8; **0** = igual a `PerTeam`. Ler com `SizeOf(team)` |
+| `MatchConfig` | `Minutes` | 3, **5**, 10, 15, 0 (`MatchConfigRules.Minutes`) |
+| `MatchConfig` | `KillLimit` | **0**, 25, 50, 75, 100 (`KillLimits`); com `Minutes` 0 e `KillLimit` 0 volta 5 min |
+| `RoundConfig` | `WinRounds` | 4, **7**, 10, 13; troca de lado após `WinRounds - 1` rodadas |
+| `RoundConfig` | `RoundTime` | 75, **105**, 150 s |
+| `RoundConfig` | `StartMoney` | **800**, 2400, 9000 |
+
+`BombConfig : RoundConfig`; listas em `RoundConfigRules`. `Scoreboard.Timed` falso: não há relógio para mostrar. `BombMatch.Options/TeamSize(team)/SeatOf(id)`; `Tally(mine, rivals)`. Modo novo: derivar de `ModeConfig` e entrar no `switch` do construtor da `Simulation`.
 
 ## Som (Deadlock.Audio)
 
@@ -56,3 +72,22 @@ Sem evento na simulação, chamados à mão: `BombBeep(pos, near)` e `BombKey(po
 - Audio Mixer é opcional: `SfxGroup`, `AmbienceGroup`, `UiGroup`, `MusicGroup`. Os volumes de `GameSettings` já são aplicados nas fontes; se criar o mixer, deixe os grupos em 0 dB.
 - A biblioteca (`Audio/Resources/Audio/AudioLibrary.asset`) é montada pelo Editor; à mão: menu Deadlock/Audio/Montar biblioteca.
 - Gerar e conferir clipes: `python -I tools/unity/audio/fetch.py`, `build.py`, `check.py` (mesma pasta).
+
+## Personagens (Deadlock.Characters)
+
+```csharp
+var rig = CharacterRig.Create(SquadId.Police, EnemyKind.Scout, pai);   // Resources/Characters/police_scout
+rig.Ground = camadasDoPiso;                  // pé acompanha degrau e rampa; zero desliga
+rig.Equip(WeaponId.Carbine);                 // modelo vem de ArtLibrary.WeaponWorld
+rig.transform.position = pesNoUnity;         // por quadro
+rig.Drive(new MoveState { Velocity = v, Yaw = yaw, Pitch = pitch, Crouched = c, Grounded = g, Aiming = a, Guard = escudo, Daze = d, Working = w });
+rig.Fire(); rig.Reload(seg); rig.Swing(MeleeKind.Stab, seg); rig.Throw(ThrowKind.Long, seg, soltaEm);
+rig.Hit(sentidoDaBala, forca, cabeca); rig.Die(sentido, cabeca, explosao); rig.Revive();
+```
+
+- Tudo em coordenadas do Unity; `Yaw` e `Pitch` em graus, `Pitch` positivo olha para cima. Quem converte do Core é `Game`.
+- Não há Animator: `SoldierPose` calcula a pose a partir de `clips.bytes` e `CharacterRig` escreve os ossos em `LateUpdate`. O passo segue a velocidade recebida, então o pé não desliza; não mova por animação.
+- Eventos: `Footstep(pe, ponto, forca)` para som e poeira; `GrenadeReleased(ponto)` quando a granada sai da mão.
+- `Weapon`, `Muzzle`, `Head`, `Shield`, `Dead` para clarão, mira e acerto. Modelo de arma com filhos `muzzle` e `mag`: a boca e o carregador são usados sozinhos.
+- `Rate` limita atualizações por segundo de quem está longe (0 = todo quadro; com `Rate` maior que zero o pé não procura o chão).
+- Modelos: `Characters/Models/<time>_<funcao>.fbx`; prefab e material saem do menu Deadlock/Personagens/Montar prefabs. Regenerar: `tools/unity/characters` (`soldier.py`, depois `export.py`; poses em `anims.py` e `grips.py`; conferência em `sim/`).

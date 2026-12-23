@@ -30,7 +30,6 @@ namespace Deadlock.Core
         public int Cost;
         /// <summary>Quantas cabem no cinto.</summary>
         public int Max;
-        public int RequiresLevel;
         /// <summary>Segundos entre soltar e estourar. A de fumaça abre ao parar, e o pavio é só o limite.</summary>
         public float Fuse;
         /// <summary>Alcance do efeito, em metros.</summary>
@@ -46,17 +45,17 @@ namespace Deadlock.Core
         {
             new GrenadeDef
             {
-                Id = GrenadeId.Frag, Name = "Caroço", Kind = "Granada explosiva", Cost = 160, Max = 1, RequiresLevel = 0, Fuse = 1.6f, Radius = 7, Duration = 0,
+                Id = GrenadeId.Frag, Name = "Caroço", Kind = "Granada explosiva", Cost = 160, Max = 1, Fuse = 1.6f, Radius = 7, Duration = 0,
                 Description = "Quica, rola e estoura em menos de dois segundos. Parede segura o estilhaço; você, não.",
             },
             new GrenadeDef
             {
-                Id = GrenadeId.Smoke, Name = "Cerração", Kind = "Granada de fumaça", Cost = 110, Max = 1, RequiresLevel = 0, Fuse = 5, Radius = 4, Duration = 15,
+                Id = GrenadeId.Smoke, Name = "Cerração", Kind = "Granada de fumaça", Cost = 110, Max = 1, Fuse = 5, Radius = 4, Duration = 15,
                 Description = "Abre uma nuvem de quatro metros quando para. Ninguém enxerga através dela, nem eles, nem você.",
             },
             new GrenadeDef
             {
-                Id = GrenadeId.Flash, Name = "Vaga-Lume", Kind = "Granada de luz", Cost = 90, Max = 2, RequiresLevel = 0, Fuse = 1.5f, Radius = 20, Duration = 3.4f,
+                Id = GrenadeId.Flash, Name = "Vaga-Lume", Kind = "Granada de luz", Cost = 90, Max = 2, Fuse = 1.5f, Radius = 20, Duration = 3.4f,
                 Description = "Cega e atordoa quem estiver olhando. Vire o rosto antes que ela acenda.",
             },
         };

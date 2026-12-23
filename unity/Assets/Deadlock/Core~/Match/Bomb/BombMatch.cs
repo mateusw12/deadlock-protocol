@@ -73,20 +73,27 @@ namespace Deadlock.Core
         private Act _act;
         private List<SimEvent> _events = new List<SimEvent>(), _spare = new List<SimEvent>();
 
+        /// <summary>Opções da partida; nulo é o padrão.</summary>
+        public RoundConfig Options { get; }
+        public int TeamSize(int team) => Options.SizeOf(team);
+        /// <summary>Lugar dentro do time.</summary>
+        public int SeatOf(int id) => id < TeamSize(0) ? id : id - TeamSize(0);
+
         /// <param name="side">Lado inicial do time 0.</param>
-        public BombMatch(Rng rng, Side side = Side.Attack)
+        public BombMatch(Rng rng, Side side = Side.Attack, RoundConfig options = null)
         {
             _rng = rng;
-            var teams = new int[BombRules.PerTeam * 2];
-            for (int id = 0; id < teams.Length; id++) { teams[id] = id < BombRules.PerTeam ? 0 : 1; _crew.Add(new Fighter(id, teams[id])); }
-            _wallet = new Wallet(teams);
+            Options = options ?? new BombConfig();
+            var teams = new int[TeamSize(0) + TeamSize(1)];
+            for (int id = 0; id < teams.Length; id++) { teams[id] = id < TeamSize(0) ? 0 : 1; _crew.Add(new Fighter(id, teams[id])); }
+            _wallet = new Wallet(teams, Options.StartMoney);
             Attacker = side == Side.Attack ? 0 : 1;
             StartRound();
         }
 
         public IReadOnlyList<Fighter> Members => _crew;
         /// <summary>Quem fechou a partida; já vale durante a pausa da última rodada.</summary>
-        public int? Winner => Score[0] >= BombRules.WinRounds ? 0 : Score[1] >= BombRules.WinRounds ? 1 : (int?)null;
+        public int? Winner => Score[0] >= Options.WinRounds ? 0 : Score[1] >= Options.WinRounds ? 1 : (int?)null;
         /// <summary>Quem está plantando ou desarmando, ou nulo.</summary>
         public BombAction? Action => _act == null ? (BombAction?)null : new BombAction(_act.Kind, _act.By, (float)Math.Min(1, Math.Max(0, 1 - _act.Left / _act.Total)));
         /// <summary>Chão onde a bomba está sendo posta, ou nulo.</summary>
@@ -214,8 +221,9 @@ namespace Deadlock.Core
         private void StartRound()
         {
             Round++;
-            bool decisive = Round == BombRules.HalfRounds * 2 + 1;
-            if (decisive || Round == BombRules.HalfRounds + 1)
+            int half = Options.WinRounds - 1;
+            bool decisive = Round == half * 2 + 1;
+            if (decisive || Round == half + 1)
             {
                 Attacker = decisive ? _rng.Pick(TeamIds) : Rival(Attacker);
                 _wallet.Reset();
@@ -257,7 +265,7 @@ namespace Deadlock.Core
 
         private void Timeout()
         {
-            if (Phase == Phase.Buy) Enter(Phase.Live, BombRules.LiveTime);
+            if (Phase == Phase.Buy) Enter(Phase.Live, Options.RoundTime);
             else if (Phase == Phase.Live) EndRound(Side.Defense, EndReason.Time);
             else if (Phase == Phase.Planted)
             {

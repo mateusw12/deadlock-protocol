@@ -19,8 +19,8 @@ namespace Deadlock.Core
     public enum Site { None = 0, A, B }
     public enum Phase { Buy, Live, Planted, Ended, Over }
     public enum EndReason { Elimination, Explosion, Defuse, Time }
-    /// <summary>'Over' é o fim de uma partida livre ou com bomba.</summary>
-    public enum SimStatus { Running, Won, Lost, Over }
+    /// <summary>'Over' é o fim da partida.</summary>
+    public enum SimStatus { Running, Over }
 
     /// <summary>Com o que alguém foi ferido: arma, granada ou a bomba do ponto.</summary>
     public readonly struct CauseId

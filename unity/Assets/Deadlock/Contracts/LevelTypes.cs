@@ -33,20 +33,9 @@ namespace Deadlock.Core
     }
     public sealed class LightShaft { public Vec3 P, Dir; public float Length, W0, W1; public int Color; public float Opacity; }
 
-    public sealed class EnemySpawn { public EnemyKind Kind; public Vec3 P; public float Yaw; public List<Vec3> Patrol = new List<Vec3>(); public string Group = "start"; public bool Alerted; public EnemySpawn Clone() => (EnemySpawn)MemberwiseClone(); }
+    public sealed class EnemySpawn { public EnemyKind Kind; public Vec3 P; public float Yaw; public List<Vec3> Patrol = new List<Vec3>(); public EnemySpawn Clone() => (EnemySpawn)MemberwiseClone(); }
 
-    public enum ObjectiveType { Eliminate, Activate, Defend, Reach }
-    public struct Zone { public Vec3 P; public float R; }
-    public struct WaveDef { public float At; public string Group; }
-    public sealed class ObjectiveDef
-    {
-        public ObjectiveType Type; public string Label; public int Reward;
-        public List<string> Groups = new List<string>(), Terminals = new List<string>(), Spawn = new List<string>();
-        public float Seconds; public Zone Zone; public List<WaveDef> Waves = new List<WaveDef>();
-    }
-    public sealed class TerminalDef { public string Id, Label; public Vec3 P; public float Yaw, HoldSeconds; }
     public sealed class PickupDef { public PickupKind Kind; public Vec3 P; }
-    public sealed class GateDef { public Vec3 P, S; public string Mat; public int Tint; public int OpensOn; }
     public sealed class DoorDef { public DoorKind Kind; public DoorStyle Style; public Vec3 P; public float Ry, W, H; public int Group, Hand = 1; public bool Open; }
     /// <summary>S é (largura, altura, espessura).</summary>
     public sealed class PaneDef { public Vec3 P, S; public float Ry; }
@@ -71,10 +60,8 @@ namespace Deadlock.Core
         public int Index; public string Id, Name, Place, Briefing; public Vec3 BoundsMin, BoundsMax; public LevelEnv Env = new LevelEnv();
         public List<Solid> Solids = new List<Solid>(); public List<PropInstance> Props = new List<PropInstance>();
         public List<LevelLight> Lights = new List<LevelLight>(); public List<LightShaft> Shafts = new List<LightShaft>();
-        public List<EnemySpawn> Spawns = new List<EnemySpawn>(); public List<ObjectiveDef> Objectives = new List<ObjectiveDef>();
-        public List<TerminalDef> Terminals = new List<TerminalDef>(); public List<PickupDef> Pickups = new List<PickupDef>();
-        public List<GateDef> Gates = new List<GateDef>(); public FixtureDefs Fixtures = new FixtureDefs();
-        public Vec3 StartP; public float StartYaw; public Zone Exit; public int Reward; public Difficulty Difficulty = new Difficulty();
+        public List<PickupDef> Pickups = new List<PickupDef>(); public FixtureDefs Fixtures = new FixtureDefs();
+        public Vec3 StartP; public float StartYaw; public Difficulty Difficulty = new Difficulty();
         /// <summary>Cópia rasa, para trocar listas sem mexer no original (freeLevel, bombLevel).</summary>
         public LevelDef Clone() => (LevelDef)MemberwiseClone();
     }

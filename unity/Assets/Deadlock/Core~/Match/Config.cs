@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Deadlock.Core
 {
-    /// <summary>O que os dois modos por equipes têm em comum.</summary>
+    /// <summary>O que todos os modos têm em comum. Modo novo: derivar daqui e entrar no switch da Simulation.</summary>
     public abstract class ModeConfig
     {
         /// <summary>Índice do cenário.</summary>
@@ -11,13 +11,19 @@ namespace Deadlock.Core
         public BotSkill Skill = BotSkill.Normal;
         /// <summary>Ligado, tiro, faca e explosão também ferem quem é do mesmo time. Pode mudar no meio da partida.</summary>
         public bool FriendlyFire;
+        /// <summary>Personagens no time do jogador (0), contando ele. Os bots completam as vagas.</summary>
+        public int PerTeam = 5;
+        /// <summary>Personagens no time rival (1); 0 é o mesmo que PerTeam.</summary>
+        public int Rivals;
+        public int SizeOf(int team) => team == Teams.Player || Rivals == 0 ? PerTeam : Rivals;
     }
 
     public sealed class MatchConfig : ModeConfig
     {
-        /// <summary>Personagens em cada time, contando o jogador.</summary>
-        public int PerTeam = 5;
+        /// <summary>Duração; 0 é sem limite.</summary>
         public int Minutes = 5;
+        /// <summary>Abates que encerram a partida; 0 é sem limite. Um dos dois limites é obrigatório.</summary>
+        public int KillLimit;
         /// <summary>Time do jogador; os rivais ficam com o outro.</summary>
         public SquadId Squad = SquadId.Police;
         public MatchConfig Clone() => (MatchConfig)MemberwiseClone();
@@ -25,7 +31,8 @@ namespace Deadlock.Core
 
     public static class MatchConfigRules
     {
-        public static readonly IReadOnlyList<int> Minutes = new[] { 3, 5, 10, 15 };
+        public static readonly IReadOnlyList<int> Minutes = new[] { 3, 5, 10, 15, 0 };
+        public static readonly IReadOnlyList<int> KillLimits = new[] { 0, 25, 50, 75, 100 };
         public static readonly IReadOnlyList<BotSkill> Skills = new[] { BotSkill.Easy, BotSkill.Normal, BotSkill.Hard, BotSkill.Extreme };
         public static string SkillLabel(BotSkill s) => s == BotSkill.Easy ? "Fácil" : s == BotSkill.Normal ? "Normal" : s == BotSkill.Hard ? "Difícil" : "Muito difícil";
         public const int MaxTeam = 8;
@@ -40,12 +47,27 @@ namespace Deadlock.Core
             var d = Json.ParseObject(raw);
             if (d == null) return o;
             if (Whole(d, "level", 0, levels - 1, out int level)) o.Level = level;
-            if (Whole(d, "perTeam", 1, MaxTeam, out int perTeam)) o.PerTeam = perTeam;
-            if (Whole(d, "minutes", 0, 60, out int minutes)) foreach (int m in Minutes) if (m == minutes) o.Minutes = m;
+            ReadSizes(d, o, MaxTeam);
+            o.Minutes = Listed(d, "minutes", Minutes, o.Minutes);
+            o.KillLimit = Listed(d, "killLimit", KillLimits, o.KillLimit);
+            Bound(o);
             if (Names.TryParse(d.Text("skill"), out BotSkill skill)) o.Skill = skill;
             if (Names.TryParse(d.Text("squad"), out SquadId squad)) o.Squad = squad;
             o.FriendlyFire = d.Is("friendlyFire");
             return o;
+        }
+        /// <summary>Sem tempo nem abates a partida não acabaria: volta o tempo padrão.</summary>
+        public static void Bound(MatchConfig c) { if (c.Minutes <= 0 && c.KillLimit <= 0) c.Minutes = DefaultMatch().Minutes; }
+        internal static void ReadSizes(JsonObject d, ModeConfig o, int max)
+        {
+            if (Whole(d, "perTeam", 1, max, out int perTeam)) o.PerTeam = perTeam;
+            if (Whole(d, "rivals", 1, max, out int rivals)) o.Rivals = rivals;
+        }
+        /// <summary>O número guardado, se estiver entre as opções.</summary>
+        internal static int Listed(JsonObject d, string key, IReadOnlyList<int> options, int fallback)
+        {
+            if (Whole(d, key, 0, int.MaxValue, out int v)) foreach (int o in options) if (o == v) return v;
+            return fallback;
         }
         internal static bool Whole(JsonObject d, string key, int min, int max, out int value)
         {
@@ -59,7 +81,7 @@ namespace Deadlock.Core
         public static bool StoreMatch(ISaveStore store, MatchConfig c) => Storage.Write(store, Key, WriteMatch(c));
         public static string WriteMatch(MatchConfig c) => Json.Write(new JsonObject
         {
-            ["level"] = c.Level, ["perTeam"] = c.PerTeam, ["minutes"] = c.Minutes, ["skill"] = Names.Of(c.Skill), ["squad"] = Names.Of(c.Squad), ["friendlyFire"] = c.FriendlyFire,
+            ["level"] = c.Level, ["perTeam"] = c.PerTeam, ["rivals"] = c.Rivals, ["minutes"] = c.Minutes, ["killLimit"] = c.KillLimit, ["skill"] = Names.Of(c.Skill), ["squad"] = Names.Of(c.Squad), ["friendlyFire"] = c.FriendlyFire,
         });
 
         private static Difficulty DifficultyOf(BotSkill s)
@@ -81,11 +103,10 @@ namespace Deadlock.Core
             }
         }
 
-        /// <summary>O cenário sem nada da campanha: portões abertos, sem objetivos, terminais nem inimigos marcados.</summary>
+        /// <summary>O cenário com a dificuldade dos bots escolhida.</summary>
         public static LevelDef FreeLevel(LevelDef l, BotSkill skill)
         {
             var o = l.Clone();
-            o.Spawns = new List<EnemySpawn>(); o.Objectives = new List<ObjectiveDef>(); o.Terminals = new List<TerminalDef>(); o.Gates = new List<GateDef>();
             o.Difficulty = DifficultyOf(skill);
             return o;
         }

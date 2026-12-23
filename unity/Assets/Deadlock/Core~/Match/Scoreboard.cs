@@ -31,18 +31,22 @@ namespace Deadlock.Core
         public readonly int[] Score = new int[2];
         public bool Over;
         public float Left;
+        /// <summary>Falso é sem limite de tempo; Left fica em 0.</summary>
+        public readonly bool Timed;
+        /// <summary>Abates que encerram; 0 é sem limite.</summary>
+        public readonly int Limit;
         /// <summary>O time do jogador e o rival.</summary>
         public readonly SquadDef[] Sides;
 
-        public Scoreboard(int perTeam, float left, SquadDef[] sides = null, IReadOnlyList<Crew> crew = null, Crew mine = null)
+        public Scoreboard(int perTeam, float left, SquadDef[] sides = null, IReadOnlyList<Crew> crew = null, Crew mine = null, int rivals = 0, int limit = 0)
         {
-            Left = left; Sides = sides ?? SquadsRules.SidesOf(SquadId.Police);
+            Left = left; Timed = left > 0; Limit = limit; Sides = sides ?? SquadsRules.SidesOf(SquadId.Police);
             crew ??= ScoreboardRules.Solo;
             for (int team = 0; team < 2; team++)
             {
                 // As pessoas ocupam os primeiros lugares do time delas.
                 int from = 0;
-                for (int seat = 0; seat < perTeam; seat++)
+                for (int seat = 0; seat < (team == 0 || rivals == 0 ? perTeam : rivals); seat++)
                 {
                     while (from < crew.Count && crew[from].Team != team) from++;
                     int at = from < crew.Count ? from++ : -1;
@@ -64,12 +68,13 @@ namespace Deadlock.Core
             int n = k.Team == v.Team ? -1 : 1;
             k.Kills += n;
             Score[k.Team] += n;
+            if (Limit > 0 && Score[k.Team] >= Limit) Over = true;
         }
 
         /// <summary>Verdadeiro no instante em que o tempo acaba.</summary>
         public bool Tick(float dt)
         {
-            if (Over) return false;
+            if (Over || !Timed) return false;
             Left = Math.Max(0, Left - dt);
             Over = Left == 0;
             return Over;

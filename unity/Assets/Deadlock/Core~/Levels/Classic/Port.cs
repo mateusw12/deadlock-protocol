@@ -181,10 +181,6 @@ namespace Deadlock.Core
                 b.Light(V(x, 8.6, z), 0xffc27a, 420d, new LightOpts { Spot = true, Angle = 66d, Range = 26d });
             }
             b.Light(V(31d, 5.6, -6d), 0xffcf94, 60d, new LightOpts { Spot = true, Angle = 64d, Range = 12d, Realtime = true });
-            b.Enemy(EnemyKind.Scout, "start", -6.6, 0d, 31d, 180d, new[] { (-14d, 31.5), (0d, 32d) }).Enemy(EnemyKind.Scout, "start", -14.6, 0d, 14d, 180d, new[] { (-22d, 13d), (-6d, 13.4) }).Enemy(EnemyKind.Scout, "start", 9d, 0d, 16d, 180d, new[] { (9d, 25d), (9d, 7d) }).Enemy(EnemyKind.Marksman, "start", 16.6, 2.6, 28d, 90d).Enemy(EnemyKind.Heavy, "start", 1d, 0d, 5d, 180d, new[] { (-7.6, 5d), (1.4, 12d) });
-            b.Enemy(EnemyKind.Scout, "start", -23.5, 0d, 0d, 180d, new[] { (-23.5, 11d), (-23.5, -14d) }).Enemy(EnemyKind.Scout, "start", 25d, 0.02, 2d, 90d, new[] { (24d, 9d), (24d, -11d) }).Enemy(EnemyKind.Heavy, "start", 35d, 0.02, 0d, 90d, new[] { (35d, 7d), (35d, -9d) }).Enemy(EnemyKind.Scout, "start", 8d, 0d, -16.8, 180d, new[] { (17d, -15d), (-7d, -17.6) });
-            b.Enemy(EnemyKind.Scout, "w2", -24d, 0d, -20d, 180d, null, true).Enemy(EnemyKind.Scout, "w2", 18d, 0d, -26d, 180d, null, true).Enemy(EnemyKind.Scout, "w2", 34d, 0d, -22d, 180d, null, true).Enemy(EnemyKind.Heavy, "w2", -7d, 0d, -27.8, 180d, null, true).Enemy(EnemyKind.Scout, "w2", 24d, 0d, 22d, 90d, null, true).Enemy(EnemyKind.Scout, "w2", -22d, 0d, 34d, -90d, null, true);
-            b.Enemy(EnemyKind.Heavy, "boss", -24.5, 0d, -30d, 180d, null, true).Enemy(EnemyKind.Heavy, "boss", -12d, 0d, -35d, 180d, null, true).Enemy(EnemyKind.Marksman, "boss", 0d, 0d, -37d, 180d, null, true).Enemy(EnemyKind.Scout, "boss", -20d, 0d, -37.5, 180d, null, true).Enemy(EnemyKind.Scout, "boss", 8d, 0d, -36.5, 180d, null, true);
             b.Pickup(PickupKind.Ammo, -10.5, 0.1, 21d).Pickup(PickupKind.Health, 16.6, 2.6, 25d).Pickup(PickupKind.Armor, 41d, 0.02, -12d).Pickup(PickupKind.Ammo, 34.6, 0.02, 5d).Pickup(PickupKind.Ammo, -3.6, 0.1, -10d).Pickup(PickupKind.Health, 6.6, 0.1, -22d).Pickup(PickupKind.Ammo, -16d, 0d, -26.6);
             PortGate(b);
             ShipDeck(b);
@@ -208,20 +204,8 @@ namespace Deadlock.Core
                 Particles = "none",
                 Reverb = 1.4f,
                 Ambience = "port" },
-                Objectives = new List<ObjectiveDef> { new ObjectiveDef { Type = ObjectiveType.Eliminate, Label = "Tome a portaria do terminal", Groups = new List<string> { "portaria" }, Spawn = new List<string> { "portaria" }, Reward = 250 },
-                    new ObjectiveDef { Type = ObjectiveType.Activate, Label = "Desligue o quadro do armazém", Terminals = new List<string> { "quadro" }, Reward = 250 },
-                    new ObjectiveDef { Type = ObjectiveType.Activate, Label = "Sabote o guindaste", Terminals = new List<string> { "guindaste" }, Spawn = new List<string> { "w2" }, Reward = 300 },
-                    new ObjectiveDef { Type = ObjectiveType.Activate, Label = "Pare as máquinas do navio", Terminals = new List<string> { "navio" }, Spawn = new List<string> { "navio" }, Reward = 350 },
-                    new ObjectiveDef { Type = ObjectiveType.Eliminate, Label = "Derrube o destacamento de elite", Groups = new List<string> { "boss" }, Spawn = new List<string> { "boss" }, Reward = 500 },
-                    new ObjectiveDef { Type = ObjectiveType.Reach, Label = "Embarque na lancha do píer", Zone = new Zone { P = V(-35d, 0d, -36.3), R = 2.4f }, Reward = 100 } },
-                Terminals = new List<TerminalDef> { new TerminalDef { Id = "quadro", Label = "Quadro geral", P = V(37.6, 0.02, -15.4), Yaw = (float)(Math.PI), HoldSeconds = 3f },
-                    new TerminalDef { Id = "guindaste", Label = "Controle do guindaste", P = V(-25.2, 0d, 4.4), Yaw = (float)(-Math.PI / 2d), HoldSeconds = 3.5f },
-                    new TerminalDef { Id = "navio", Label = "Casa de máquinas", P = V(-41.5, 3.35, 19.5), Yaw = 0f, HoldSeconds = 3.5f } },
-                Gates = new List<GateDef> {  },
                 StartP = V(40d, 0d, 95d), StartYaw = (float)(0.5),
-                Exit = new Zone { P = V(-35d, 0d, -36.3), R = 2.4f },
-                Reward = 1200,
-                Difficulty = new Difficulty { Reaction = 0.78f, Accuracy = 1.2f, Health = 1.2f } });
+                });
         }
     }
 }

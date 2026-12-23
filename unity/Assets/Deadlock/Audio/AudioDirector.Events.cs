@@ -29,7 +29,7 @@ namespace Deadlock.Audio
         private SoundSet _draw, _aim, _selector, _dry, _shellIn, _cylOpen, _cylEject, _cylLoad, _cylClose, _spinUp, _spinLoop, _spinDown;
         private SoundSet _byCrack, _byWhiz, _slash, _stab, _knifeDraw, _bladeWall, _bladeFlesh, _ricochet;
         private SoundSet _impBody, _impVest, _impHelmet, _impShield, _bodyFall, _hurt;
-        private SoundSet _doorSteelOpen, _doorSteelClose, _doorWoodOpen, _doorWoodClose, _doorLabOpen, _doorLabClose, _gateStart, _gateLoop, _gateStop, _gateOpen;
+        private SoundSet _doorSteelOpen, _doorSteelClose, _doorWoodOpen, _doorWoodClose, _doorLabOpen, _doorLabClose, _gateStart, _gateLoop, _gateStop;
         private SoundSet _glassBreak, _glassFall, _lampBreak, _lampHit, _dropMetal, _dropWood, _tyrePop, _tyreLeak, _relay, _pickup, _shieldRaise, _shieldLower;
         private SoundSet _hit, _head, _kill;
 
@@ -88,7 +88,7 @@ namespace Deadlock.Audio
             _doorSteelOpen = S("World/door_steel_open"); _doorSteelClose = S("World/door_steel_close");
             _doorWoodOpen = S("World/door_wood_open"); _doorWoodClose = S("World/door_wood_close");
             _doorLabOpen = S("World/door_lab_open"); _doorLabClose = S("World/door_lab_close");
-            _gateStart = S("World/gate_start"); _gateLoop = S("World/gate_loop"); _gateStop = S("World/gate_stop"); _gateOpen = S("World/gate_open");
+            _gateStart = S("World/gate_start"); _gateLoop = S("World/gate_loop"); _gateStop = S("World/gate_stop");
             _glassBreak = S("World/glass_break"); _glassFall = S("World/glass_fall"); _lampBreak = S("World/lamp_break"); _lampHit = S("World/lamp_hit");
             _dropMetal = S("World/drop_metal"); _dropWood = S("World/drop_wood"); _tyrePop = S("World/tyre_pop"); _tyreLeak = S("World/tyre_leak");
             _relay = S("World/relay"); _pickup = S("World/pickup"); _shieldRaise = S("World/shield_raise"); _shieldLower = S("World/shield_lower");
@@ -249,16 +249,7 @@ namespace Deadlock.Audio
 
                 case Pickup _: Emit(_pickup, Cat.Mech, Play.Flat(1f)); break;
                 case PurchaseDenied _: PlayUi(UiSound.Deny); break;
-                case TerminalUsed _: PlayUi(UiSound.Terminal); break;
-                case GateOpen g:
-                    if (_gates != null && g.Index >= 0 && g.Index < _gates.Count)
-                        Emit(_gateOpen, Cat.World, Play.World(_gates[g.Index], 1f, 1f, 8f, 110f, 0.8f));
-                    else Emit(_gateOpen, Cat.World, Play.Flat(0.6f));
-                    break;
-                case ObjectiveDone _: PlayUi(UiSound.Objective); break;
-                case Wave _: PlayUi(UiSound.Beep); break;
                 case LastMinute _: PlayUi(UiSound.Beep); break;
-                case LevelWon _: PlayUi(UiSound.Win); break;
                 case MatchOver m:
                     PlayUi(m.Winner == LocalTeam ? UiSound.Win : m.Winner.HasValue && m.Winner >= 0 ? UiSound.Lose : UiSound.Objective);
                     break;
@@ -290,7 +281,7 @@ namespace Deadlock.Audio
                     Cancel(TagRound);
                     PlayUi(m.Winner == LocalTeam ? UiSound.Win : UiSound.Lose);
                     break;
-                // Sem som, como na web: Kill, EnemySpawned, EnemyStunned, PropGone, PickupTaken, Restock, ObjectiveStart, BombRound, BombSides.
+                // Sem som, como na web: Kill, EnemySpawned, EnemyStunned, PropGone, PickupTaken, Restock, BombRound, BombSides.
             }
         }
 

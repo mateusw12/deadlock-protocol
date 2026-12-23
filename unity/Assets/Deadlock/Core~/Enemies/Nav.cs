@@ -33,10 +33,7 @@ namespace Deadlock.Core
         public readonly float[] Px, Py, Pz;
         /// <summary>8 vizinhos por nó; -1 é sem ligação.</summary>
         public readonly int[] Links;
-        /// <summary>Índice do portão que cobre o nó, ou -1.</summary>
-        private readonly sbyte[] _gate;
-        private readonly bool[] _gateOpen;
-        /// <summary>Região conectada de cada nó com os portões atuais; -1 é isolado da área jogável.</summary>
+        /// <summary>Região conectada de cada nó; -1 é isolado da área jogável.</summary>
         private readonly int[] _region;
         public readonly int Size;
         /// <summary>Penalidade de custo perto de obstáculos, para rotas mais naturais.</summary>
@@ -96,22 +93,13 @@ namespace Deadlock.Core
             Px = xs.ToArray(); Py = ys.ToArray(); Pz = zs.ToArray();
             Links = new int[n * 8];
             Array.Fill(Links, -1);
-            _gate = new sbyte[n];
-            Array.Fill(_gate, (sbyte)-1);
             _penalty = new float[n];
             _g = new float[n]; _f = new float[n];
             _from = new int[n]; _stamp = new uint[n]; _closed = new uint[n];
             _region = new int[n];
-            _gateOpen = new bool[level.Gates.Count];
-            Array.Fill(_gateOpen, true);
             for (int i = 0; i < n; i++)
             {
                 for (int d = 0; d < 4; d++) Links[i * 8 + d] = Step(i, DirX[d], DirZ[d]);
-                for (int gi = 0; gi < level.Gates.Count; gi++)
-                {
-                    GateDef g = level.Gates[gi];
-                    if (MathF.Abs(Px[i] - g.P.X) < g.S.X / 2 + AgentRadius && MathF.Abs(Pz[i] - g.P.Z) < g.S.Z / 2 + AgentRadius && Py[i] < g.P.Y + g.S.Y / 2 && Py[i] + 1.7f > g.P.Y - g.S.Y / 2) _gate[i] = (sbyte)gi;
-                }
             }
             // Diagonais só quando os dois lados ortogonais também passam.
             for (int i = 0; i < n; i++)
@@ -127,7 +115,7 @@ namespace Deadlock.Core
                 for (int d = 0; d < 4; d++) if (Links[i * 8 + d] >= 0) sides++;
                 _penalty[i] = sides < 4 ? 0.7f : 0f;
             }
-            // Topos de caixas e telhados ficam fora: só vale o que se liga à entrada com tudo aberto.
+            // Topos de caixas e telhados ficam fora: só vale o que se liga à entrada.
             Label();
             int s = Nearest(level.StartP, 2.5f), main = s >= 0 ? _region[s] : -1, count = 0;
             var isolated = new bool[n];
@@ -139,8 +127,6 @@ namespace Deadlock.Core
             _isolated = isolated;
             Open = new int[count];
             for (int i = 0, k = 0; i < n; i++) if (!isolated[i] && _penalty[i] == 0) Open[k++] = i;
-            Array.Fill(_gateOpen, false);
-            Label();
         }
 
         private int CellX(double x) => (int)Math.Floor((x - _x0) / Cell);
@@ -155,7 +141,6 @@ namespace Deadlock.Core
             return -1;
         }
 
-        public void OpenGate(int i) { _gateOpen[i] = true; Label(); }
 
         /// <summary>Numera as regiões conectadas para recusar rotas impossíveis sem varrer o mapa.</summary>
         private void Label()
@@ -165,7 +150,7 @@ namespace Deadlock.Core
             int id = 0, sp = 0;
             for (int s = 0; s < Size; s++)
             {
-                if (region[s] != -1 || Blocked(s) || (_isolated != null && _isolated[s])) continue;
+                if (region[s] != -1 || (_isolated != null && _isolated[s])) continue;
                 region[s] = id;
                 stack[sp++] = s;
                 while (sp > 0)
@@ -175,14 +160,13 @@ namespace Deadlock.Core
                     for (int d = 0; d < 4; d++)
                     {
                         int m = links[c * 8 + d];
-                        if (m >= 0 && region[m] == -1 && !Blocked(m)) { region[m] = id; stack[sp++] = m; }
+                        if (m >= 0 && region[m] == -1) { region[m] = id; stack[sp++] = m; }
                     }
                 }
                 id++;
             }
             _stack = stack;
         }
-        private bool Blocked(int n) { int g = _gate[n]; return g >= 0 && !_gateOpen[g]; }
 
         /// <summary>Nó mais próximo, ou -1.</summary>
         public int Nearest(float x, float y, float z, float radius = 1.5f, float maxDy = 1.2f)
@@ -198,7 +182,7 @@ namespace Deadlock.Core
                     for (int i = f; i < end; i++)
                     {
                         double dy = Math.Abs((double)Py[i] - y);
-                        if (dy > maxDy || Blocked(i) || (_isolated != null && _isolated[i])) continue;
+                        if (dy > maxDy || (_isolated != null && _isolated[i])) continue;
                         double dx = (double)Px[i] - x, dz = (double)Pz[i] - z, d = dx * dx + dz * dz + dy * dy * 4;
                         if (d < bestD) { bestD = d; best = i; }
                     }
@@ -258,7 +242,7 @@ namespace Deadlock.Core
                 for (int d = 0; d < 8; d++)
                 {
                     int n = links[cur * 8 + d];
-                    if (n < 0 || closed[n] == round || Blocked(n)) continue;
+                    if (n < 0 || closed[n] == round) continue;
                     double cost = g[cur] + (d < 4 ? Cell : Cell * 1.414) * (1 + (double)_penalty[n]) + (avoid != null && avoid(n) ? 6 : 0);
                     if (stamp[n] != round || cost < g[n])
                     {
@@ -327,7 +311,7 @@ namespace Deadlock.Core
                 if (ix == cx && iz == cz) continue;
                 int dx = ix - cx, dz = iz - cz;
                 int n = dx < -1 || dx > 1 || dz < -1 || dz > 1 ? -1 : Links[cur * 8 + DirOf[(dx + 1) * 3 + dz + 1]];
-                if (n < 0 || Blocked(n)) return -1;
+                if (n < 0) return -1;
                 cur = n; cx = ix; cz = iz;
             }
             return cur;

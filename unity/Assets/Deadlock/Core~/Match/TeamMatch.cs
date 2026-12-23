@@ -61,7 +61,8 @@ namespace Deadlock.Core
             _w = w;
             crew ??= ScoreboardRules.Solo;
             Config = config.Clone();
-            Board = new Scoreboard(config.PerTeam, config.Minutes * 60, SquadsRules.SidesOf(config.Squad), crew);
+            MatchConfigRules.Bound(Config);
+            Board = new Scoreboard(Config.PerTeam, Config.Minutes * 60, SquadsRules.SidesOf(Config.Squad), crew, rivals: Config.Rivals, limit: Config.KillLimit);
             Killers = new Killer[crew.Count];
             foreach (Member m in Board.Members) _seats.Add(new Seat { Member = m });
             _nextPush = new[] { w.Rng.Range(8, 16), w.Rng.Range(8, 16) };
@@ -69,7 +70,7 @@ namespace Deadlock.Core
             var foes = new List<Vec3> { theirs };
             for (int team = 0; team < 2; team++)
             {
-                List<Vec3> spots = SpawnsRules.Around(w.Nav, w.Phys, w.Rng, team == 0 ? mine : theirs, foes, config.PerTeam);
+                List<Vec3> spots = SpawnsRules.Around(w.Nav, w.Phys, w.Rng, team == 0 ? mine : theirs, foes, config.SizeOf(team));
                 foes = spots;
                 int i = 0;
                 foreach (Seat s in _seats) if (s.Member.Team == team) Enter(s, spots[i++]);
@@ -101,7 +102,7 @@ namespace Deadlock.Core
             else
             {
                 EnemyDef def = RosterRules.ProfileOf(m.Seat, Board.Sides[m.Team].Id);
-                Enemy e = _w.Spawn(new EnemySpawn { Kind = def.Kind, P = at, Yaw = yaw, Group = "match" }, m.Team, def);
+                Enemy e = _w.Spawn(new EnemySpawn { Kind = def.Kind, P = at, Yaw = yaw }, m.Team, def);
                 e.Safe = true;
                 s.Body = e;
             }
@@ -134,13 +135,14 @@ namespace Deadlock.Core
         public void Update(float dt, IReadOnlyList<PlayerInput> inputs)
         {
             _time += dt;
-            if (Board.Tick(dt))
+            // O limite de abates fecha o placar na hora da queda; o tempo, aqui.
+            if (Board.Over || Board.Tick(dt))
             {
                 _w.Emit(new MatchOver { Winner = Board.Winner });
                 _w.Finish();
                 return;
             }
-            if (!_warned && Board.Left <= 60) { _warned = true; _w.Emit(new LastMinute()); }
+            if (!_warned && Board.Timed && Board.Left <= 60) { _warned = true; _w.Emit(new LastMinute()); }
             foreach (Seat s in _seats)
             {
                 if (s.Body != null) { if (s.SafeFor > 0 && (s.SafeFor -= dt) <= 0) s.Body.Safe = false; continue; }

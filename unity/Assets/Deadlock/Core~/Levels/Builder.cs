@@ -11,6 +11,7 @@ namespace Deadlock.Core
         public readonly List<PropInstance> Props = new List<PropInstance>();
         public readonly List<LevelLight> Lights = new List<LevelLight>();
         public readonly List<LightShaft> Shafts = new List<LightShaft>();
+        // Sem campanha nada entra aqui; fica só porque ArenaKit.Put ainda percorre a lista.
         public readonly List<EnemySpawn> Spawns = new List<EnemySpawn>();
         public readonly List<PickupDef> Pickups = new List<PickupDef>();
         public readonly FixtureDefs Fixtures = new FixtureDefs();
@@ -309,20 +310,12 @@ namespace Deadlock.Core
             return this;
         }
 
-        public LevelBuilder Enemy(EnemyKind kind, string group, double x, double y, double z, double yawDeg, (double x, double z)[] patrol = null, bool alerted = false)
-        {
-            var s = new EnemySpawn { Kind = kind, Group = group, P = V(x, y, z), Yaw = (float)(yawDeg * Math.PI / 180), Alerted = alerted };
-            if (patrol != null) foreach (var (px, pz) in patrol) s.Patrol.Add(V(px, y, pz));
-            Spawns.Add(s);
-            return this;
-        }
-
         public LevelBuilder Pickup(PickupKind kind, double x, double y, double z) { Pickups.Add(new PickupDef { Kind = kind, P = V(x, y, z) }); return this; }
 
         /// <summary>Entrega as listas montadas à definição da fase.</summary>
         public LevelDef Build(LevelDef def)
         {
-            def.Solids = Solids; def.Props = Props; def.Lights = Lights; def.Shafts = Shafts; def.Spawns = Spawns; def.Pickups = Pickups; def.Fixtures = Fixtures;
+            def.Solids = Solids; def.Props = Props; def.Lights = Lights; def.Shafts = Shafts; def.Pickups = Pickups; def.Fixtures = Fixtures;
             return def;
         }
     }

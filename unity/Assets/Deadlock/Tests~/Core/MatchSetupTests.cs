@@ -57,10 +57,10 @@ namespace Deadlock.Core.Tests
         [Test] public void CenarioLivreNaoMexeNoOriginal()
         {
             var l = new LevelDef { Difficulty = new Difficulty { Reaction = 9 } };
-            l.Spawns.Add(new EnemySpawn()); l.Pickups.Add(new PickupDef()); l.Gates.Add(new GateDef());
+            l.Pickups.Add(new PickupDef());
             var free = MatchConfigRules.FreeLevel(l, BotSkill.Extreme); var bomb = BombConfigRules.BombLevel(l, BotSkill.Easy);
-            Assert.That((free.Spawns.Count, free.Gates.Count, free.Pickups.Count, bomb.Pickups.Count), Is.EqualTo((0, 0, 1, 0)));
-            Assert.That((l.Spawns.Count, l.Pickups.Count, l.Difficulty.Reaction), Is.EqualTo((1, 1, 9f)));
+            Assert.That((free.Pickups.Count, bomb.Pickups.Count), Is.EqualTo((1, 0)));
+            Assert.That((l.Pickups.Count, l.Difficulty.Reaction), Is.EqualTo((1, 9f)));
             Assert.That((free.Difficulty.Reaction, free.Difficulty.Doctrine.Siege, free.Difficulty.Doctrine.NadeFlash, bomb.Difficulty.Doctrine), Is.EqualTo((0.35f, true, 2, (Doctrine)null)));
         }
 

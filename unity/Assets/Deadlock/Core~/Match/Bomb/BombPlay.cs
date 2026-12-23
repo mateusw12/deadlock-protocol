@@ -25,7 +25,7 @@ namespace Deadlock.Core
         /// <summary>Cópia da escolha do jogador; o fogo amigo pode mudar no meio da partida.</summary>
         public BombConfig Config { get; }
         /// <summary>Números da partida para o placar.</summary>
-        public Tally Tally { get; } = new Tally();
+        public Tally Tally { get; }
         /// <summary>Meio de cada ponto.</summary>
         public BySite<Vec3> Sites { get; }
         public Arena Arena { get; }
@@ -52,7 +52,8 @@ namespace Deadlock.Core
             Arena = ArenaRules.Get(w.Level.Id) ?? throw new ArgumentException($"Cenário sem pontos de bomba: {w.Level.Id}");
             Sites = new BySite<Vec3>(Arena.Sites.A.Center, Arena.Sites.B.Center);
             Config = config.Clone();
-            Rules = new BombMatch(w.Rng, config.Side);
+            Rules = new BombMatch(w.Rng, config.Side, Config);
+            Tally = new Tally(Config.SizeOf(0), Config.SizeOf(1));
             _tactics = new Tactics(w, Rules, Arena, config.Skill);
             if (config.Watch) w.Bench();
             Relay();
@@ -250,7 +251,7 @@ namespace Deadlock.Core
         {
             Side side = Rules.SideOf(team);
             Area home = Arena.Bases[side], a = Arena.Sites.A, b = Arena.Sites.B;
-            List<Vec3> spots = ArenaRules.BaseSpots(_w.Nav, _w.Rng, home, BombRules.PerTeam);
+            List<Vec3> spots = ArenaRules.BaseSpots(_w.Nav, _w.Rng, home, Rules.TeamSize(team));
             // De frente para o meio do mapa.
             float yaw = MathF.Atan2(-((a.X0 + b.X1) / 2 - (home.X0 + home.X1) / 2), -((a.Z0 + b.Z1) / 2 - (home.Z0 + home.Z1) / 2));
             int seat = 0;
@@ -271,7 +272,7 @@ namespace Deadlock.Core
                 {
                     foreach (Purchase p in ArsenalRules.Shopping(seat, Rules.Money(f.Id), f.Items, side, _w.Level.Difficulty.Doctrine != null)) Rules.Buy(f.Id, p.Id, p.Price);
                     EnemyDef def = ArsenalRules.FighterDef(f.Items, Rules.Squads[team]);
-                    Enemy e = _w.Spawn(new EnemySpawn { Kind = def.Kind, P = at, Yaw = yaw, Group = "match" }, team, def);
+                    Enemy e = _w.Spawn(new EnemySpawn { Kind = def.Kind, P = at, Yaw = yaw }, team, def);
                     e.Nades.Set(ArsenalRules.Outfit(f.Items).Grenades);
                     _bots.Add(new Bot(f.Id, team, e));
                     body = e;

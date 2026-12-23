@@ -160,11 +160,6 @@ namespace Deadlock.Core
             b.Box(V(0d, 0.35, -53.4), V(3d, 0.7, 1.6), "concrete");
             b.Prop("concrete_road_barrier_02", -8d, 0.05, -51.4, 20d).Prop("concrete_road_barrier_02", 9d, 0.05, -52d, -15d);
             b.Light(V(15d, 3.2, -14.5), 0xffe8c8, 40d, new LightOpts { Spot = true, Angle = 70d, Range = 9d, Realtime = true });
-            b.Enemy(EnemyKind.Scout, "start", -2d, 0d, 26d, 180d, new[] { (-2d, 28d), (1.5, 17d) }).Enemy(EnemyKind.Scout, "start", 8d, 0.14, 14d, 180d, new[] { (8d, 20d), (8d, 8d) }).Enemy(EnemyKind.Heavy, "start", 0d, 0d, 0.5, 180d, new[] { (-5d, 0.5), (6d, 0d) });
-            b.Enemy(EnemyKind.Scout, "start", -14d, 0d, 0d, 180d, new[] { (-22d, 1d), (-10d, 1d) }).Enemy(EnemyKind.Scout, "start", 20d, 0d, 0d, 180d, new[] { (13d, -1d), (24d, -1d) }).Enemy(EnemyKind.Marksman, "start", 11.3, 3.85, -11d, 160d).Enemy(EnemyKind.Scout, "start", 16d, 0.14, -17d, 90d, new[] { (12d, -18d), (19d, -14d) });
-            b.Enemy(EnemyKind.Scout, "start", -24.5, 0.03, 13.8, 180d, new[] { (-24d, 9d), (-24d, 22d) }).Enemy(EnemyKind.Scout, "start", 0d, 0d, -17d, 180d, new[] { (-6d, -15d), (7d, -16d) });
-            b.Enemy(EnemyKind.Scout, "w2", -2d, 0d, -45d, 180d, null, true).Enemy(EnemyKind.Scout, "w2", 3d, 0d, -46d, 180d, null, true).Enemy(EnemyKind.Heavy, "w2", 0d, 0d, -48d, 180d, null, true).Enemy(EnemyKind.Scout, "w2", 29d, 0.03, -31d, 180d, null, true).Enemy(EnemyKind.Scout, "w2", -38d, 0d, -1d, -90d, null, true);
-            b.Enemy(EnemyKind.Scout, "w3", 40d, 0d, -1d, 90d, null, true).Enemy(EnemyKind.Scout, "w3", 40d, 0d, 1.5, 90d, null, true).Enemy(EnemyKind.Heavy, "w3", 2d, 0d, 12.6, 0d, null, true).Enemy(EnemyKind.Marksman, "w3", -2d, 0d, -47d, 180d, null, true);
             b.Pickup(PickupKind.Ammo, 24d, 0.14, -27.5).Pickup(PickupKind.Armor, 13.5, 3.85, -27.5).Pickup(PickupKind.Health, -23d, 0.03, 25d).Pickup(PickupKind.Ammo, -22d, 0d, -4.6).Pickup(PickupKind.Health, 23.6, 3.85, -28d).Pickup(PickupKind.Ammo, 7.9, 0.14, -41d);
             ClockSquare(b);
             BuildingLot(b);
@@ -187,16 +182,8 @@ namespace Deadlock.Core
                 Particles = "ash",
                 Reverb = 1.1f,
                 Ambience = "city" },
-                Objectives = new List<ObjectiveDef> { new ObjectiveDef { Type = ObjectiveType.Eliminate, Label = "Tome a praça do relógio", Groups = new List<string> { "praca" }, Spawn = new List<string> { "praca" }, Reward = 200 },
-                    new ObjectiveDef { Type = ObjectiveType.Activate, Label = "Acione o rádio no segundo andar", Terminals = new List<string> { "radio" }, Reward = 250 },
-                    new ObjectiveDef { Type = ObjectiveType.Defend, Label = "Segure o edifício", Seconds = 50f, Zone = new Zone { P = V(18d, 3.85, -19d), R = 16f }, Waves = new List<WaveDef> { new WaveDef { At = 1f, Group = "w2" }, new WaveDef { At = 24f, Group = "w3" } }, Reward = 350 },
-                    new ObjectiveDef { Type = ObjectiveType.Reach, Label = "Vá para a extração no largo norte", Zone = new Zone { P = V(0d, 0.05, -51.6), R = 2.8f }, Reward = 100 } },
-                Terminals = new List<TerminalDef> { new TerminalDef { Id = "radio", Label = "Rádio", P = V(21.5, 3.85, -29.2), Yaw = (float)(Math.PI), HoldSeconds = 3f } },
-                Gates = new List<GateDef> {  },
                 StartP = V(1.5, 0.1, 103.6), StartYaw = (float)(0d),
-                Exit = new Zone { P = V(0d, 0.05, -51.6), R = 2.8f },
-                Reward = 700,
-                Difficulty = new Difficulty { Reaction = 1f, Accuracy = 1f, Health = 1f } });
+                });
         }
     }
 }

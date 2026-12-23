@@ -57,8 +57,6 @@ namespace Deadlock.Core
             Mast(b, -17d, 47d, 8.5);
             Mast(b, 9.4, 64.4, 8.5);
             Mast(b, 25.6, 52d, 8.5);
-            b.Enemy(EnemyKind.Scout, "yard", -13d, 0d, 48d, 180d, new[] { (-13d, 41.6), (-12.6, 62d) }).Enemy(EnemyKind.Scout, "yard", 8.6, 0d, 44d, 180d, new[] { (8.6, 38d), (8.8, 54d) }).Enemy(EnemyKind.Scout, "yard", -1d, 0d, 36.6, 180d, new[] { (-10d, 37d), (8d, 37d) });
-            b.Enemy(EnemyKind.Scout, "yard", 19d, 0d, 58d, 180d, new[] { (19d, 50d), (18.6, 67d) }).Enemy(EnemyKind.Scout, "yard", -25d, 0d, 62d, 180d, new[] { (-25d, 53d), (-26d, 66d) });
             b.Pickup(PickupKind.Ammo, -29.8, 0.1, 45d).Pickup(PickupKind.Health, 10.4, 0.13, 70.4).Pickup(PickupKind.Ammo, 26.6, 0d, 33.4);
         }
 
@@ -107,7 +105,6 @@ namespace Deadlock.Core
             b.Prop("concrete_road_barrier_02", 30d, 0d, -3.4, 90d).Prop("barrel_03", 56.6, 0d, 12.4, 0d).Prop("barrel_01", 55.8, 0d, 12.8, 40d).Prop("trash_can", 23d, 0d, -29d, 0d);
             Forklift(b, 29d, 9.4, false, 0x9a3b22);
             foreach (var (x, z) in new[] { (27d, 0d), (40d, -2d), (40d, -18d), (52d, 2d), (31d, -20d), (40d, 10d) }) b.HangingLamp(x, 7.3, z, 0xffd8ac, 1000d);
-            b.Enemy(EnemyKind.Scout, "annex", 40d, 0d, 4d, 90d, new[] { (40d, 10d), (40d, -8d) }).Enemy(EnemyKind.Scout, "annex", 31.4, 0d, -10d, 90d, new[] { (31.4, -26d), (31.6, -7d) }).Enemy(EnemyKind.Heavy, "annex", 41d, 0d, -20d, 90d, new[] { (40d, -27d), (40d, -11d) }).Enemy(EnemyKind.Scout, "annex", 50.6, 0d, 9d, 90d, new[] { (50.6, 11d), (50.4, -3d) }).Enemy(EnemyKind.Marksman, "annex", 50d, 3.5, -17.2, 90d);
             b.Pickup(PickupKind.Ammo, 56.4, 0d, -11d).Pickup(PickupKind.Armor, 24d, 0d, -20d).Pickup(PickupKind.Health, 50.4, 3.5, -28.6);
         }
 
@@ -148,7 +145,6 @@ namespace Deadlock.Core
             b.Deco(V(-80d, y + 2.55, 0d), V(3d, 0.3, 2.6), "paintedSteel", new SolidOpts { Tint = 0xb9b6a8 });
             foreach (var (x, f) in new[] { (-101d, false), (-90d, true), (-79d, false), (-69d, false) }) b.Tube(x, 8.2, 0d, true, 0xdbe6ff, 120d, 1.8, new LightOpts { Flicker = f });
             foreach (var (x, z) in new[] { (-91d, -11d), (-71d, -11d), (-101d, 11d), (-81d, 11d) }) b.Tube(x, 8.2, z, true, 0xffe0b0, 80d);
-            b.Enemy(EnemyKind.Scout, "start", -84d, y, -3d, 90d, new[] { (-90d, -3d), (-77d, -3d) }).Enemy(EnemyKind.Scout, "start", -73d, y, 3d, 90d, new[] { (-85d, 3d), (-70d, 2.4) }).Enemy(EnemyKind.Scout, "start", -78.6, y, 11.8, 90d, new[] { (-84d, 12d), (-78d, 11.8) });
             b.Pickup(PickupKind.Ammo, -104.6, y, -11.6).Pickup(PickupKind.Armor, -78d, y, -12d);
         }
 
@@ -202,8 +198,6 @@ namespace Deadlock.Core
             b.Wall(132d, -6d, 132d, 6d, y, 6d, "concreteDark");
             b.Block(120d, y + 6d, -6.2, 132.2, y + 6.3, 6.2, "concreteDark");
             b.Tube(127d, y + 6d, 0d, false, 0xdcecff, 50d);
-            b.Enemy(EnemyKind.Scout, "depot", 75d, y, 6d, 90d, new[] { (66d, 6d), (90d, 6d) }).Enemy(EnemyKind.Scout, "depot", 96d, y, -4d, 90d, new[] { (75d, -7d), (110d, -6d) }).Enemy(EnemyKind.Heavy, "depot", 108d, y, 5d, 90d, new[] { (92d, 6.4), (113d, 4d) }).Enemy(EnemyKind.Marksman, "depot", 90d, m, 6d, 90d).Enemy(EnemyKind.Scout, "depot", 88d, y, -19d, 90d, new[] { (72d, -18d), (80d, -17d) }).Enemy(EnemyKind.Scout, "depot", 104d, m, 19.6, 90d, new[] { (94d, 19.6), (112d, 19.6) });
-            b.Enemy(EnemyKind.Scout, "last", 117d, y, -13d, 90d, null, true).Enemy(EnemyKind.Scout, "last", 117d, y, 9d, 90d, null, true).Enemy(EnemyKind.Heavy, "last", 116d, y, 0d, 90d, null, true);
             b.Pickup(PickupKind.Health, 64d, y, -20d).Pickup(PickupKind.Ammo, 118d, y, 20d).Pickup(PickupKind.Ammo, 100d, 0d, -12d).Pickup(PickupKind.Armor, 80d, m, 20.4);
         }
 
@@ -380,7 +374,6 @@ namespace Deadlock.Core
             b.Deco(V(-20d, 2.85, 62.4), V(3.5, 0.3, 2.9), "paintedSteel", new SolidOpts { Tint = 0xb9b6a8 });
             b.Prop("shutter_window", -20d, 0.6, 63.75, 0d);
             b.Prop("trash_can", -30.8, 0.1, 71d, 90d).Prop("trashbag", -30.8, 0.1, 72d, 0d).Prop("hydrant", 11d, 0.1, 60d, 0d).Prop("utility_box_02", -36.8, 0.1, 84d, 90d).Prop("industrial_pastic_container", 36.8, 0.1, 97d, -90d, 1.8).Prop("ammo_crate", -36d, 0.1, 60d, 10d).Prop("trashbag", 31d, 0.1, 96.6, 0d);
-            b.Enemy(EnemyKind.Scout, "praca", -5d, 0.1, 70d, 180d, new[] { (-7d, 66d), (6d, 66d) }).Enemy(EnemyKind.Scout, "praca", -30d, 0.1, 74d, 180d, new[] { (-35d, 62d), (-35d, 88d) }).Enemy(EnemyKind.Scout, "praca", 30.6, 0.1, 74d, 180d, new[] { (30.6, 65d), (30.6, 88d) }).Enemy(EnemyKind.Heavy, "praca", 9d, 0.1, 76d, 180d, new[] { (9d, 70d), (9d, 85d) }).Enemy(EnemyKind.Scout, "praca", -11d, 0.1, 80d, 180d, new[] { (-11d, 74d), (-10d, 86d) });
             SquareDetails(b);
             b.Pickup(PickupKind.Ammo, -35.6, 0.1, 101d).Pickup(PickupKind.Health, 35.6, 0.1, 64.6).Pickup(PickupKind.Ammo, 17d, 0d, 54.6);
         }
@@ -477,7 +470,6 @@ namespace Deadlock.Core
             foreach (var x in new[] { -26d, -13d, 13d, 26d }) foreach (var z in new[] { 41d, 51d, 61d }) b.Tube(x, H, z, true, Rnd() < 0.25 ? 0xffdcb4 : 0xe4f1ff, 80d, 1.8, new LightOpts { Flicker = Rnd() < 0.18 });
             foreach (var z in new[] { 32d, 47d, 60d }) b.Tube(0d, H, z, false, 0xe4f1ff, 80d);
             foreach (var x in new[] { -3d, 3d }) b.Deco(V(x, 3d, 28.42), V(0.4, 0.16, 0.1), "glowRed", new SolidOpts { Unlit = true, CastShadow = false });
-            b.Enemy(EnemyKind.Scout, "start", -8d, 0d, 44d, 180d, new[] { (-10d, 38.6), (-9d, 58d) }).Enemy(EnemyKind.Scout, "start", 12d, 0d, 38d, 180d, new[] { (2d, 40d), (24d, 38.4) }).Enemy(EnemyKind.Heavy, "start", 1d, 0d, 33d, 180d, new[] { (-6d, 33d), (8d, 33d) }).Enemy(EnemyKind.Scout, "start", -27d, 0d, 45d, 180d, new[] { (-28d, 38d), (-27d, 44d) });
             b.Pickup(PickupKind.Ammo, -30.4, 0d, 60d).Pickup(PickupKind.Armor, 30.4, 0d, 30.4).Pickup(PickupKind.Health, -10d, 0d, 30d);
         }
 
@@ -549,7 +541,6 @@ namespace Deadlock.Core
             foreach (var x in new[] { 37d, 44d, 51d, 58d, 65d }) b.Tube(x, H, 0d, true, 0xe4f1ff, 32d);
             foreach (var z in new[] { -11d, -17d, -23d }) b.Tube(50d, H, z, false, 0xe4f1ff, 34d);
             foreach (var x in new[] { 35d, 65d }) foreach (var z in new[] { -13d, -25d }) b.Tube(x, H, z, false, 0xe4f1ff, 26d);
-            b.Enemy(EnemyKind.Scout, "quar", 47d, 0d, 0d, 90d, new[] { (36d, 3d), (62d, 0d) }).Enemy(EnemyKind.Scout, "quar", 42.6, 0d, 20d, 90d, new[] { (42.6, 10.4), (42.6, 26d) }).Enemy(EnemyKind.Heavy, "quar", 50d, 0d, -10d, 180d, new[] { (50d, -9d), (50d, -25d) }).Enemy(EnemyKind.Scout, "quar", 63.6, 0d, -16d, 90d, new[] { (64d, -9d), (64d, -27d) }).Enemy(EnemyKind.Scout, "quar", 57.4, 0d, 20d, 90d, new[] { (57.4, 10.4), (57.4, 26d) }).Enemy(EnemyKind.Marksman, "quar", 53d, 0d, -26d, 180d);
             b.Pickup(PickupKind.Ammo, 66.6, 0d, 26d).Pickup(PickupKind.Health, 42d, 0d, -25.6).Pickup(PickupKind.Armor, 58.4, 0d, -14.4).Pickup(PickupKind.Ammo, 34d, 0d, -28.8);
         }
 
@@ -625,7 +616,6 @@ namespace Deadlock.Core
             Mast(b, 27d, 64d, 9d);
             Mast(b, 1d, 47d, 9d);
             Mast(b, 38d, 93d, 9d);
-            b.Enemy(EnemyKind.Scout, "portaria", 17.6, 0d, 72d, 180d, new[] { (10d, 73.4), (28d, 75.4) }).Enemy(EnemyKind.Scout, "portaria", -6d, 0d, 85d, -90d, new[] { (-16d, 90d), (2d, 90d) }).Enemy(EnemyKind.Heavy, "portaria", 18.4, 0d, 56d, 180d, new[] { (18.4, 65d), (18.8, 47d) }).Enemy(EnemyKind.Scout, "portaria", -14.4, 0d, 61.6, 180d, new[] { (-14.5, 53d), (-14.5, 70d) }).Enemy(EnemyKind.Scout, "portaria", 36d, 0.04, 56d, 90d, new[] { (33d, 60d), (38d, 55d) }).Enemy(EnemyKind.Marksman, "portaria", 1.4, 0d, 57d, 180d);
             b.Pickup(PickupKind.Ammo, -12d, 0.1, 82d).Pickup(PickupKind.Health, 42d, 0.04, 60.6).Pickup(PickupKind.Armor, -23.6, 0d, 61.6).Pickup(PickupKind.Ammo, 32d, 0.04, 47.4);
         }
 
@@ -660,7 +650,6 @@ namespace Deadlock.Core
                 b.Deco(V(x, y + 4.3, 19.9), V(1d, 0.2, 0.3), "glowWarm", new SolidOpts { Unlit = true, CastShadow = false });
                 b.Light(V(x, y + 4d, 19.2), 0xffcf94, 120d, new LightOpts { Spot = true, Dir = V(0d, -1d, -0.35), Angle = 66d, Range = 16d });
             }
-            b.Enemy(EnemyKind.Scout, "navio", -41.4, y, 13d, 180d, new[] { (-49d, 16d), (-34d, 13d) }).Enemy(EnemyKind.Scout, "navio", -33.4, y, -6d, 180d, new[] { (-33.4, -24d), (-33.4, 4d) }).Enemy(EnemyKind.Heavy, "navio", -42d, y, 17d, 180d).Enemy(EnemyKind.Scout, "navio", -50d, y, 0d, 180d, new[] { (-50d, -28d), (-50d, 9d) }).Enemy(EnemyKind.Marksman, "navio", -41.4, y, -31.4, 0d);
             b.Pickup(PickupKind.Health, -50d, y, 18.6).Pickup(PickupKind.Ammo, -34d, y, 15d);
         }
     }

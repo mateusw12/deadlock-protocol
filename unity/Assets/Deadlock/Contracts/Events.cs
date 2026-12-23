@@ -22,7 +22,7 @@ namespace Deadlock.Core
     public sealed class ReloadEnd : SimEvent { public bool Cut; }
     public sealed class WeaponSwitch : SimEvent { public WeaponId Weapon; }
     public sealed class EnemyHit : SimEvent { public int Id; public Vec3 P; public bool Head, Killed, Armored, Blade; public Vec3 Dir; public float Dealt; public int By; }
-    public sealed class EnemyDeath : SimEvent { public int Id; public Vec3 P, Dir; public int Bounty; public bool Stealth, Head; public float Power; public bool Blast; public int By; }
+    public sealed class EnemyDeath : SimEvent { public int Id; public Vec3 P, Dir; public bool Head; public float Power; public bool Blast; public int By; }
     public sealed class EnemyShot : SimEvent { public int Id; public Vec3 From, To; public bool Hit; }
     public sealed class EnemySpotted : SimEvent { public int Id; public Vec3 P; }
     public sealed class EnemySpawned : SimEvent { public int Id; }
@@ -50,12 +50,6 @@ namespace Deadlock.Core
     public sealed class PurchaseDenied : SimEvent { public WeaponId Primary, Sidearm; public GearId Vest; }
     public sealed class PickupTaken : SimEvent { public int Index; }
     public sealed class Restock : SimEvent { public int Index; }
-    public sealed class TerminalUsed : SimEvent { public string Id; }
-    public sealed class GateOpen : SimEvent { public int Index; }
-    public sealed class ObjectiveStart : SimEvent { public int Index; public string Label; }
-    public sealed class ObjectiveDone : SimEvent { public int Index, Reward; }
-    public sealed class Wave : SimEvent { public string Group; }
-    public sealed class LevelWon : SimEvent { }
 
     // Modo com bomba (BombEvent de src/match/bomb/BombMatch.ts): aqui já são SimEvent, sem invólucro.
     public sealed class BombPhase : SimEvent { public Phase Phase; public int Round; }

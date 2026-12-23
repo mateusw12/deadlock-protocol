@@ -1,0 +1,210 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Deadlock.Core.Tests
+{
+    // tests/fixtures.test.ts
+    public class FixturesTests
+    {
+        private static readonly Vec3 Near = new Vec3(0.5f, 0, -2.2f);
+
+        /// <summary>Parede em z = -3 atravessando a arena, com o vão pedido no meio.</summary>
+        private static Action<LevelBuilder> Wall(params Gap[] gaps) => b => b.Wall(-20, -3, 20, -3, 0, 3, "concrete", new SolidOpts { Gaps = gaps });
+        private static readonly Action<LevelBuilder> Door = Wall(new Gap { A = 19, B = 21, Y1 = 2.4 });
+        private static readonly Action<LevelBuilder> Glass = Wall(new Gap { A = 2, B = 5 }, new Gap { A = 18, B = 22, Y0 = 1, Y1 = 2.4 });
+        private static readonly ColliderTag Metal = new ColliderTag { Kind = HitKind.World, Surface = SurfaceKind.Metal, EnemyId = -1, Head = false, Pane = -1, Prop = -1 };
+
+        private static void Press(TestArena a) { a.Input.Interact = true; a.Run(0.05); a.Input.Interact = false; }
+        private static void Walk(TestArena a, double seconds) { a.Input.Forward = 1; a.Run(seconds); a.Input.Forward = 0; }
+        private static float LeafYaw(BodyPose q) => 2 * MathF.Atan2(q.Qy, q.Qw);
+        private static bool Sight(TestArena a, float x0, float y0, float z0, float x1, float y1, float z1) => a.Sim.Phys.Clear(new Vec3(x0, y0, z0), new Vec3(x1, y1, z1), G.Sight);
+        private static void MoveTo(TestArena a, float? x, float z) => a.Sim.Player.Pos = new Vec3(x ?? a.Sim.Player.Pos.X, a.Sim.Player.Pos.Y, z);
+
+        [Test]
+        public void PortaFechadaBarraOCorpoEAVisaoAbertaDeixaPassar()
+        {
+            var a = new TestArena(build: Door); var p = a.Sim.Player;
+            Assert.That(a.Sim.Fixtures.Doors.Count, Is.EqualTo(1));
+            Walk(a, 1.5);
+            Assert.That(p.Pos.Z, Is.GreaterThan(-3));
+            Assert.That(Sight(a, 0.3f, 1.5f, 0, 0.3f, 1.5f, -6), Is.False);
+            Assert.That(a.Sim.NearUse, Is.EqualTo("Abrir a porta"));
+            Press(a); a.Run(1.2);
+            Assert.That(Sight(a, 0, 1.5f, 0, 0, 1.5f, -6), Is.True);
+            Walk(a, 1);
+            Assert.That(p.Pos.Z, Is.LessThan(-4));
+            Assert.That(a.Of<DoorMove>().Select(e => e.Open), Is.EqualTo(new[] { true }));
+        }
+
+        [Test]
+        public void SegurarENaoFicaAbrindoEFechando()
+        {
+            var a = new TestArena(build: Door);
+            Walk(a, 1); a.Input.Interact = true; a.Run(3);
+            Assert.That(a.Of<DoorMove>().Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AFolhaGiraParaLongeDeQuemAbre()
+        {
+            var a = new TestArena(build: Door);
+            Walk(a, 1.5); Press(a); a.Run(1.5);
+            foreach (var leaf in a.Sim.Fixtures.Doors[0].Leaves)
+            {
+                var q = a.Sim.Phys.GetPose(leaf.Body); float yaw = LeafYaw(q);
+                Assert.That(q.Pos.Z - MathF.Sin(yaw) * 0.5f, Is.LessThan(-3.2f));
+                Assert.That(MathF.Abs(q.Pos.X), Is.LessThan(1));
+            }
+        }
+
+        [Test]
+        public void FolhaAbertaNaoPrendeOJogadorEParaBala()
+        {
+            var a = new TestArena(build: Door); var p = a.Sim.Player; var d = a.Sim.Fixtures.Doors[0]; var leaf = d.Leaves[0].Body;
+            Walk(a, 1.5); Press(a); a.Run(1.5);
+            Assert.That((d.Open, d.Soft), Is.EqualTo((true, true)));
+            var t = a.Sim.Phys.GetPose(leaf); float yaw = LeafYaw(t), x = t.Pos.X + MathF.Cos(yaw) * 0.45f, z = t.Pos.Z - MathF.Sin(yaw) * 0.45f;
+            // De lado contra o meio da folha.
+            Assert.That(Sight(a, x - 0.5f, 1.2f, z, x + 0.5f, 1.2f, z), Is.False);
+            MoveTo(a, x - 0.7f, z);
+            a.Input.Yaw = -MathF.PI / 2; Walk(a, 0.6);
+            Assert.That(p.Pos.X, Is.GreaterThan(x + 0.4f));
+            MoveTo(a, null, 3); d.Open = false; a.Run(2);
+            Assert.That((d.At, d.Soft), Is.EqualTo((0f, false)));
+        }
+
+        [Test]
+        public void PortaoDeEnrolarSobeENaoEsmagaQuemEstaEmbaixo()
+        {
+            var a = new TestArena(build: Wall(new Gap { A = 18, B = 22, Y1 = 3, Shutter = "closed" })); var d = a.Sim.Fixtures.Doors[0];
+            Walk(a, 1.5); Assert.That(a.Sim.NearUse, Is.EqualTo("Levantar o portão"));
+            Press(a); a.Run(3); Assert.That(d.At, Is.EqualTo(1));
+            MoveTo(a, null, -2.2f); Press(a);
+            MoveTo(a, null, -3); a.Run(4);
+            Assert.That(d.Open, Is.True); Assert.That(a.Sim.Player.Alive, Is.True);
+        }
+
+        [Test]
+        public void BotAbreAPortaSozinhoParaChegarAoJogador()
+        {
+            var a = new TestArena(new[] { TestArena.Foe(0, -9, 0) }, build: Door);
+            a.Run(0.5); a.Input.Yaw = MathF.PI; a.Input.Fire = true; a.Run(0.1); a.Input.Fire = false;
+            Assert.That(a.Run(10, () => a.Of<DoorMove>().Count > 0), Is.True);
+            Assert.That(a.Run(8, () => a.Sim.Enemies[0].Pos.Z > -2.5f || a.Of<EnemyShot>().Count > 0), Is.True);
+        }
+
+        [Test]
+        public void BotChegandoQuaseDeLadoAbrePassandoAoLadoNaoMexe()
+        {
+            var a = new TestArena(build: Door); var f = a.Sim.Fixtures;
+            Assert.That(f.Waits(Near, 0.99f, -0.1f), Is.False); Assert.That(f.Doors[0].Open, Is.False);
+            Assert.That(f.Waits(Near, 0.8f, -0.6f), Is.True); Assert.That(f.Doors[0].Open, Is.True);
+            a.Run(1.2); Assert.That(f.Waits(Near, 0.8f, -0.6f), Is.False);
+        }
+
+        [Test]
+        public void OTiroQuebraOVidroESegueAteQuemEstaAtras()
+        {
+            var a = new TestArena(new[] { TestArena.Foe(0.6f, -6, MathF.PI) }, build: Glass); var e = a.Sim.Enemies[0];
+            var panes = a.Sim.Fixtures.Panes; Assert.That(panes.Count, Is.GreaterThan(1));
+            MoveTo(a, e.Pos.X, 0); a.Run(0.4); MoveTo(a, e.Pos.X, 0);
+            a.Input.Yaw = MathF.Atan2(-(e.Pos.X - a.Sim.Player.Pos.X), -(e.Pos.Z - 0));
+            float before = e.Health + e.Armor;
+            a.Input.Fire = true; a.Run(0.1); a.Input.Fire = false; a.Run(0.1);
+            Assert.That(a.Of<GlassBreak>().Count, Is.EqualTo(1));
+            Assert.That(panes.Count(p => p.Broken), Is.EqualTo(1));
+            Assert.That(e.Health + e.Armor, Is.LessThan(before));
+        }
+
+        [Test]
+        public void VidroNaoEscondeNinguemMasSeguraOCorpo()
+        {
+            var a = new TestArena(build: Glass);
+            Assert.That(Sight(a, 0.6f, 1.6f, 0, 0.6f, 1.6f, -6), Is.True);
+            Assert.That(a.Sim.Phys.Clear(new Vec3(0.6f, 1.6f, 0), new Vec3(0.6f, 1.6f, -6), G.Glass), Is.False);
+        }
+
+        [Test]
+        public void ExplosaoPertoEstilhacaTodos()
+        {
+            var a = new TestArena(build: Glass); a.Sim.Fixtures.Blast(new Vec3(0, 1, -5), default);
+            Assert.That(a.Sim.Fixtures.Panes.All(p => p.Broken), Is.True);
+        }
+
+        private static TestArena Rig() => new TestArena(build: b => Kit.Truck(b, 0, -8, true, true, 8.4));
+
+        [Test]
+        public void TiroNoPneuEsvaziaEOVeiculoAderna()
+        {
+            var a = Rig(); var trailer = a.Sim.Fixtures.Vehicles[0];
+            foreach (var w in trailer.Tyres.Where(q => q.X < 0)) a.Sim.Fixtures.Stab(new Vec3(w.X - w.W / 2, w.R, -8 + w.Z), new Vec3(1, 0, 0), Metal, default);
+            a.Run(0.05); Assert.That(a.Of<TyreBurst>().Count, Is.EqualTo(2));
+            Assert.That(MathF.Abs(trailer.Roll), Is.LessThan(0.02f));
+            a.Run(6);
+            Assert.That(trailer.Roll, Is.GreaterThan(0.015f)); Assert.That(trailer.Roll, Is.LessThan(0.1f));
+            Assert.That(trailer.Y, Is.LessThan(-0.01f)); Assert.That(trailer.Dirty, Is.False);
+        }
+
+        [Test]
+        public void ComOMesmoLadoTodoMurchoCavaloEBauAdernamJuntos()
+        {
+            var a = Rig(); var vs = a.Sim.Fixtures.Vehicles;
+            foreach (var v in vs) foreach (var t in v.Tyres.Where(q => q.X > 0)) a.Sim.Fixtures.Stab(new Vec3(v.P.X + t.X, t.R, v.P.Z + t.Z), new Vec3(-1, 0, 0), Metal, default);
+            a.Run(8);
+            foreach (var v in vs) { Assert.That(v.Roll, Is.LessThan(-0.03f)); Assert.That(v.Dirty, Is.False); }
+            Assert.That(MathF.Abs(vs[0].Roll - vs[1].Roll), Is.LessThan(0.02f));
+        }
+
+        [Test]
+        public void PneuDaFrenteDoCavaloNaoDerrubaOBauODeTrasAbaixa()
+        {
+            var a = Rig(); var trailer = a.Sim.Fixtures.Vehicles[0]; var cab = a.Sim.Fixtures.Vehicles[1];
+            void Pop(bool front)
+            {
+                foreach (var t in cab.Tyres) if ((t.Z < 0) == front) a.Sim.Fixtures.Stab(new Vec3(cab.P.X + t.X, t.R, cab.P.Z + t.Z), new Vec3(0, 0, 1), Metal, default);
+                a.Run(6);
+            }
+            Pop(true); Assert.That(MathF.Abs(trailer.Pitch), Is.LessThan(0.006f)); Assert.That(cab.Pitch, Is.LessThan(-0.01f));
+            Pop(false); Assert.That(trailer.Pitch, Is.LessThan(-0.005f));
+        }
+
+        private static Action<LevelBuilder> Box(string id, double x = 0, double z = -4) => b => b.Prop(id, x, 0, z);
+        private static void Shoot(TestArena a, int n)
+        {
+            a.Run(0.4); var p = a.Sim.Player; a.Input.Pitch = MathF.Atan2(0.3f - p.EyeY, 4);
+            for (int i = 0; i < n; i++) { a.Input.Fire = true; a.Run(0.05); a.Input.Fire = false; a.Run(0.25); a.Input.Pitch = MathF.Atan2(0.3f - p.EyeY, 4); }
+        }
+
+        [Test]
+        public void CaixaVoaComOTiroEVoltaADormir()
+        {
+            var a = new TestArena(build: Box("cardboard_box_01")); var o = a.Sim.Fixtures.LooseOf(0);
+            a.Run(1); Assert.That(a.Sim.Phys.GetPose(o.Body).Sleeping, Is.True);
+            Shoot(a, 1); a.Run(4);
+            var pose = a.Sim.Phys.GetPose(o.Body);
+            Assert.That(pose.Pos.Z, Is.LessThan(-4.15f)); Assert.That(pose.Pos.Y, Is.GreaterThan(0)); Assert.That(o.Moving, Is.False);
+        }
+
+        [Test]
+        public void TamborVermelhoExplodeFereEDetonaOVizinho()
+        {
+            var a = new TestArena(new[] { TestArena.Foe(1.8f, -5) }, build: b => { Box("barrel_01")(b); Box("barrel_01", -1.6, -5)(b); });
+            var e = a.Sim.Enemies[0]; float full = e.Health + e.Armor;
+            Shoot(a, 3); a.Run(1);
+            Assert.That(a.Of<GrenadeBurst>().Count, Is.EqualTo(2)); Assert.That(a.Of<PropGone>().Count, Is.EqualTo(2));
+            Assert.That(e.Health + e.Armor, Is.LessThan(full));
+            Assert.That(a.Sim.Fixtures.LooseOf(0), Is.Null); Assert.That(a.Sim.Fixtures.LooseOf(1), Is.Null);
+        }
+
+        [Test]
+        public void AsFasesTemPortasEVidros()
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                var f = Levels.Get(i).Fixtures;
+                Assert.That(f.Doors.Count, Is.GreaterThan(0), $"portas {i}"); Assert.That(f.Panes.Count, Is.GreaterThan(0), $"vidros {i}");
+            }
+        }
+    }
+}

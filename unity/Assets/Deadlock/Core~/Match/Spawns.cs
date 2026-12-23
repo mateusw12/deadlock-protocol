@@ -118,27 +118,5 @@ namespace Deadlock.Core
             return best;
         }
 
-        /// <summary>Campanha: varia a posição marcada, sem sair do setor nem aparecer na frente do jogador.</summary>
-        public static Vec3 Scatter(NavGrid nav, IPhysicsWorld phys, Rng rng, EnemySpawn s, Vec3 eye, IReadOnlyList<Vec3> placed)
-        {
-            bool guard = s.Kind == EnemyKind.Marksman;
-            float r = guard ? 2.5f : 7;
-            Vec3 from = s.P;
-            var watch = new[] { new Watcher(eye, eye.Y) };
-            float far = MathF.Min(12, Vec3.Flat(from, eye));
-            for (int i = 0; i < 10; i++)
-            {
-                float a = rng.Range(0, Mathx.Pi * 2), k = r * (float)Math.Sqrt(rng.Next());
-                int n = nav.Nearest(from.X + MathF.Cos(a) * k, from.Y, from.Z + MathF.Sin(a) * k, 0.6f, guard ? 0.4f : 1.2f);
-                if (n < 0) continue;
-                Vec3 p = nav.Point(n);
-                if (Vec3.Flat(p, eye) < far || Close(p, placed) || Exposed(phys, p, watch)) continue;
-                List<Vec3> path = nav.FindPath(from, p);
-                float len = 0;
-                for (int j = 1; j < path.Count; j++) len += Vec3.Flat(path[j], path[j - 1]);
-                if (path.Count > 0 && len < r * 1.6f + 1) return p;
-            }
-            return s.P;
-        }
     }
 }

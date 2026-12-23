@@ -108,11 +108,12 @@ namespace Deadlock.Core.Tests
         }
         [Test] public void NenhumArremessoTerminaForaDoCenario([Range(0, 4)] int index)
         {
-            const int solid = G.World | G.Clip | G.Gate | G.Shell;
+            const int solid = G.World | G.Clip | G.Shell;
             var level = Levels.Get(index); var phys = new ManagedPhysics(level); var sys = new GrenadeSystem(phys, level);
             phys.Step(Dt);
             var spots = new List<Vec3> { level.StartP };
-            spots.AddRange(level.Spawns.Where((_, i) => i % 2 == 0).Select(s => s.P));
+            var nav = new NavGrid(phys, level);
+            spots.AddRange(nav.Open.Where((_, i) => i % (nav.Open.Length / 12) == 0).Select(nav.Point));
             var bursts = new List<Vec3>();
             foreach (var at in spots)
             {
@@ -271,12 +272,6 @@ namespace Deadlock.Core.Tests
             Play(h, 0.5f, true, false); h.Cancel();
             Assert.That(Play(h, 1, false, false), Is.EqualTo(""));
         }
-        [Test] public void UmCintoCheioCabeNoQueUmaFaseRende()
-        {
-            var l = Levels.Get(0);
-            // Repetir a primeira fase paga metade dos objetivos e da conclusão.
-            Assert.That(Grenades.List.Sum(g => g.Cost * g.Max), Is.LessThan((l.Objectives.Sum(o => o.Reward) + l.Reward) / 2f));
-            Assert.That(Grenades.List.All(g => g.RequiresLevel == 0 && g.Cost > 0), Is.True);
-        }
+        [Test] public void TodaGranadaTemPreco() => Assert.That(Grenades.List.All(g => g.Cost > 0), Is.True);
     }
 }
