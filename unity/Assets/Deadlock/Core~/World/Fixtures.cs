@@ -1,0 +1,628 @@
+using System;
+using System.Collections.Generic;
+
+namespace Deadlock.Core
+{
+    public sealed class DoorLeaf
+    {
+        public DoorDef Def;
+        /// <summary>A folha e a barreira que só o jogador sente.</summary>
+        public BodyId Body, Block;
+    }
+
+    /// <summary>Porta de uma ou duas folhas, ou portão. At vai de 0 (fechada) a 1.</summary>
+    public sealed class Door
+    {
+        public int Group;
+        public DoorKind Kind;
+        public readonly List<DoorLeaf> Leaves = new List<DoorLeaf>();
+        /// <summary>Meio do vão, no piso, e a direção que atravessa a parede.</summary>
+        public Vec3 P;
+        public float Nx, Nz, Width, Height;
+        public bool Open;
+        public float At, Speed;
+        /// <summary>Lado para onde as folhas giram: 1 ou -1.</summary>
+        public int Side = 1;
+        public float Held;
+        /// <summary>Folha já aberta: o jogador passa por ela em vez de ficar preso; bala continua batendo.</summary>
+        public bool Soft;
+    }
+    public sealed class Pane { public PaneDef Def; public BodyId Body; public bool Broken; }
+    public sealed class Tyre { public float X, Z, R, W; public bool Flat; /// <summary>0 cheio, 1 vazio.</summary>
+        public float Sag; public float Speed, Leak; }
+    public sealed class Vehicle
+    {
+        public int Prop; public Vehicle Tow; public Tyre[] Tyres; public Vec3 P; public float Ry;
+        /// <summary>Altura, arfagem e rolagem atuais.</summary>
+        public float Y, Pitch, Roll;
+        /// <summary>Entre-eixos; o baú apoia a frente no cavalo ou nos pés.</summary>
+        public float Front, Rear;
+        public bool Dirty;
+    }
+    public sealed class Belt { public BeltDef Def; public bool On = true; public float Shift; }
+    public sealed class Lamp { public int Prop; public Vec3 P; public bool Broken; }
+    public sealed class LooseItem
+    {
+        public BodyId Body; public int Prop; public float Mass, Vy; public bool Moving; public float Half, Quiet;
+        internal bool Gone;
+    }
+    /// <summary>Tambor que estourou neste passo.</summary>
+    public readonly struct FixtureSignal { public readonly Vec3 P; public readonly Author By; public FixtureSignal(Vec3 p, Author by) { P = p; By = by; } }
+    /// <summary>O que o botão de usar faria aqui.</summary>
+    public enum UseHint { None, OpenDoor, CloseDoor, RaiseGate, LowerGate, StartBelt, StopBelt }
+
+    public static class FixturesRules
+    {
+        public const float DropOnFlat = 0.28f;
+        public static string Text(UseHint h)
+        {
+            switch (h)
+            {
+                case UseHint.OpenDoor: return "Abrir a porta";
+                case UseHint.CloseDoor: return "Fechar a porta";
+                case UseHint.RaiseGate: return "Levantar o portão";
+                case UseHint.LowerGate: return "Baixar o portão";
+                case UseHint.StartBelt: return "Ligar a esteira";
+                case UseHint.StopBelt: return "Parar a esteira";
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary>Tudo o que reage na fase: portas, vidros, pneus, objetos soltos, tambores, luminárias e esteiras.</summary>
+    public sealed class Fixtures
+    {
+        private const float UseReach = 2;
+        /// <summary>Radianos de uma porta escancarada.</summary>
+        public const float Wide = 1.66f;
+        private const float LeafThick = 0.05f, BodyR = 0.36f;
+        /// <summary>Altura do pé da porta e do portão acima do piso.</summary>
+        private const float Gap = 0.012f;
+        private const float BeltSpeed = 0.55f, BeltNear = 45, BlastReach = 8, LampR = 0.3f;
+        private const int Walls = G.World | G.Gate;
+
+        private sealed class Charge { public int Prop; public float Left, Fuse; public Author By; public bool Spent; }
+
+        public readonly List<Door> Doors = new List<Door>();
+        public readonly List<Pane> Panes = new List<Pane>();
+        public readonly List<Vehicle> Vehicles = new List<Vehicle>();
+        public readonly List<Belt> Belts = new List<Belt>();
+        /// <summary>Objetos soltos, na ordem de LevelDef.Props.</summary>
+        public readonly List<LooseItem> Loose = new List<LooseItem>();
+        /// <summary>Luminárias penduradas, pelo índice em Props.</summary>
+        public readonly List<Lamp> Lamps = new List<Lamp>();
+        private readonly List<Charge> _charges = new List<Charge>();
+        private readonly List<FixtureSignal> _out = new List<FixtureSignal>();
+        private readonly List<LooseItem> _on = new List<LooseItem>();
+        /// <summary>Cópia de uma partida em rede: quem decide o que abre, quebra ou explode é o servidor, por Apply e Turn.</summary>
+        public bool Mirror;
+        /// <summary>Quem está com a tecla de usar apertada.</summary>
+        private readonly HashSet<int> _held = new HashSet<int>();
+        private readonly IPhysicsWorld _phys;
+        private readonly LevelDef _level;
+        private readonly Rng _rng;
+        private readonly Action<SimEvent> _emit;
+
+        public Fixtures(IPhysicsWorld phys, LevelDef level, Rng rng, Action<SimEvent> emit)
+        {
+            _phys = phys; _level = level; _rng = rng; _emit = emit;
+            var f = level.Fixtures;
+            foreach (var d in f.Doors)
+            {
+                bool lift = d.Kind == DoorKind.Lift;
+                var tag = ColliderTag.Default; tag.Surface = d.Style == DoorStyle.Wood || d.Style == DoorStyle.Office ? SurfaceKind.Wood : SurfaceKind.Metal;
+                var size = new Vec3(d.W, d.H, lift ? 0.08f : LeafThick);
+                var leaf = new DoorLeaf { Def = d, Body = phys.CreateBox(d.P, size, 0, 0, 0, 1, G.Door, tag), Block = phys.CreateBox(d.P, size, 0, 0, 0, 1, PhysicsRules.DoorBody, tag) };
+                var g = Doors.Find(o => o.Group == d.Group);
+                if (g == null)
+                {
+                    float c = MathF.Cos(d.Ry), s = MathF.Sin(d.Ry), k = lift ? 0 : d.W / 2;
+                    g = new Door { Group = d.Group, Kind = d.Kind, P = new Vec3(d.P.X + c * k, d.P.Y, d.P.Z - s * k), Nx = s, Nz = c, Width = d.W, Height = d.H, Open = d.Open, At = d.Open ? 1 : 0 };
+                    Doors.Add(g);
+                }
+                else
+                {
+                    // Segunda folha: o meio do vão fica entre as duas dobradiças.
+                    var a = g.Leaves[0].Def;
+                    g.P.X = (a.P.X + d.P.X) / 2; g.P.Z = (a.P.Z + d.P.Z) / 2; g.Width += d.W;
+                }
+                g.Leaves.Add(leaf);
+            }
+            foreach (var d in Doors) Place(d);
+            foreach (var def in f.Panes)
+            {
+                var tag = ColliderTag.Default; tag.Surface = SurfaceKind.Glass; tag.Pane = Panes.Count;
+                Panes.Add(new Pane { Def = def, Body = phys.CreateBox(def.P, def.S, 0, MathF.Sin(def.Ry / 2), 0, MathF.Cos(def.Ry / 2), G.Glass, tag) });
+            }
+            var made = new List<Vehicle>();
+            foreach (var v in f.Vehicles)
+            {
+                if (v.Prop < 0 || v.Prop >= level.Props.Count) continue;
+                var p = level.Props[v.Prop];
+                var wheels = Props.Wheels[p.Id]; var tyres = new Tyre[wheels.Length];
+                float lo = float.MaxValue, hi = float.MinValue;
+                for (int i = 0; i < wheels.Length; i++)
+                {
+                    var w = wheels[i];
+                    tyres[i] = new Tyre { X = w.X * p.Scale, Z = w.Z * p.Scale, R = w.R * p.Scale, W = w.W * p.Scale };
+                    lo = MathF.Min(lo, tyres[i].Z); hi = MathF.Max(hi, tyres[i].Z);
+                }
+                float mid = (lo + hi) / 2, fs = 0, rs = 0, all = 0; int fn = 0, rn = 0;
+                foreach (var t in tyres) { all += t.Z; if (t.Z < mid) { fs += t.Z; fn++; } else { rs += t.Z; rn++; } }
+                bool trailer = p.Id.StartsWith("trailer", StringComparison.Ordinal);
+                made.Add(new Vehicle
+                {
+                    Prop = v.Prop, Tyres = tyres, P = p.P, Ry = p.Ry,
+                    Front = trailer ? -(Props.Get(p.Id).Size.Z / 2 - 0.13f) : fs / Math.Max(1, fn),
+                    Rear = trailer ? all / tyres.Length : rs / Math.Max(1, rn),
+                });
+            }
+            Vehicles.AddRange(made);
+            for (int i = 0; i < f.Vehicles.Count && i < Vehicles.Count; i++) { int tow = f.Vehicles[i].Tow; if (tow >= 0) Vehicles[i].Tow = tow < Vehicles.Count ? Vehicles[tow] : null; }
+            foreach (var def in f.Belts) Belts.Add(new Belt { Def = def });
+            for (int i = 0; i < level.Props.Count; i++)
+            {
+                var p = level.Props[i];
+                if (p.Id == "hanging_industrial_lamp") Lamps.Add(new Lamp { Prop = i, P = new Vec3(p.P.X, p.P.Y + 0.3f, p.P.Z) });
+                var body = phys.Loose(i);
+                if (!body.Valid) continue;
+                var info = Props.Get(p.Id);
+                Loose.Add(new LooseItem { Body = body, Prop = i, Mass = info.Mass, Half = info.Size.Y * p.Scale / 2 });
+                if (Props.Explosive.Contains(p.Id)) _charges.Add(new Charge { Prop = i, Left = 45, Fuse = -1 });
+            }
+        }
+
+        public LooseItem LooseOf(int prop) { foreach (var o in Loose) if (o.Prop == prop && !o.Gone) return o; return null; }
+        private Charge ChargeOf(int prop) { foreach (var b in _charges) if (b.Prop == prop && !b.Spent) return b; return null; }
+        private void Drop(LooseItem o) { o.Gone = true; _phys.Remove(o.Body); }
+        private void Sweep() { for (int i = Loose.Count - 1; i >= 0; i--) if (Loose[i].Gone) Loose.RemoveAt(i); }
+
+        // ---------------------------------------------------------------- tiros
+
+        /// <summary>Raio de um tiro. Vidro no caminho quebra e a bala segue; o que ela atinge reage.</summary>
+        public bool Shot(Vec3 o, Vec3 d, float max, int filter, out RayHit hit, float power, Author by, BodyId skip = default)
+        {
+            float from = 0; bool got = false;
+            hit = default; hit.Tag = ColliderTag.Default;
+            for (int i = 0; i < 6 && from < max; i++)
+            {
+                got = _phys.Raycast(o + d * from, d, max - from, filter | G.Glass | G.Door | G.Loose, out hit, true, skip);
+                if (!got) break;
+                hit.Dist += from;
+                if (hit.Tag.Pane < 0) break;
+                Shatter(hit.Tag.Pane, o + d * hit.Dist, d);
+                from = hit.Dist + 0.05f;
+                got = false;
+            }
+            float end = got ? hit.Dist : max;
+            if (!Mirror) foreach (var l in Lamps)
+            {
+                float t = Vec3.Dot(l.P - o, d);
+                if (t < 0 || t > end || Vec3.Distance(o + d * t, l.P) > LampR) continue;
+                _emit(new LampHit { Prop = l.Prop, P = l.P, Dir = d, Broke = !l.Broken });
+                l.Broken = true;
+            }
+            if (!got) return false;
+            Vec3 at = o + d * hit.Dist;
+            if (hit.Tag.Prop >= 0) Strike(hit.Tag.Prop, at, d, power, by);
+            else if (hit.Tag.Kind == HitKind.World && !Mirror) Puncture(at, 0.09f);
+            return true;
+        }
+
+        /// <summary>Repete aqui o que aconteceu no servidor; o que já foi visto neste aparelho não se repete.</summary>
+        public void Apply(SimEvent ev)
+        {
+            switch (ev)
+            {
+                case GlassBreak e: Shatter(e.Pane, e.P, e.Dir); break;
+                case TyreBurst e:
+                    {
+                        if (e.Vehicle < 0 || e.Vehicle >= Vehicles.Count || e.Tyre < 0 || e.Tyre >= Vehicles[e.Vehicle].Tyres.Length) break;
+                        var t = Vehicles[e.Vehicle].Tyres[e.Tyre];
+                        if (!t.Flat) { t.Flat = true; t.Speed = 0.6f; _emit(e); }
+                        break;
+                    }
+                case LampHit e: { foreach (var l in Lamps) if (l.Prop == e.Prop) l.Broken = true; _emit(e); break; }
+                case PropGone e: { var o = LooseOf(e.Prop); if (o != null) { Drop(o); Sweep(); _emit(e); } break; }
+                case BeltToggle e: { foreach (var b in Belts) if (Vec3.Flat(b.Def.Panel, e.P) < 0.1f) { b.On = e.On; break; } _emit(e); break; }
+            }
+        }
+        /// <summary>Porta na posição do servidor; diferença pequena se resolve no próprio movimento.</summary>
+        public void Turn(int i, bool open, int side, float at)
+        {
+            if (i < 0 || i >= Doors.Count) return;
+            var d = Doors[i];
+            d.Open = open; d.Side = side;
+            if (MathF.Abs(d.At - at) > 0.2f) { d.At = at; Place(d); }
+        }
+
+        /// <summary>Golpe de faca na parede: vidro e pneu também cedem.</summary>
+        public void Stab(Vec3 at, Vec3 d, ColliderTag tag, Author by)
+        {
+            if (tag.Pane >= 0) Shatter(tag.Pane, at, d);
+            else if (tag.Prop >= 0) Strike(tag.Prop, at, d, 12, by);
+            else Puncture(at, 0.09f);
+        }
+
+        private void Shatter(int i, Vec3 at, Vec3 dir)
+        {
+            if (i < 0 || i >= Panes.Count || Panes[i].Broken) return;
+            Panes[i].Broken = true;
+            _phys.Remove(Panes[i].Body);
+            _emit(new GlassBreak { Pane = i, P = at, Dir = dir });
+        }
+
+        private void Strike(int prop, Vec3 at, Vec3 d, float power, Author by)
+        {
+            var o = LooseOf(prop);
+            if (o == null) return;
+            float k = MathF.Min(power * 0.3f, o.Mass * 4);
+            _phys.Impulse(o.Body, new Vec3(d.X * k, d.Y * k + k * 0.25f, d.Z * k), at);
+            o.Moving = true; o.Quiet = 0;
+            var b = ChargeOf(prop);
+            if (b == null || b.Fuse >= 0 || Mirror) return;
+            b.Left -= power;
+            if (b.Left <= 0) { b.Fuse = 0.04f; b.By = by; }
+        }
+
+        private void Puncture(Vec3 at, float slack)
+        {
+            for (int vi = 0; vi < Vehicles.Count; vi++)
+            {
+                var v = Vehicles[vi];
+                float dx = at.X - v.P.X, dz = at.Z - v.P.Z;
+                if (dx * dx + dz * dz > 64) continue;
+                float c = MathF.Cos(v.Ry), s = MathF.Sin(v.Ry), lx = dx * c - dz * s, lz = dx * s + dz * c, ly = at.Y - v.P.Y;
+                for (int i = 0; i < v.Tyres.Length; i++)
+                {
+                    var t = v.Tyres[i];
+                    if (t.Flat || MathF.Abs(lx - t.X) > t.W / 2 + slack || Mathx.Hypot(ly - t.R, lz - t.Z) > t.R + slack) continue;
+                    t.Flat = true; t.Speed = 0.6f;
+                    _emit(new TyreBurst { Vehicle = vi, Tyre = i, P = at, Out = new Vec3(MathF.Sign(t.X) * c, 0.15f, -MathF.Sign(t.X) * s) });
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- explosões
+
+        /// <summary>Onda de choque: empurra, estilhaça, abre portas, fura pneus e detona o que explode.</summary>
+        public void Blast(Vec3 at, Author by)
+        {
+            foreach (var o in Loose)
+            {
+                if (o.Gone) continue;
+                Vec3 p = _phys.GetPose(o.Body).Pos, v = p - at; float d = v.Length;
+                if (d > BlastReach) continue;
+                var b = ChargeOf(o.Prop);
+                if (b != null && b.Fuse < 0 && d < 4.2f && !Mirror && Reaches(at, p, d)) { b.Fuse = _rng.Range(0.12f, 0.38f); b.By = by; }
+                float k = o.Mass * 9 * MathF.Pow(1 - d / BlastReach, 1.5f) * MathF.Min(1, 14 / o.Mass);
+                Vec3 push = v * (k / (d > 0 ? d : 1)); push.Y += k * 0.55f;
+                _phys.Impulse(o.Body, push, p);
+                Twist(o.Body, p, new Vec3(_rng.Range(-1, 1) * k * 0.06f, _rng.Range(-1, 1) * k * 0.06f, _rng.Range(-1, 1) * k * 0.06f));
+                o.Moving = true; o.Quiet = 0;
+            }
+            if (Mirror) return;
+            for (int i = 0; i < Panes.Count; i++)
+            {
+                Vec3 v = Panes[i].Def.P - at; float d = v.Length;
+                if (!Panes[i].Broken && d < BlastReach) Shatter(i, Panes[i].Def.P, v * (1 / (d > 0 ? d : 1)));
+            }
+            foreach (var d in Doors) if (d.Kind == DoorKind.Swing && !d.Open && Vec3.Distance(new Vec3(d.P.X, d.P.Y + 1, d.P.Z), at) < 5) { Toggle(d, at); d.Speed = 9; }
+            Puncture(at, 2.4f);
+            foreach (var l in Lamps)
+            {
+                Vec3 v = l.P - at; float d = v.Length;
+                if (d >= 12) continue;
+                bool near = d < 6 && !l.Broken; float k = (1 - d / 14) * 2 / MathF.Max(1e-6f, d);
+                _emit(new LampHit { Prop = l.Prop, P = l.P, Dir = new Vec3(v.X * k, 0, v.Z * k), Broke = near });
+                l.Broken |= near;
+            }
+        }
+        /// <summary>Giro puro, como dois impulsos opostos em volta do centro.</summary>
+        private void Twist(BodyId body, Vec3 at, Vec3 torque)
+        {
+            if (torque.LengthSq < 1e-12f) return;
+            Vec3 arm = Vec3.Cross(torque, MathF.Abs(torque.Y) < 0.9f * torque.Length ? Vec3.Up : new Vec3(1, 0, 0)).Normalized, j = Vec3.Cross(torque, arm) * 0.5f;
+            _phys.Impulse(body, j, at + arm); _phys.Impulse(body, -j, at - arm);
+        }
+
+        /// <summary>Caminho livre até a beirada do objeto.</summary>
+        private bool Reaches(Vec3 a, Vec3 b, float d)
+        {
+            float k = MathF.Max(0, d - 0.5f) / (d > 0 ? d : 1);
+            var from = new Vec3(a.X, a.Y + 0.2f, a.Z);
+            return _phys.Clear(from, from + (b - a) * k, Walls);
+        }
+
+        // ---------------------------------------------------------------- botão de usar
+
+        /// <summary>O que alguém alcança olhando para lá.</summary>
+        private void Target(Vec3 p, float yaw, out Door door, out Belt belt)
+        {
+            float fx = -MathF.Sin(yaw), fz = -MathF.Cos(yaw), bd = float.PositiveInfinity;
+            door = null; belt = null;
+            foreach (var d in Doors)
+            {
+                if (MathF.Abs(d.P.Y - p.Y) > 1.5f) continue;
+                float dx = d.P.X - p.X, dz = d.P.Z - p.Z, side = MathF.Abs(dx * d.Nz - dz * d.Nx), depth = MathF.Abs(dx * d.Nx + dz * d.Nz), l = Mathx.Hypot(dx, dz);
+                // Portão largo: a botoeira fica ao lado, mas vale chegar perto de qualquer ponto dele.
+                if (depth > UseReach || side > d.Width / 2 + 0.7f || l > bd) continue;
+                if (depth > 0.5f && (dx * d.Nx + dz * d.Nz) * (fx * d.Nx + fz * d.Nz) < 0.25f * depth) continue;
+                door = d; bd = l;
+            }
+            if (door != null) return;
+            foreach (var b in Belts)
+            {
+                float dx = b.Def.Panel.X - p.X, dz = b.Def.Panel.Z - p.Z, l = Mathx.Hypot(dx, dz);
+                if (l < 1.7f && MathF.Abs(b.Def.Y - 0.885f - p.Y) < 1.2f && dx * fx + dz * fz > l * 0.4f) { belt = b; return; }
+            }
+        }
+        /// <summary>Aviso para o que está ao alcance.</summary>
+        public UseHint Hint(Vec3 p, float yaw)
+        {
+            Target(p, yaw, out var d, out var b);
+            if (b != null) return b.On ? UseHint.StopBelt : UseHint.StartBelt;
+            if (d == null) return UseHint.None;
+            return d.Kind == DoorKind.Lift ? (d.Open ? UseHint.LowerGate : UseHint.RaiseGate) : d.Open ? UseHint.CloseDoor : UseHint.OpenDoor;
+        }
+        public string Prompt(Vec3 p, float yaw) => FixturesRules.Text(Hint(p, yaw));
+
+        /// <param name="down">A tecla; só o aperto conta.</param>
+        public void Use(Vec3 p, float yaw, bool down, int who = 0)
+        {
+            bool press = down && !_held.Contains(who) && !Mirror;
+            if (down) _held.Add(who); else _held.Remove(who);
+            if (!press) return;
+            Target(p, yaw, out var d, out var b);
+            if (b != null) { b.On = !b.On; _emit(new BeltToggle { On = b.On, P = b.Def.Panel }); } else if (d != null) Toggle(d, p);
+        }
+        private void Toggle(Door d, Vec3 from)
+        {
+            d.Open = !d.Open; d.Held = 0;
+            // Abre para longe de quem mexe.
+            if (d.Open && d.At < 0.05f) d.Side = (from.X - d.P.X) * d.Nx + (from.Z - d.P.Z) * d.Nz > 0 ? 1 : -1;
+            var style = d.Leaves[0].Def.Style;
+            _emit(new DoorMove { Kind = d.Kind, Open = d.Open, Wood = style == DoorStyle.Wood || style == DoorStyle.Office, P = new Vec3(d.P.X, d.P.Y + 1.1f, d.P.Z) });
+        }
+
+        /// <summary>Porta fechada no rumo de quem anda: manda abrir e diz para esperar. Quem só passa ao lado segue.</summary>
+        public bool Waits(Vec3 p, float dx, float dz)
+        {
+            foreach (var d in Doors)
+            {
+                if (d.At > (d.Kind == DoorKind.Lift ? 0.72f : 0.45f) || MathF.Abs(d.P.Y - p.Y) > 1.2f) continue;
+                float x = d.P.X - p.X, z = d.P.Z - p.Z, depth = x * d.Nx + z * d.Nz, go = dx * d.Nx + dz * d.Nz;
+                if (MathF.Abs(depth) > 0.95f || go * MathF.Sign(depth) < 0.3f || MathF.Abs(x * d.Nz - z * d.Nx) > d.Width / 2 + 0.1f) continue;
+                if (!d.Open) Toggle(d, p);
+                return true;
+            }
+            return false;
+        }
+
+        // ---------------------------------------------------------------- passo
+
+        /// <summary>Avança um passo. Devolve os tambores que estouraram; a lista é reaproveitada.</summary>
+        public IReadOnlyList<FixtureSignal> Update(float dt, IReadOnlyList<Player> players, IReadOnlyList<Enemy> bots, IReadOnlyList<LiveGrenade> grenades)
+        {
+            _out.Clear();
+            foreach (var d in Doors) Swing(d, dt, players, bots);
+            foreach (var v in Vehicles) Sag(v, dt);
+            Push(dt, players, bots);
+            foreach (var b in Belts) Carry(b, dt, players);
+            for (int k = 0; k < grenades.Count; k++)
+            {
+                var g = grenades[k];
+                if (g.Vel.LengthSq <= 9) continue;
+                for (int i = 0; i < Panes.Count; i++) if (!Panes[i].Broken && Crosses(Panes[i].Def, g.Pos)) Shatter(i, g.Pos, g.Vel);
+            }
+            bool spent = false;
+            for (int i = 0; i < _charges.Count; i++)
+            {
+                var b = _charges[i];
+                if (b.Fuse < 0 || (b.Fuse -= dt) > 0) continue;
+                b.Spent = spent = true;
+                var o = LooseOf(b.Prop);
+                if (o == null) continue;
+                Vec3 p = _phys.GetPose(o.Body).Pos;
+                Drop(o);
+                _emit(new PropGone { Prop = b.Prop });
+                _out.Add(new FixtureSignal(p, b.By));
+            }
+            if (spent) { _charges.RemoveAll(b => b.Spent); Sweep(); }
+            return _out;
+        }
+
+        private static bool Crosses(PaneDef d, Vec3 p)
+        {
+            float x = p.X - d.P.X, z = p.Z - d.P.Z, c = MathF.Cos(d.Ry), s = MathF.Sin(d.Ry);
+            return MathF.Abs(p.Y - d.P.Y) < d.S.Y / 2 && MathF.Abs(x * c - z * s) < d.S.X / 2 && MathF.Abs(x * s + z * c) < 0.2f;
+        }
+
+        private void Swing(Door d, float dt, IReadOnlyList<Player> players, IReadOnlyList<Enemy> bots)
+        {
+            bool lift = d.Kind == DoorKind.Lift;
+            if (!Mirror && (!d.Open || (d.At < 0.3f && d.Speed <= 0))) for (int i = 0; i < bots.Count; i++)
+            {
+                var b = bots[i];
+                if (!b.Alive || MathF.Abs(b.Pos.Y - d.P.Y) > 1.2f) continue;
+                float x = d.P.X - b.Pos.X, z = d.P.Z - b.Pos.Z, depth = x * d.Nx + z * d.Nz;
+                if (MathF.Abs(depth) > (lift ? 3.2f : 1.7f) || MathF.Abs(x * d.Nz - z * d.Nx) > d.Width / 2 + 0.2f) continue;
+                // Só quem vai atravessar mexe na porta; parado em cima dela não deixa fechar.
+                if (depth * (b.Vel.X * d.Nx + b.Vel.Z * d.Nz) > 0.3f * MathF.Abs(depth) || MathF.Abs(depth) < 0.6f) { if (!d.Open) Toggle(d, b.Pos); break; }
+            }
+            Soften(d, players);
+            float goal = d.Open ? 1 : 0;
+            if (d.At == goal) { d.Speed = 0; return; }
+            float top = lift ? 0.55f : 3.1f, gap = MathF.Abs(goal - d.At);
+            d.Speed = MathF.Max(d.Speed > top ? d.Speed * (1 - dt * 4) : MathF.Min(top, d.Speed + dt * (lift ? 1 : 14)), 0.05f);
+            float v = MathF.Min(d.Speed, lift ? top : MathF.Max(0.35f, gap * 7)), next = gap <= v * dt ? goal : d.At + MathF.Sign(goal - d.At) * v * dt;
+            if (!Mirror && Blocked(d, next, players, bots))
+            {
+                d.Speed = 0; d.Held += dt;
+                // Alguém no caminho da folha: gira para o outro lado; portão descendo volta a subir.
+                if (d.Held > 0.35f) { d.Held = 0; if (lift) d.Open = true; else if (d.Open && d.At < 0.4f) d.Side = -d.Side; }
+                return;
+            }
+            d.At = next;
+            Place(d);
+            if (next == goal) _emit(new DoorStop { Kind = d.Kind, Open = d.Open, P = new Vec3(d.P.X, d.P.Y + 1, d.P.Z) });
+        }
+        private static bool Blocked(Door d, float next, IReadOnlyList<Player> players, IReadOnlyList<Enemy> bots)
+        {
+            // Quem caiu continua no lugar para efeito de porta, como na web.
+            if (!(d.Soft && d.Open)) for (int i = 0; i < players.Count; i++) if (Jams(d, next, players[i].Pos)) return true;
+            if (d.Kind == DoorKind.Lift) for (int i = 0; i < bots.Count; i++) if (bots[i].Alive && Jams(d, next, bots[i].Pos)) return true;
+            return false;
+        }
+
+        /// <summary>Só volta a barrar o corpo quando ele já saiu de cima da folha.</summary>
+        private void Soften(Door d, IReadOnlyList<Player> players)
+        {
+            bool soft = d.Kind == DoorKind.Swing && ((d.Open && d.At > 0.4f) || (d.Soft && Over(d, players)));
+            if (soft == d.Soft) return;
+            d.Soft = soft;
+            foreach (var l in d.Leaves) _phys.SetEnabled(l.Block, !soft);
+        }
+        private static bool Over(Door d, IReadOnlyList<Player> players)
+        {
+            for (int i = 0; i < players.Count; i++)
+            {
+                Vec3 p = players[i].Pos;
+                if (MathF.Abs(p.Y - d.P.Y) >= 1.6f) continue;
+                foreach (var l in d.Leaves) if (GapTo(l.Def, d, d.At, p) < BodyR + LeafThick) return true;
+            }
+            return false;
+        }
+
+        private static bool Jams(Door d, float at, Vec3 p)
+        {
+            if (MathF.Abs(p.Y - d.P.Y) > 1.6f) return false;
+            if (d.Kind == DoorKind.Lift)
+            {
+                float x = p.X - d.P.X, z = p.Z - d.P.Z;
+                return at < d.At && at * d.Height < 1.9f && MathF.Abs(x * d.Nx + z * d.Nz) < BodyR + 0.1f && MathF.Abs(x * d.Nz - z * d.Nx) < d.Width / 2;
+            }
+            foreach (var l in d.Leaves)
+            {
+                float now = GapTo(l.Def, d, d.At, p), then = GapTo(l.Def, d, at, p);
+                if (then < BodyR + LeafThick && then < now) return true;
+            }
+            return false;
+        }
+        /// <summary>Distância de um ponto à folha, vista de cima.</summary>
+        private static float GapTo(DoorDef def, Door d, float at, Vec3 p)
+        {
+            float a = Angle(def, d, at), ux = MathF.Cos(a), uz = -MathF.Sin(a), x = p.X - def.P.X, z = p.Z - def.P.Z, t = Mathx.Clamp(x * ux + z * uz, 0, def.W);
+            return Mathx.Hypot(x - ux * t, z - uz * t);
+        }
+        public static float Angle(DoorDef def, Door d) => Angle(def, d, d.At);
+        public static float Angle(DoorDef def, Door d, float at) => def.Ry + at * Wide * d.Side * def.Hand;
+
+        private void Place(Door d)
+        {
+            foreach (var l in d.Leaves)
+            {
+                var def = l.Def; bool lift = d.Kind == DoorKind.Lift;
+                float a = lift ? def.Ry : Angle(def, d), k = lift ? 0 : def.W / 2, s = MathF.Sin(a / 2), c = MathF.Cos(a / 2);
+                var at = new Vec3(def.P.X + MathF.Cos(a) * k, def.P.Y + def.H / 2 + Gap + (lift ? d.At * (def.H - 0.1f) : 0), def.P.Z - MathF.Sin(a) * k);
+                _phys.SetBox(l.Body, at, 0, s, 0, c);
+                _phys.SetBox(l.Block, at, 0, s, 0, c);
+            }
+        }
+
+        /// <summary>Pneu furado esvazia em uns dois segundos e a suspensão balança até assentar.</summary>
+        private static void Sag(Vehicle v, float dt)
+        {
+            bool live = v.Tow != null && v.Tow.Dirty;
+            foreach (var t in v.Tyres)
+            {
+                if (!t.Flat) continue;
+                t.Leak += (1 - t.Leak) * (1 - MathF.Exp(-dt * 1.5f));
+                t.Speed += ((t.Leak - t.Sag) * 70 - t.Speed * 4.2f) * dt;
+                t.Sag += t.Speed * dt;
+                if (MathF.Abs(t.Speed) > 0.002f || t.Leak < 0.995f) live = true;
+            }
+            v.Dirty = live;
+            if (!live) return;
+            // Cada canto cede conforme os pneus vazios dele; o par que sobra ainda segura boa parte.
+            float mid = (v.Front + v.Rear) / 2; bool trailer = true;
+            foreach (var t in v.Tyres) trailer &= t.Z > mid;
+            float track = MathF.Abs(v.Tyres[0].X) * 2, rl = Corner(v, trailer, mid, false, -1), rr = Corner(v, trailer, mid, false, 1);
+            float fl = trailer ? 0 : Corner(v, trailer, mid, true, -1), fr = trailer ? 0 : Corner(v, trailer, mid, true, 1);
+            if (trailer && v.Tow != null)
+            {
+                // A frente do baú pousa na quinta roda, perto do eixo de trás do cavalo.
+                var t = v.Tow; float hitch = -(t.Y - t.Pitch * t.Rear); fl = hitch + t.Roll * track / 2; fr = hitch - t.Roll * track / 2;
+            }
+            float f = (fl + fr) / 2, r = (rl + rr) / 2;
+            v.Pitch = (r - f) / (v.Rear - v.Front);
+            v.Roll = (rl - rr + (fl - fr)) / 2 / track;
+            v.Y = -(f + (r - f) * (0 - v.Front) / (v.Rear - v.Front));
+        }
+        private static float Corner(Vehicle v, bool trailer, float mid, bool front, int side)
+        {
+            float sum = 0, r = 0; int n = 0;
+            foreach (var t in v.Tyres) if ((trailer || t.Z < mid == front) && MathF.Sign(t.X) == side) { sum += t.Sag; if (n++ == 0) r = t.R; }
+            sum /= Math.Max(1, n);
+            return MathF.Sign(sum) * MathF.Pow(MathF.Abs(sum), 1.5f) * r * FixturesRules.DropOnFlat;
+        }
+
+        private void Push(float dt, IReadOnlyList<Player> players, IReadOnlyList<Enemy> bots)
+        {
+            bool gone = false;
+            foreach (var o in Loose)
+            {
+                var pose = _phys.GetPose(o.Body);
+                for (int i = 0; i < players.Count; i++) if (players[i].Alive) Nudge(o, pose.Pos, players[i].Pos, players[i].Vel, dt);
+                for (int i = 0; i < bots.Count; i++) if (bots[i].Alive) Nudge(o, pose.Pos, bots[i].Pos, bots[i].Vel, dt);
+                pose = _phys.GetPose(o.Body);
+                if (pose.Sleeping) { if (o.Moving && (o.Quiet += dt) > 0.1f) o.Moving = false; o.Vy = 0; continue; }
+                o.Moving = true; o.Quiet = 0;
+                float vy = pose.Vel.Y;
+                if (o.Vy < -1.4f && vy > o.Vy * 0.4f) _emit(new PropLand { P = pose.Pos, Speed = -o.Vy, Metal = o.Mass > 9 });
+                o.Vy = vy;
+                if (pose.Pos.Y < _level.BoundsMin.Y - 5) { Drop(o); gone = true; _emit(new PropGone { Prop = o.Prop }); }
+            }
+            if (gone) Sweep();
+        }
+        private void Nudge(LooseItem o, Vec3 p, Vec3 who, Vec3 vel, float dt)
+        {
+            float dx = p.X - who.X, dz = p.Z - who.Z, d = dx * dx + dz * dz;
+            if (d > 0.72f * 0.72f) return;
+            float sp = Mathx.Hypot(vel.X, vel.Z);
+            if (sp < 0.6f || p.Y < who.Y - 0.3f || p.Y > who.Y + 1.5f || dx * vel.X + dz * vel.Z < 0) return;
+            d = MathF.Sqrt(d);
+            float k = o.Mass * (0.4f + sp * 0.22f) * MathF.Min(1, 16 / o.Mass) * dt * 12 / (d > 0 ? d : 1);
+            _phys.Impulse(o.Body, new Vec3(dx * k, 0, dz * k), p);
+            o.Moving = true; o.Quiet = 0;
+        }
+
+        /// <summary>Carga em cima da esteira anda com ela e, no fim, volta por dentro do túnel da outra ponta.</summary>
+        private void Carry(Belt b, float dt, IReadOnlyList<Player> players)
+        {
+            var def = b.Def; float x = def.X, z0 = def.Z0, z1 = def.Z1, y = def.Y; int dir = def.Dir;
+            if (!b.On) return;
+            bool near = false;
+            for (int i = 0; i < players.Count; i++) { Vec3 p = players[i].Pos; if (Mathx.Hypot(p.X - x, p.Z - Mathx.Clamp(p.Z, z0, z1)) <= BeltNear) near = true; }
+            if (!near) return;
+            b.Shift += dt * BeltSpeed * dir;
+            float a = z0 + 0.5f, e = z1 - 0.5f, last = dir < 0 ? a : e, first = dir < 0 ? e : a;
+            _on.Clear();
+            foreach (var o in Loose) { Vec3 p = _phys.GetPose(o.Body).Pos; if (MathF.Abs(p.X - x) < 0.6f && p.Z > z0 && p.Z < z1 && p.Y > y - 0.05f && p.Y < y + 0.7f) _on.Add(o); }
+            foreach (var o in _on)
+            {
+                var q = _phys.GetPose(o.Body); Vec3 v;
+                if ((last - q.Pos.Z) * dir <= 0)
+                {
+                    // Sem vaga na entrada, espera parada no túnel.
+                    bool room = true;
+                    foreach (var n in _on) if (n != o && MathF.Abs(_phys.GetPose(n.Body).Pos.Z - first) <= 0.75f) { room = false; break; }
+                    if (room) _phys.SetBox(o.Body, new Vec3(x, y + o.Half + 0.01f, first), q.Qx, q.Qy, q.Qz, q.Qw);
+                    v = new Vec3(0, q.Vel.Y, 0);
+                }
+                else v = new Vec3(q.Vel.X * 0.9f + (x - q.Pos.X) * 0.05f, q.Vel.Y, BeltSpeed * dir);
+                _phys.SetVelocity(o.Body, v, q.AngVel * 0.9f);
+            }
+        }
+    }
+}

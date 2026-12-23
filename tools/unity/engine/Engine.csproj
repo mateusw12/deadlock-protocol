@@ -1,0 +1,28 @@
+<!-- Só confere a compilação de uma pasta de Assets/Deadlock contra as DLLs do Unity, sem abrir o Editor. Uso: tools/unity/check.sh UI -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>Check.$(Part)</AssemblyName>
+    <IntermediateOutputPath>obj/$(Part)/</IntermediateOutputPath>
+    <OutputPath>bin/$(Part)/</OutputPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);UNITY_6000_0_OR_NEWER;UNITY_6000_4_OR_NEWER;UNITY_EDITOR;UNITY_STANDALONE_WIN;ENABLE_INPUT_SYSTEM</DefineConstants>
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0414;CS1701;CS1702;MSB3277;MSB3243</NoWarn>
+    <Unity>C:/Program Files/Unity/Hub/Editor/6000.4.7f1/Editor/Data/Managed</Unity>
+    <U>../../../unity</U>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(U)/Assets/Deadlock/$(Part)/**/*.cs" />
+    <Reference Include="$(Unity)/UnityEngine/UnityEngine*.dll" Private="false" />
+    <Reference Include="$(Unity)/UnityEngine/UnityEditor*.dll" Private="false" />
+    <Reference Include="$(U)/Library/ScriptAssemblies/Unity.*.dll" Private="false" />
+    <Reference Include="$(U)/Library/ScriptAssemblies/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(U)/Library/ScriptAssemblies/glTFast*.dll" Private="false" />
+    <ProjectReference Include="../core/Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(With)' != ''"><WithPart Include="$(With.Split(','))" /></ItemGroup>
+  <Target Name="AddParts" BeforeTargets="CoreCompile" Condition="'$(With)' != ''">
+    <ItemGroup><Compile Include="$(U)/Assets/Deadlock/%(WithPart.Identity)/**/*.cs" /></ItemGroup>
+  </Target>
+</Project>

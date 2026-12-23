@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using static Deadlock.Core.Dsl;
+
+namespace Deadlock.Core
+{
+    /// <summary>Monta uma fase em dados. Espelha src/levels/builder.ts.</summary>
+    public sealed class LevelBuilder
+    {
+        public readonly List<Solid> Solids = new List<Solid>();
+        public readonly List<PropInstance> Props = new List<PropInstance>();
+        public readonly List<LevelLight> Lights = new List<LevelLight>();
+        public readonly List<LightShaft> Shafts = new List<LightShaft>();
+        public readonly List<EnemySpawn> Spawns = new List<EnemySpawn>();
+        public readonly List<PickupDef> Pickups = new List<PickupDef>();
+        public readonly FixtureDefs Fixtures = new FixtureDefs();
+        private int _doorways;
+
+        private static string DoorOf(string mat)
+        {
+            switch (mat)
+            {
+                case "plaster": case "plasterBlue": case "plasterClean": return "office";
+                case "brickPale": return "wood";
+                case "labSteel": case "labWall": return "lab";
+                // Casario das fases novas.
+                case "plasterOchre": case "plasterRose": case "plasterWhite": case "plasterTerracotta": case "stone": case "stoneRubble": return "wood";
+                default: return "steel";
+            }
+        }
+
+        public LevelBuilder Box(Vec3 p, Vec3 s, string mat, SolidOpts o = null)
+        {
+            o ??= new SolidOpts();
+            if (mat == "glass" && o.Shape != SolidShape.Cyl) return Glazing(p, s, o.Ry ?? 0);
+            Solids.Add(new Solid
+            {
+                Shape = o.Shape ?? SolidShape.Box, P = p, S = s, Ry = (float)(o.Ry ?? 0), Rx = (float)(o.Rx ?? 0), Rz = (float)(o.Rz ?? 0), Mat = mat, Tint = o.Tint ?? 0xffffff,
+                Collider = o.Collider ?? SolidCollider.World, Visible = o.Visible ?? true, Unlit = o.Unlit ?? false, CastShadow = o.CastShadow ?? true,
+            });
+            return this;
+        }
+
+        /// <summary>Caixa por cantos opostos.</summary>
+        public LevelBuilder Block(double x0, double y0, double z0, double x1, double y1, double z1, string mat, SolidOpts o = null) =>
+            Box(V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), V(Math.Abs(x1 - x0), Math.Abs(y1 - y0), Math.Abs(z1 - z0)), mat, o);
+
+        public LevelBuilder Cyl(Vec3 p, double d, double h, string mat, SolidOpts o = null) => Box(p, V(d, h, d), mat, new SolidOpts { Shape = SolidShape.Cyl }.With(o));
+
+        /// <summary>Detalhe decorativo, sem colisão.</summary>
+        public LevelBuilder Deco(Vec3 p, Vec3 s, string mat, SolidOpts o = null) => Box(p, s, mat, new SolidOpts { Collider = SolidCollider.None }.With(o));
+
+        /// <summary>Só colisão, invisível.</summary>
+        public LevelBuilder Clip(double x0, double y0, double z0, double x1, double y1, double z1, SolidCollider collider = SolidCollider.Clip) =>
+            Block(x0, y0, z0, x1, y1, z1, "flat", new SolidOpts { Visible = false, Unlit = true, Collider = collider });
+
+        public LevelBuilder Floor(double x0, double z0, double x1, double z1, string mat, double y = 0, double thick = 0.3, SolidOpts o = null) => Block(x0, y - thick, z0, x1, y, z1, mat, o);
+
+        /// <summary>Parede reta (alinhada a X ou Z) com aberturas.</summary>
+        public LevelBuilder Wall(double x0, double z0, double x1, double z1, double y, double h, string mat, SolidOpts o = null)
+        {
+            o ??= new SolidOpts();
+            double t = o.T ?? 0.3;
+            bool alongX = Math.Abs(x1 - x0) >= Math.Abs(z1 - z0);
+            double len = alongX ? Math.Abs(x1 - x0) : Math.Abs(z1 - z0), start = alongX ? Math.Min(x0, x1) : Math.Min(z0, z1);
+            void Seg(double a, double b, double ya, double yb)
+            {
+                if (b - a < 0.01 || yb - ya < 0.01) return;
+                if (alongX) Block(start + a, y + ya, z0 - t / 2, start + b, y + yb, z0 + t / 2, mat, o);
+                else Block(x0 - t / 2, y + ya, start + a, x0 + t / 2, y + yb, start + b, mat, o);
+            }
+            double cursor = 0;
+            var gaps = new List<Gap>(o.Gaps ?? Array.Empty<Gap>());
+            gaps.Sort((p, q) => p.A.CompareTo(q.A));
+            foreach (var g in gaps)
+            {
+                Seg(cursor, g.A, 0, h);
+                Seg(g.A, g.B, 0, g.Y0 ?? 0);
+                Seg(g.A, g.B, g.Y1 ?? h, h);
+                cursor = g.B;
+                if (!g.Bare) Opening(g, alongX, start, alongX ? z0 : x0, y, t, mat);
+            }
+            Seg(cursor, len, 0, h);
+            return this;
+        }
+
+        /// <summary>Vidro: chapa fina vira painéis de até 1,7 m; caixa vira quatro lados.</summary>
+        private LevelBuilder Glazing(Vec3 p, Vec3 s, double ry)
+        {
+            double w = s.X, h = s.Y, d = s.Z;
+            void Side(double dx, double dz, double len, double a)
+            {
+                int n = (int)Math.Max(1, JsMath.Round(len / 1.5)); double c = Math.Cos(a), k = Math.Sin(a);
+                for (int i = 0; i < n; i++) { double o = ((i + 0.5) / n - 0.5) * len; Fixtures.Panes.Add(new PaneDef { P = V(p.X + dx + c * o, p.Y, p.Z + dz - k * o), S = V(len / n, h, 0.02), Ry = (float)a }); }
+            }
+            if (d < 0.1) Side(0, 0, w, ry);
+            else if (w < 0.1) Side(0, 0, d, ry + Math.PI / 2);
+            else foreach (int k in new[] { -1, 1 }) { Side(0, k * d / 2, w, 0); Side(k * w / 2, 0, d, Math.PI / 2); }
+            return this;
+        }
+
+        /// <summary>Porta, portão de enrolar ou janela, com a moldura, conforme o tamanho do vão.</summary>
+        private void Opening(Gap g, bool alongX, double start, double line, double y, double t, string mat)
+        {
+            double y0 = g.Y0 ?? 0, y1 = g.Y1 ?? 0, W = g.B - g.A, H = y1 - y0, mid = start + (g.A + g.B) / 2;
+            Vec3 At(double o, double yy, double d = 0) => alongX ? V(mid + o, y + yy, line + d) : V(line + d, y + yy, mid - o);
+            void Trim(double o, double yy, double w, double h, double th, int tint, double d = 0) => Deco(At(o, yy, d), alongX ? V(w, h, th) : V(th, h, w), "metalFlat", new SolidOpts { Tint = tint, Unlit = true });
+            double ry = alongX ? 0 : Math.PI / 2; string style = g.Door ?? DoorOf(mat); int group = _doorways;
+            if (g.Shutter != null)
+            {
+                _doorways++;
+                Fixtures.Doors.Add(new DoorDef { Kind = DoorKind.Lift, Style = DoorStyle.Steel, P = At(0, 0), Ry = (float)ry, W = (float)W, H = (float)H, Group = group, Hand = 1, Open = g.Shutter == "open" });
+                // Guias laterais, caixa do rolo e botoeira dos dois lados.
+                foreach (int k in new[] { -1, 1 })
+                {
+                    Trim(k * (W / 2 - 0.05), H / 2, 0.1, H, 0.2, 0x4a5052); Trim(k * (W / 2 + 0.05), H / 2, 0.14, H, t + 0.05, 0xc79a22);
+                    double f = k * (t / 2 + 0.05); Trim(W / 2 + 0.42, 1.3, 0.2, 0.34, 0.1, 0xc4c6bd, f);
+                    foreach (var (dy, c) in new[] { (0.08, 0x2f9a4a), (-0.05, 0xc02818) }) Trim(W / 2 + 0.42, 1.3 + dy, 0.07, 0.07, 0.13, c, f);
+                }
+                Trim(0, H - 0.17, W, 0.36, t + 0.12, 0x5d6466);
+                return;
+            }
+            if (y0 == 0 && y1 >= 2 && y1 <= 2.65 && W >= 0.9 && W <= 2.45)
+            {
+                _doorways++;
+                const double J = 0.06;
+                int tint = style == "steel" ? 0x59626a : style == "office" ? 0xb8b4a8 : style == "lab" ? 0xaab4b8 : 0x6b4a30; double clear = W - J * 2; int leaves = clear > 1.35 ? 2 : 1;
+                foreach (int k in new[] { -1, 1 }) Trim(k * (W / 2 - J / 2), y1 / 2, J, y1, t + 0.05, tint);
+                Trim(0, y1 - J / 2, clear, J, t + 0.05, tint);
+                var st = style == "steel" ? DoorStyle.Steel : style == "office" ? DoorStyle.Office : style == "lab" ? DoorStyle.Lab : DoorStyle.Wood;
+                for (int i = 0; i < leaves; i++)
+                {
+                    bool right = i == 1;
+                    Fixtures.Doors.Add(new DoorDef { Kind = DoorKind.Swing, Style = st, P = At((right ? 1 : -1) * (clear / 2), 0), Ry = (float)(ry + (right ? Math.PI : 0)), W = (float)(clear / leaves - 0.006), H = (float)(y1 - J - 0.01), Group = group, Hand = right ? -1 : 1, Open = g.Ajar });
+                }
+                return;
+            }
+            if (y0 < 0.6 || y0 > 1.5 || y1 > 3.5) return;
+            {
+                const double F = 0.06; int n = (int)Math.Max(1, JsMath.Round(W / 1.5)); int tint = style == "wood" ? 0x5f4630 : style == "steel" ? 0x4a5254 : 0xb4b9b8;
+                foreach (double yy in new[] { y0 + F / 2, y1 - F / 2 }) Trim(0, yy, W, F, 0.1, tint);
+                for (int i = 0; i <= n; i++) Trim(((double)i / n - 0.5) * (W - F), (y0 + y1) / 2, F, H - F * 2, i % n != 0 ? 0.07 : 0.1, tint);
+                Glazing(At(0, (y0 + y1) / 2), alongX ? V(W, H - F, 0.02) : V(0.02, H - F, W), 0);
+            }
+        }
+
+        /// <summary>Quatro paredes em volta de um retângulo.</summary>
+        public LevelBuilder Room(double x0, double z0, double x1, double z1, double y, double h, string mat, RoomGaps gaps = null, SolidOpts o = null)
+        {
+            gaps ??= new RoomGaps(); double t = o?.T ?? 0.3;
+            SolidOpts With(Gap[] g, double d) { var r = o == null ? new SolidOpts() : o.Clone(); r.Gaps = g == null ? null : Array.ConvertAll(g, q => q.Shift(d)); return r; }
+            Wall(x0 - t / 2, z0, x1 + t / 2, z0, y, h, mat, With(gaps.N, t / 2));
+            Wall(x0 - t / 2, z1, x1 + t / 2, z1, y, h, mat, With(gaps.S, t / 2));
+            Wall(x0, z0 + t / 2, x0, z1 - t / 2, y, h, mat, With(gaps.W, -t / 2));
+            Wall(x1, z0 + t / 2, x1, z1 - t / 2, y, h, mat, With(gaps.E, -t / 2));
+            return this;
+        }
+
+        /// <summary>Escada: (x,z) é o centro da base do primeiro degrau; sobe na direção `dir` ("+x", "-x", "+z", "-z").</summary>
+        public LevelBuilder Stairs(double x, double z, string dir, double width, double y0, double y1, double run, string mat, StairOpts o = null)
+        {
+            o ??= new StairOpts();
+            int n = (int)Math.Max(2, JsMath.Round((y1 - y0) / 0.19));
+            double dy = (y1 - y0) / n, dz = run / n;
+            double ux = dir == "+x" ? 1 : dir == "-x" ? -1 : 0, uz = dir == "+z" ? 1 : dir == "-z" ? -1 : 0;
+            bool alongX = ux != 0;
+            for (int i = 0; i < n; i++)
+            {
+                double d = (i + 0.5) * dz, top = y0 + (i + 1) * dy, h = o.Solid ? top - y0 : 0.07;
+                Deco(V(x + ux * d, top - h / 2, z + uz * d), alongX ? V(dz + 0.02, h, width) : V(width, h, dz + 0.02), mat, new SolidOpts { Tint = o.Tint });
+            }
+            // Rampa de colisão contínua sob os degraus: o topo passa pelas quinas.
+            double ang = Math.Atan2(y1 - y0, run), len = JsMath.Hypot(run, y1 - y0) + 0.12, th = 0.16;
+            double cx = x + ux * run / 2, cz = z + uz * run / 2, cy = (y0 + y1) / 2 - th / 2 / Math.Cos(ang);
+            double ry = dir == "-z" ? 0 : dir == "+z" ? Math.PI : dir == "-x" ? Math.PI / 2 : -Math.PI / 2;
+            Box(V(cx, cy, cz), V(width, th, len), "flat", new SolidOpts { Rx = ang, Ry = ry, Visible = false, Unlit = true });
+            if (!o.Rail) return this;
+            foreach (int side in new[] { -1, 1 })
+            {
+                double ox = alongX ? 0 : side * (width - 0.06) / 2, oz = alongX ? side * (width - 0.06) / 2 : 0;
+                Deco(V(cx + ox, (y0 + y1) / 2 + 0.95, cz + oz), V(0.05, 0.05, len), "metalFlat", new SolidOpts { Rx = ang, Ry = ry, Tint = 0x4a4d4c, Unlit = true });
+                for (int i = 0; i <= 4; i++) { double f = i / 4.0; Deco(V(x + ux * run * f + ox, y0 + (y1 - y0) * f + 0.47, z + uz * run * f + oz), V(0.04, 0.95, 0.04), "metalFlat", new SolidOpts { Tint = 0x4a4d4c, Unlit = true }); }
+                const double w = 0.06;
+                if (alongX) Clip(Math.Min(x, x + ux * run), y0, z + oz - w / 2, Math.Max(x, x + ux * run), y1 + 1, z + oz + w / 2);
+                else Clip(x + ox - w / 2, y0, Math.Min(z, z + uz * run), x + ox + w / 2, y1 + 1, Math.Max(z, z + uz * run));
+            }
+            return this;
+        }
+
+        /// <summary>Guarda-corpo reto com colisão só de movimento.</summary>
+        public LevelBuilder Rail(double x0, double z0, double x1, double z1, double y, int tint = 0x4a4d4c)
+        {
+            bool alongX = Math.Abs(x1 - x0) >= Math.Abs(z1 - z0);
+            double len = JsMath.Hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+            foreach (double h in new[] { 1.05, 0.55 }) Deco(V(cx, y + h, cz), alongX ? V(len, 0.05, 0.05) : V(0.05, 0.05, len), "metalFlat", new SolidOpts { Tint = tint, Unlit = true });
+            int n = (int)Math.Max(1, JsMath.Round(len / 1.6));
+            for (int i = 0; i <= n; i++) Deco(V(x0 + (x1 - x0) * i / n, y + 0.52, z0 + (z1 - z0) * i / n), V(0.05, 1.05, 0.05), "metalFlat", new SolidOpts { Tint = tint, Unlit = true });
+            return alongX
+                ? Clip(Math.Min(x0, x1), y, cz - 0.04, Math.Max(x0, x1), y + 1.15, cz + 0.04)
+                : Clip(cx - 0.04, y, Math.Min(z0, z1), cx + 0.04, y + 1.15, Math.Max(z0, z1));
+        }
+
+        /// <summary>Caixote grande de madeira com travessas.</summary>
+        public LevelBuilder Crate(double x, double y, double z, double s = 1.2, double ry = 0, double? height = null)
+        {
+            double h = height ?? s, fw = 0.1 * s, c = Math.Cos(ry), n = Math.Sin(ry), e = s / 2 - fw / 2;
+            Box(V(x, y + h / 2, z), V(s * 0.96, h * 0.96, s * 0.96), "crateWood", new SolidOpts { Ry = ry });
+            void At(double dx, double dy, double dz, double sx, double sy, double sz) => Deco(V(x + dx * c + dz * n, y + dy, z - dx * n + dz * c), V(sx, sy, sz), "crateFrame", new SolidOpts { Ry = ry });
+            foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) At(sx * e, h / 2, sz * e, fw, h, fw);
+            foreach (double yy in new[] { fw / 2, h - fw / 2 })
+                foreach (int k in new[] { -1, 1 })
+                {
+                    At(0, yy, k * e, s - fw * 2, fw, fw);
+                    At(k * e, yy, 0, fw, fw, s - fw * 2);
+                }
+            return this;
+        }
+
+        /// <summary>Contêiner marítimo de 6 m (comprimento em X quando AlongZ é falso). Open deixa atravessar por dentro.</summary>
+        public LevelBuilder Container(double x, double y, double z, int tint, ContainerOpts o = null)
+        {
+            o ??= new ContainerOpts();
+            double L = o.Len; const double W = 2.44, H = 2.59; bool ax = o.AlongZ; const SolidCollider none = SolidCollider.None;
+            void Part(double lx, double ly, double lz, double sx, double sy, double sz, string mat, SolidCollider? col = null, int? t = null, bool? unlit = null) =>
+                Box(ax ? V(x + lz, y + ly, z + lx) : V(x + lx, y + ly, z + lz), ax ? V(sz, sy, sx) : V(sx, sy, sz), mat, new SolidOpts { Tint = t ?? tint, Collider = col, Unlit = unlit });
+            if (o.Open)
+            {
+                foreach (int k in new[] { -1, 1 }) Part(0, H / 2, k * (W / 2 - 0.04), L, H, 0.08, "container");
+                Part(0, H - 0.04, 0, L, 0.08, W, "container");
+                Part(0, 0.05, 0, L, 0.1, W - 0.1, "wood", t: 0xffffff);
+            }
+            else
+            {
+                Part(0, H / 2, 0, L - 0.1, H - 0.1, W - 0.1, "container");
+                // Marca e código pintados: variam com a posição, sem sorteio.
+                int v = (int)Math.Abs(JsMath.Round(x * 7 + z * 13 + y * 5)), ink = new[] { 0xdcdad0, 0xd8c9a0, 0x23282a }[v % 3];
+                foreach (int k in new[] { -1, 1 })
+                {
+                    double w = k * (W / 2 - 0.045); int m = ax ? -k : k;
+                    Part(m * -1.9, H - 0.42, w, 0.95, 0.12, 0.012, "flat", none, 0xdcdad0); Part(m * -2.05, H - 0.6, w, 0.6, 0.07, 0.012, "flat", none, 0xdcdad0);
+                    if (v % 3 == 0)
+                    {
+                        // Letreiro em estêncil: hastes e travessas formam as letras H L T.
+                        void S(double lx, double ly, double sx, double sy) => Part(m * (0.6 + lx), H * 0.56 + ly, w, sx, sy, 0.012, "flat", none, ink);
+                        S(-0.85, 0, 0.13, 0.7); S(-0.47, 0, 0.13, 0.7); S(-0.66, 0, 0.26, 0.13); S(-0.13, 0, 0.13, 0.7); S(0.08, -0.285, 0.3, 0.13); S(0.62, 0.09, 0.13, 0.26); S(0.62, -0.22, 0.13, 0.26); S(0.62, 0.285, 0.36, 0.13);
+                    }
+                    else if (v % 3 == 1) Part(0, H * 0.3, w, L - 0.5, 0.16, 0.012, "flat", none, ink);
+                }
+                foreach (int k in new[] { -1, 1 })
+                {
+                    // Portas: barras de travamento.
+                    foreach (double bz in new[] { -0.75, -0.3, 0.3, 0.75 }) Part(k * (L - 0.04) / 2, H / 2, bz, 0.05, H - 0.4, 0.05, "metalFlat", none, 0x5d605f, true);
+                    foreach (double bz in new[] { -0.52, 0.52 }) Part(k * (L - 0.02) / 2, H * 0.42, bz, 0.05, 0.05, 0.42, "metalFlat", none, 0x55595a, true);
+                    Part(k * (L - 0.05) / 2, H / 2, 0, 0.05, H - 0.3, 0.04, "flat", none, 0x15181a, true);
+                }
+            }
+            const double e = 0.14;
+            foreach (int kx in new[] { -1, 1 })
+            {
+                foreach (int kz in new[] { -1, 1 }) Part(kx * (L - e) / 2, H / 2, kz * (W - e) / 2, e, H, e, "paintedSteel", none);
+                foreach (double ky in new[] { e / 2, H - e / 2 }) if (!(o.Open && ky < 1)) Part(kx * (L - e) / 2, ky, 0, e, e, W - e * 2, "paintedSteel", none);
+            }
+            foreach (int kz in new[] { -1, 1 }) foreach (double ky in new[] { e / 2, H - e / 2 }) Part(0, ky, kz * (W - e) / 2, L - e * 2, e, e, "paintedSteel", none);
+            return this;
+        }
+
+        /// <summary>Cano horizontal ou vertical.</summary>
+        public LevelBuilder Pipe(Vec3 p0, Vec3 p1, double d, int tint = 0x7c807c, string mat = "paintedSteel")
+        {
+            double dx = p1.X - p0.X, dy = p1.Y - p0.Y, dz = p1.Z - p0.Z, len = JsMath.Hypot(dx, dy, dz);
+            double rz = Math.Abs(dx) > Math.Max(Math.Abs(dy), Math.Abs(dz)) ? Math.PI / 2 : 0, rx = Math.Abs(dz) > Math.Max(Math.Abs(dy), Math.Abs(dx)) ? Math.PI / 2 : 0;
+            return Cyl((p0 + p1) * 0.5f, d, len, mat, new SolidOpts { Collider = SolidCollider.None, Tint = tint, Rx = rx, Rz = rz });
+        }
+
+        public LevelBuilder Prop(string id, double x, double y, double z, double ryDeg = 0, double scale = 1)
+        {
+            if (id == "covered_car" || id == "truck_cab" || id == "trailer" || id == "trailer_short") Fixtures.Vehicles.Add(new VehicleDef { Prop = Props.Count });
+            Props.Add(new PropInstance { Id = id, P = V(x, y, z), Ry = (float)(ryDeg * Math.PI / 180), Scale = (float)scale });
+            return this;
+        }
+
+        public LevelBuilder Light(Vec3 p, int color, double intensity, LightOpts o = null)
+        {
+            o ??= new LightOpts();
+            Lights.Add(new LevelLight { Spot = o.Spot ?? false, P = p, Dir = o.Dir ?? V(0, -1, 0), Color = color, Intensity = (float)intensity, Range = (float)(o.Range ?? 14), Angle = (float)(o.Angle ?? 50), Realtime = o.Realtime ?? false, Flicker = o.Flicker ?? false });
+            return this;
+        }
+
+        /// <summary>Luminária industrial pendente: objeto mais facho pré-calculado.</summary>
+        public LevelBuilder HangingLamp(double x, double ceiling, double z, int color = 0xffd9a0, double intensity = 160, LightOpts o = null)
+        {
+            Prop("hanging_industrial_lamp", x, ceiling - 1.36, z);
+            Light(V(x, ceiling - 0.95, z), color, intensity * 0.06); // luz que escapa para o teto
+            return Light(V(x, ceiling - 1.45, z), color, intensity, new LightOpts { Spot = true, Angle = o?.Angle ?? 68, Range = o?.Range ?? 18, Realtime = o?.Realtime, Flicker = o?.Flicker, Dir = o?.Dir });
+        }
+
+        /// <summary>Calha fluorescente no teto.</summary>
+        public LevelBuilder Tube(double x, double y, double z, bool alongX, int color = 0xdcecff, double intensity = 26, double len = 1.8, LightOpts o = null)
+        {
+            Deco(V(x, y - 0.04, z), alongX ? V(len + 0.1, 0.08, 0.26) : V(0.26, 0.08, len + 0.1), "flat", new SolidOpts { Tint = 0xb9bdbd, Unlit = true });
+            string mat = color == 0xff3420 ? "glowRed" : "glowWhite";
+            foreach (double k in new[] { -0.06, 0.06 }) Deco(V(x + (alongX ? 0 : k), y - 0.1, z + (alongX ? k : 0)), alongX ? V(len, 0.04, 0.04) : V(0.04, 0.04, len), mat, new SolidOpts { Unlit = true, CastShadow = false, Tint = color == 0xff3420 ? 0xffffff : color });
+            return Light(V(x, y - 0.22, z), color, intensity, o);
+        }
+
+        public LevelBuilder Shaft(Vec3 p, Vec3 dir, double length, double w0, double w1, int color = 0xffe2b0, double opacity = 0.1)
+        {
+            Shafts.Add(new LightShaft { P = p, Dir = dir, Length = (float)length, W0 = (float)w0, W1 = (float)w1, Color = color, Opacity = (float)opacity });
+            return this;
+        }
+
+        public LevelBuilder Enemy(EnemyKind kind, string group, double x, double y, double z, double yawDeg, (double x, double z)[] patrol = null, bool alerted = false)
+        {
+            var s = new EnemySpawn { Kind = kind, Group = group, P = V(x, y, z), Yaw = (float)(yawDeg * Math.PI / 180), Alerted = alerted };
+            if (patrol != null) foreach (var (px, pz) in patrol) s.Patrol.Add(V(px, y, pz));
+            Spawns.Add(s);
+            return this;
+        }
+
+        public LevelBuilder Pickup(PickupKind kind, double x, double y, double z) { Pickups.Add(new PickupDef { Kind = kind, P = V(x, y, z) }); return this; }
+
+        /// <summary>Entrega as listas montadas à definição da fase.</summary>
+        public LevelDef Build(LevelDef def)
+        {
+            def.Solids = Solids; def.Props = Props; def.Lights = Lights; def.Shafts = Shafts; def.Spawns = Spawns; def.Pickups = Pickups; def.Fixtures = Fixtures;
+            return def;
+        }
+    }
+}
