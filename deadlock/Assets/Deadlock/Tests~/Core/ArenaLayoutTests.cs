@@ -136,6 +136,14 @@ namespace Deadlock.Core.Tests
             Assert.That(bad, Is.EqualTo(0));
         }
 
+        /// <summary>Lista nascimentos para o campo Solo de uma fase: ARENA_SPOTS=id</summary>
+        [Test]
+        public void SugereNascimentos()
+        {
+            if (Environment.GetEnvironmentVariable("ARENA_SPOTS") != _id) return;
+            TestContext.Out.WriteLine(string.Join(", ", _s.Scatter(32).Select(p => FormattableString.Invariant($"V({p.X:0.##}, {p.Y:0.##}, {p.Z:0.##})"))));
+        }
+
         /// <summary>Refaz docs/unity/fases/[id].svg: ARENA_SVG=1 tools/unity/check.sh test ArenaLayout</summary>
         [Test]
         public void DesenhaAPlanta()

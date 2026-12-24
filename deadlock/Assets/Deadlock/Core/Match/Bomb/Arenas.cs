@@ -39,6 +39,7 @@ namespace Deadlock.Core
         public static readonly IReadOnlyDictionary<string, Arena> Arenas = new Dictionary<string, Arena>
         {
             ["warehouse"] = ArenaWarehouse.Plan.Arena,
+            ["market"] = ArenaMarket.Plan.Arena,
             ["city"] = new Arena(
                 // A: beco oeste, na boca da viela que vem da avenida. B: canteiro de obra a leste do cruzamento, atrás do tapume.
                 new BySite<Area>(new Area(-27.5f, 12, -21.5f, 19), new Area(12.5f, 8, 19.5f, 15)),

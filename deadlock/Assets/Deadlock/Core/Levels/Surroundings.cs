@@ -170,6 +170,26 @@ namespace Deadlock.Core
             return y;
         }
 
+        /// <summary>Mercado e becos: a cidade velha continua em quadras miúdas de casas baixas, com torres e morro seco ao fundo.</summary>
+        private static Yard OldTown()
+        {
+            var y = new Yard(5209, 0x9a8a70, -0.06, 0.1, 230d, new Hills { Tint = 0x9a8466, H = 52d }, new[] { new Rect { X0 = -37d, Z0 = -38d, X1 = 37d, Z1 = 38d } });
+            y.Grid(new GridOpts { X = 0d, Z = 0d, W = 30d, D = 26d, Road = 6d, Reach = 280d }, (r, dist) =>
+            {
+                double k = y.Rnd(), mx = (r.X0 + r.X1) / 2d + y.Rnd(-3d, 3d);
+                if (r.X1 - r.X0 < 12d || r.Z1 - r.Z0 < 8d) { y.House(r, 1d + Math.Floor(y.Rnd(0d, 3d))); return; }
+                if (dist > 150d && k < 0.25) { y.Block(new Rect { X0 = r.X0 + 1d, Z0 = r.Z0 + 1d, X1 = r.X1 - 1d, Z1 = r.Z1 - 1d }, 5d + Math.Floor(y.Rnd(0d, 6d)), "homes"); return; }
+                if (k > 0.93) { for (double i = 0d; i < 4d; i++) y.Tree(r.X0 + 3d + (i % 2d) * (r.X1 - r.X0 - 6d), r.Z0 + 3d + Math.Floor(i / 2d) * (r.Z1 - r.Z0 - 6d)); return; }
+                y.Block(new Rect { X0 = r.X0, Z0 = r.Z0, X1 = mx - 0.8, Z1 = r.Z1 }, 2d + Math.Floor(y.Rnd(0d, 2d))); y.Block(new Rect { X0 = mx + 0.8, Z0 = r.Z0 + 1d, X1 = r.X1, Z1 = r.Z1 - 1d }, 2d + Math.Floor(y.Rnd(0d, 3d)));
+            }, 10d);
+            // Torre do relógio e caixa-d'água, que se reconhecem de longe.
+            y.Add("box", "plain", 66d, 0d, -58d, 6d, 30d, 6d, 0xd8c4a0);
+            y.Add("box", "plain", 66d, 30d, -58d, 7.2, 1d, 7.2, 0xb8a078);
+            y.Add("cyl", "plain", 66d, 31d, -58d, 4.4, 6d, 4.4, 0xe2d2b0);
+            y.Tank(-74d, 60d, 15d);
+            return y;
+        }
+
         /// <summary>Entorno da fase, ou nulo nas que são fechadas.</summary>
         public static Yard SurroundingsOf(string id)
         {
@@ -177,6 +197,7 @@ namespace Deadlock.Core
             {
                 case "warehouse": return WarehouseYard();
                 case "village": return VillageYard();
+                case "market": return OldTown();
                 case "city": return CityBlocks();
                 case "port": return PortLand();
                 default: return null;
