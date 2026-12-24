@@ -100,7 +100,7 @@ namespace Deadlock.Game
             _kickP = GunMotionRules.Damp(_kickP, _kick0.x + (p.KickPitch - _kick0.x) * k, KickRise, dt); _kickY = GunMotionRules.Damp(_kickY, _kick0.y + (p.KickYaw - _kick0.y) * k, KickRise, dt);
             if (!p.Alive || Free.HasValue) _motion.Clear(); else { var w = Walker.Still; if (!Over) w = new Walker { Vel = p.Vel, Yaw = p.Yaw, Grounded = p.Grounded, Sprinting = p.Sprinting, Aim = p.Aim, Hand = p.Hand.Phase, How = p.Hand.How, HandT = p.Hand.T }; _motion.Update(dt, in w, reduce); }
             _daze.Update(dt, reduce); at += Map.P(_motion.X, _motion.Y, _motion.Z); float pitch = Input.Pitch + _kickP * sway + _daze.Pitch, yaw = Input.Yaw + _kickY * sway + _daze.Yaw, roll = _motion.Roll + _daze.Roll;
-            bool down = Sim.IsTeams && !p.Alive; var ally = Sim.Bomb?.Watching; if (down && !_down) { Actors.Fall(p, Feed.MySquad); Gun.StopReload(); } else if (!down && _down) Actors.Stand(); _down = down;
+            bool down = Sim.IsTeams && !p.Alive; var ally = Sim.Bomb?.Watching; if (down && !_down) { Actors.Fall(p, Feed.MySquad); Gun.StopReload(); } else if (!down && _down) Actors.Stand(); _down = down; Actors.ShowMe(ally != null || Free.HasValue);
             if (ally != null) at = Follow(ally, dt);
             else
             {

@@ -95,7 +95,7 @@ namespace Deadlock.Game
             while (!rules.IsCompleted) yield return null; if (rules.IsFaulted) { Fail(rules.Exception, s); yield break; }
             try
             {
-                Begin(level.Env, seed); Run = MatchRun.Create(transform, S, s, _stage, rules.Result); Run.Driver = Player?.Invoke() ?? _controls; Run.Finished += End; Run.Paused = true; Run.Input.Yaw = Run.Sim.Player.Yaw;
+                Begin(level.Env, s.Weather, seed); Run = MatchRun.Create(transform, S, s, _stage, rules.Result); Run.Driver = Player?.Invoke() ?? _controls; Run.Finished += End; Run.Paused = true; Run.Input.Yaw = Run.Sim.Player.Yaw;
             }
             catch (Exception e) { Fail(e, s); yield break; }
             S.Ui.LoadProgress(0.85f); yield return null; S.Fx.WarmUp(); S.Graphics.Restart(); yield return null;
@@ -106,17 +106,25 @@ namespace Deadlock.Game
         private void Fail(Exception e, MatchSetup s) { Debug.LogException(e); _loading = null; LeaveGame(); S.Ui.ShowMenu(); S.Ui.LoadFailed(() => StartMatch(s)); }
 
         /// <summary>Luz, ar e som da fase.</summary>
-        private void Begin(LevelEnv env, int seed)
+        private void Begin(LevelEnv env, MatchWeather choice, int seed)
         {
+            _skies = choice == MatchWeather.Dynamic && Climate == null ? new System.Random(seed) : null; _nextSky = 100;
             _sun.enabled = env.HasSun; if (env.HasSun) _sun.transform.rotation = Quaternion.LookRotation(Map.P(env.SunDir)); _sun.color = Map.Rgb(env.SunColor);
             S.Weather.Begin(new Air
             {
                 // Intensidade da web dividida por pi, como nas lâmpadas: o URP não divide a reflexão difusa.
                 Sun = _sun, SunColor = Map.Rgb(env.SunColor), SunIntensity = env.SunIntensity / Mathf.PI, Sky = Sky, SkyExposure = 1, SkyRotation = 6, Up = new Color(0.62f, 0.74f, 0.95f) * 0.62f, Side = new Color(0.72f, 0.72f, 0.7f) * 0.46f, Down = new Color(0.4f, 0.36f, 0.32f) * 0.3f,
                 Fog = Map.Rgb(env.FogColor), FogNear = env.FogNear, FogFar = env.FogFar, Dust = 0.0012f,
-            }, Climate ?? Weather.Pick(seed, new[] { WeatherKind.Clear, WeatherKind.Clear, WeatherKind.Cloudy, WeatherKind.Drizzle }), seed);
+            }, Climate ?? (choice == MatchWeather.Dynamic ? Weather.Pick(seed, Skies) : KindOf(choice)), seed);
             S.Weather.BuildShelter(_stage.Bounds, Stage.Solid); S.Fx.Clear(); S.Audio.StartLevel(env);
         }
+
+        private static readonly WeatherKind[] Skies = { WeatherKind.Clear, WeatherKind.Clear, WeatherKind.Cloudy, WeatherKind.Drizzle, WeatherKind.Storm, WeatherKind.Fog }; private System.Random _skies; private float _nextSky;
+        // Neve ainda não tem efeito; nenhum mapa de hoje a oferece.
+        private static WeatherKind KindOf(MatchWeather w) => w switch { MatchWeather.Clear => WeatherKind.Clear, MatchWeather.LightRain => WeatherKind.Drizzle, MatchWeather.HeavyRain => WeatherKind.Storm, MatchWeather.Fog => WeatherKind.Fog, _ => WeatherKind.Cloudy };
+
+        /// <summary>Clima dinâmico, pelo relógio da simulação: mesma semente, mesma sequência.</summary>
+        private void Shift() { if (_skies == null || Run.Sim.Time < _nextSky) return; _nextSky += 90 + _skies.Next(60); S.Weather.Set(Skies[_skies.Next(Skies.Length)], 25); }
 
         public void Resume()
         {
@@ -173,7 +181,7 @@ namespace Deadlock.Game
             var ui = S.Ui; bool playing = Run != null && Run.Started && !Run.Paused && !ui.Blocking; if (playing != ui.Keys.Player.enabled) { if (playing) ui.Keys.Player.Enable(); else ui.Keys.Player.Disable(); }
             bool cursor = !playing || ui.WantsCursor || Player != null; var want = cursor ? CursorLockMode.None : CursorLockMode.Locked; if (Cursor.lockState != want) Cursor.lockState = want; if (Cursor.visible != cursor) Cursor.visible = cursor;
             // Esc fecha a loja antes de pausar.
-            if (playing) { if (ui.Keys.Player.FindAction("Buy").WasPressedThisFrame()) ui.Hud.ToggleBuy(); if (ui.Keys.Player.FindAction("Pause").WasPressedThisFrame() && !_shopped) Pause(); } _shopped = ui.Hud.Buying;
+            if (playing) { Shift(); if (ui.Keys.Player.FindAction("Buy").WasPressedThisFrame()) ui.Hud.ToggleBuy(); if (ui.Keys.Player.FindAction("Pause").WasPressedThisFrame() && !_shopped) Pause(); } _shopped = ui.Hud.Buying;
         }
 
         private void OnApplicationFocus(bool on) { if (!on && !Application.isEditor && Player == null) Pause(); }

@@ -107,6 +107,8 @@ namespace Deadlock.Game
             Stand(); var k = (squad, EnemyKind.Scout); var rig = Take(k); if (rig == null) return; rig.transform.SetPositionAndRotation(Map.P(p.Pos), Quaternion.Euler(0, Map.Yaw(p.Yaw), 0)); rig.Drive(new MoveState { Yaw = Map.Yaw(p.Yaw), Grounded = true, Crouched = p.Crouched }); rig.Equip(p.Weapon.Def.Id); rig.Tick(0.02f);
             rig.Die(_hitDir.sqrMagnitude > 0.01f ? _hitDir : -rig.transform.forward); _me = new Actor { Rig = rig, Kind = k, DeadFor = 0 };
         }
+        /// <summary>O próprio corpo some enquanto a câmera está caindo dentro dele.</summary>
+        public void ShowMe(bool on) { if (_me != null && _me.Rig.gameObject.activeSelf != on) _me.Rig.gameObject.SetActive(on); }
         public void Stand() { if (_me == null) return; Give(_me.Rig, _me.Kind); _me = null; }
 
         /// <summary>Rodada nova: saem os corpos.</summary>

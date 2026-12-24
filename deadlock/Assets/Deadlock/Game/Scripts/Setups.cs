@@ -10,7 +10,7 @@ namespace Deadlock.Game
     /// <summary>Liga a montagem da tela às regras: listas de opções, gravação e a simulação pronta para começar.</summary>
     public static class Setups
     {
-        private const string LastKey = "last-mode"; private static LevelDef[] _levels;
+        private const string LastKey = "last-mode", WeatherKey = "weather"; private static LevelDef[] _levels;
         public static LevelDef Level(int i) { _levels ??= Levels.All().ToArray(); return _levels[i < 0 || i >= _levels.Length ? 0 : i]; }
         public static LevelDef Level(string id) { Level(0); return _levels.FirstOrDefault(l => l.Id == id) ?? _levels[0]; }
 
@@ -36,6 +36,11 @@ namespace Deadlock.Game
 
         public static MatchSetup Load(ISaveStore store, PlayMode mode)
         {
+            var s = Rules(store, mode); if (System.Enum.TryParse(Read(store, WeatherKey), out MatchWeather w) && w != MatchWeather.Snow) s.Weather = w; return s;
+        }
+
+        private static MatchSetup Rules(ISaveStore store, PlayMode mode)
+        {
             switch (mode)
             {
                 case PlayMode.Bomb: return From(mode, BombConfigRules.LoadBomb(store));
@@ -45,13 +50,13 @@ namespace Deadlock.Game
             }
         }
 
-        public static PlayMode LastMode(ISaveStore store) => System.Enum.TryParse(ReadLast(store), out PlayMode m) && m != PlayMode.Conquest ? m : PlayMode.Bomb;
+        public static PlayMode LastMode(ISaveStore store) => System.Enum.TryParse(Read(store, LastKey), out PlayMode m) && m != PlayMode.Conquest ? m : PlayMode.Bomb;
 
-        private static string ReadLast(ISaveStore store) { try { return store.Read(LastKey)?.Trim('"'); } catch (System.Exception) { return null; } }
+        private static string Read(ISaveStore store, string key) { try { return store.Read(key)?.Trim('"'); } catch (System.Exception) { return null; } }
 
         public static void Save(ISaveStore store, MatchSetup s)
         {
-            try { store.Write(LastKey, "\"" + s.Mode + "\""); } catch (System.Exception) { }
+            try { store.Write(LastKey, "\"" + s.Mode + "\""); store.Write(WeatherKey, "\"" + s.Weather + "\""); } catch (System.Exception) { }
             switch (Config(s))
             {
                 case BombConfig c: BombConfigRules.StoreBomb(store, c); break;
