@@ -34,7 +34,9 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Sons | Os antigos foram reprovados (genéricos e parecidos entre si). **Trocados** pelos refeitos com gravações CC0, a pedido do dono; falta ele ouvir no jogo |
 | Memória de vídeo | Mínimo 1 GB de placa; o jogo pode usar até 4 GB no Ultra (era 3,5) |
 | Mapas novos grandes | Vila na montanha com neve, Cidade destruída, Campo e trincheiras, Porto industrial |
-| Mapas novos pequenos | Base na neve, Fábrica abandonada, Mercado e becos, Hospital ou presídio |
+| Mapas novos médios | Fábrica abandonada, Hospital ou presídio |
+| Mapas novos pequenos | Base na neve, Mercado e becos |
+| Padrão de todo mapa (novo ou antigo) | Bem detalhado. Luz com motivo em cada ambiente (janela, luminária) e raios de sol por janelas, telhados e árvores. Vegetação onde couber. Interiores mobiliados conforme o uso, em casas, prédios e armazéns: nada de sala vazia. Texturas de objetos em 2K. Em cada área de combate, objetos pequenos que quebram com tiro e explosão (caixas, vidros, vasos, móveis leves). Depois dos mapas novos, revisar os interiores dos cinco antigos |
 | Pasta do projeto Unity | `unity/` virou `deadlock/` |
 | Carregamento (feito, falta medir) | Ao abrir o jogo: tela inicial com imagens bonitas, já carregando o que é comum a todas as partidas (armas, personagens, sons, efeitos). No carregamento de cada partida, só o mapa, para entrar mais rápido. Medir o tempo antes e depois e respeitar o limite de memória de cada qualidade |
 | Skins (regras feitas; faltam loja, texturas e ligação com o jogo) | Moedas ganhas ao terminar partidas, sem relação com o dinheiro da Bomba. Skins por moedas, por objetivo e com dinheiro de verdade; estas ficam bloqueadas por enquanto. A cor que identifica o time continua em todas |
