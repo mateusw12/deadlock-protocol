@@ -21,10 +21,14 @@ namespace Deadlock.Core
             if (mat == null) return SurfaceKind.Concrete;
             if (Metal.Contains(mat)) return SurfaceKind.Metal;
             if (Wood.Contains(mat)) return SurfaceKind.Wood;
+            if (mat == "snow") return SurfaceKind.Snow;
             if (Dirt.Contains(mat)) return SurfaceKind.Dirt;
             if (mat == "glass" || mat == "glowCyan" || mat == "windowDark") return SurfaceKind.Glass;
             return SurfaceKind.Concrete;
         }
+
+        /// <summary>Piso sob os pés.</summary>
+        public static SurfaceKind Under(IPhysicsWorld phys, Vec3 p) => phys.Raycast(new Vec3(p.X, p.Y + 0.3f, p.Z), new Vec3(0, -1, 0), 1, G.Solid, out var h) ? h.Tag.Surface : SurfaceKind.Concrete;
 
         public static SurfaceKind SurfaceOfProp(string id)
         {

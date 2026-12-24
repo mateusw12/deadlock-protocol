@@ -39,7 +39,7 @@ namespace Deadlock.Audio
         private AudioLowPassFilter _bedFilter, _rainFilter;
         private SoundSet _distant, _thunder;
         private float _reverb = 1f, _indoor, _health = 1f, _muffle, _deaf, _cut = 22000f;
-        private float _nextProbe, _nextDistant, _nextThunder;
+        private float _nextProbe, _nextDistant;
         private int _rays, _probe, _refresh;
 
         private struct Pending
@@ -117,19 +117,26 @@ namespace Deadlock.Audio
             _lab = kind == "lab";
             _reverb = Mathf.Max(0.2f, env.Reverb);
             _distant = _lib.Get("Ambience/dist_" + kind);
-            bool rain = env.Particles == "rain";
-            _thunder = rain ? _lib.Get("Ambience/thunder") : null;
+            _thunder = _lib.Get("Ambience/thunder");
             StartLoop(_bed, _lib.Get("Ambience/bed_" + kind), AmbienceGroup);
-            _rainOut = rain ? _lib.Get("Ambience/rain_outdoor") : null;
-            _rainIn = rain ? _lib.Get("Ambience/rain_indoor") : null;
-            _rainNow = _rainOut?.Id;
-            if (rain) StartLoop(_rain, _rainOut, AmbienceGroup);
+            _heavyOut = _lib.Get("Ambience/rain_heavy_outdoor"); _heavyIn = _lib.Get("Ambience/rain_heavy_roof");
+            _lightOut = _lib.Get("Ambience/rain_light_outdoor"); _lightIn = _lib.Get("Ambience/rain_light_roof");
+            _rainNow = null; _rainAmount = 0f; _hush = 1f;
+            _rain.outputAudioMixerGroup = AmbienceGroup;
             _nextDistant = Time.time + 6f;
-            _nextThunder = Time.time + 12f;
             SetRoom();
         }
 
-        private SoundSet _rainOut, _rainIn;
+        private SoundSet _heavyOut, _heavyIn, _lightOut, _lightIn;
+        private float _rainAmount, _hush = 1f;
+
+        /// <param name="rain">0 a 1, já com a transição.</param>
+        /// <param name="hush">Fração do alcance dos sons dos outros (Climate.Sound).</param>
+        public void SetWeather(float rain, float hush) { _rainAmount = rain; _hush = hush; }
+
+        /// <summary>Raio visto agora; o som chega depois de `delay` segundos. `power` de 0 a 1.</summary>
+        public void Thunder(float delay, float power) =>
+            Later(Mathf.Min(delay, 4f), _thunder, Cat.Distant, Play.Flat(Mathf.Lerp(0.5f, 1f, power) * Mathf.Lerp(1f, 0.6f, _indoor), UnityEngine.Random.Range(0.85f, 1.05f)));
 
         /// <summary>Música em laço, no volume de VolMusic. Nulo para.</summary>
         public void PlayMusic(AudioClip clip)
@@ -156,7 +163,8 @@ namespace Deadlock.Audio
             _groundSurface = SurfaceKind.Concrete;
             _weapon = WeaponId.None;
             _woodCount = 0;
-            _rainOut = _rainIn = _distant = _thunder = null;
+            _distant = _thunder = _heavyOut = _heavyIn = _lightOut = _lightIn = null;
+            _rainAmount = 0f;
             AudioListener.pause = false;
         }
 
@@ -326,11 +334,13 @@ namespace Deadlock.Audio
             float amb = _settings.VolMaster * _settings.VolAmbience * BedGain * Deafness(Cat.Distant);
             _bed.volume = Mathf.MoveTowards(_bed.volume, amb, dt);
             Filter(_bedFilter, _cut);
-            if (_rainOut != null)
+            if (_rainAmount > 0.02f || _rain.isPlaying)
             {
-                var want = _indoor > 0.6f ? _rainIn : _rainOut;
-                bool swap = want != null && want.Count > 0 && !want.Id.Equals(_rainNow);
-                _rain.volume = Mathf.MoveTowards(_rain.volume, swap ? 0f : amb, dt);
+                bool heavy = _rainAmount > 0.6f;
+                var want = _indoor > 0.6f ? heavy ? _heavyIn : _lightIn : heavy ? _heavyOut : _lightOut;
+                bool swap = want != null && want.Count > 0 && want.Id != _rainNow;
+                _rain.volume = Mathf.MoveTowards(_rain.volume, swap ? 0f : amb * Mathf.Clamp01(_rainAmount * (heavy ? 1f : 2.5f)), dt);
+                if (_rainAmount <= 0.02f && _rain.volume <= 0.001f) { _rain.Stop(); _rainNow = null; swap = false; }
                 if (swap && _rain.volume <= 0.001f) { _rainNow = want.Id; _rain.clip = want.Next(); _rain.Play(); }
                 Filter(_rainFilter, _cut);
             }
@@ -351,7 +361,7 @@ namespace Deadlock.Audio
             if (on) f.cutoffFrequency = hz;
         }
 
-        /// <summary>Sons soltos ao longe: metal, trem, pássaro, trovão.</summary>
+        /// <summary>Sons soltos ao longe: metal, trem, pássaro.</summary>
         private void Scatter(float now)
         {
             if (_ear == null) return;
@@ -361,11 +371,6 @@ namespace Deadlock.Audio
                 float a = UnityEngine.Random.value * Mathf.PI * 2f;
                 var at = Ear + new Vector3(Mathf.Cos(a) * 25f, 3f, Mathf.Sin(a) * 25f);
                 Emit(_distant, Cat.Distant, Play.World(at, 0.8f, UnityEngine.Random.Range(0.85f, 1.1f), 14f, 90f, 1f));
-            }
-            if (_thunder != null && now > _nextThunder)
-            {
-                _nextThunder = now + UnityEngine.Random.Range(20f, 55f);
-                Emit(_thunder, Cat.Distant, Play.Flat(Mathf.Lerp(1f, 0.5f, _indoor), UnityEngine.Random.Range(0.85f, 1.05f)));
             }
         }
     }

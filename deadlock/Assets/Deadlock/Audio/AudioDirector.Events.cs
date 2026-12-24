@@ -42,7 +42,7 @@ namespace Deadlock.Audio
         private readonly Vector3[] _woodDoors = new Vector3[24];
         private int _woodCount;
 
-        private static readonly string[] Surfaces = { "concrete", "metal", "wood", "dirt", "glass" };
+        private static readonly string[] Surfaces = { "concrete", "metal", "wood", "dirt", "glass", "snow" };
 
         private void LoadSets()
         {
@@ -175,7 +175,7 @@ namespace Deadlock.Audio
                         : Play.Flat(0.8f, t.How == ThrowKind.Long ? 1f : 0.8f));
                     break;
                 case GrenadeBounce b:
-                    Emit(b.Surface == SurfaceKind.Dirt || b.Surface == SurfaceKind.Wood ? _bounceSoft : _bounceHard, Cat.Grenade,
+                    Emit(b.Surface == SurfaceKind.Dirt || b.Surface == SurfaceKind.Wood || b.Surface == SurfaceKind.Snow ? _bounceSoft : _bounceHard, Cat.Grenade,
                         Play.World(V(b.P), Mathf.Min(1f, 0.2f + b.Speed / 11f), Vary(0.08f), 3f, 45f));
                     break;
                 case GrenadeBurst b: Burst(b); break;
@@ -318,7 +318,7 @@ namespace Deadlock.Audio
                 var shell = g.Hull ? _shellHull
                     : _groundSurface == SurfaceKind.Metal ? _shellMetal
                     : _groundSurface == SurfaceKind.Wood ? _shellWood
-                    : _groundSurface == SurfaceKind.Dirt ? _shellDirt : _shellConcrete;
+                    : _groundSurface == SurfaceKind.Dirt || _groundSurface == SurfaceKind.Snow ? _shellDirt : _shellConcrete;
                 Later(Random.Range(0.45f, 0.6f), shell, Cat.Casing, Play.Flat(0.8f, Vary(0.08f), 0.2f));
             }
         }
@@ -385,7 +385,7 @@ namespace Deadlock.Audio
             float d = Vector3.Distance(from, Ear);
             float far = Mathf.InverseLerp(NearShot, FarShot, d), pitch = Vary(0.04f);
             if (far < 1f) Emit(g.Close, Cat.Gun, Play.World(from, 1f - far, pitch, 7f, 200f, 0.6f));
-            if (far > 0f) Emit(g.Far, Cat.Gun, Play.World(from, far, pitch, 40f, 400f, 0.6f));
+            if (far > 0f) Emit(g.Far, Cat.Gun, Play.World(from, far * Mathf.Lerp(0.5f, 1f, _hush), pitch, 40f, 400f, 0.6f));
             var tail = Play.World(from, 0.8f, pitch, 14f, 220f, 0.4f);
             tail.Spread = 90f;
             if (d < FarShot) Emit(_indoor > 0.55f ? g.TailIn : g.TailOut, Cat.Tail, tail);
@@ -438,7 +438,7 @@ namespace Deadlock.Audio
                 if (s.Loud >= 0.8f && Random.value < 0.4f) Emit(_gear, Cat.Step, Play.Flat(0.6f, Vary(0.08f)));
                 return;
             }
-            Emit(set, Cat.Step, Play.World(V(s.P), 1f, Vary(0.07f), 3f, 24f, 0.3f));
+            Emit(set, Cat.Step, Play.World(V(s.P), _hush, Vary(0.07f), 3f * _hush, 24f * _hush, 0.3f));
         }
 
         private void Burst(GrenadeBurst b)

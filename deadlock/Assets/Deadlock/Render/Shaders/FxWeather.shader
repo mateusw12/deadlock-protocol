@@ -69,7 +69,7 @@ Shader "Deadlock/FxWeather"
                 #if defined(_KIND_RAIN)
                     return o;
                 #elif defined(_KIND_ASH)
-                    fade *= 0.35;
+                    fade *= 0.35 * (1 - _Size.z); // _Size.z 1: neve, que não passa do telhado
                 #endif
                 }
                 float3 look = normalize(w - cam);

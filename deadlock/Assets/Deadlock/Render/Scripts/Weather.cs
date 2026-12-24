@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace Deadlock.Render
 {
-    public enum WeatherKind { Clear, Cloudy, Drizzle, Storm, Fog }
+    public enum WeatherKind { Clear, Cloudy, Drizzle, Storm, Fog, Snow }
 
     /// <summary>O ar da fase com tempo limpo. O clima só multiplica ou mistura em cima disto.</summary>
     [Serializable]
@@ -37,11 +37,11 @@ namespace Deadlock.Render
 
         private struct Look
         {
-            public float Cloud, Rain, Wet, Wind, Sun, Sky, Haze, Near, Far, Mix, Ambient, Dust, Bolts;
+            public float Cloud, Rain, Wet, Wind, Sun, Sky, Haze, Near, Far, Mix, Ambient, Dust, Bolts, Snow;
             public static Look Lerp(in Look a, in Look b, float t) => new Look
             {
                 Cloud = L(a.Cloud, b.Cloud, t), Rain = L(a.Rain, b.Rain, t), Wet = L(a.Wet, b.Wet, t), Wind = L(a.Wind, b.Wind, t), Sun = L(a.Sun, b.Sun, t), Sky = L(a.Sky, b.Sky, t), Haze = L(a.Haze, b.Haze, t),
-                Near = L(a.Near, b.Near, t), Far = L(a.Far, b.Far, t), Mix = L(a.Mix, b.Mix, t), Ambient = L(a.Ambient, b.Ambient, t), Dust = L(a.Dust, b.Dust, t), Bolts = L(a.Bolts, b.Bolts, t)
+                Near = L(a.Near, b.Near, t), Far = L(a.Far, b.Far, t), Mix = L(a.Mix, b.Mix, t), Ambient = L(a.Ambient, b.Ambient, t), Dust = L(a.Dust, b.Dust, t), Bolts = L(a.Bolts, b.Bolts, t), Snow = L(a.Snow, b.Snow, t)
             };
             private static float L(float a, float b, float t) => a + (b - a) * t;
         }
@@ -54,11 +54,12 @@ namespace Deadlock.Render
             new Look { Cloud = 0.92f, Rain = 0.35f, Wet = 0.75f, Wind = 0.5f, Sun = 0.2f, Sky = 1.15f, Haze = 0.8f, Near = 0.5f, Far = 0.62f, Mix = 0.85f, Ambient = 1.8f, Dust = 0.2f },
             new Look { Cloud = 1, Rain = 1, Wet = 1, Wind = 1, Sun = 0.08f, Sky = 0.75f, Haze = 0.9f, Near = 0.3f, Far = 0.45f, Mix = 1, Ambient = 1.55f, Dust = 0, Bolts = 5 },
             new Look { Cloud = 0.85f, Rain = 0, Wet = 0.3f, Wind = 0.12f, Sun = 0.2f, Sky = 1.35f, Haze = 1, Near = 0.02f, Far = 0.2f, Mix = 0.9f, Ambient = 2, Dust = 0.6f },
+            new Look { Cloud = 0.9f, Snow = 1, Wind = 0.4f, Sun = 0.28f, Sky = 1.3f, Haze = 0.85f, Near = 0.3f, Far = 0.45f, Mix = 0.75f, Ambient = 1.9f, Dust = 0 },
         };
         private static readonly Color Grey = new Color(0.46f, 0.5f, 0.54f);
 
         private Air air; private Look now = Looks[0], from = Looks[0], to = Looks[0]; private float step = 1, span = 1, phase, wind;
-        private Material sky, rain, splash, mote; private MaterialPropertyBlock rainP, splashP, moteP; private Camera view; private Vector3 lastEye, velocity;
+        private Material sky, rain, splash, mote, snow; private MaterialPropertyBlock rainP, splashP, moteP, snowP; private Camera view; private Vector3 lastEye, velocity;
         private System.Random dice = new System.Random(1); private float nextBolt = 9, bolt = 9, boltPeak; private Light flash; private ReflectionProbe mirror; private float mirrorAge; private Vector2 heading = new Vector2(0.8f, 0.6f);
         private static float[] roofs; private static int roofW, roofH; private static Vector3 roofMin; private static float roofCell = 1; private Texture2D roofMap;
 
@@ -78,8 +79,8 @@ namespace Deadlock.Render
 
         private void Awake()
         {
-            var lib = GraphicsLibrary.Load(); sky = Instantiate(lib.Sky); rain = lib.Rain; splash = lib.Splash; mote = lib.Mote;
-            rainP = new MaterialPropertyBlock(); splashP = new MaterialPropertyBlock(); moteP = new MaterialPropertyBlock();
+            var lib = GraphicsLibrary.Load(); sky = Instantiate(lib.Sky); rain = lib.Rain; splash = lib.Splash; mote = lib.Mote; snow = lib.Snow;
+            rainP = new MaterialPropertyBlock(); splashP = new MaterialPropertyBlock(); moteP = new MaterialPropertyBlock(); snowP = new MaterialPropertyBlock();
             var go = new GameObject("Relâmpago"); go.transform.SetParent(transform, false); flash = go.AddComponent<Light>(); flash.type = LightType.Directional; flash.shadows = LightShadows.None; flash.color = new Color(0.78f, 0.86f, 1); flash.enabled = false;
             // O reflexo padrão do Unity guarda o céu de quando a cena abriu; este acompanha o clima. Prioridade zero: sonda da fase vence.
             go = new GameObject("Céu refletido"); go.transform.SetParent(transform, false); mirror = go.AddComponent<ReflectionProbe>(); mirror.mode = ReflectionProbeMode.Realtime; mirror.refreshMode = ReflectionProbeRefreshMode.ViaScripting; mirror.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
@@ -149,7 +150,7 @@ namespace Deadlock.Render
             if (view == null) return;
             var eye = view.transform.position; if (dt > 0) velocity = Vector3.Lerp(velocity, Vector3.ClampMagnitude((eye - lastEye) / dt, 20), 0.2f); lastEye = eye; Shader.SetGlobalVector(CamVelId, velocity);
             var t = RenderQuality.Tier; float soft = RenderQuality.Reduce ? 0.6f : 1;
-            Fall(rain, rainP, t.RainDrops, now.Rain * soft, eye); Fall(splash, splashP, t.Splashes, now.Rain * soft, eye); Fall(mote, moteP, t.Motes, (1 - now.Rain) * soft, eye);
+            Fall(rain, rainP, t.RainDrops, now.Rain * soft, eye); Fall(splash, splashP, t.Splashes, now.Rain * soft, eye); Fall(mote, moteP, t.Motes, (1 - now.Rain) * (1 - now.Snow) * soft, eye); Fall(snow, snowP, t.RainDrops, now.Snow * soft, eye);
         }
 
         private static void Fall(Material m, MaterialPropertyBlock block, int count, float amount, Vector3 eye)
@@ -159,12 +160,20 @@ namespace Deadlock.Render
             Graphics.RenderPrimitives(rp, MeshTopology.Triangles, count * 6);
         }
 
+        /// <summary>Quem chama Strike é a partida, para o trovão valer nas regras; falso, os raios saem daqui.</summary>
+        public bool Scripted;
+
         private void Bolt(float dt)
         {
-            bolt += dt; if (now.Bolts < 0.05f) return;
+            bolt += dt; if (Scripted || now.Bolts < 0.05f) return;
             nextBolt -= dt; if (nextBolt > 0) return;
-            nextBolt = 60 / now.Bolts * (0.4f + 1.2f * (float)dice.NextDouble()); bolt = 0; boltPeak = 0.55f + 0.45f * (float)dice.NextDouble();
-            float a = (float)dice.NextDouble() * Mathf.PI * 2, far = 300 + 1800 * (float)dice.NextDouble(); var at = new Vector3(Mathf.Cos(a) * far, 400, Mathf.Sin(a) * far);
+            nextBolt = 60 / now.Bolts * (0.4f + 1.2f * (float)dice.NextDouble()); Strike((float)dice.NextDouble() * Mathf.PI * 2, (float)dice.NextDouble());
+        }
+
+        /// <summary>Um raio agora. `power` de 0 (longe e fraco) a 1.</summary>
+        public void Strike(float a, float power)
+        {
+            bolt = 0; boltPeak = 0.55f + 0.45f * power; float far = 300 + 1800 * (1 - power); var at = new Vector3(Mathf.Cos(a) * far, 400, Mathf.Sin(a) * far);
             flash.transform.rotation = Quaternion.LookRotation(-at); Thunder?.Invoke(at, at.magnitude / 340);
         }
 

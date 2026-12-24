@@ -51,6 +51,7 @@ namespace Deadlock.Core
         public List<Enemy> Others;
         public GrenadeSystem Grenades;
         public LevelDef Level;
+        public Climate Climate;
         public float Time;
         /// <summary>Fogo amigo ligado: aliado no caminho também se fere.</summary>
         public bool Friendly;

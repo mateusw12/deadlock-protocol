@@ -27,6 +27,8 @@ namespace Deadlock.Core
     {
         private const float ThinkNear = 0.12f, ThinkFar = 0.35f;
         /// <summary>Distância em que percebe alguém fora do campo de visão: de pé e agachado.</summary>
+        /// <summary>Piso do último passo.</summary>
+        private SurfaceKind _ground;
         private const float Sense = 2.2f, SenseCrouched = 0.9f;
         private const float MaxKnock = 8f;
         /// <summary>Granada: segundos até sair da mão, até a mão voltar à arma e entre duas ideias de arremesso.</summary>
@@ -387,10 +389,11 @@ namespace Deadlock.Core
             float d = Vec3.Flat(at, _pos);
             bool engaged = Engaged;
             c.Seen = false;
-            if (d < Def.SightRange)
+            float reach = Def.SightRange * ctx.Climate.Sight(_pos, at);
+            if (d < reach)
             {
                 float half = (engaged ? 100 : Def.SightHalfAngle) * Mathx.Pi / 180, a = Mathx.WrapAngle(Face(_pos, at) - Yaw);
-                if (MathF.Abs(a) < half || d < (t.Crouched ? SenseCrouched : Sense))
+                if (MathF.Abs(a) < half || d < (t.Crouched ? SenseCrouched : Sense) * ctx.Climate.Sound(_pos, at))
                 {
                     Vec3 eye = Eye, head = new Vec3(at.X, t.EyeY, at.Z);
                     c.Seen = (ctx.Phys.Clear(eye, head, G.Sight) || ctx.Phys.Clear(eye, new Vec3(at.X, at.Y + 0.75f, at.Z), G.Sight)) && !ctx.Grenades.BlocksSight(eye, head);
@@ -400,7 +403,7 @@ namespace Deadlock.Core
             {
                 c.LostFor = 0;
                 c.At = at;
-                float near = 1 - MathF.Min(1, d / Def.SightRange), rate = (0.55f + near * 3.2f) * (t.Crouched ? 0.6f : 1) / ctx.Level.Difficulty.Reaction;
+                float near = 1 - MathF.Min(1, d / reach), rate = (0.55f + near * 3.2f) * (t.Crouched ? 0.6f : 1) / ctx.Level.Difficulty.Reaction;
                 if (c.Awareness < 1)
                 {
                     c.Awareness = MathF.Min(1, c.Awareness + rate * dt);
@@ -935,7 +938,7 @@ namespace Deadlock.Core
 
             if (want > 0 && going)
             {
-                float step = Speed * dt, d = Vec3.Flat(wp, _pos), sx = _pos.X + _dirX * step, sz = _pos.Z + _dirZ * step;
+                float step = Speed * Climate.Pace(_ground) * dt, d = Vec3.Flat(wp, _pos), sx = _pos.X + _dirX * step, sz = _pos.Z + _dirZ * step;
                 // Curva aberta onde há piso; no aperto, direto ao ponto.
                 if (d > step + 0.3f && ctx.Nav.Walkable(sx, _pos.Y, sz)) { _pos.X = sx; _pos.Z = sz; }
                 else
@@ -947,7 +950,7 @@ namespace Deadlock.Core
                     if (d > 0.05f) { _dirX += ((wp.X - _pos.X) / d - _dirX) * t; _dirZ += ((wp.Z - _pos.Z) / d - _dirZ) * t; }
                 }
                 _stepDist += step;
-                if (_stepDist > (Speed > 3 ? 2.3f : 1.5f)) { _stepDist = 0; ctx.Emit(new Footstep { P = _pos, Surface = SurfaceKind.Concrete, Loud = Def.Kind == EnemyKind.Heavy ? 1 : Speed > 3 ? 0.7f : 0.35f }); }
+                if (_stepDist > (Speed > 3 ? 2.3f : 1.5f)) { _stepDist = 0; _ground = PhysicsRules.Under(ctx.Phys, _pos); ctx.Emit(new Footstep { P = _pos, Surface = _ground, Loud = Def.Kind == EnemyKind.Heavy ? 1 : Speed > 3 ? 0.7f : 0.35f }); }
                 Avoid(dt, ctx);
             }
             else if (Speed > 0.05f)

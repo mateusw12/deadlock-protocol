@@ -11,6 +11,8 @@ namespace Deadlock.Core
         public BotSkill Skill = BotSkill.Normal;
         /// <summary>Ligado, tiro, faca e explosão também ferem quem é do mesmo time. Pode mudar no meio da partida.</summary>
         public bool FriendlyFire;
+        /// <summary>Tempo fixo; nulo muda durante a partida.</summary>
+        public Sky? Sky = Core.Sky.Clear;
         /// <summary>Personagens no time do jogador (0), contando ele. Os bots completam as vagas.</summary>
         public int PerTeam = 5;
         /// <summary>Personagens no time rival (1); 0 é o mesmo que PerTeam.</summary>

@@ -83,6 +83,7 @@ namespace Deadlock.Core
         public readonly List<Enemy> Enemies = new List<Enemy>();
         public GrenadeSystem Grenades { get; }
         public Fixtures Fixtures { get; }
+        public Climate Climate { get; }
         public Rng Rng { get; }
         public readonly bool[] PickupsTaken;
         /// <summary>Instante em que cada item recolhido volta.</summary>
@@ -120,11 +121,12 @@ namespace Deadlock.Core
             Phys = physics != null ? physics(level) : new ManagedPhysics(level);
             Nav = new NavGrid(Phys, level);
             Fixtures = new Fixtures(Phys, level, Rng, _emit);
+            Climate = new Climate(Phys, level, mode != null ? mode.Sky : Sky.Clear, seed);
             var crew = net?.Crew ?? ScoreboardRules.Solo;
             for (int i = 0; i < crew.Count; i++)
             {
                 int who = i, id = Teams.PlayerId - i;
-                var p = new Player(Phys, level, net != null && i < net.Loadouts.Count ? net.Loadouts[i] : loadout, crew[i].Team, id);
+                var p = new Player(Phys, level, net != null && i < net.Loadouts.Count ? net.Loadouts[i] : loadout, crew[i].Team, id) { Climate = Climate };
                 Humans.Add(new Human { Crew = i, Player = p, Me = new Me(id, crew[i].Team, p), Shop = net != null || mode is MatchConfig ? new FreeShop(p) : null, Emit = e => Emit(e, who) });
                 _targets.Add(Humans[i].Me); _walkers.Add(p);
             }
@@ -134,7 +136,7 @@ namespace Deadlock.Core
             _restockAt = new double[level.Pickups.Count];
             _ctx = new AIContext
             {
-                Phys = Phys, Nav = Nav, Rng = Rng, Level = level, Others = Enemies, Grenades = Grenades, Emit = _emit, Targets = _targets,
+                Phys = Phys, Nav = Nav, Rng = Rng, Level = level, Climate = Climate, Others = Enemies, Grenades = Grenades, Emit = _emit, Targets = _targets,
                 Hurt = (id, a, head, from, at, dir, by) =>
                 {
                     var author = new Author(by, by.Def.Weapon);
@@ -250,6 +252,7 @@ namespace Deadlock.Core
             if (Status != SimStatus.Running) return;
             const float dt = SimulationRules.FixedDt;
             _time += 1.0 / 60;
+            Climate.Update(dt, _emit);
             // Quem planta ou desarma não anda nem atira.
             for (int i = 0; i < Humans.Count; i++) _acts[i] = Bomb != null ? Bomb.Limit(inputs[i]) : inputs[i];
             for (int i = 0; i < Humans.Count; i++)
@@ -466,7 +469,7 @@ namespace Deadlock.Core
         /// <summary>Avisa os adversários próximos de quem fez o barulho. Sem alcance, vale a audição de cada um.</summary>
         private void Noise(ITargetView by, float range, Vec3 p, float loud = 1)
         {
-            for (int i = 0; i < Enemies.Count; i++) { var e = Enemies[i]; if (e.Alive && e.Team != by.Team && Vec3.Flat(e.Pos, p) < MathF.Min(range, e.Def.Hearing * loud)) e.Hear(p, _ctx, by); }
+            for (int i = 0; i < Enemies.Count; i++) { var e = Enemies[i]; if (e.Alive && e.Team != by.Team && Vec3.Flat(e.Pos, p) < MathF.Min(range, e.Def.Hearing * loud) * Climate.Sound(e.Pos, p)) e.Hear(p, _ctx, by); }
         }
 
         private void Fire(Human hu, bool pull)

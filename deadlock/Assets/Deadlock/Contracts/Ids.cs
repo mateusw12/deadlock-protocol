@@ -7,7 +7,8 @@ namespace Deadlock.Core
     public enum GrenadeId { None = 0, Frag, Smoke, Flash }
     public enum GearId { None = 0, Vest, Military, Shield }
     public enum EnemyKind { Scout, Heavy, Marksman }
-    public enum SurfaceKind { Concrete, Metal, Wood, Dirt, Glass }
+    public enum Sky { Clear, Cloudy, LightRain, HeavyRain, Fog, Snow }
+    public enum SurfaceKind { Concrete, Metal, Wood, Dirt, Glass, Snow }
     public enum MeleeKind { Slash, Stab, Butt }
     public enum ThrowKind { Long, Short }
     public enum PickupKind { Ammo, Armor, Health }

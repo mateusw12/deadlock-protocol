@@ -129,7 +129,7 @@ namespace Deadlock.Game
             _fixtures.Tick(dt, _clock); Actors.Tick(dt, k, at); _loose.Tick(dt, k); Stage.ShowPickups(Sim.PickupsTaken);
             Gun.Show(!Free.HasValue && !down); if (!down && !Free.HasValue) Gun.Tick(dt, p, Input.Yaw, Input.Pitch, aim, _guard0 + (p.Guard - _guard0) * k, reduce);
 
-            _hurt = Mathf.Max(0, _hurt - dt * 1.7f); float ratio = down ? 1 : p.Health / p.Loadout.Stats.MaxHealth; S.Graphics.Grade(Mathf.Min(1, _hurt + (ratio < 0.3f ? 0.35f : 0)), Mathf.Max(0, 1 - ratio / 0.3f), _daze.Haze, _daze.Blur); S.Audio.SetCondition(ratio, _daze.Muffle);
+            _hurt = Mathf.Max(0, _hurt - dt * 1.7f); float ratio = down ? 1 : p.Health / p.Loadout.Stats.MaxHealth; S.Graphics.Grade(Mathf.Min(1, _hurt + (ratio < 0.3f ? 0.35f : 0)), Mathf.Max(0, 1 - ratio / 0.3f), _daze.Haze, _daze.Blur); S.Audio.SetCondition(ratio, _daze.Muffle); S.Audio.SetWeather(S.Weather.Rain, Sim.Climate.Sound(p.Pos, p.Pos));
             _flashT += dt; float blind = _flash > 0 ? GrenadesRules.Blindness(_flashT, _flash) : 0; if (_flash > 0 && _flashT > GrenadesRules.BlindSeconds(_flash)) _flash = 0; ScreenBlind.Set(blind, reduce); S.Ui.Root.style.opacity = 1 - blind * 0.92f;
             using (InFeed.Auto()) Feed.Tick(dt, cam);
         }
@@ -181,6 +181,8 @@ namespace Deadlock.Game
                 case Land e: Gun.Landed(e.Speed); _motion.Land(e.Speed, p.Aim); break;
                 case BombPicked e: if (e.By == BombPlayRules.Human) S.Audio.On(new Pickup { Index = -1 }); break;
                 case BombExploded e: fx.Bomb(Map.E(e.At)); break;
+                case SkyChange e: if (GameHost.Climate == null) S.Weather.Set((WeatherKind)e.To, e.Seconds); break;
+                case Thunder e: S.Weather.Strike(e.Angle, e.Power); break;
             }
             _fixtures.On(ev); _loose.On(ev); Actors.On(ev, Map.P(p.Pos)); Feed.On(ev); Happened?.Invoke(ev);
         }

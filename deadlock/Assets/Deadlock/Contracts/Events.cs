@@ -41,6 +41,10 @@ namespace Deadlock.Core
     public sealed class MatchOver : SimEvent { public int? Winner; }
     /// <summary>Setor mudou de mãos. Owner -1 é neutralizado; By é o time que o fez.</summary>
     public sealed class SectorChange : SimEvent { public int Sector, Owner, By; }
+    /// <summary>O tempo começa a mudar; a passagem leva Seconds.</summary>
+    public sealed class SkyChange : SimEvent { public Sky To; public float Seconds; }
+    /// <summary>Raio: direção no céu em radianos e força de 0 a 1.</summary>
+    public sealed class Thunder : SimEvent { public float Angle, Power; }
     public sealed class Footstep : SimEvent { public bool Player; public Vec3 P; public SurfaceKind Surface; public float Loud; }
     public sealed class DoorMove : SimEvent { public DoorKind Kind; public bool Open, Wood; public Vec3 P; }
     public sealed class DoorStop : SimEvent { public DoorKind Kind; public bool Open; public Vec3 P; }

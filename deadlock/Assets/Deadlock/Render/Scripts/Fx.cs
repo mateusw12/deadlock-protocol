@@ -228,7 +228,7 @@ namespace Deadlock.Render
 
         // ---------------------------------------------------------------- impacto
 
-        private static Color DustOf(SurfaceKind s) => s switch { SurfaceKind.Metal => new Color(0.55f, 0.56f, 0.57f), SurfaceKind.Wood => new Color(0.55f, 0.48f, 0.4f), SurfaceKind.Dirt => new Color(0.42f, 0.38f, 0.33f), SurfaceKind.Glass => new Color(0.76f, 0.83f, 0.86f), _ => new Color(0.68f, 0.66f, 0.62f) };
+        private static Color DustOf(SurfaceKind s) => s switch { SurfaceKind.Metal => new Color(0.55f, 0.56f, 0.57f), SurfaceKind.Wood => new Color(0.55f, 0.48f, 0.4f), SurfaceKind.Dirt => new Color(0.42f, 0.38f, 0.33f), SurfaceKind.Glass => new Color(0.76f, 0.83f, 0.86f), SurfaceKind.Snow => new Color(0.9f, 0.93f, 0.97f), _ => new Color(0.68f, 0.66f, 0.62f) };
 
         /// <summary>
         /// Bala ou lâmina no cenário. `n` sai da superfície; `incoming` é o sentido da bala (zero se não souber): raspando em metal ou concreto, ricocheteia.
@@ -268,6 +268,7 @@ namespace Deadlock.Render
                 case SurfaceKind.Metal: Mark(p, n, R(0.075f, 0.1f), Cell(Random.Range(0, 6), 1), Color.white, 1, roll, heat: soft ? 0 : 1, cool: 1.1f); break;
                 case SurfaceKind.Glass: Mark(p, n, R(0.2f, 0.32f), Cell(6 + Random.Range(0, 2), Random.Range(0, 2)), Color.white, 0.95f, roll); break;
                 case SurfaceKind.Wood: Mark(p, n, R(0.13f, 0.18f), Cell(Random.Range(0, 4), 2), Color.white, 1, Random.value < 0.5f ? 0 : 180); break;
+                case SurfaceKind.Snow: Mark(p, n, R(0.14f, 0.22f), Cell(4 + Random.Range(0, 3), 2), Color.white, 0.4f, roll); break;
                 case SurfaceKind.Dirt: Mark(p, n, R(0.2f, 0.32f), Cell(4 + Random.Range(0, 3), 2), Color.white, 0.9f, roll); break;
                 default: Mark(p, n, R(0.11f, 0.17f), Cell(Random.Range(0, 6), 0), new Color(0.95f, 0.93f, 0.88f), 1, roll); break;
             }
@@ -343,7 +344,7 @@ namespace Deadlock.Render
                 for (int i = N(5 * loud); i > 0; i--) { float z = R(0.004f, 0.009f); shards.Emit(p + Vector3.up * 0.02f, Ball(1.1f) + Vector3.up * R(0.6f, 1.8f), Vector3.one * z, new Color(0.3f, 0.33f, 0.35f), 0.6f, p.y); }
                 return;
             }
-            float a = surface == SurfaceKind.Dirt ? 0.6f : surface == SurfaceKind.Concrete ? 0.28f : surface == SurfaceKind.Wood ? 0.07f : 0; if (a == 0) return;
+            float a = surface == SurfaceKind.Dirt || surface == SurfaceKind.Snow ? 0.6f : surface == SurfaceKind.Concrete ? 0.28f : surface == SurfaceKind.Wood ? 0.07f : 0; if (a == 0) return;
             for (int i = N(1.6f * loud); i > 0; i--) Puff(puff, p + Vector3.up * 0.18f, Ball(0.35f) + Vector3.up * 0.35f, R(0.6f, 1.1f), R(0.4f, 0.8f), DustOf(surface), a * loud);
         }
 

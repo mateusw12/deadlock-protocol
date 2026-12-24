@@ -101,6 +101,10 @@ namespace Deadlock.Core
         private readonly IPhysicsWorld _phys;
         private readonly int _team;
         public Loadout Loadout;
+        /// <summary>Nulo é tempo seco.</summary>
+        public Climate Climate;
+        /// <summary>Piso sob os pés.</summary>
+        private SurfaceKind _ground;
 
         public Player(IPhysicsWorld phys, LevelDef level, Loadout loadout, int team = Teams.Player, int id = Teams.PlayerId)
         {
@@ -177,7 +181,9 @@ namespace Deadlock.Core
             float speed = Crouched ? PlayerRules.Crouched : Sprinting ? PlayerRules.Sprint : PlayerRules.Walk;
             speed *= Loadout.Stats.SpeedMul * (Holding ? 1 : Weapon.Def.Mobility) * (1 + (Aiming - 1) * Aim) * (_vest?.Mobility ?? 1);
             if (Shield) speed *= Gears.Get(GearId.Shield).Mobility * (1 + (ShieldRules.GuardSpeed - 1) * Guard);
-            float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), wx = (c * r - s * f) * speed, wz = (-s * r - c * f) * speed, accel = Grip(wx, wz, dt);
+            if (Grounded) _ground = PhysicsRules.Under(_phys, Pos);
+            speed *= Climate.Pace(_ground);
+            float s = MathF.Sin(Yaw), c = MathF.Cos(Yaw), wx = (c * r - s * f) * speed, wz = (-s * r - c * f) * speed, accel = Grip(wx, wz, dt * (Climate?.Grip(Pos, _ground) ?? 1));
             Vel.X += (wx - Vel.X) * accel;
             Vel.Z += (wz - Vel.Z) * accel;
 
@@ -231,7 +237,7 @@ namespace Deadlock.Core
                 if (_stepDist > (Sprinting ? 2.5f : 1.9f))
                 {
                     _stepDist = 0;
-                    emit(new Footstep { Player = true, P = Pos, Surface = Ground(), Loud = Crouched ? 0.25f : Sprinting ? 1 : 0.6f });
+                    emit(new Footstep { Player = true, P = Pos, Surface = _ground, Loud = Crouched ? 0.25f : Sprinting ? 1 : 0.6f });
                 }
             }
         }
@@ -273,8 +279,6 @@ namespace Deadlock.Core
             // Ao descer o olho fica acima do lugar: não pode entrar no teto.
             if (_eyeLag > 0 && _phys.Raycast(new Vec3(Pos.X, Pos.Y + Height - PlayerRules.EyeDrop, Pos.Z), Vec3.Up, _eyeLag + PlayerRules.EyeDrop, G.Solid, out h)) _eyeLag = MathF.Min(_eyeLag, MathF.Max(0, h.Dist - PlayerRules.EyeDrop));
         }
-
-        private SurfaceKind Ground() => _phys.Raycast(new Vec3(Pos.X, Pos.Y + 0.3f, Pos.Z), Down, 1, G.Solid, out var h) ? h.Tag.Surface : SurfaceKind.Concrete;
 
         private void Handle(float dt, PlayerInput input, Action<SimEvent> emit)
         {
