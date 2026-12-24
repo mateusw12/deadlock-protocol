@@ -10,8 +10,9 @@ import numpy as np
 import sdf
 from sdf import A, F, smoothstep, smin, smax, norm
 import pipeline as pl
-from pipeline import arrays, new_mesh, select, set_attr, tri, vnormals, curvature, uber, unwrap, pack, log
-import mh
+from pipeline import arrays, new_mesh, select, set_attr, tri, vnormals, curvature, unwrap, pack, log
+import mh, face
+from shade import uber
 
 pl.log = log
 FINGERS = ('thumb', 'index', 'middle', 'ring', 'pinky')
@@ -76,9 +77,10 @@ def smooth_w(W, T, it):
 
 class Part:
     """subs: [(sdf, Mat)] ou mesh=(V, T). weight: 'body', nome de osso ou função. cull: funções; o que ficar dentro delas some.
-    lines: funções que valem zero onde a pintura muda de cor; a malha densa é cortada ali. rig(V, T, W): retoque nos pesos."""
+    lines: funções que valem zero onde a pintura muda de cor; a malha densa é cortada ali. rig(V, T, W): retoque nos pesos.
+    base: malha mais leve de onde sai a versão do jogo. detail: quanto a trama repetida do material aparece (canal alfa da cor)."""
 
-    def __init__(self, name, subs=None, lo=None, hi=None, tris=500, vox=.0025, k=0., mesh=None, mat=None, weight='body', cull=(), margin=.004, smooth=60, chart=None, paint=None, uv=1., ws=2, keep=1., cage=.010, lines=(), rig=None):
+    def __init__(self, name, subs=None, lo=None, hi=None, tris=500, vox=.0025, k=0., mesh=None, mat=None, weight='body', cull=(), margin=.004, smooth=60, chart=None, paint=None, uv=1., ws=2, keep=1., cage=.010, lines=(), rig=None, base=None, detail=0.):
         self.__dict__.update(locals())
 
     def f(self, P):
@@ -130,7 +132,7 @@ def decimate(src, name, target):
     ob.data.name = name; return ob
 
 
-def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055), dirt=1., total=24000, preview=None):
+def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055), dirt=1., total=24000, preview=None, skin=None):
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     kt = total / sum(p.tris for p in parts); log('escala do orçamento %.2f' % kt)
     data = []
@@ -157,28 +159,30 @@ def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055),
         set_attr(me, 'rest', 'FLOAT_VECTOR', V); set_attr(me, 'col', 'FLOAT_COLOR', np.hstack([at['col'], one]))
         set_attr(me, 'surf', 'FLOAT_COLOR', np.stack([at['rough'], at['metal'], at['wear'], one[:, 0]], 1)); set_attr(me, 'misc', 'FLOAT_COLOR', np.stack([at['ao'], at['cav'], at['dirt'], one[:, 0]], 1))
         set_attr(me, 'tex', 'FLOAT_COLOR', np.hstack([at['tex'][:, :3], one])); set_attr(me, 'leather', 'FLOAT', at['tex'][:, 3]); set_attr(me, 'emis', 'FLOAT_COLOR', np.hstack([np.repeat(at['emis'][:, None], 3, 1), one]))
+        if skin: su = np.zeros((len(V), 3), F); (su.__setitem__((slice(None), slice(0, 2)), X[0]), su.__setitem__((slice(None), 2), at['skin'])) if 'skin' in at else None; set_attr(me, 'suv', 'FLOAT_VECTOR', su)
         if preview: hi.hide_render = False; me.color_attributes.active_color_name = 'col'; continue
-        if p.subs is None or p.keep < 1: src = hi
+        if p.base is not None: src = new_mesh('b', *surface(Part(p.name, mesh=p.base, cull=p.cull, margin=p.margin), 0, 0)[:2])
+        elif p.subs is None or p.keep < 1: src = hi
         else:
             Vb, Tb, _ = surface(p, p.vox * 1.3, 0.); src = new_mesh('b', Vb, Tb)
         lo = decimate(src, 'lo_' + p.name, max(16, int(p.tris * kt)))
         if src is not hi: bpy.data.objects.remove(src)
         for a in list(lo.data.attributes):
-            if a.name in ('rest', 'col', 'surf', 'misc', 'tex', 'leather', 'emis'): lo.data.attributes.remove(a)
+            if a.name in ('rest', 'col', 'surf', 'misc', 'tex', 'leather', 'emis', 'suv'): lo.data.attributes.remove(a)
         lo.data.polygons.foreach_set('use_smooth', np.ones(len(lo.data.polygons), bool))
         Vl, Tl = arrays(lo); W0.append(weigh(p, H, near, Vl, Tl)); unwrap(lo, p, 1.); lo.location.x = hi.location.x = i * EXP
-        highs.append(hi); lows.append(lo)
+        highs.append(hi); lows.append(lo); log('leve', p.name, len(lo.data.polygons))
     if preview: return
     log('leves', sum(len(o.data.polygons) for o in lows))
-    pack(lows); log('atlas')
-    m, mode = uber(texdir)
+    pack(lows); log('atlas'); TL = [o.data.polygons[:] and range(len(o.data.polygons)) for o in lows]
+    m, mode = uber(texdir, skin)
     for h in highs: h.data.materials.clear(); h.data.materials.append(m)
     cage = np.concatenate([np.full(len(w), p.cage, F) for w, p in zip(W0, parts)])
     for g in (highs, lows):
         select(g); bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
         if len(g) > 1: bpy.ops.object.join()
     HI, LO = highs[0], lows[0]
-    imgs = bake(HI, LO, cage, mode, res); bpy.data.objects.remove(HI); log('bake')
+    imgs = bake(HI, LO, cage, mode, res); imgs['detail'] = detail_map(LO, np.concatenate([np.full(len(o), p.detail, F) for o, p in zip(TL, parts)]), res); bpy.data.objects.remove(HI); log('bake')
     V, T = arrays(LO); V[:, 0] -= np.concatenate([np.full(len(w), i * EXP, F) for i, w in enumerate(W0)])
     LO.data.vertices.foreach_set('co', V.ravel()); LO.data.update()
     finish(cid, H, LO, np.concatenate(W0), imgs, out, lods)
@@ -208,6 +212,11 @@ def weigh(p, H, near, V, T):
     if p.rig: W = p.rig(V, T, W)
     o = np.argsort(-W, 1); W = W.copy(); np.put_along_axis(W, o[:, 4:], 0, 1); W[W < .02] = 0
     return W / W.sum(1, keepdims=True)
+
+
+def detail_map(lo, d, res):
+    me = lo.data; uv = np.empty(len(me.loops) * 2, F); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2) * res; i = d > 0
+    return face.raster(uv[i], np.repeat(d[i], 3).reshape(-1, 3, 1), (res, res))[0][..., 0]
 
 
 def gpu():
@@ -257,6 +266,7 @@ def finish(cid, H, L0, W, imgs, out, lods):
     os.makedirs(out, exist_ok=True)
     c, o, n = pixels(imgs['color']), pixels(imgs['orm']), pixels(imgs['normal'])
     mask = np.stack([o[..., 2], o[..., 0], np.zeros_like(o[..., 0]), 1 - o[..., 1]], -1)
+    c[..., 3] = imgs['detail']
     ims = dict(color=save('c', c, f'{out}/{cid}_color.png', True), mask=save('m', mask, f'{out}/{cid}_mask.png', False), normal=save('n', n, f'{out}/{cid}_normal.png', False))
     m = L0.data.materials[0]; m.name = cid; nt = m.node_tree; nt.nodes.clear(); N, L = nt.nodes, nt.links; ou = N.new('ShaderNodeOutputMaterial'); b = N.new('ShaderNodeBsdfPrincipled'); L.new(b.outputs[0], ou.inputs[0])
     def tex(k): t = N.new('ShaderNodeTexImage'); t.image = ims[k]; return t

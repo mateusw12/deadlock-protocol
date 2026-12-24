@@ -4,21 +4,23 @@ from fit import *
 import bpy, bmesh, forge
 from forge import Part
 from bl import mesh as bmesh_ob, freeze, reset
-from body import Mat, rrect, webbing, pouch, mag_pouch, out_frame, lin
+from body import Mat, rrect, webbing, pouch, out_frame, lin
+import gear, face
+from gear import bind, molle, tape, step2, gs, cloth_pouch, buckle
 argv = sys.argv[sys.argv.index('--') + 1:]
 TEAM, ROLE, CLOTH, OUT, RES = *argv[:4], int(argv[4]); PREVIEW = 'preview' in argv
 POLICE, HEAVY, MARKS, SCOUT = TEAM == 'police', ROLE == 'heavy', ROLE == 'marksman', ROLE == 'scout'
-reset(); B = Fit(ROLE); H, J, k, kh = B.H, B.J, B.k, B.kh
+reset(); B = Fit(ROLE, TEAM); H, J, k, kh = B.H, B.J, B.k, B.kh
 TEX = os.path.join(mh.CACHE, 'tex'); SYS = os.path.join(mh.CACHE, 'sys')
 
 if POLICE:
-    TOP, TOP2 = Mat('#1d2c50', .9, linen=1.), Mat('#131d36', .88, denim=1.)
-    LEG = Mat('#1a2136', .9, denim=1.)
-    VEST, VEST2 = Mat('#1f2229', .84, denim=.8, wear=.15), Mat('#282c35', .84, denim=.9)
-    MARK, MARK2 = Mat('#e6e8e6', .5, wear=.15), Mat('#6fb4f0', .5)
-    SHELL, HARD, RUB = Mat('#1e2b4a', .5, wear=.45), Mat('#26282d', .5, wear=.5), Mat('#1c1d20', .75, wear=.2)
-    BOOT, GLOVE, LENS = Mat('#1d1d20', .6, leather=1., wear=.25), Mat('#212429', .8, linen=.6), Mat('#0f2438', .07)
-    MASK = Mat('#1b1e25', .9, linen=.9)
+    TOP, TOP2 = Mat('#1c2944', .88, linen=.45), Mat('#141d33', .86, denim=.55)
+    LEG = Mat('#171d2e', .88, denim=.5)
+    VEST, VEST2 = Mat('#17191d', .78, denim=.35), Mat('#1d2025', .80, denim=.45)
+    MARK, MARK2 = Mat('#c9cdcf', .55, wear=.1), Mat('#8fa9bd', .5)
+    SHELL, HARD, RUB = Mat('#182238', .62, wear=.10, linen=.10), Mat('#1b1c1f', .48, wear=.22), Mat('#131416', .72, wear=.06)
+    BOOT, GLOVE, LENS = Mat('#161617', .66, leather=.8, wear=.10), Mat('#191b1f', .80, linen=.4), Mat('#0b1016', .07)
+    MASK = Mat('#171a20', .9, linen=.6)
 else:
     TOP, TOP2 = Mat('#bf5518', .9, linen=1.), Mat('#7a3112', .88, denim=1.)
     LEG = Mat('#77603f', .92, denim=1.)
@@ -27,7 +29,7 @@ else:
     SHELL, HARD, RUB = Mat('#8a3a18', .6, metal=.3, wear=.8), Mat('#3b3733', .5, metal=.4, wear=.8), Mat('#262321', .8, wear=.3)
     BOOT, GLOVE, LENS = Mat('#4a3120', .68, leather=1., wear=.35), Mat('#6b4c2e', .75, leather=.9), Mat('#5a2a08', .10)
     MASK = Mat('#3a2f27', .9, linen=.9)
-TAG = dict(cloth=VEST2, flap=VEST, hard=HARD, mag=HARD if POLICE else RUB, tab=MARK2 if POLICE else RUB)
+TAG = dict(cloth=VEST2, flap=VEST, hard=HARD, mag=HARD if POLICE else RUB, tab=RUB, web=VEST)
 parts = []
 
 
@@ -66,7 +68,7 @@ G = .013 if HEAVY else 0.
 ZT = J['clavicle_r'][2] - .012 * k                       # borda de cima do colete
 ZB = J['spine_01'][2] + .010 * k                         # borda de baixo
 ZW = J['pelvis'][2] + .062 * k                           # cinto
-CX, torso = .112 * k, B.torso
+CX, torso = .089 * k, B.torso
 band = lambda x, a, b, s=.012: smoothstep(a - s, a + s, x) * smoothstep(b + s, b - s, x)
 armt = lambda P, sd: (P - J['upperarm_' + sd]) @ B.limbs['upperarm_' + sd].d
 armside = lambda P: np.minimum(np.maximum(armt(P, 'l'), armt(P, 'r')), np.abs(P[:, 0]) - .160 * k)      # positivo no braço, negativo no tronco
@@ -83,9 +85,9 @@ delts = lambda P: np.maximum(*(near_(P, J['upperarm_' + sd] + A(0, 0, .02), .12 
 cl = np.load(os.path.join(CLOTH, f'{ROLE}_cloth.npz'))
 Vj, Qj = cl['jacket_v'].astype(F), cl['jacket_q']; Vp, Qp = cl['pants_v'].astype(F), cl['pants_q']
 tors = smoothstep(.03, -.03, armside(Vj))
-Vj = ring_smooth(Vj, Qj, .5 * np.maximum(tors, .25 if POLICE else .05), 5 if POLICE else 28)
-Vj = ring_smooth(Vj, Qj, .5 * np.clip(1.5 * np.maximum(pits(Vj), delts(Vj)), 0, 1), 45)          # ombro sem degrau, axila sem dobra funda
-Vp = ring_smooth(Vp, Qp, .2, 2)
+Vj = ring_smooth(Vj, Qj, .5 * np.maximum(tors, .0 if POLICE else .05), 6 if POLICE else 28)
+Vj = ring_smooth(Vj, Qj, .5 * np.clip(1.5 * np.maximum(pits(Vj), delts(Vj) * (.35 if POLICE else 1)), 0, 1), 16 if POLICE else 45)          # ombro sem degrau, axila sem dobra funda
+Vp = ring_smooth(Vp, Qp, .2, 1)
 if POLICE or ROLE != 'marksman':
     m = band(Vj[:, 2], ZB - .01, ZT + .02, .02) * smoothstep(.03, -.05, armside(Vj)) if POLICE else np.zeros(len(Vj), F)
     Vj = B.press(Vj, m, .012)
@@ -133,14 +135,43 @@ def tint(at, w, m, rough=None):
     if rough: at['rough'][:] = at['rough'] * (1 - w[:, 0]) + rough * w[:, 0]
 
 
+if POLICE:
+    TXT = np.load(os.path.join(HERE, '..', '..', 'blender', 'enemies', 'policia.npy')).astype(F)
+    for _ in range(3): TXT = (TXT + np.roll(TXT, 1, 0) + np.roll(TXT, -1, 0) + np.roll(TXT, 1, 1) + np.roll(TXT, -1, 1)) / 5
+
+
+def glyph(u, v, hw, hh):
+    """negativo dentro da letra; u para a direita de quem lê, v para cima, em metros"""
+    a = (u / hw * .5 + .5) * TXT.shape[1] - .5, (.5 - v / hh * .5) * TXT.shape[0] - .5; g = sample(TXT[..., None], np.stack([a[0], a[1]], 1) + .5)[:, 0]
+    o = np.maximum(np.abs(u) - hw, np.abs(v) - hh); return np.where(o < 0, (127 - g) / 127 * hh * .06, np.maximum(o, 1e-3)).astype(F)
+
+
+def patch_uv(P, sd):
+    """emblema do braço: coordenadas em metros sobre o bolso da manga"""
+    l = B.limbs['upperarm_' + sd]; sg = 1 if sd == 'r' else -1; t, x, y = l.coords(P); th = np.arctan2(x * np.sign(l.s[0]) * sg, y); rr = np.interp(np.clip(t, 0, 1), l.pr[:, 0], l.pr[:, 1]); return (th - np.radians(60)) * rr * -sg, -(t - .47) * l.L
+
+
 def sleeve(P, sd):
     """altura ao longo do braço (0 a 1) e do antebraço, e onde a manga é daquele lado"""
     s = (P[:, 0] > 0) == (sd == 'r'); return B.limbs['upperarm_' + sd].coords(P)[0], B.limbs['lowerarm_' + sd].coords(P)[0], s & (armt(P, sd) > .02) & (np.minimum(B.limbs['upperarm_' + sd](P), B.limbs['lowerarm_' + sd](P)) < .075)
 
 
-BANDS = ((.71, .80, MARK), (.80, .845, MARK2)) if POLICE else ((.30, .36, MARK), (.74, .80, MARK))
+BANDS = ((.715, .805, MARK),) if POLICE else ((.30, .36, MARK), (.74, .80, MARK))
 CUFF, YOKE, HEM = .86 if POLICE else .80, ZT - .060 * k, ZW - .045
 step = lambda x, a: (x > a).astype(F)
+
+
+ARMH = .02
+
+
+def elbow(P, sd):
+    """reforço do cotovelo: distância até a borda, negativa dentro"""
+    u, l = B.limbs['upperarm_' + sd], B.limbs['lowerarm_' + sd]; s = np.where(u.coords(P)[0] < 1, (u.coords(P)[0] - 1) * u.L, np.maximum(l.coords(P)[0], 0) * l.L); q = np.where((s < 0)[:, None], np.stack(u.coords(P)[1:], 1), np.stack(l.coords(P)[1:], 1)); a = np.arctan2(q[:, 0], -q[:, 1])
+    return rrect(a * .047, s, .0, .035, .044, .085, .020)
+
+
+def inseam(P, sd):
+    l = B.limbs['lowerarm_' + sd]; t, x, y = l.coords(P); return np.where((x * (1 if sd == 'r' else -1) * np.sign(l.s[0]) < 0) & (t > .05), y, 1.)
 
 
 def jpaint(P, N, at):
@@ -148,6 +179,9 @@ def jpaint(P, N, at):
     for sd in 'lr':
         t, f, on = sleeve(P, sd); tint(at, on * step(f, CUFF), TOP2)
         for lo, hi, m in BANDS: tint(at, on * step(t, lo) * step(hi, t), m, .5 if POLICE else None)
+        if POLICE:
+            up_, fo_ = B.limbs['upperarm_' + sd].L, B.limbs['lowerarm_' + sd].L; tint(at, on * step(-elbow(P, sd), 0), TOP2); u, v = patch_uv(P, sd); pt = on & (rrect(u, v, 0, -.004, .036, .017, .004) < 0); tint(at, pt.astype(F), VEST, .9); tint(at, (pt & (glyph(u, v + .004, .031, .0095) < 0)).astype(F), MARK, .7)
+            for d_ in ((t - ARMH) * up_, np.abs(elbow(P, sd)), (f - CUFF) * fo_, inseam(P, sd)): seam_line(at, np.where(on, d_, 1), .0016, .35)
     b = a < .02; at['col'][(np.abs(P[:, 0]) < .27) & (z < HEM)] = TOP2['col']
     if not POLICE: tint(at, b * step(z, YOKE), TOP2); None if HEAVY else emblem(P, at)          # as duas bandoleiras do pesado já cruzam ali
     seam_line(at, np.where((P[:, 1] > 0) & b, np.abs(P[:, 0]) - .004, 1), .0025); at['col'][b & (np.abs(P[:, 0]) < .0028) & (P[:, 1] > 0)] = HARD['col']
@@ -158,6 +192,8 @@ def jlines():
     for sd in 'lr':
         ll = lambda P, v, sd=sd: np.where(sleeve(P, sd)[2], v(P, sd), 1.); up, fo = B.limbs['upperarm_' + sd].L, B.limbs['lowerarm_' + sd].L
         L_.append(lambda P, ll=ll, fo=fo: ll(P, lambda P, s: (sleeve(P, s)[1] - CUFF) * fo))
+        if POLICE:
+            L_ += [lambda P, sd=sd: np.where(sleeve(P, sd)[2], elbow(P, sd), 1.), lambda P, sd=sd: (lambda u, v: np.where(sleeve(P, sd)[2] & (np.abs(u) < .06), rrect(u, v, 0, -.004, .036, .017, .004), 1.))(*patch_uv(P, sd)), lambda P, sd=sd: (lambda u, v: np.where(sleeve(P, sd)[2] & (np.abs(u) < .06), glyph(u, v + .004, .031, .0095), 1.))(*patch_uv(P, sd))]
         for t0 in sorted({b[0] for b in BANDS} | {b[1] for b in BANDS}): L_.append(lambda P, ll=ll, t0=t0, up=up: ll(P, lambda P, s: (sleeve(P, s)[0] - t0) * up))
     return L_ if POLICE else L_ + [lambda P: np.where(armside(P) < .06, P[:, 2] - YOKE, 1.), lambda P: np.where(P[:, 2] > YOKE - .02, armside(P) - .02, 1.)] + ([] if HEAVY else EMB)
 
@@ -197,8 +233,28 @@ if not POLICE:       # barra reta, acima de onde a calça passa por cima; os pun
     bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.verts.index_update()
     Vj, Qj = np.array([v.co for v in bm.verts], F), np.array([[v.index for v in f.verts] for f in bm.faces], np.int32); bm.free(); bpy.data.objects.remove(ob)
 Wm = lambda V, T, it=3: smooth_w(B.near(V, 8), T, it)
-add('jacket', mesh=(Vj, Qj), mat=TOP, tris=4600, chart=chart, paint=jpaint, lines=jlines(), rig=jrig, cull=[under_vest, lambda P: P[:, 2] - ZW + .012] if POLICE else [], margin=0., ws=3, cage=.016, uv=1.)
-add('pants', mesh=(Vp, Qp), mat=LEG, tris=3600, chart=chart, paint=ppaint, ws=3, cage=.016)
+jbase = pbase = None
+
+
+def crease(P, seed, amp):
+    """vincos de pano usado: cristas finas quebradas, em duas escalas"""
+    a = 1 - np.abs(2 * noise(P * A(1, 1, 1.5), .034, seed) - 1); b_ = 1 - np.abs(2 * noise(P * A(1.4, 1, 1), .017, seed + 1) - 1); m = smoothstep(.35, .75, noise(P, .11, seed + 2)); return amp * (m * a ** 5 + .45 * b_ ** 4 * (.4 + .6 * m))
+
+
+lap = lambda d: -.0013 * gs(d, .0013) + .0008 * step2(d, .0015, .0085, .0012) - .0005 * gs(d - .0095, .0010)
+if POLICE:
+    jbase, pbase = (Vj, Qj), (Vp, Qp)
+    Vj, Qj = subdiv(Vj, Qj, 1); N_ = vnormals(Vj, np.concatenate([Qj[:, :3], Qj[:, [0, 2, 3]]])); d = crease(Vj, 31, .0016); a_ = armside(Vj)
+    for sd in 'lr':
+        t, f, on = sleeve(Vj, sd); up_, fo_ = B.limbs['upperarm_' + sd].L, B.limbs['lowerarm_' + sd].L; u, v = patch_uv(Vj, sd)
+        d += on * (lap((t - ARMH) * up_) + lap(elbow(Vj, sd)) + .0006 * (elbow(Vj, sd) < 0) + lap((f - CUFF) * fo_) + lap(inseam(Vj, sd)) + .0012 * step2((t - .76) * up_, -.0125, .0125)); e = rrect(u, v, 0, -.004, .036, .017, .004); d = np.where(on & (e < .004), d * smoothstep(-.001, .003, e) + .0016 * smoothstep(.0008, -.0008, e), d)
+    zp = (np.abs(Vj[:, 0]) < .03) & (Vj[:, 1] > 0) & (a_ < .0); d += zp * (.0018 * step2(Vj[:, 0], -.014, .014) - .0028 * gs(Vj[:, 0], .0024)); Vj = (Vj + N_ * d[:, None]).astype(F)
+    Vp, Qp = subdiv(Vp, Qp, 1); N_ = vnormals(Vp, np.concatenate([Qp[:, :3], Qp[:, [0, 2, 3]]])); d = crease(Vp, 47, .0020)
+    for sd in 'lr':
+        l = B.limbs['thigh_' + sd]; s_ = (Vp[:, 0] > 0) == (sd == 'r'); t, x, y = l.coords(Vp); sx = x * np.sign(l.s[0]) * (1 if sd == 'r' else -1); d += s_ * (t > .06) * (lap(np.where(sx > 0, y, 1.)) + lap(np.where(sx < 0, y, 1.)))
+    Vp = (Vp + N_ * d[:, None]).astype(F)
+add('jacket', mesh=(Vj, Qj), mat=TOP, tris=4600, chart=chart, paint=jpaint, lines=jlines(), rig=jrig, cull=[under_vest, lambda P: P[:, 2] - ZW + .012] if POLICE else [], margin=0., ws=3, cage=.016, uv=1., base=jbase, detail=1.)
+add('pants', mesh=(Vp, Qp), mat=LEG, tris=3600, chart=chart, paint=ppaint, ws=3, cage=.016, base=pbase, detail=1.)
 
 # ============================================================ cabeça
 skin = image(os.path.join(SYS, 'skins', *{('police', 'scout'): ('young_caucasian_male', 'young_lightskinned_male_diffuse.png'), ('police', 'heavy'): ('middleage_caucasian_male', 'middleage_lightskinned_male_diffuse.png'),
@@ -206,7 +262,7 @@ skin = image(os.path.join(SYS, 'skins', *{('police', 'scout'): ('young_caucasian
               ('rust', 'heavy'): ('middleage_caucasian_male', 'middleage_lightskinned_male_diffuse.png'), ('rust', 'marksman'): ('middleage_asian_male', 'middleage_lightskinned_male_diffuse2.png')}[TEAM, ROLE]))
 wh = H.W[:, B.bi['head']] + H.W[:, B.bi['neck_01']]
 fq = [f for f in H.groups['body'] if len(f[0]) == 4 and all(wh[i] > .25 for i in f[0])]
-ix, inv = np.unique([f[0] for f in fq], return_inverse=True); Vh, Qh, Uh = subdiv(H.V[ix], inv.reshape(-1, 4), 2, H.uv[np.array([f[1] for f in fq])])
+ix, inv = np.unique([f[0] for f in fq], return_inverse=True); Vh, Qh, Uh = subdiv(H.V[ix], inv.reshape(-1, 4), 2 + (not HEAVY), face.to01(H.uv[np.array([f[1] for f in fq])]))
 FACE = Mat((.5, .5, .5), .52)
 GAITER = (POLICE and MARKS) or (not POLICE and SCOUT)     # tecido cobrindo nariz e boca
 GAITZ = lambda q: -.026 - .020 * smoothstep(.06, -.02, q[:, 1])
@@ -238,7 +294,17 @@ def shut_mouth(V, Q, U):
     V, Q = np.concatenate(V2), np.concatenate(Q2).astype(np.int32); U = np.concatenate([U, np.repeat(U[L].mean(0)[None], len(V) - len(U), 0)]); ix, inv = np.unique(Q, return_inverse=True); return V[ix].astype(F), inv.reshape(-1, 4).astype(np.int32), U[ix]
 
 
+EYES = [(B.eye * A(sg, 1, 1), .0148 * kh) for sg in (1, -1)]; sc_, sh_ = face.paint(H, B.hd, TEAM, ROLE, EYES); SKIN = (face.as_image('skin_c', sc_, True), face.as_image('skin_h', sh_, False))
+
+
 def hpaint(P, N, at):
+    q = B.hd(P); cov = np.zeros(len(P), bool)
+    if BALA: cov = ~((np.abs(q[:, 2] - .003) < .024 - .18 * np.maximum(np.abs(q[:, 0]) - .042, 0)) & (np.abs(q[:, 0]) < .062) & (q[:, 1] > .03))
+    elif GAITER: cov = q[:, 2] < GAITZ(q)
+    m = MASK if POLICE else MARK2; at['col'][:] = m['col'] if BALA or GAITER else slin(A(.62, .46, .38)); at['rough'][cov] = .92; at['tex'][cov] = m['tex']; at['tex'][~cov] = 0; at['dirt'][~cov] = .0 if POLICE else .30; at['skin'] = (~cov).astype(F)
+
+
+def hpaint_old(P, N, at):
     q = B.hd(P); x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; at['col'][:] = slin(sample(skin, at['X'][0])[:, :3]) * .88; at['rough'][:] = .50 + .06 * noise(P, .004, 2)
     # sobrancelha
     by = .0205 + .0045 * np.sin(np.clip((x - .012) / .040, 0, 1) * 2.4) - .002; hw_ = .0042 * np.sqrt(np.clip(1 - ((x - .030) / .023) ** 2, 0, 1)) + 1e-5
@@ -261,7 +327,7 @@ if BALA or GAITER:         # tecido por cima do rosto: engrossa, alisa boca e na
     fold = .0016 * fbm(Vh * A(1, 1, 2.2), .022, 3) + .0022 * np.sin(z * 260 + 3 * noise(Vh, .05, 2)) * smoothstep(-.09, -.12, z)
     Vh = (S + N_ * (c * (.0045 + fold))[:, None]).astype(F)
 hcull = []
-add('head', mesh=(Vh, Qh, Uh), mat=FACE, tris=2100 if not (POLICE and HEAVY) else 500, weight=B.only('head', 'neck_01', 'spine_03', 'clavicle_l', 'clavicle_r'), paint=hpaint, lines=[lambda P: B.hd(P)[:, 2] - GAITZ(B.hd(P))] if GAITER else (), uv=1.7, cage=.006, cull=hcull, margin=.002, smooth=80, ws=1,
+add('head', mesh=(Vh, Qh, Uh), mat=FACE, tris=2100 if not (POLICE and HEAVY) else 500, weight=B.only('head', 'neck_01', 'spine_03', 'clavicle_l', 'clavicle_r'), paint=hpaint, lines=[lambda P: B.hd(P)[:, 2] - GAITZ(B.hd(P))] if GAITER else (), uv=2.3, cage=.006, cull=hcull, margin=.002, smooth=80, ws=1,
     chart=lambda C, N: np.where(B.hd(C)[:, 1] > .012, 0, 100 + 1 * (C[:, 0] > 0)))
 if not (POLICE and HEAVY):
     for s, sg in (('r', 1), ('l', -1)):
@@ -319,29 +385,62 @@ def panel(P, grow, z0, z1, hx, cut, front):
 def shoulder_strap(P, g, w, z0): return smax(smax(smax(clothv(P, .012 + g), -clothv(P, .006), .003), np.abs(np.abs(P[:, 0]) - CX) - w, .005), z0 - P[:, 2], .005)
 
 
+def stuck_to(p, w):
+    """peça dura: um só peso, o do ponto onde ela encosta"""
+    v = w(A(*p)[None].astype(F)); return lambda P: np.repeat(v, len(P), 0)
+
+
 stitch = lambda P, z, w=.0022: DET[0] * .0022 * np.exp(-((P[:, 2] - z) / w) ** 2)
 if POLICE:
-    HX = (.150 + (.014 if HEAVY else 0)) * k; ZM = (ZT + ZB) / 2; ZF = ZT - .115 * k; ZK = ZT - .085 * k
-    front = lambda P: panel(P, .034 + G, ZB, ZT, HX, .070 * k, True) - webbing(P, ZB + .02, ZF - .035, HX - .02) - .002 * fbm(P, .07, 4) + stitch(P, ZT - .02)
-    back = lambda P: panel(P, .034 + G, ZB, ZT + .035, HX + .004, .066 * k, False) - webbing(P, ZB + .02, ZK - .05, HX - .02) - .002 * fbm(P, .07, 6)
-    cum = lambda P: smax(smax(torso(P, .026 + G) - webbing(P, ZB + .035, ZM + .03, 1.), np.abs(P[:, 2] - ZB - .082 * k) - .068 * k, .006), armside(P) + .03, .01)
-    shl = lambda P: shoulder_strap(P, .014 + G * .5, .027, ZT - .055)
-    plF = lambda P: smax(smax(torso(P, .0405 + G), rrect(P[:, 0], P[:, 2], 0, ZF, .112, .030, .005), .003), -P[:, 1], .01)
-    plB = lambda P: smax(smax(torso(P, .0405 + G), rrect(P[:, 0], P[:, 2], 0, ZK, .135, .040, .005), .003), P[:, 1], .01)
-    TXT = np.load(os.path.join(HERE, '..', '..', 'blender', 'enemies', 'policia.npy'))
+    HX = (.146 + (.014 if HEAVY else 0)) * k; ZF, ZK = ZT - .078 * k, ZT - .050 * k; YF = float(raycast(lambda P: torso(P, .036 + G), (0, .5, ZT - .10 * k), (0, -1, 0))[0][1]); CW = .120 * k          # largura do topo da placa
+
+    def plate(P, grow, z0, z1, neck, front):
+        """bolsa da placa: cantos cortados, decote e borda com fita; devolve a distância e o contorno"""
+        x, z = np.abs(P[:, 0]), P[:, 2]; o = rrect(P[:, 0], z, 0, (z0 + z1) / 2, HX, (z1 - z0) / 2, .020); o = smax(o, ((x - CW) + .72 * (z - z1)) * .81, .010); o = smax(o, neck - np.hypot(P[:, 0], (z - z1 - .010) * .9), .008); b = torso(P, grow)
+        if front: b = smax(b, P[:, 1] - YF - (grow - .036 - G), .030)
+        return b, o, (-P[:, 1] if front else P[:, 1])
+
+    def front(P):
+        b, o, y = plate(P, .036 + G, ZB, ZT, .060 * k, True); b = b - bind(o) - molle(P[:, 0], P[:, 2] - ZB - .16 * k, (o < -.012) & (P[:, 2] > ZB + .16 * k) & (P[:, 2] < ZF - .036)) - DET[0] * .0016 * fbm(P, .05, 4); return smax(smax(b, o, .008), y, .012)
+
+    def flap(P):          # segunda camada, onde vão os carregadores
+        o = rrect(P[:, 0], P[:, 2], 0, ZB + .079 * k, HX - .016, .077 * k, .012); b = smax(torso(P, .0435 + G), P[:, 1] - YF - .0075, .030) - bind(o) - molle(P[:, 0], P[:, 2] - ZB - .014, o < -.012) - DET[0] * .0014 * fbm(P, .05, 9); return smax(smax(b, o, .005), .02 - P[:, 1], .01)
+
+    def back(P):
+        b, o, y = plate(P, .036 + G, ZB, ZT + .030, .062 * k, False); b = b - bind(o) - molle(P[:, 0], P[:, 2] - ZB - .020, (o < -.014) & (P[:, 2] < ZK - .048)) - DET[0] * .0016 * fbm(P, .05, 6); return smax(smax(b, o, .008), y, .012)
+
+    def cum(P):           # laterais
+        z = P[:, 2] - ZB; o = np.abs(z - .078 * k) - .066 * k; b = torso(P, .027 + G) - bind(o, .008) - molle(P[:, 1], z - .022, (o < -.010) & (np.abs(P[:, 0]) > .08)); return smax(smax(b, o, .005), armside(P) + .03, .01)
+
+    def shl(P):
+        x = np.abs(P[:, 0]) - CX; o = np.abs(x) - .026; b = np.minimum(clothv(P, .013 + G * .5), torso(P, .030 + G)) - bind(o, .007) - tape(x, .0125, .0026); return smax(smax(smax(b, -clothv(P, .004), .003), o, .004), np.where(P[:, 1] > 0, ZT - .050, ZT - .02) - P[:, 2], .005)
+
+    def letra(P, front): return glyph(P[:, 0] * (-1 if front else 1), P[:, 2] - (ZF if front else ZK - .0), *((.094, .0235) if front else (.112, .0285)))
+
+    def badge(front):
+        zc, hx, hz = (ZF, .106, .0315) if front else (ZK, .126, .0375)
+        def f(P):
+            o = rrect(P[:, 0], P[:, 2], 0, zc, hx, hz, .004); b = smax(torso(P, .0395 + G), P[:, 1] - YF - .0035, .030) if front else torso(P, .0395 + G); b = b - DET[0] * (.0008 * smoothstep(-.0035, -.0025, o) + .0007 * smoothstep(.0004, -.0004, letra(P, front))); return smax(smax(b, o, .002), -P[:, 1] if front else P[:, 1], .01)
+        return f
 
     def letter(P, N, at):
-        for sg, cz, hw, hh in ((-1, ZF, .098, .0245), (1, ZK, .120, .0305)):
-            u, v = P[:, 0] * sg / hw * .5 + .5, .5 - (P[:, 2] - cz) / hh * .5; m = (P[:, 1] * sg < 0) & (u > 0) & (u < 1) & (v > 0) & (v < 1) & (torso(P, .037 + G) > 0)
-            i = np.nonzero(m)[0][TXT[(v[m] * TXT.shape[0]).astype(int), (u[m] * TXT.shape[1]).astype(int)] > 127]
-            at['col'][i] = MARK['col']; at['rough'][i] = .55; at['tex'][i] = 0; at['wear'][i] = 0
-        b = np.abs(P[:, 2] - (ZB + .024)) < .009; at['col'][b] = MARK['col']; at['rough'][b] = .45; at['tex'][b] = 0
-    add('vest', [(front, VEST2), (back, VEST2), (cum, VEST), (shl, VEST), (plF, VEST), (plB, VEST)], (-.30 * k, -.30, ZB - .04), (.30 * k, .32, ZT + .13), 3300, vox=.0020, weight=TW, cull=[lambda P: B.vol(P, .004)], margin=0., paint=letter, lines=[lambda P: np.abs(P[:, 2] - (ZB + .024)) - .009], uv=1.1, cage=.008)
-    p, n = raycast(lambda P: np.minimum(torso(P, .034 + G), clothv(P, .022)), (-.115 * k, .5, ZT - .020), (0, -1, 0)); R = out_frame(norm(A(n[0], n[1], .2 * n[2])))
-    add('radio', [(lambda P, p=p, n=n, R=R: box(P, p + n * .012, (.022, .015, .034), .006, R), HARD), (lambda P, p=p, n=n: capsule(P, p + n * .010 + A(-.014, 0, .03), p + n * .004 + A(-.024, -.014, .125), .0040, .003), RUB), (lambda P, p=p, n=n: cylinder(P, p + n * .026 + A(.0, 0, .008), n, .010, .002, .001), RUB)], p - .1, p + .17, 330, vox=.0016, weight=CH, cage=.005)
-    xs = (-.078, 0, .078) if not HEAVY else (-.114, -.038, .038, .114)
+        m = letra(P, P[:, 1].mean() > 0) < 0; at['col'][m] = MARK['col']; at['rough'][m] = .6; at['tex'][m] = 0
+    bk = dict(weight=TW, cull=[lambda P: B.vol(P, .004)], margin=0., cage=.007)
+    add('vestF', [(front, VEST2), (flap, VEST2)], (-.20 * k, -.02, ZB - .03), (.20 * k, .32, ZT + .03), 1150, vox=.0016, uv=1.15, detail=.8, **bk)
+    add('vestB', [(back, VEST2)], (-.20 * k, -.30, ZB - .03), (.20 * k, .02, ZT + .06), 850, vox=.0016, uv=1.05, detail=.8, **bk)
+    add('cum', [(cum, VEST)], (-.30 * k, -.26, ZB - .02), (.30 * k, .28, ZB + .18 * k), 560, vox=.0018, uv=1., detail=.8, **bk)
+    zb = ZT - .028; pb = [raycast(shl, (sg * CX, .5, zb), (0, -1, 0)) for sg in (-1, 1)]; Rb = [out_frame(norm(A(0, n[1], n[2]))) for _, n in pb]
+    add('strap', [(shl, VEST)] + [(lambda P, p=p, R=R: buckle(P, p, R), HARD) for (p, _), R in zip(pb, Rb)], (-.17 * k, -.22, ZT - .08), (.17 * k, .26, ZT + .14), 900, vox=.0017, uv=1.1, detail=.5, **bk)
+    for nm, fr in (('patchF', True), ('patchB', False)): add(nm, [(badge(fr), VEST)], (-.14, -.02 if fr else -.30, (ZF if fr else ZK) - .05), (.14, .32 if fr else .02, (ZF if fr else ZK) + .05), 180, vox=.0013, uv=1.9, paint=letter, lines=[lambda P, fr=fr: letra(P, fr)], detail=.4, **bk)
+    p, n = rc(-.128 * k, ZT - .060 * k, .036 + G); n = norm(A(n[0] - .35, n[1], 0)); R = out_frame(n); c = p + n * .012
+    add('radio', tag(cloth_pouch(c - A(0, 0, .018), R, .056, .080, .036, strap=False), cloth='flap') + [(lambda P, c=c, R=R: box((P - c) @ R, (0, 0, .032), (.0235, .0140, .036), .0035) + DET[0] * .001 * step2(np.abs((((P - c) @ R)[:, 2]) - .045), .0, .004), HARD), (lambda P, c=c, R=R: union([cylinder((P - c) @ R, (.011, 0, .072), (0, 0, 1), .0062, .008, .0015), capsule((P - c) @ R, (-.012, 0, .066), (-.012, 0, .088), .0055), capsule((P - c) @ R, (-.012, 0, .085), (-.016, -.006, .185), .0036, .0026)]), RUB),
+                 (lambda P, c=c, R=R: tape((P - c) @ R @ A(0, 0, 1), .0, 0) + smax(box((P - c) @ R, (0, 0, .030), (.0250, .0155, .0055), .002), -box((P - c) @ R, (0, 0, .030), (.0225, .0130, .02), .002), .001), VEST)], c - .10, c + A(.10, .10, .21), 460, vox=.0013, weight=stuck_to(p, TW), cage=.004)
+    xs = (-.082, 0, .082) if not HEAVY else (-.114, -.038, .038, .114)
     for i, x in enumerate(xs):
-        p, n = rc(x * k, ZB + .085 * k, .034 + G); n = norm(A(n[0] * .8, n[1], 0)); add(f'mag{i}', tag(mag_pouch(p + n * .012, out_frame(n), .070 * k, .125 * k, .032)), p - .13, p + .13, 300, vox=.0017, weight=TW, cage=.005)
+        p, n = raycast(flap, (x * k, .5, ZB + .070 * k), (0, -1, 0)); n = norm(A(n[0] * .6, n[1], 0)); add(f'mag{i}', tag(gear.mag_pouch(p + n * .0125, out_frame(n), .074 * k, .118 * k, .029, i), web='tab'), p - .13, p + .13, 420, vox=.0013, weight=stuck_to(p, TW), cage=.004, uv=1.05)
+    # torniquete na alça direita: tira enrolada com a ponta laranja
+    p, n = raycast(shl, (CX, .5, ZT - .002), (0, -1, .15)); Rt = out_frame(n); ct = p + n * .009
+    add('torn', [(lambda P: box((P - ct) @ Rt, (0, 0, 0), (.019, .0075, .034), .006) - DET[0] * .0012 * step2(((P - ct) @ Rt)[:, 0] % .012, .001, .0105) * (np.abs(((P - ct) @ Rt)[:, 2]) < .032), VEST), (lambda P: capsule((P - ct) @ Rt, (.004, .0095, -.030), (.004, .0095, .026), .0042), HARD), (lambda P: box((P - ct) @ Rt, (-.010, .006, .036), (.008, .0025, .009), .0015), Mat('#b04a1c', .7, linen=.4))], p - .06, p + .06, 200, vox=.0012, weight=stuck_to(p, TW), cage=.004)
 else:
     # bandoleira cruzada, cinto de cartuchos no pesado, colete de couro aberto no batedor
     def sash(P, sg, w, g=.023): u = sashu(P, sg); return smax(smax(smax(d_up(P, g), -d_up(P, g - .009), .002), np.abs(u) - w, .004), np.maximum(ZW + .01 - P[:, 2], np.abs(P[:, 0]) - .20 * k), .004)
@@ -352,9 +451,10 @@ else:
             s += [(lambda P: sash(P, -1, .026), VEST), (shells, Mat('#b98a3a', .35, metal=.85, wear=.4))]
         add('sling', s, (-.32, -.30, ZW - .05), (.32, .32, ZT + .14), 1500 if HEAVY else 900, vox=.0021, weight=TW, cage=.006)
 
-belt = lambda P: smax(torso(P, .026) - .0012 * DET[0] * (np.abs(((P[:, 0] + 1) % .03) - .015) < .002), np.abs(P[:, 2] - ZW) - .022, .004)
+BH = .024 if POLICE else .022
+belt = (lambda P: smax(torso(P, .0265) - bind(np.abs(P[:, 2] - ZW) - BH, .005) - DET[0] * .0016 * step2(P[:, 2] - ZW, -.013, .013) * (.5 + .5 * np.sqrt(np.clip(1 - np.abs(((np.arctan2(P[:, 0], P[:, 1]) * .16 / .038) % 1) * 2 - 1) ** 8, 0, 1))), np.abs(P[:, 2] - ZW) - BH, .003)) if POLICE else (lambda P: smax(torso(P, .026) - .0012 * DET[0] * (np.abs(((P[:, 0] + 1) % .03) - .015) < .002), np.abs(P[:, 2] - ZW) - .022, .004))
 by = float(raycast(belt, (0, .5, ZW), (0, -1, 0))[0][1])
-add('belt', [(belt, VEST), (lambda P: box(P, (0, by + .002, ZW), (.028, .009, .021), .005), HARD)], (-.26 * k, -.26, ZW - .05), (.26 * k, .28, ZW + .05), 620, vox=.0022, weight=B.only('pelvis', 'spine_01'), cage=.006, cull=[lambda P: torso(P, .010)], margin=0.)
+add('belt', [(belt, VEST), (lambda P: buckle(P, (0, by, ZW), np.stack([A(0, 0, 1), A(0, 1, 0), A(1, 0, 0)], 1), .044, .064, .006) if POLICE else box(P, (0, by + .002, ZW), (.028, .009, .021), .005), HARD)], (-.26 * k, -.26, ZW - .05), (.26 * k, .28, ZW + .05), 620, vox=.0022, weight=B.only('pelvis', 'spine_01'), cage=.006, cull=[lambda P: torso(P, .010)], margin=0.)
 
 
 if POLICE:                 # cós: a camisa por dentro da calça deixava um vão embaixo do cinto
@@ -371,7 +471,7 @@ def stuck(p):
 
 def side(name, ang, z, w, h, d, o=.026, tris=330, **kw):
     a = np.radians(ang); dr = A(np.sin(a), np.cos(a), 0); p, n = raycast(lambda P: torso(P, o), dr * .5 + A(0, 0, z), -dr); n = norm(A(n[0], n[1], 0)); c = p + n * d * .42
-    add(name, tag(pouch(c, out_frame(n), w, h, d, **kw)), c - .17, c + .17, tris, vox=.0019, weight=stuck(p), cage=.006)
+    add(name, tag(cloth_pouch(c, out_frame(n), w, h, d, .42, seed=int(ang)) if POLICE else pouch(c, out_frame(n), w, h, d, **kw)), c - .13, c + .13, tris, vox=.0014 if POLICE else .0019, weight=stuck(p), cage=.005, detail=.6 * POLICE)
 
 
 side('pouchA', -78, ZW - .035, .105, .125, .050)
@@ -417,7 +517,7 @@ for sd in 'lr':
 
 exec(open(os.path.join(HERE, 'headgear.py'), encoding='utf-8').read())
 
-forge.build(f'{TEAM}_{ROLE}', H, lambda P: B.near(P, 8), parts, OUT, TEX, res=RES, dirt=.40 if POLICE else .75, total=24000, preview=PREVIEW)
+forge.build(f'{TEAM}_{ROLE}', H, lambda P: B.near(P, 8), parts, OUT, TEX, res=RES, dirt=.40 if POLICE else .75, total=24000, preview=PREVIEW, lods=(1., .42, .15, .042), skin=SKIN)
 if PREVIEW:
     from bl import shot
     shot(f'{OUT}/{TEAM}_{ROLE}_pv', ('front', 'q', 'side', 'back'), (0, .05, .92 * k), 1.95 * k, (430, 800), color='VERTEX')

@@ -16,8 +16,9 @@ ARM = ('clavicle', 'upperarm', 'lowerarm', 'hand') + ('thumb', 'index', 'middle'
 
 
 class Fit:
-    def __init__(self, role):
-        H = self.H = mh.Human(**BUILDS[role]); self.role = role
+    def __init__(self, role, team=None):
+        import face
+        H = self.H = mh.Human(**BUILDS[role], extra=face.extra(team, role)); self.role = role
         self.k = BUILDS[role]['stature'] / 1.74
         V, T, uv, ix = H.mesh('body'); self.V, self.T, self.uvs, self.ix = V, T, uv, ix
         W = H.W[ix]; self.W = W; self.bi = {b: i for i, b in enumerate(H.bones)}
