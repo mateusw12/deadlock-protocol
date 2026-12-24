@@ -8,7 +8,7 @@ namespace Deadlock.Core
     /// <summary>Peças de vila de montanha: casas em que se entra, telhado de duas águas, pinheiro, muro, lenha, fardo e nascimentos. Nada aqui sorteia.</summary>
     public static class Alpine
     {
-        public const int TIMBER = 0x8a6a4c, DARK = 0x5b4636, PINE = 0x2c4434, BARK = 0x5a4636, HAY = 0xc9a85a;
+        public const int TIMBER = 0xc8a888, DARK = 0xa89078, PINE = 0x2c4434, BARK = 0xc4a98a, HAY = 0xc9a85a;
         /// <summary>Pé-direito de um andar, com a laje.</summary>
         public const double Story = 3;
         private const double Pitch = 0.55;
@@ -149,18 +149,13 @@ namespace Deadlock.Core
             b.Clip(Math.Min(x0, x1) - (ax ? 0 : 0.08), y, Math.Min(z0, z1) - (ax ? 0.08 : 0), Math.Max(x0, x1) + (ax ? 0 : 0.08), y + 1.2, Math.Max(z0, z1) + (ax ? 0.08 : 0));
         }
 
-        /// <summary>Pinheiro nevado: tronco que para bala e copa só de desenho, acima da cabeça.</summary>
+        /// <summary>Pinheiro nevado: colisão só no tronco; galhos e neve são do modelo.</summary>
         public static void Pine(LevelBuilder b, double x, double z, double y = 0, double h = 7)
         {
-            b.Cyl(V(x, y + h * 0.3, z), 0.42, h * 0.6, "woodDark", new SolidOpts { Tint = BARK });
-            double w = h * 0.5, turn = (x * 37 + z * 17) % 6;
-            for (int i = 0; i < 5; i++)
-            {
-                double at = y + 1.7 + i * (h - 2) / 5, s = w * (1 - i * 0.17);
-                foreach (double r in new[] { 0.0, 0.78 }) b.Deco(V(x, at + r * 0.2, z), V(s, (h - 2) / 9, s), "canvas", new SolidOpts { Ry = turn + i * 0.5 + r, Tint = PINE });
-                b.Deco(V(x, at + (h - 2) / 18 + 0.19, z), V(s * 0.72, 0.07, s * 0.72), "snow", new SolidOpts { Ry = turn + i * 0.5 });
-            }
-            b.Deco(V(x, y + h - 0.1, z), V(0.3, 0.7, 0.3), "canvas", new SolidOpts { Tint = PINE, Ry = turn });
+            double turn = (x * 37 + z * 17) % 6;
+            // Só o tronco segura bala e passo; a copa é o modelo.
+            b.Clip(x - 0.2, y, z - 0.2, x + 0.2, y + h * 0.6, z + 0.2, SolidCollider.World);
+            b.Prop("pine_snow", x, y, z, turn * 60, h / 7);
         }
 
         /// <summary>Pilha de lenha: abrigo de agachado, com neve.</summary>
@@ -171,7 +166,7 @@ namespace Deadlock.Core
                 for (int i = 0; i < 3 - (r == rows - 1 ? 1 : 0); i++)
                 {
                     double o = (i - 1) * d + (r == rows - 1 ? d / 2 : 0), h = y + d / 2 + r * (d - 0.03);
-                    b.Cyl(alongX ? V(x, h, z + o) : V(x + o, h, z), d, len, "woodDark", new SolidOpts { Collider = SolidCollider.None, Rz = alongX ? Math.PI / 2 : 0, Rx = alongX ? 0 : Math.PI / 2, Tint = BARK });
+                    b.Cyl(alongX ? V(x, h, z + o) : V(x + o, h, z), d, len, "wood", new SolidOpts { Collider = SolidCollider.None, Rz = alongX ? Math.PI / 2 : 0, Rx = alongX ? 0 : Math.PI / 2, Tint = BARK });
                 }
             double top = rows * (d - 0.03) + 0.04;
             b.Clip(x - (alongX ? len / 2 : 0.64), y, z - (alongX ? 0.64 : len / 2), x + (alongX ? len / 2 : 0.64), y + top, z + (alongX ? 0.64 : len / 2), SolidCollider.World);
@@ -204,19 +199,15 @@ namespace Deadlock.Core
         /// <summary>Moita de três pinheiros baixos e cerrados, de 7 m: fecha a vista e o caminho.</summary>
         public static void Thicket(LevelBuilder b, double x, double z, double y, bool alongX)
         {
-            // Miolo fechado, para não sobrar fresta entre os troncos.
-            b.Box(V(x, y + 1.1, z), alongX ? V(5.2, 2.2, 0.5) : V(0.5, 2.2, 5.2), "canvas", Tint(PINE));
-            for (int k = -1; k <= 1; k++)
+            // Cortina de pinheiros baixos e cheios; a colisão é um miolo invisível do mesmo tamanho.
+            double lx = alongX ? 3.2 : 0.8, lz = alongX ? 0.8 : 3.2;
+            b.Clip(x - lx, y, z - lz, x + lx, y + 3.9, z + lz, SolidCollider.World);
+            for (int k = -2; k <= 2; k++)
             {
-                double px = x + (alongX ? k * 2.3 : 0), pz = z + (alongX ? 0 : k * 2.3), turn = (px * 37 + pz * 17) % 6;
-                for (int i = 0; i < 5; i++)
-                {
-                    double s = 2.5 - i * 0.42, at = y + i * 0.78;
-                    b.Box(V(px, at + 0.4, pz), V(s * 0.72, 0.8, s * 0.72), "canvas", new SolidOpts { Tint = PINE, Ry = turn + i * 0.6 });
-                    b.Deco(V(px, at + 0.4, pz), V(s, 0.34, s), "canvas", new SolidOpts { Tint = PINE, Ry = turn + i * 0.6 + 0.78 });
-                    b.Deco(V(px, at + 0.6, pz), V(s * 0.86, 0.07, s * 0.86), "snow", new SolidOpts { Ry = turn + i * 0.6 + 0.78 });
-                }
+                double px = x + (alongX ? k * 1.25 : 0), pz = z + (alongX ? 0 : k * 1.25), turn = (px * 37 + pz * 17) % 6;
+                b.Prop("pine_snow", px, y - 0.45, pz, turn * 60, k % 2 == 0 ? 0.72 : 0.55);
             }
+            b.Deco(V(x, y + 0.12, z), alongX ? V(5.4, 0.24, 1.2) : V(1.2, 0.24, 5.4), "snow");
         }
 
         /// <summary>Resto de parede de pedra, com o alto quebrado.</summary>

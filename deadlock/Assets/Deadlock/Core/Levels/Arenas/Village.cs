@@ -295,7 +295,7 @@ namespace Deadlock.Core
             House(b, -33, -28, -26.5, -19, T, 1, "stoneRustic", "wsn");
             House(b, -76, -24, -69, -18, T, 1, "woodSiding", "es", 0xa89070);
             // Em volta da praça.
-            House(b, -28, -12, -18, 3, 0, 2, "plasterClean", "nes");
+            House(b, -28, -12, -18, 3, 0, 2, "plasterOchre", "nes");
             House(b, -16.5, -21, -8.5, -14, 0, 1, "stoneRustic", "swe");
             House(b, 9.5, -10, 16, 1, 0, 2, "plasterRose", "ws");
             House(b, -13, 20, -3, 28, 0, 2, "woodSiding", "nes", 0xc0a080);
@@ -306,7 +306,7 @@ namespace Deadlock.Core
             // Oeste e serraria.
             House(b, -59, 21, -51, 28, 0, 1, "woodSiding", "es", 0xb09070);
             House(b, -30, 20, -22, 29, 0, 2, "stoneRustic", "nwe");
-            House(b, -27, 37, -19, 45, 0, 1, "plasterClean", "ne");
+            House(b, -27, 37, -19, 45, 0, 1, "plasterBlue", "ne");
             House(b, -56, -3, -48, 7, 0, 2, "plasterOchre", "sen");
             House(b, -36, -1, -29, 6, 0, 1, "woodSiding", "ws", 0x9a7a60);
             House(b, -61, 41, -54, 48, 0, 1, "stoneRustic", "ne");
@@ -314,18 +314,18 @@ namespace Deadlock.Core
             House(b, 27, -4, 34, 4, 0, 1, "stoneRustic", "se");
             House(b, 37, 21, 45, 30, 0, 2, "plasterOchre", "nwe");
             House(b, 27, 29, 33, 36, 0, 1, "woodSiding", "wn", 0xb89878);
-            House(b, 44, -4, 53, 5, 0, 2, "plasterClean", "swn");
+            House(b, 44, -4, 53, 5, 0, 2, "stoneStacked", "swn");
             House(b, 57, -2, 64, 7, 0, 1, "woodSiding", "ws", 0xa08868);
             House(b, 53, 22, 62, 29, 0, 1, "plasterOchre", "nw");
             House(b, 55, 46, 63, 53, 0, 1, "stoneRustic", "nw");
-            House(b, 26, -24, 32, -17, 0, 1, "plasterClean", "es");
+            House(b, 26, -24, 32, -17, 0, 1, "plasterRose", "es");
             // Quadras entre os setores.
             House(b, -74, -10, -66, -3, 0, 1, "stoneRustic", "se");
             House(b, -47, -12, -40, -3, 0, 2, "woodSiding", "we", 0xb09070);
             House(b, -50, 17, -43, 23, 0, 2, "plasterOchre", "nw");
             House(b, -13, 32, -5, 40, 0, 1, "stoneRustic", "se");
             House(b, 7, 30, 14, 37, 0, 2, "woodSiding", "ws", 0x9a7a60);
-            House(b, 45, 38, 52, 45, 0, 1, "plasterClean", "en");
+            House(b, 45, 38, 52, 45, 0, 1, "plasterOchre", "en");
             House(b, 67, 38, 74, 45, 0, 1, "woodSiding", "ws", 0xb89878);
             House(b, -63, -47, -55, -40, T, 2, "stoneRustic", "se");
             House(b, 56, -43, 63, -35, T, 2, "woodSiding", "ws", 0xa08868);
@@ -430,7 +430,7 @@ namespace Deadlock.Core
                 // Faixa norte e a linha da praça à ponte, que a busca não fecha.
                 (-44, T, -55.5, false), (-20, 0, -55.5, false), (13, 0, -56, false), (53, T, -55.5, false), (14.5, 0, 3, false),
                 (-55, 0, 56.5, false), (-20, 0, 56.5, false), (3.5, 0, 56.5, false), (40, 0, 56.5, false), (14.5, 0, 23, true), (49.5, 0, 35.5, true), (9.5, 0, 4.5, false), (2.5, 0, 7.5, false), (27, 0, -38, true), (14.5, 0, -45, true), (-27, T, -34, false), (-21, 0, 6, true), (12, 0, 56, true), (-66, T, -46, false), (-45, T, -48, true), (-33, T, -48, true),
-                (-45, T, -26, true), (39, 0, 4, true), (-54, 0, -12, true), (51, 0, 36, true), (69, 0, 52, true), (39, T, -18, true), (42, 0, 32, true), (-20.5, 0, -12.5, false), (15.5, 0, -14, false),
+                (-45, T, -26, true), (39, 0, 4, true), (-54, 0, -12, true), (51, 0, 36, true), (69, 0, 52, true), (39, T, -18, true), (42, 0, 32, true), (-20.5, 0, -12.5, false), (-13, 0, 0.8, false), (15.5, 0, -14, false),
             };
             for (int i = 0; i < at.Length; i++)
             {

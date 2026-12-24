@@ -237,6 +237,35 @@ namespace Deadlock.Core.Tests
             Assert.That(dir, Is.Not.Null); File.WriteAllText(Path.Combine(dir.FullName, "docs", "unity", "fases", _id + ".svg"), svg);
         }
 
+        /// <summary>Lugares abertos para as fotos do mapa (ARENA_CAM=arquivo): grava posição e alvo, em coordenadas do jogo.</summary>
+        [Test]
+        public void SugereCameras()
+        {
+            string file = Environment.GetEnvironmentVariable("ARENA_CAM"); if (string.IsNullOrEmpty(file) || _id != "village") return;
+            var aims = new (string Name, float X, float Y, float Z)[] { ("praca", -4, 7, -30), ("serraria", -38.5f, 2.5f, 30), ("celeiro", -44, 4, -31), ("estalagem", 46, 4, -31), ("ponte", 24, 1, 14), ("mata", 10, 3, 45), ("rua", -4, 3, 0), ("torre", -4, 11, -28) };
+            var lines = new List<string>();
+            foreach (var a in aims)
+            {
+                var target = new Vec3(a.X, a.Y, a.Z); (float Score, Vec3 P) best = (-1, default);
+                for (int i = 0; i < _s.Nav.Open.Length; i += 7)
+                {
+                    var p = _s.Nav.Point(_s.Nav.Open[i]); float d = Vec3.Flat(p, target); if (d < 13 || d > 30) continue;
+                    var eye = new Vec3(p.X, p.Y + 1.65f, p.Z); var to = target - eye; float yaw = MathF.Atan2(to.X, to.Z), sum = 0, near = 99;
+                    for (int h = -4; h <= 4; h++) for (int v = -1; v <= 1; v++)
+                    {
+                        float an = yaw + h * 0.13f; var dir = new Vec3(MathF.Sin(an), v * 0.18f, MathF.Cos(an));
+                        float len = 60; for (float r = 1; r <= 60; r += 2) if (!_s.Phys.Clear(eye, eye + dir * r, G.Sight)) { len = r; break; }
+                        sum += Math.Min(len, 35); near = Math.Min(near, len);
+                    }
+                    if (near < 4) continue;
+                    float score = sum / 27 + (_s.Phys.Clear(eye, target, G.Sight) ? 14 : 0) + Math.Min(near, 8);
+                    if (score > best.Score) best = (score, p);
+                }
+                lines.Add(FormattableString.Invariant($"{a.Name} {best.P.X:0.00} {best.P.Y + 1.65f:0.00} {best.P.Z:0.00} {a.X} {a.Y} {a.Z} {best.Score:0.0}"));
+            }
+            File.WriteAllLines(file, lines);
+        }
+
         /// <summary>Onde pôr anteparos: os que mais cortam linhas longas e olhares entre setores. ARENA_BLOCK=40 imprime a lista.</summary>
         [Test]
         public void SugereAnteparos()

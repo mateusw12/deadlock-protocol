@@ -33,6 +33,8 @@ namespace Deadlock.Core
         public static SurfaceKind SurfaceOfProp(string id)
         {
             if (id.Contains("crate") && !id.Contains("plastic")) return SurfaceKind.Wood;
+            if (id.Contains("wood") || id == "table_round" || id == "tree_stump" || id == "fallen_trunk") return SurfaceKind.Wood;
+            if (id.StartsWith("boulder", System.StringComparison.Ordinal) || id.StartsWith("rock_", System.StringComparison.Ordinal) || id.StartsWith("cliff", System.StringComparison.Ordinal)) return SurfaceKind.Concrete;
             if (id.Contains("concrete") || id == "cement_bag") return SurfaceKind.Concrete;
             if (id.StartsWith("cardboard", System.StringComparison.Ordinal) || id == "trashbag") return SurfaceKind.Dirt;
             return SurfaceKind.Metal;
