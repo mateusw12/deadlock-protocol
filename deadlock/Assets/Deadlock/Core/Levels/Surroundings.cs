@@ -145,6 +145,7 @@ namespace Deadlock.Core
             var y = new Yard(4402, 0xb8bcc4, -1.2, 0.35, 240d, new Hills { Tint = 0xc4ccd8, H = 74d }, new[] { new Rect { X0 = -82d, Z0 = -62d, X1 = 82d, Z1 = 62d } }) { Soil = "snow", Slope = "snow", Gain = 0.9 };
             void Fir(double x, double z, double h)
             {
+                y.Clusters.Add(new Cluster { Kind = "fir", X = x, Z = z, H = h, At = y.Pieces.Count, Count = 9, Tint = 0x2c4434 });
                 y.Add("cyl", "plain", x, 0d, z, 0.4, h * 0.3, 0.4, 0x4a3a2c);
                 for (int i = 0; i < 4; i++)
                 {

@@ -35,7 +35,7 @@ half3 AmbientAt(float3 p, float3 n)
     gi = EvaluateAmbientProbe(n);
     return gi;
 #else
-    return max(0, SampleSH(n));
+    return DLAmbient(p, n, max(0, SampleSH(n)));
 #endif
 }
 
@@ -60,7 +60,7 @@ SixLight GatherSix(float3 p, float3 X, float3 Y, float3 Z, float sunShadow)
     }
     if (!done) { s.r = EvaluateAmbientProbe(X); s.l = EvaluateAmbientProbe(-X); s.u = EvaluateAmbientProbe(Y); s.d = EvaluateAmbientProbe(-Y); s.f = EvaluateAmbientProbe(Z); s.b = EvaluateAmbientProbe(-Z); }
 #else
-    s.r = SampleSH(X); s.l = SampleSH(-X); s.u = SampleSH(Y); s.d = SampleSH(-Y); s.f = SampleSH(Z); s.b = SampleSH(-Z);
+    s.r = DLAmbient(p, X, SampleSH(X)); s.l = DLAmbient(p, -X, SampleSH(-X)); s.u = DLAmbient(p, Y, SampleSH(Y)); s.d = DLAmbient(p, -Y, SampleSH(-Y)); s.f = DLAmbient(p, Z, SampleSH(Z)); s.b = DLAmbient(p, -Z, SampleSH(-Z));
 #endif
     // Seis mapas somados: o ambiente entra dividido por eles.
     s.r *= 0.24; s.l *= 0.24; s.u *= 0.24; s.d *= 0.24; s.f *= 0.24; s.b *= 0.24;

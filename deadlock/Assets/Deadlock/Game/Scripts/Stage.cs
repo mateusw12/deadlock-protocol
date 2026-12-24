@@ -26,7 +26,7 @@ namespace Deadlock.Game
         public Light[] Lamps { get; private set; }
         public int Missing { get; private set; }
 
-        private readonly List<Mesh> _meshes = new List<Mesh>(); private Transform[] _models; private GameObject[] _pickups; private readonly HashSet<string> _warned = new HashSet<string>();
+        private readonly List<Mesh> _meshes = new List<Mesh>(); private Bounce _bounce; private Transform[] _models; private GameObject[] _pickups; private readonly HashSet<string> _warned = new HashSet<string>();
 
         public static Stage Create(Transform parent, LevelDef level)
         {
@@ -37,7 +37,7 @@ namespace Deadlock.Game
         /// <summary>Uma etapa por quadro, para a tela de carregamento andar. Devolve o progresso, 0 a 1.</summary>
         public IEnumerator<float> Build()
         {
-            _models = new Transform[Level.Models.Count];
+            _bounce = new Bounce(Level, Bounds); _models = new Transform[Level.Models.Count];
             for (int i = 0; i < _models.Length; i++) { var m = Level.Models[i]; _models[i] = Place(m, "Modelo"); }
             yield return 0.1f;
             Solids(); yield return 0.3f;
@@ -45,11 +45,13 @@ namespace Deadlock.Game
             Props = new Transform[Level.Props.Count];
             for (int i = 0; i < Props.Length; i++) { Props[i] = Place(Level.Props[i], "Objeto", true); if (i % 24 == 23) yield return 0.35f + 0.45f * i / Props.Length; }
             Lights(); Pickups(); yield return 0.85f;
-            Backdrop.Build(this, _meshes); yield return 0.95f;
+            Backdrop.Build(this, _meshes); yield return 0.87f;
+            Physics.SyncTransforms(); var dirt = Grime.Build(this, _meshes); while (dirt.MoveNext()) yield return 0.9f;
+            while (!_bounce.Ready) yield return 0.93f; _bounce.Finish(); yield return 0.95f;
             Physics.SyncTransforms();
         }
 
-        private void OnDestroy() { foreach (var m in _meshes) if (m != null) Destroy(m); }
+        private void OnDestroy() { _bounce?.Free(); foreach (var m in _meshes) if (m != null) Destroy(m); }
 
         // ---------------------------------------------------------------- sólidos
 
@@ -124,7 +126,22 @@ namespace Deadlock.Game
             if (Core.Props.Has(p.Id) && !Core.Props.Get(p.Id).CastShadow) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
             // Peça fixa só se mexe na tela pela câmera; sem isto o passe de vetores desenha o cenário inteiro outra vez. Planta balança com o vento e continua nele.
             if (!Core.Props.Has(p.Id) || Core.Props.Get(p.Id).Mass <= 0) foreach (var r in go.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial == null || r.sharedMaterial.shader.name != "Deadlock/Foliage") r.motionVectorGenerationMode = MotionVectorGenerationMode.Camera;
+            if (p.Id == "covered_car") Cover(go);
             return go.transform;
+        }
+
+        // A lona do modelo é quase preta; o ganho traz cada cor para o tom de uma lona de verdade.
+        private static readonly Color[] Covers = { new Color(5, 5, 4.8f), new Color(1.8f, 3, 6), new Color(2.5f, 4.2f, 2), new Color(8, 6, 3.6f), new Color(6, 1.8f, 1.4f) };
+        private static readonly Dictionary<(Material, int), Material> _covers = new Dictionary<(Material, int), Material>();
+        private static void Cover(GameObject car)
+        {
+            var at = car.transform.position; int c = (Mathf.RoundToInt(at.x * 3) * 7 + Mathf.RoundToInt(at.z * 3) * 13 & 0x7fffffff) % Covers.Length;
+            foreach (var r in car.GetComponentsInChildren<Renderer>())
+            {
+                var all = r.sharedMaterials;
+                for (int i = 0; i < all.Length; i++) if (all[i] != null) { if (!_covers.TryGetValue((all[i], c), out var m) || m == null) { m = new Material(all[i]); m.SetColor("_BaseColor", Covers[c].gamma); _covers[(all[i], c)] = m; } all[i] = m; }
+                r.sharedMaterials = all;
+            }
         }
 
         private void Pickups()
@@ -153,6 +170,7 @@ namespace Deadlock.Game
                 // Candela da web dividida por pi: o URP não divide a reflexão difusa.
                 l.color = Map.Rgb(d.Color); l.intensity = d.Intensity / Mathf.PI; l.range = d.Range; l.shadows = LightShadows.None; Lamps[i] = l;
             }
+            LampShadows.Create(root.gameObject, Lamps);
         }
 
         /// <summary>Apaga as luzes de uma luminária quebrada.</summary>

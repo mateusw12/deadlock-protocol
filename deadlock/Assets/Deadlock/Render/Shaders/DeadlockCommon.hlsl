@@ -19,6 +19,11 @@ float4 _DL_Burns[DL_MAX_BURNS];     // xyz centro, w raio
 float4 _DL_BurnHeat[DL_MAX_BURNS];  // x brasa
 int _DL_BurnCount;
 
+// Luz rebatida da fase (Bounce.cs): rgb das lâmpadas e peso; sentido e quanto do céu; rgb do sol; sentido da luz das lâmpadas.
+TEXTURE3D(_DL_GiLamp); TEXTURE3D(_DL_GiSky); TEXTURE3D(_DL_GiSun); TEXTURE3D(_DL_GiFlow); SAMPLER(sampler_DL_GiLamp);
+float4 _DL_GiMin;           // xyz canto, w 1 se há grade
+float4 _DL_GiScale;         // xyz 1/tamanho, w lado da célula
+
 float DLHash(float n) { return frac(sin(n) * 43758.5453); }
 float3 DLHash3(float n) { return frac(sin(float3(n, n + 1.7, n + 3.1)) * float3(43758.5453, 22578.1459, 19642.3490)); }
 /// Nuvens baixas vistas de cima, 0 a 1. O céu e a sombra no chão leem o mesmo desenho, então a sombra é da nuvem que passa.
@@ -35,6 +40,18 @@ float DLCloudSun(float3 p, float3 toSun)
     return 1.0 - 0.6 * DLCloud(p.xz + toSun.xz / max(toSun.y, 0.25) * (_DL_Clouds.w - p.y));
 }
 float DLLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
+
+/// Ambiente no ponto: o do céu (`open`, sem obstáculo) vezes o que dele chega ali, mais o que lâmpadas e sol rebatem. Fora da grade, só o do céu.
+half3 DLAmbient(float3 p, float3 n, half3 open)
+{
+    float3 at = (p + n * _DL_GiScale.w * 0.55 - _DL_GiMin.xyz) * _DL_GiScale.xyz;
+    if (_DL_GiMin.w < 0.5 || any(at < 0.0) || any(at > 1.0)) return open;
+    float4 lamp = SAMPLE_TEXTURE3D_LOD(_DL_GiLamp, sampler_DL_GiLamp, at, 0), sky = SAMPLE_TEXTURE3D_LOD(_DL_GiSky, sampler_DL_GiLamp, at, 0);
+    float3 sun = SAMPLE_TEXTURE3D_LOD(_DL_GiSun, sampler_DL_GiLamp, at, 0).rgb, flow = SAMPLE_TEXTURE3D_LOD(_DL_GiFlow, sampler_DL_GiLamp, at, 0).xyz; float k = 1.0 / max(lamp.a, 1e-4);
+    lamp.rgb *= k; sky *= k; sun *= k; flow *= k;
+    float mean = max(dot(lamp.rgb, 1.0 / 3.0), 1e-4), side = clamp(1.0 + 2.0 * dot(flow, n) / mean, 0.25, 2.0);
+    return open * (0.18 + 0.92 * pow(saturate(sky.w + 2.0 * dot(sky.xyz, n)), 0.65)) + lamp.rgb * side * 2.4 + sun * _MainLightColor.rgb * 1.3;
+}
 
 /// Altura do teto mais alto sobre o ponto; muito baixa onde não há mapa.
 float DLRoofLod(float2 xz)

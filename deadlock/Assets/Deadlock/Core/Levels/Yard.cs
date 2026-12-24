@@ -13,6 +13,8 @@ namespace Deadlock.Core
     public class Rect { public double X0, Z0, X1, Z1; public Rect Clone() => (Rect)MemberwiseClone(); }
     /// <summary>Mancha pintada no chão. Dash: tracejado ao longo do lado maior; 0 é cheia.</summary>
     public sealed class Paint : Rect { public int Color; public double Dash; }
+    /// <summary>Árvore ou carro feito de várias peças seguidas, a partir de At: de perto o jogo troca o conjunto por um modelo.</summary>
+    public sealed class Cluster { public string Kind; public double X, Z, H; public bool AlongX; public int At, Count, Tint; }
     public sealed class GridOpts { public double X, Z, W, D, Road, Reach; }
     public sealed class Hills { public int Tint; public double H; }
 
@@ -27,6 +29,7 @@ namespace Deadlock.Core
 
         public readonly List<Piece> Pieces = new List<Piece>();
         public readonly List<Paint> Paint = new List<Paint>();
+        public readonly List<Cluster> Clusters = new List<Cluster>();
         /// <summary>Cor do terreno sem pintura e altura dele.</summary>
         public readonly int Ground; public readonly double Y;
         /// <summary>Fração das janelas acesas e distância em que a névoa toma conta.</summary>
@@ -87,6 +90,7 @@ namespace Deadlock.Core
             double h = hOr ?? this.Rnd(5.5, 9d);
             double w = h * this.Rnd(0.55, 0.75);
             int t = this.Pick(LEAVES);
+            this.Clusters.Add(new Cluster { Kind = "tree", X = x, Z = z, H = h, At = Pieces.Count, Count = 4, Tint = t });
             this.Add("cyl", "plain", x, 0d, z, 0.32, h * 0.5, 0.32, 0x5a4a3a);
             this.Add("blob", "leaf", x, h * 0.32, z, w, h * 0.62, w, t, this.Rnd(0d, 6d));
             this.Add("blob", "leaf", x + w * 0.26, h * 0.28, z + this.Rnd(-0.2, 0.2) * w, w * 0.62, h * 0.42, w * 0.62, t, this.Rnd(0d, 6d));
@@ -101,6 +105,7 @@ namespace Deadlock.Core
         public void Car(double x, double z, bool alongX)
         {
             int t = this.Pick(new[] { 0x9aa0a4, 0x7a2f28, 0x2f4a60, 0xd8d6cc, 0x3a3d3f, 0x5c6b58 });
+            this.Clusters.Add(new Cluster { Kind = "car", X = x, Z = z, AlongX = alongX, At = Pieces.Count, Count = 4, Tint = t });
             var (l, w) = alongX ? (4.2, 1.75) : (1.75, 4.2);
             var (cl, cw) = alongX ? (2.2, 1.55) : (1.55, 2.2);
             this.Add("box", "plain", x, 0.3, z, l, 0.62, w, t);

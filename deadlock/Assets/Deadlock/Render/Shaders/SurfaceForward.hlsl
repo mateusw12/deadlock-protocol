@@ -316,6 +316,7 @@ void FillInput(Varyings i, float3 n, out InputData d)
     d.bakedGI = SAMPLE_GI(i.staticLightmapUV, i.vertexSH, n);
     d.shadowMask = SAMPLE_SHADOWMASK(i.staticLightmapUV);
 #endif
+    d.bakedGI = DLAmbient(i.positionWS, n, d.bakedGI);
 }
 
 /// Luz que atravessa folha e lona.

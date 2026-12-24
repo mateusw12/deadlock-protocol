@@ -1,0 +1,200 @@
+using System.Collections.Generic;
+using Deadlock.Core;
+using UnityEngine;
+
+namespace Deadlock.Game
+{
+    /// <summary>
+    /// Sujeira de qualquer fase, tirada da própria planta: sombra de contato, barro no pé da parede, mancha, asfalto quebrado, folha, papel, cartaz, grafite e lixo miúdo.
+    /// Só aparência: nada colide nem tapa a vista. A mesma fase sai sempre igual.
+    /// </summary>
+    internal sealed class Grime
+    {
+        private const float Region = 24, Step = 1.3f; private const int Probe = 700;
+        // Células da folha (tools/unity/art/grime.py).
+        private const int Drip = 0, Rise = 1, Crack = 2, Hole = 3, Card = 4, Leaves = 5, Sparse = 6, Tag = 7, Sheet = 9, Gravel = 10, Stain = 11, Contact = 12, Bill = 13, Foot = 14, Skid = 15;
+        private enum Ground { Clean, Hard, Street, Soil, Snow }
+
+        private readonly Stage _stage; private readonly LevelDef _level; private readonly System.Random _dice; private readonly Dictionary<(int, int), List<Solid>> _near = new Dictionary<(int, int), List<Solid>>();
+        private readonly Dictionary<(int, int), Patch> _flat = new Dictionary<(int, int), Patch>(); private readonly Dictionary<(int, int, bool), MeshKit> _junk = new Dictionary<(int, int, bool), MeshKit>(); private readonly RaycastHit[] _hits = new RaycastHit[24];
+        private Grime(Stage stage) { _stage = stage; _level = stage.Level; _dice = new System.Random(911 + _level.Index * 37); }
+
+        /// <summary>Uma parte por quadro; pede os colisores já no lugar.</summary>
+        public static IEnumerator<bool> Build(Stage stage, List<Mesh> owned)
+        {
+            var mat = Resources.Load<Material>("Render/Grime"); if (mat == null) yield break; var g = new Grime(stage); g.Index(); g.Shadows(); yield return true;
+            Vector3 a = stage.Bounds.min, b = stage.Bounds.max; int n = 0;
+            for (float x = a.x + Step / 2; x < b.x; x += Step) for (float z = a.z + Step / 2; z < b.z; z += Step) { g.Column(x + g.Roll(-0.5f, 0.5f) * Step, z + g.Roll(-0.5f, 0.5f) * Step, b.y + 1, b.y - a.y + 2); if (++n % Probe == 0) yield return true; }
+            var root = new GameObject("Sujeira").transform; root.SetParent(stage.transform, false);
+            foreach (var p in g._flat.Values) { var m = p.Bake(); owned.Add(m); MeshKit.Show("Sujeira", root, m, mat, false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
+            foreach (var kv in g._junk) { var m = kv.Value.Bake("lixo"); owned.Add(m); string id = kv.Key.Item3 ? "metalFlat" : "flat"; MeshKit.Show("Lixo", root, m, Paint.Shared(id, out var all) ? all : Paint.Of(id), false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
+        }
+
+        private float Roll(float a = 0, float b = 1) => a + (b - a) * (float)_dice.NextDouble();
+        private bool Chance(float k) => _dice.NextDouble() < k;
+
+        // ---------------------------------------------------------------- planta
+
+        private void Index()
+        {
+            foreach (var s in _level.Solids)
+            {
+                if (!s.Visible || s.Collider != SolidCollider.World || s.Model >= 0 || s.Shape != SolidShape.Box) continue; float r = new Vector2(s.S.X, s.S.Z).magnitude / 2; bool turned = s.Ry != 0; float hx = turned ? r : s.S.X / 2, hz = turned ? r : s.S.Z / 2;
+                for (int x = Mathf.FloorToInt((-s.P.X - hx) / 4); x <= Mathf.FloorToInt((-s.P.X + hx) / 4); x++) for (int z = Mathf.FloorToInt((s.P.Z - hz) / 4); z <= Mathf.FloorToInt((s.P.Z + hz) / 4); z++) { if (!_near.TryGetValue((x, z), out var l)) _near[(x, z)] = l = new List<Solid>(); l.Add(s); }
+            }
+        }
+
+        /// <summary>Peça da fase que contém o ponto; nula em objeto, porta e vazio.</summary>
+        private Solid At(Vector3 p)
+        {
+            if (!_near.TryGetValue((Mathf.FloorToInt(p.x / 4), Mathf.FloorToInt(p.z / 4)), out var l)) return null;
+            foreach (var s in l)
+            {
+                var d = p - Map.P(s.P); if (s.Rx != 0 || s.Ry != 0 || s.Rz != 0) d = Quaternion.Inverse(Map.Euler(s.Rx, s.Ry, s.Rz)) * d;
+                if (Mathf.Abs(d.x) <= s.S.X / 2 + 0.001f && Mathf.Abs(d.y) <= s.S.Y / 2 + 0.001f && Mathf.Abs(d.z) <= s.S.Z / 2 + 0.001f) return s;
+            }
+            return null;
+        }
+
+        /// <summary>Piso liso e livre no ponto, na altura dada.</summary>
+        private bool Floor(float x, float y, float z) { var s = At(new Vector3(x, y - 0.012f, z)); return s != null && s.Rx == 0 && s.Rz == 0 && Mathf.Abs(s.P.Y + s.S.Y / 2 - y) < 0.012f && At(new Vector3(x, y + 0.05f, z)) == null; }
+
+        private static Ground Kind(string m) => m.Contains("snow") || m == "ice" ? Ground.Snow : m.Contains("asphalt") || m.Contains("cobble") ? Ground.Street : m.Contains("grass") || m.Contains("dirt") || m.Contains("gravel") || m.Contains("mud") || m.Contains("sand") || m.Contains("ballast") ? Ground.Soil : m.Contains("carpet") || m.Contains("canvas") || m.Contains("glow") || m.Contains("glass") ? Ground.Clean : Ground.Hard;
+
+        // ---------------------------------------------------------------- sombra de contato
+
+        private void Shadows()
+        {
+            foreach (var s in _level.Solids)
+            {
+                if (!s.Visible || s.Collider != SolidCollider.World || s.Model >= 0 || s.Shape != SolidShape.Box || s.Rx != 0 || s.Rz != 0 || s.S.Y < 0.25f || ((Core.Materials.Get(s.Mat).Transparent ?? 0) > 0)) continue;
+                float y = s.P.Y - s.S.Y / 2; var c = Map.P(s.P); if (At(new Vector3(c.x, y - 0.03f, c.z)) == null) { y = float.NaN; if (s.S.Y > 1) for (int k = 0; k < 4 && float.IsNaN(y); k++) { var o = Map.Turn(s.Ry) * new Vector3(k < 2 ? (k * 2 - 1) * (s.S.X / 2 + 0.1f) : 0, 0, k < 2 ? 0 : (k * 2 - 5) * (s.S.Z / 2 + 0.1f)); if (Physics.Raycast(new Vector3(c.x + o.x, c.y, c.z + o.z), Vector3.down, out var h, s.S.Y / 2 + 0.05f, Stage.Solid) && h.normal.y > 0.9f) y = h.point.y; } }
+                if (float.IsNaN(y)) continue; Skirt(c, y, s.S.X / 2, s.S.Z / 2, Map.Turn(s.Ry), Mathf.Clamp((s.P.Y + s.S.Y / 2 - y) * 0.3f, 0.12f, 0.42f), 0.5f, false);
+            }
+            foreach (var p in _level.Props)
+            {
+                if (!Core.Props.Has(p.Id)) continue; var i = Core.Props.Get(p.Id); if (i.Mass > 0) continue; bool plant = p.Id.StartsWith("tree") || p.Id.StartsWith("pine") || p.Id.StartsWith("bush") || p.Id.StartsWith("shrub"); float k = p.Scale, h = i.Size.Y * k; if (h < 0.12f) continue;
+                var c = Map.P(p.P); if (At(c + Vector3.down * 0.03f) == null) continue; float x = i.Size.X * k * (plant ? 0.2f : 0.46f), z = i.Size.Z * k * (plant ? 0.2f : 0.46f); Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), plant ? x * 1.5f : Mathf.Clamp(h * 0.3f, 0.1f, 0.4f), plant ? 0.45f : 0.6f, true);
+            }
+        }
+
+        /// <summary>Faixa escura em volta da base. `whole`: também debaixo, para o que tem pés. Lado comprido vai em pedaços, só onde há piso.</summary>
+        private void Skirt(Vector3 c, float y, float hx, float hz, Quaternion turn, float m, float dark, bool whole)
+        {
+            y += 0.004f; Vector3 W(float x, float z) { var o = turn * new Vector3(x, 0, z); return new Vector3(c.x + o.x, y, c.z + o.z); } bool Ok(Vector3 p) => Floor(p.x, y - 0.004f, p.z);
+            void Cell(float x0, float x1, float z0, float z1, float u0, float u1, float v0, float v1, bool sure) { if (sure || Ok(W((x0 + x1) / 2, (z0 + z1) / 2))) Of(c).Quad(W(x0, z0), W(x1, z0), W(x1, z1), W(x0, z1), Vector3.up, Contact, new Rect4(u0, v0, u1, v1), dark, 1, 0xffffff); }
+            if (whole) Cell(-hx, hx, -hz, hz, 0.25f, 0.75f, 0.25f, 0.75f, true);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                int n = Mathf.Max(1, Mathf.CeilToInt(hx * 2 / 2.2f)); for (int k = 0; k < n; k++) Cell(-hx + hx * 2 * k / n, -hx + hx * 2 * (k + 1) / n, s * hz, s * (hz + m), 0.4f, 0.6f, 0.5f + 0.25f * s, 0.5f + 0.49f * s, false);
+                n = Mathf.Max(1, Mathf.CeilToInt(hz * 2 / 2.2f)); for (int k = 0; k < n; k++) Cell(s * hx, s * (hx + m), -hz + hz * 2 * k / n, -hz + hz * 2 * (k + 1) / n, 0.5f + 0.25f * s, 0.5f + 0.49f * s, 0.4f, 0.6f, false);
+                for (int t = -1; t <= 1; t += 2) Cell(s * hx, s * (hx + m), t * hz, t * (hz + m), 0.5f + 0.25f * s, 0.5f + 0.49f * s, 0.5f + 0.25f * t, 0.5f + 0.49f * t, false);
+            }
+        }
+
+        // ---------------------------------------------------------------- espalhar
+
+        /// <summary>Cada piso debaixo do ponto, de cima para baixo.</summary>
+        private void Column(float x, float z, float top, float deep)
+        {
+            int n = Physics.RaycastNonAlloc(new Vector3(x, top, z), Vector3.down, _hits, deep, Stage.Solid); System.Array.Sort(_hits, 0, n, ByFar); float above = top + 50;
+            for (int i = 0; i < n; i++) { var h = _hits[i]; float roof = above; above = h.point.y; if (h.normal.y < 0.99f || roof - h.point.y < 1.7f) continue; var s = At(h.point + Vector3.down * 0.012f); if (s != null && s.S.X * s.S.Z > 5 && Floor(x, h.point.y, z)) Spot(h.point, Kind(s.Mat), roof - h.point.y < 14); }
+        }
+        private static readonly IComparer<RaycastHit> ByFar = Comparer<RaycastHit>.Create((a, b) => a.distance.CompareTo(b.distance));
+
+        private void Spot(Vector3 p, Ground on, bool roofed)
+        {
+            if (on == Ground.Clean) return; float far = 1.5f; var wall = Vector3.zero; Vector3 foot = p;
+            for (int k = 0; k < 4; k++) { var d = Quaternion.Euler(0, k * 90, 0) * Vector3.forward; if (Physics.Raycast(p + Vector3.up * 0.6f, d, out var h, far, Stage.Solid) && Mathf.Abs(h.normal.y) < 0.05f && At(h.point - h.normal * 0.02f) != null) { far = h.distance; wall = h.normal; foot = new Vector3(h.point.x, p.y, h.point.z); } }
+            bool by = wall != Vector3.zero, street = on == Ground.Street, snow = on == Ground.Snow, soil = on == Ground.Soil; float edge = by ? 1 : 0;
+
+            if (by && !snow && Chance(0.62f)) { float w = Roll(1.1f, 2.2f), d = Roll(0.3f, 0.6f); Strip(foot, wall, w, d, roofed ? Roll(0.35f, 0.6f) : Roll(0.5f, 0.8f)); }
+            if (by && far < 1.2f) Wall(foot, wall, roofed, snow);
+
+            if (street && !roofed)
+            {
+                if (Chance(0.07f)) { int row = _dice.Next(3); Lay(p, Roll(2.2f, 3.6f), 0.25f, Crack, new Rect4(0, row * 0.25f, 1, row * 0.25f + 0.25f), 0.85f, 0.95f, 0x8c8c8c); }
+                if (Chance(0.03f)) Lay(p, Roll(0.7f, 1.3f), 1, Hole, Sub(2, _dice.Next(4)), 0.9f, 0.95f, 0x8a8680);
+                if (Chance(0.025f)) Lay(p, Roll(1.7f, 1.9f), 2.2f, Skid, Rect4.All, Roll(0.4f, 0.8f), 0.8f, 0xffffff);
+            }
+            if (!snow && !soil && Chance(street ? 0.05f : 0.075f)) { int k = _dice.Next(4); Lay(p, Roll(0.8f, 2.3f), 1, Stain, Sub(2, k), Roll(0.3f, 0.75f), k == 0 ? 0.35f : 0.85f, 0xffffff); }
+            if (!snow && Chance(edge * 0.2f + (roofed ? 0.015f : 0.05f))) Lay(Lean(p, foot, wall, by), Roll(0.7f, 1.5f), 1, Gravel, Rect4.All, 0.95f, 0.9f, soil ? 0xb8a888 : 0xd0ccc4);
+            if (!roofed && !snow) { if (Chance(edge * 0.16f + 0.02f)) Lay(Lean(p, foot, wall, by), Roll(0.9f, 1.9f), 1, Leaves, Rect4.All, 1, 0.8f, 0xffffff); if (Chance(soil ? 0.2f : 0.1f)) Lay(p, Roll(1.1f, 2f), 1, Sparse, Rect4.All, 1, 0.8f, 0xffffff); }
+            else if (roofed && Chance(edge * 0.03f)) Lay(Lean(p, foot, wall, by), Roll(0.7f, 1.1f), 1, Sparse, Rect4.All, 1, 0.8f, 0xffffff);
+            if (Chance(0.055f + edge * 0.05f)) for (int k = _dice.Next(1, 4); k > 0; k--) Lay(p + new Vector3(Roll(-0.5f, 0.5f), 0, Roll(-0.5f, 0.5f)), Roll(0.3f, 0.42f), 1, Sheet, Sub(4, _dice.Next(16)), 1, 0.8f, 0xe8e4dc);
+            if (Chance(0.02f + edge * 0.05f)) Lay(Lean(p, foot, wall, by), Roll(0.35f, 0.7f), 1, Card, Sub(4, _dice.Next(16)), 1, 0.9f, 0xffffff);
+            if (Chance(0.025f + edge * 0.07f)) Junk(Lean(p, foot, wall, by), street || soil || !roofed);
+        }
+
+        private static Rect4 Sub(int n, int k) => new Rect4(k % n / (float)n, k / n / (float)n, (k % n + 1) / (float)n, (k / n + 1) / (float)n);
+        /// <summary>Puxa o ponto para perto da parede, onde o vento e a vassoura deixam as coisas.</summary>
+        private Vector3 Lean(Vector3 p, Vector3 foot, Vector3 wall, bool by) => by ? Vector3.Lerp(p, foot + wall * 0.4f, 0.8f) : p;
+
+        /// <summary>Peça deitada no chão, em giro qualquer; só onde os quatro cantos têm piso.</summary>
+        private void Lay(Vector3 p, float wide, float ratio, int cell, Rect4 uv, float alpha, float rough, int tint)
+        {
+            var turn = Quaternion.Euler(0, Roll(0, 360), 0); Vector3 u = turn * Vector3.right * wide / 2, v = turn * Vector3.forward * wide * ratio / 2, a = p - u - v, b = p + u - v, c = p + u + v, d = p - u + v; if (!Floor(p.x, p.y, p.z)) return; float k = wide > 0.6f ? 0.8f : 0.5f;
+            foreach (var q in new[] { a, b, c, d }) { var e = Vector3.Lerp(p, q, k); if (!Floor(e.x, p.y, e.z)) return; }
+            var up = Vector3.up * Roll(0.005f, 0.012f); Of(p).Quad(a + up, b + up, c + up, d + up, Vector3.up, cell, new Rect4(uv.X0, uv.Y1, uv.X1, uv.Y0), alpha, rough, tint);
+        }
+
+        private void Strip(Vector3 foot, Vector3 wall, float w, float d, float alpha)
+        {
+            var along = Vector3.Cross(Vector3.up, wall) * w / 2; for (int k = -1; k <= 1; k += 2) { var e = foot + along * k * 0.95f; if (!Floor(e.x + wall.x * d, foot.y, e.z + wall.z * d) || At(e - wall * 0.03f + Vector3.up * 0.1f) == null) return; }
+            float u = Roll(0, 0.4f); var up = Vector3.up * Roll(0.005f, 0.009f); Of(foot).Quad(foot - along + up, foot + along + up, foot + along + wall * d + up, foot - along + wall * d + up, Vector3.up, Foot, new Rect4(u, 0.98f, u + 0.55f, 0.2f), alpha, 0.95f, 0xffffff);
+        }
+
+        /// <summary>Escorrido, barro que sobe, cartaz e grafite, onde a parede é lisa e do tamanho.</summary>
+        private void Wall(Vector3 foot, Vector3 n, bool roofed, bool snow)
+        {
+            var s = At(foot + Vector3.up * 0.6f - n * 0.02f); if (s == null || s.S.Y < 1.6f || (Core.Materials.Get(s.Mat).Transparent ?? 0) > 0 || s.Mat.Contains("window") || s.Mat.Contains("glow")) return; var along = Vector3.Cross(n, Vector3.up);
+            void Hang(float w, float y0, float h, int cell, Rect4 uv, float alpha, float rough, int tint, float lean)
+            {
+                var turn = Quaternion.AngleAxis(lean, n); Vector3 mid = foot + Vector3.up * (y0 + h / 2), u = turn * along * w / 2, v = turn * Vector3.up * h / 2;
+                for (int k = 0; k < 5; k++) { var q = k == 4 ? mid : mid + u * (k % 2 * 2 - 1) * 0.96f + v * (k / 2 * 2 - 1) * 0.96f; var on = At(q - n * 0.02f); if (on == null || At(q + n * 0.03f) != null || (Core.Materials.Get(on.Mat).Transparent ?? 0) > 0 || on.Mat.Contains("window")) return; }
+                mid += n * Roll(0.004f, 0.009f); Of(foot).Quad(mid - u - v, mid + u - v, mid + u + v, mid - u + v, n, cell, new Rect4(uv.X0, uv.Y1, uv.X1, uv.Y0), alpha, rough, tint);
+            }
+            float top = s.P.Y + s.S.Y / 2 - foot.y; bool plain = !s.Mat.Contains("wood") && !s.Mat.Contains("crate");
+            if (Chance(roofed ? 0.16f : 0.34f)) Hang(Roll(1.2f, 2.2f), 0, Mathf.Min(top, Roll(0.8f, 1.7f)), Rise, new Rect4(0, 0.1f, 1, 1), roofed ? 0.45f : 0.75f, 0.9f, 0xffffff, 0);
+            if (top > 2 && Chance(roofed ? 0.08f : 0.24f)) { float h = Mathf.Min(top, Roll(1.4f, 2.6f)); Hang(Roll(1f, 2f), Mathf.Min(top - h, 6), h, Drip, Rect4.All, roofed ? 0.4f : 0.7f, 0.85f, 0xffffff, 0); }
+            if (!plain || snow) return;
+            if (!roofed && Chance(0.05f)) { int k = _dice.Next(8); var c = Sub(2, k % 4); Hang(Roll(1.3f, 2.1f), Roll(0.5f, 1f), Roll(1.2f, 1.5f), Tag + k / 4, c, 0.85f, 0.6f, 0xffffff, Roll(-5, 5)); }
+            else if (Chance(roofed ? 0.02f : 0.07f)) for (int k = _dice.Next(1, 4), at = 0; k > 0; k--, at++) { int b = _dice.Next(8); var keep = foot; foot += along * (at * 0.62f + Roll(-0.03f, 0.03f)); if (At(foot + Vector3.up - n * 0.02f) == s) Hang(0.56f, 1.05f + Roll(-0.05f, 0.05f), 1.05f, Bill, new Rect4(b % 4 * 0.25f, b / 4 * 0.5f, b % 4 * 0.25f + 0.25f, b / 4 * 0.5f + 0.5f), 1, 0.75f, 0xd8d4cc, Roll(-2.5f, 2.5f)); foot = keep; }
+        }
+
+        /// <summary>Lata, garrafa, tijolo e sarrafo, em volume de verdade.</summary>
+        private void Junk(Vector3 p, bool rough)
+        {
+            if (!Floor(p.x, p.y, p.z)) return; int kind = _dice.Next(rough ? 5 : 3); float ry = Roll(0, 6.28f); Solid S(float x, float y, float z, float w, float h, float d, SolidShape f, float rx = 0, float rz = 0) => new Solid { Shape = f, P = new Vec3(-(p.x + x), p.y + y, p.z + z), S = new Vec3(w, h, d), Ry = ry, Rx = rx, Rz = rz };
+            const float Lie = Mathf.PI / 2;
+            if (kind < 2) { var k = Kit(p, true); k.Tint = new[] { 0xb03028, 0x2f5f8c, 0xc9c9c4, 0x3c7a48, 0xd09a30 }[_dice.Next(5)]; bool up = Chance(0.35f); k.Add(up ? S(0, 0.06f, 0, 0.066f, 0.12f, 0.066f, SolidShape.Cyl) : S(0, 0.033f, 0, 0.066f, 0.12f, 0.066f, SolidShape.Cyl, 0, Lie), 0, null); return; }
+            var o = Kit(p, false);
+            if (kind == 2) { o.Tint = Chance(0.5f) ? 0x2c4a2a : 0x4a2c16; o.Add(S(0, 0.034f, 0, 0.068f, 0.19f, 0.068f, SolidShape.Cyl, 0, Lie), 0, null); var d = Map.Turn(ry) * new Vector3(0.14f, 0, 0); o.Add(S(d.x, 0.034f, d.z, 0.028f, 0.09f, 0.028f, SolidShape.Cyl, 0, Lie), 0, null); }
+            else if (kind == 3) for (int k = _dice.Next(1, 5); k > 0; k--) { ry = Roll(0, 6.28f); o.Tint = Chance(0.6f) ? 0x8a4c38 : 0x8d8a82; o.Add(S(Roll(-0.35f, 0.35f), 0.03f, Roll(-0.35f, 0.35f), Roll(0.08f, 0.2f), 0.06f, 0.1f, SolidShape.Box, 0, Roll(-0.06f, 0.06f)), 0, null); }
+            else for (int k = _dice.Next(1, 3); k > 0; k--) { ry += Roll(-0.5f, 0.5f); o.Tint = Chance(0.5f) ? 0x7a6448 : 0x5c4a36; o.Add(S(Roll(-0.1f, 0.1f), 0.012f + k * 0.018f, Roll(-0.1f, 0.1f), Roll(0.5f, 1.1f), 0.022f, 0.09f, SolidShape.Box), 0, null); }
+        }
+
+        private Patch Of(Vector3 p) { var k = (Mathf.FloorToInt(p.x / Region), Mathf.FloorToInt(p.z / Region)); if (!_flat.TryGetValue(k, out var m)) _flat[k] = m = new Patch(); return m; }
+        private MeshKit Kit(Vector3 p, bool metal) { var k = (Mathf.FloorToInt(p.x / Region), Mathf.FloorToInt(p.z / Region), metal); if (!_junk.TryGetValue(k, out var m)) _junk[k] = m = new MeshKit(); return m; }
+
+        /// <summary>Pedaço da célula, 0 a 1, com Y para baixo como na folha.</summary>
+        private readonly struct Rect4 { public readonly float X0, Y0, X1, Y1; public Rect4(float x0, float y0, float x1, float y1) { X0 = x0; Y0 = y0; X1 = x1; Y1 = y1; } public static readonly Rect4 All = new Rect4(0, 0, 1, 1); }
+
+        private sealed class Patch
+        {
+            private readonly List<Vector3> _pos = new List<Vector3>(), _nor = new List<Vector3>(); private readonly List<Vector2> _uv = new List<Vector2>(); private readonly List<Vector4> _look = new List<Vector4>(); private readonly List<Color32> _dye = new List<Color32>(); private readonly List<int> _idx = new List<int>();
+            /// <summary>a, b, c, d em volta; o canto a leva (X0, Y0) e o c, (X1, Y1).</summary>
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, int cell, Rect4 r, float alpha, float rough, int tint)
+            {
+                int i = _pos.Count; _pos.Add(a); _pos.Add(b); _pos.Add(c); _pos.Add(d); var dye = new Color32((byte)(tint >> 16), (byte)(tint >> 8), (byte)tint, 255); Vector2 U(float x, float y) => new Vector2((cell % 4 + Mathf.Lerp(0.006f, 0.994f, x)) / 4, 1 - (cell / 4 + Mathf.Lerp(0.006f, 0.994f, y)) / 4);
+                _uv.Add(U(r.X0, r.Y0)); _uv.Add(U(r.X1, r.Y0)); _uv.Add(U(r.X1, r.Y1)); _uv.Add(U(r.X0, r.Y1)); for (int k = 0; k < 4; k++) { _nor.Add(n); _look.Add(new Vector4(alpha, rough, 0, 0)); _dye.Add(dye); }
+                bool ok = Vector3.Dot(Vector3.Cross(b - a, c - a), n) > 0; _idx.Add(i); _idx.Add(ok ? i + 1 : i + 2); _idx.Add(ok ? i + 2 : i + 1); _idx.Add(i); _idx.Add(ok ? i + 2 : i + 3); _idx.Add(ok ? i + 3 : i + 2);
+            }
+            public Mesh Bake()
+            {
+                var m = new Mesh { name = "sujeira", hideFlags = HideFlags.DontSave, indexFormat = _pos.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+                m.SetVertices(_pos); m.SetNormals(_nor); m.SetUVs(0, _uv); m.SetUVs(3, _look); m.SetColors(_dye); m.SetTriangles(_idx, 0); m.RecalculateTangents(); m.RecalculateBounds(); m.UploadMeshData(true); return m;
+            }
+        }
+    }
+}

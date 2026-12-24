@@ -75,5 +75,6 @@ Só entra conteúdo CC0 ou próprio. Uma linha por item: item, autor, link, lice
 | Item | Autor | Link | Licença |
 |---|---|---|---|
 | Fumaça, jato, explosão, marcas, ruídos, chama de cano e halo (`Render/Textures/Fx`) | Próprio, gerado por `tools/unity/fx` | - | Própria |
+| Sujeira e lixo (`Render/Textures/Fx/grime.png`, montado por `tools/unity/art/grime.py`): AsphaltDamage001, AsphaltDamageSet001, AsphaltDamageSet002, CardboardSet001, ChewingGum001, GraffitiSet001, LeafSet014, LeafSet019, LeafSet022, Leaking004, Leaking008, Leaking010A, Leaking013A, Leaking016A, TireTracks001; cartazes e papéis próprios | ambientCG | https://ambientcg.com | CC0 1.0 |
 | kloofendal_48d_partly_cloudy_puresky (`Render/Dev/Textures/sky_day.hdr`, cena de demonstração) | Poly Haven | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 1.0 |
 | hangar_concrete_floor, red_brick_03, wood_planks_grey, blue_metal_plate, concrete_wall_008, asphalt_02 (`Render/Dev/Textures`, cópias em 1K) | Poly Haven | https://polyhaven.com | CC0 1.0 |
