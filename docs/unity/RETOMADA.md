@@ -14,7 +14,7 @@ Pausado a pedido do dono, para trocar de conta. Tudo commitado em `feat/unity-mi
 
 ## Depois
 
-Feitos nas regras, faltando conferir em jogo: clima, Conquista, táticas e jeitos dos bots, carregamento inicial. A fazer: Vila na montanha (em andamento) e Base na neve, e os outros 6 mapas; céu, reflexos, destruição e opções gráficas. Os pedidos estão em [DECISOES.md](DECISOES.md).
+Feitos nas regras, faltando conferir em jogo: clima, Conquista, táticas e jeitos dos bots, carregamento inicial. A fazer: Vila na montanha (em andamento) e Base na neve, e os outros 6 mapas; conferir na Unity a destruição, as opções gráficas (detalhe, sombras, reflexos), a sombra de nuvem e o clarão do sol. Os pedidos estão em [DECISOES.md](DECISOES.md).
 
 ## Regras de trabalho
 
