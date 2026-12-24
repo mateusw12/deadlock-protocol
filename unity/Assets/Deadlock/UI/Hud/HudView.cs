@@ -21,7 +21,7 @@ namespace Deadlock.UI
         // mira
         readonly VisualElement _cross, _hit, _scope, _low, _blind, _shock; readonly VisualElement[] _arms = new VisualElement[4]; readonly VisualElement _dot = Kit.Box("cross-dot").Ghost(); readonly Hurt[] _hurt = new Hurt[4]; readonly HitMark _hitMark = new HitMark();
         // avisos
-        readonly VisualElement _prompt, _banner, _goal, _feed = Kit.Box("feed").Ghost(), _notes = Kit.Box("notes").Ghost(); readonly Label _promptKey = Kit.Txt("", "keycap"), _promptText = Kit.Txt("", "prompt-text"), _bannerTitle = Kit.Txt("", "banner-title"), _bannerSub = Kit.Txt("", "banner-sub"), _goalText = Kit.Txt("", "goal-now"), _goalSide = Kit.Txt("", "goal-side"), _clock = Kit.Txt("", "goal-clock"), _fpsText = Kit.Txt("", "fps");
+        readonly VisualElement _prompt, _banner, _feed = Kit.Box("feed").Ghost(), _notes = Kit.Box("notes").Ghost(); readonly Label _promptKey = Kit.Txt("", "keycap"), _promptText = Kit.Txt("", "prompt-text"), _bannerTitle = Kit.Txt("", "banner-title"), _bannerSub = Kit.Txt("", "banner-sub"), _fpsText = Kit.Txt("", "fps");
         readonly Rail _promptRail = new Rail("prompt-rail") { Smooth = true }; readonly KillLine[] _kills = new KillLine[5]; readonly NoteLine[] _noteLines = new NoteLine[4]; int _killAt, _noteAt;
 
         float _hitT, _bannerT, _flashT, _flash, _veil, _shockT, _shockK, _painT; int _hpWas = -1, _fpsN; float _fpsT, _fpsMax; WeaponId _gunWas = (WeaponId)(-1); GrenadeId _nadeWas; bool _holdWas, _shieldWas;
@@ -49,12 +49,11 @@ namespace Deadlock.UI
             slots.Add(belt); _tips = Kit.Box("throw-tips", _far, _near).Ghost(); _weapon = Kit.Box("weapon", slots, _tips, Kit.Box("gun", Kit.Box("gun-left", _gun, _reload), Kit.Box("ammo", _ammo, _reserve))).Ghost();
 
             _prompt = Kit.Box("prompt", Kit.Box("prompt-line", _promptKey, _promptText), _promptRail).Ghost(); _prompt.Show(false); _banner = Kit.Box("banner", _bannerTitle, _bannerSub).Ghost();
-            _goal = Kit.Box("goal", Kit.Box("node lit"), Kit.Box("goal-words", _goalText, Kit.Box("goal-row", _goalSide, _clock))).Ghost();
             for (int i = 0; i < _kills.Length; i++) { var k = new KillLine { By = Kit.Txt("", "kill-name"), Victim = Kit.Txt("", "kill-name"), How = Kit.Txt("", "kill-how"), Art = Kit.Picture(null, "kill-art"), Head = new Icon("head", "kill-head") }; k.El = Kit.Box("kill", k.By, k.Art, k.How, k.Head, k.Victim).Ghost(); k.El.Show(false); _kills[i] = k; _feed.Add(k.El); }
             for (int i = 0; i < _noteLines.Length; i++) { var n = new NoteLine { Text = Kit.Txt("", "note-text") }; n.El = Kit.Box("note", n.Text).Ghost(); n.El.Show(false); _noteLines[i] = n; _notes.Add(n.El); }
 
             var marks = BuildWorld(); BuildMatch();
-            _frame.With(Kit.Box("hud-tl", _mapBox, _goal).Ghost(), Kit.Box("hud-tc", _score).Ghost(), Kit.Box("hud-tr", _fpsText, _feed).Ghost(), Kit.Box("hud-bl", _purse, _vitals).Ghost(), Kit.Box("hud-br", _weapon).Ghost(), Kit.Box("hud-bc", _notes, _seen).Ghost());
+            _frame.With(Kit.Box("hud-tl", _mapBox).Ghost(), Kit.Box("hud-tc", _score).Ghost(), Kit.Box("hud-tr", _fpsText, _feed).Ghost(), Kit.Box("hud-bl", _purse, _vitals).Ghost(), Kit.Box("hud-br", _weapon).Ghost(), Kit.Box("hud-bc", _notes, _seen).Ghost());
             El.With(marks, _scope, _low, _shock, center, _frame, _prompt, _act, _banner, _fell, _blind, _end, _swap, _table); BuildBuy(); El.Add(_buy);
             El.RegisterCallback<GeometryChangedEvent>(e => { _w = El.layout.width; _h = El.layout.height; }); ui.Keys.Changed += Labels; Labels();
         }
@@ -97,16 +96,12 @@ namespace Deadlock.UI
 
             // interação
             bool use = s.Prompt != PromptKind.None && s.Act == PromptKind.None && s.Alive; if (_useOn != use) { _useOn = use; _prompt.Show(use); }
-            if (use) { if (_promptWas != s.Prompt || !ReferenceEquals(_promptLabel, s.PromptLabel)) { _promptWas = s.Prompt; _promptLabel = s.PromptLabel; _promptText.text = s.Prompt switch { PromptKind.Hold => Text.Get("hud.hold", s.PromptLabel), PromptKind.Plant => Text.Get("hud.plant"), PromptKind.Defuse => Text.Get("hud.defuse"), _ => s.PromptLabel ?? "" }; } _fTap.Set(_prompt, "tap", s.Prompt == PromptKind.Tap); _promptRail.Value = s.PromptProgress; }
-
-            // objetivo da campanha
-            bool goal = s.Mode == PlayMode.Campaign && !string.IsNullOrEmpty(s.Objective); if (_goalOn != goal || _goalFirst) { _goalFirst = false; _goalOn = goal; _goal.Show(goal); }
-            if (goal) { _goalText.Set(s.Objective); _goalSide.Set(s.ObjectiveSeconds > 0 ? Num.Clock(Mathf.Ceil(s.ObjectiveSeconds)) : s.ObjectiveTotal > 1 ? Num.Of(s.ObjectiveDone, s.ObjectiveTotal) : ""); _clock.Set(Num.Clock(s.Time)); }
+            if (use) { if (_promptWas != s.Prompt || !ReferenceEquals(_promptLabel, s.PromptLabel)) { _promptWas = s.Prompt; _promptLabel = s.PromptLabel; _promptText.text = s.Prompt switch { PromptKind.Plant => Text.Get("hud.plant"), PromptKind.Defuse => Text.Get("hud.defuse"), _ => s.PromptLabel ?? "" }; } _fTap.Set(_prompt, "tap", s.Prompt == PromptKind.Tap); _promptRail.Value = s.PromptProgress; }
 
             for (int i = 0; i < _hurt.Length; i++) if (_hurt[i].On) { Vector3 d = _hurt[i].From - s.Pos; _hurt[i].El.style.rotate = new Rotate(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg - s.Yaw); }
             _fDown.Set(_frame, "down", !s.Alive); World(in s); Match(in s); BuyFrame();
         }
-        bool _scopeOn = true, _useOn, _goalOn, _goalFirst = true; PromptKind _promptWas; string _promptLabel; Flag _fBlade2;
+        bool _scopeOn = true, _useOn; PromptKind _promptWas; string _promptLabel; Flag _fBlade2;
 
         void PaintSlot(Slot q, WeaponId id, bool shield, bool on)
         {
@@ -153,8 +148,10 @@ namespace Deadlock.UI
         public void Note(string text) { var n = _noteLines[_noteAt++ % _noteLines.Length]; n.Text.text = text; n.T = 2.6f; n.El.Show(true); n.El.BringToFront(); }
         public void Kill(in KillNote e)
         {
-            var k = _kills[_killAt++ % _kills.Length]; bool own = e.By != null && e.ByOurs == e.VictimOurs, fell = e.By == null; string mine = _squad == SquadId.Police ? "police" : "rust", other = _squad == SquadId.Police ? "rust" : "police";
-            k.By.text = e.By ?? ""; k.By.Show(!fell); k.Victim.text = e.Victim; Side(k.By, e.ByOurs); Side(k.Victim, e.VictimOurs); void Side(Label l, bool ours) { l.EnableInClassList(mine, ours); l.EnableInClassList(other, !ours); }
+            var k = _kills[_killAt++ % _kills.Length]; bool solo = _modeWas == PlayMode.FreeForAll, own = !solo && e.By != null && e.ByOurs == e.VictimOurs, fell = e.By == null; string mine = _squad == SquadId.Police ? "police" : "rust", other = _squad == SquadId.Police ? "rust" : "police";
+            k.By.text = e.By ?? ""; k.By.Show(!fell); k.Victim.text = e.Victim;
+            if (solo) { Colour(k.By, e.BySquad); Colour(k.Victim, e.VictimSquad); } else { Side(k.By, e.ByOurs); Side(k.Victim, e.VictimOurs); }
+            void Side(Label l, bool ours) { l.EnableInClassList(mine, ours); l.EnableInClassList(other, !ours); }
             var art = Look.Shape(Look.Id(e.Cause)); k.Art.Show(art != null && !fell); if (art != null) Kit.SetPicture(k.Art, art); k.Art.EnableInClassList("small", e.Cause.Grenade != GrenadeId.None); string how = own ? Text.Get("kill.friendly") : e.Cause.Bomb ? Text.Get("kill.bomb") : fell ? Text.Get("kill.fell") : null;
             k.How.text = how ?? ""; k.How.Show(how != null); k.Head.Show(e.Head); k.El.EnableInClassList("me", e.ByMe || e.VictimMe); k.El.style.opacity = 1; k.T = 6; k.El.Show(true); k.El.SendToBack();
         }

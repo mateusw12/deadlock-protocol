@@ -36,11 +36,11 @@ namespace Deadlock.UI
 
         public static UiRoot Create(IUiHost host)
         {
-            if (I != null) Destroy(I.gameObject);
+            if (I != null) { if (Application.isPlaying) Destroy(I.gameObject); else DestroyImmediate(I.gameObject); }
             var assets = Resources.Load<UiAssets>("DeadlockUi/Assets"); if (assets == null) throw new InvalidOperationException("Falta Resources/DeadlockUi/Assets.asset. Rode Deadlock > Interface > Montar recursos.");
-            var go = new GameObject("Deadlock UI"); go.SetActive(false);
+            var go = new GameObject("Deadlock UI"); go.SetActive(false); if (!Application.isPlaying) go.hideFlags = HideFlags.DontSave;
             var ui = go.AddComponent<UiRoot>(); I = ui; ui.Host = host; ui._doc = go.AddComponent<UIDocument>(); ui.Panel = ui._doc.panelSettings = assets.Panel;
-            Text.Language = host.Settings.Language; Look.Learn(host.Shop); ui.Keys = new UiKeys(assets.Input); ui.Keys.Load(host.Settings.Bindings);
+            Text.Language = host.Settings.Language; Look.Learn(host.Items); ui.Keys = new UiKeys(assets.Input); ui.Keys.Load(host.Settings.Bindings);
             go.SetActive(true); if (Application.isPlaying) DontDestroyOnLoad(go);
             ui.Build(assets); return ui;
         }
@@ -82,6 +82,9 @@ namespace Deadlock.UI
             if (_stack[_stack.Count - 1].Back()) Play(UiCue.Back);
         }
 
+        /// <summary>Devolve o foco à tela de cima, se ele não pegou antes do primeiro layout.</summary>
+        internal void Refocus() { if (_stack.Count == 0) return; var s = _stack[_stack.Count - 1]; if (!(Root.focusController?.focusedElement is VisualElement f && s.El.Contains(f))) Focusing.First(s.El, s.First); }
+
         // ---- pilha
         internal void Open(Screen s) { while (_stack.Count > 0) Drop(); Push(s); }
         internal void Push(Screen s)
@@ -103,22 +106,19 @@ namespace Deadlock.UI
         public void ShowGame() { while (_stack.Count > 0) Drop(); Hud.Covered(false); Hud.Show(true); Root.focusController?.focusedElement?.Blur(); }
         public void ShowSplash() => Open(new SplashScreen());
         public void ShowMenu() { Hud.Show(false); Open(new MenuScreen()); }
-        public void ShowCampaign(int level = -1) { Hud.Show(false); Open(new CampaignScreen(level)); }
-        public void ShowBombSetup() { Hud.Show(false); Open(new SetupScreen(Host.LastBomb.Clone())); }
-        public void ShowMatchSetup() { Hud.Show(false); Open(new SetupScreen(Host.LastMatch.Clone(), false)); }
+        /// <summary>Montar a partida. Sem modo, abre o da última jogada.</summary>
+        public void ShowSetup(PlayMode? mode = null) { Hud.Show(false); Open(new SetupScreen((mode.HasValue ? Host.LastOf(mode.Value) : Host.LastMatch).Clone(), false)); }
         /// <summary>Carregamento. Depois: LoadProgress e, no fim, LoadReady; a pessoa começa e vem Host.Resume.</summary>
         public void ShowLoading(LoadingVm vm) { Hud.Show(false); Hud.Reset(); var s = new LoadingScreen(vm); Open(s); _loading = s; }
         public void LoadProgress(float k, string what = null) => _loading?.Progress(k, what);
         public void LoadReady() => _loading?.Ready();
         public void ShowPause(PauseVm vm) => Open(new PauseScreen(vm));
-        public void ShowEnd(CampaignEndVm vm) { Hud.Show(false); Open(new CampaignEndScreen(vm)); }
         public void ShowEnd(MatchEndVm vm) { Hud.Show(false); Open(new MatchEndScreen(vm)); }
-        public void ShowEnd(BombEndVm vm) { Hud.Show(false); Open(new BombEndScreen(vm)); }
+        public void ShowEnd(RoundsEndVm vm) { Hud.Show(false); Open(new RoundsEndScreen(vm)); }
         public void ShowRoom(RoomVm vm) { Hud.Show(false); Open(new RoomScreen(vm)); }
         public void RoomLost() { Hud.Show(false); Open(new LanScreen()); Problem(Text.Get("lan.lost"), Text.Get("lan.lost.text"), null, null); }
         public void LoadFailed(Action retry) => Problem(Text.Get("problem.level"), Text.Get("problem.level.text"), Text.Get("problem.retry"), retry);
         internal void OpenLan() => Open(new LanScreen());
-        internal void OpenShop(Action back) => Open(new ShopScreen(back));
         internal void OpenSettings(string tab = null) => Push(new SettingsScreen(tab));
         internal void OpenCredits() => Push(new CreditsScreen());
 

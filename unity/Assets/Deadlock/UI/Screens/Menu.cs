@@ -29,19 +29,22 @@ namespace Deadlock.UI
     {
         public MenuScreen()
         {
-            var c = Host.Campaign; int next = Mathf.Min(c.Completed, c.Levels.Count - 1); bool done = c.Completed >= c.Levels.Count; var level = c.Levels[next]; var bomb = Host.LastBomb; var match = Host.LastMatch;
+            var setup = Host.Setup; var last = Host.LastMatch; var level = setup.Levels[Mathf.Clamp(last.Level, 0, setup.Levels.Count - 1)];
             Button Item(string key, Action run, string sub = null, string cls = null) => Kit.Press(run, "item " + cls, Kit.Box("node"), Kit.Txt(Text.Get(key), "item-name"), sub == null ? null : Kit.Txt(sub, "item-sub"));
-            First = Item("menu.bomb", Ui.ShowBombSetup, Text.Get("menu.bomb.sub", Text.LevelName(c.Levels[bomb.Level])), "main");
+            First = Item("menu.play", () => Ui.ShowSetup(), Text.Name(last.Mode) + ", " + Text.LevelName(level) + ", " + Text.Sizes(last).ToLowerInvariant(), "main");
             var list = Kit.Box("menu-list", new Rail("menu-rail", 0, true), First,
-                Item("menu.free", Ui.ShowMatchSetup, Text.Get("menu.free.sub", match.PerTeam, Text.LevelName(c.Levels[match.Level]))),
-                Item("menu.campaign", () => Ui.ShowCampaign(), done ? Text.Get("menu.campaign.done") : Text.Get("menu.campaign.sub", Text.LevelName(level))),
                 Item("menu.lan", Ui.OpenLan, Text.Get("menu.lan.sub"), "last"),
-                Item("menu.shop", () => Ui.OpenShop(Ui.ShowMenu), null, "minor"), Item("menu.settings", () => Ui.OpenSettings(), null, "minor"), Item("menu.credits", Ui.OpenCredits, null, "minor"),
+                Item("menu.settings", () => Ui.OpenSettings(), null, "minor"), Item("menu.credits", Ui.OpenCredits, null, "minor"),
                 Item("menu.quit", () => Ui.Confirm(Text.Get("menu.quit.title"), Text.Get("menu.quit.text"), Text.Get("menu.quit.yes"), Host.QuitGame), null, "minor"));
-            var stops = Kit.Box("strip-stops");
-            for (int i = 0; i < c.Levels.Count; i++) { int k = i; string s = i < c.Completed ? "done" : i == c.Completed ? "open" : "locked"; stops.Add(Kit.Press(() => Ui.ShowCampaign(k), "strip-stop " + s, Kit.Box("node", s == "done" ? new Icon("check") : s == "locked" ? new Icon("lock") : null), Kit.Txt(Text.LevelName(c.Levels[i]), "strip-name"))); }
-            var strip = Kit.Box("strip", Kit.Txt(Text.Get("menu.story"), "strip-story"), Kit.Box("strip-line", new Rail("strip-rail", c.Levels.Count > 1 ? Mathf.Clamp01((float)c.Completed / (c.Levels.Count - 1)) : 1), stops));
-            El = Kit.Box("menu", Kit.Backdrop(Host.Photo(level.Id)), Kit.Box("menu-body", Kit.Box("menu-left", Kit.Box("menu-title", Kit.Txt("Deadlock", "title"), Kit.Txt("Protocol", "title second")).Ghost(), list), Kit.Box("menu-right", Kit.Money(c.Credits, "big"), Kit.Box("grow").Ghost(), strip)));
+            var stops = Kit.Box("strip-stops"); int at = 0, n = setup.Modes.Count;
+            for (int i = 0; i < n; i++)
+            {
+                var m = setup.Modes[i]; if (m.Mode == last.Mode) at = i; string state = !m.Available ? "locked" : m.Mode == last.Mode ? "open" : "free";
+                var stop = Kit.Press(() => Ui.ShowSetup(m.Mode), "strip-stop " + state, Kit.Box("node", m.Available ? null : new Icon("lock")), Kit.Txt(Text.Name(m.Mode), "strip-name"), m.Available ? null : Kit.Txt(Text.Get("mode.soon"), "strip-note"));
+                stop.SetEnabled(m.Available); stops.Add(stop);
+            }
+            var strip = Kit.Box("strip", Kit.Txt(Text.Get("menu.modes"), "strip-story"), Kit.Box("strip-line", new Rail("strip-rail", n > 1 ? (float)at / (n - 1) : 1), stops));
+            El = Kit.Box("menu", Kit.Backdrop(Host.Photo(level.Id)), Kit.Box("menu-body", Kit.Box("menu-left", Kit.Box("menu-title", Kit.Txt("Deadlock", "title"), Kit.Txt("Protocol", "title second")).Ghost(), list), Kit.Box("menu-right", Kit.Box("grow").Ghost(), strip)));
         }
     }
 
@@ -68,30 +71,4 @@ namespace Deadlock.UI
         public override bool Back() { Ui.Pop(); return true; }
     }
 
-    sealed class CampaignScreen : Screen
-    {
-        readonly VisualElement _detail = Kit.Box("camp-detail"); readonly List<Button> _stops = new List<Button>(); readonly CampaignVm _c; Button _play; int _at = -1;
-        public CampaignScreen(int wanted)
-        {
-            _c = Host.Campaign; var map = Kit.Box("camp-map", new LineMap(_c.Completed)); int start = wanted >= 0 ? wanted : Mathf.Min(_c.Completed, _c.Levels.Count - 1);
-            for (int i = 0; i < _c.Levels.Count && i < LineMap.Stops.Length; i++)
-            {
-                int k = i; var l = _c.Levels[i]; string st = i < _c.Completed ? "done" : i == _c.Completed ? "open" : "locked"; var plan = new PlanView("stop-plan").Set(Host.Plan(l.Id), false);
-                var b = Kit.Press(() => { Select(k); if (_play.enabledSelf) _play.Focus(); }, "stop " + st + (LineMap.Stops[i].y < 250 ? " up" : " down"), plan, Kit.Box("node", st == "done" ? new Icon("check") : st == "locked" ? new Icon("lock") : null), Kit.Txt(Text.LevelName(l), "stop-name"));
-                b.style.left = Length.Percent(LineMap.Stops[i].x / 10); b.style.top = Length.Percent(LineMap.Stops[i].y / 6.2f); b.RegisterCallback<FocusEvent>(e => Select(k)); _stops.Add(b); map.Add(b);
-            }
-            El = Kit.Box("campaign", Kit.Header(Text.Get("menu.campaign"), Ui.ShowMenu, Kit.Txt(Text.Get("campaign.count", _c.Completed, _c.Levels.Count), "head-note"), Kit.Money(_c.Credits, "big"), Kit.Btn(Text.Get("menu.shop"), () => Ui.OpenShop(() => Ui.ShowCampaign(_at)))), Kit.Box("camp-body", map, _detail));
-            First = _stops[start]; Select(start);
-        }
-        void Select(int i)
-        {
-            if (_at == i) return; _at = i; for (int k = 0; k < _stops.Count; k++) _stops[k].EnableInClassList("sel", k == i);
-            var l = _c.Levels[i]; bool open = i <= _c.Completed; _detail.Clear();
-            _play = Kit.Btn(Text.Get(i < _c.Completed ? "campaign.again" : "campaign.play"), () => Host.StartLevel(i), "primary wide"); _play.SetEnabled(open);
-            var goals = Kit.Box("goals"); for (int g = 0; g < l.Objectives.Length; g++) goals.Add(Kit.Box("goal-line", Kit.Txt((g + 1).ToString(), "goal-n"), Kit.Txt(Text.Or("level." + l.Id + ".goal" + g, l.Objectives[g]), "goal-text")));
-            _detail.With(Kit.Box("camp-photo", Kit.Picture(Host.Photo(l.Id), "fill"), Kit.Sign(l)), Kit.Txt(open ? Text.Or("level." + l.Id + ".brief", l.Briefing) : Text.Get("campaign.locked", Text.LevelName(_c.Levels[Mathf.Max(0, i - 1)])), "body"), open ? goals : null, Kit.Box("grow"),
-                Kit.Box("facts", Kit.Box("fact", Kit.Txt(Text.Get("campaign.reward"), "fact-name"), Kit.Money(l.Reward)), l.BestTime > 0 ? Kit.Fact(Text.Get("campaign.time"), Num.Clock(l.BestTime)) : null, l.BestTime > 0 ? Kit.Fact(Text.Get("campaign.accuracy"), Num.Pct(l.BestAccuracy)) : null), _play);
-        }
-        public override bool Back() { Ui.ShowMenu(); return true; }
-    }
 }

@@ -10,7 +10,7 @@ namespace Deadlock.UI
         /// <summary>Dentro deste raio o ponto já está à vista e a placa dele só atrapalha.</summary>
         const float NearSite = 6;
         VisualElement _mapBox, _mapImg, _mapMe; readonly VisualElement[] _blips = new VisualElement[20], _eyes = new VisualElement[8]; readonly Flag[] _blipRival = new Flag[20]; readonly bool[] _blipOn = new bool[20], _eyeOn = new bool[8]; readonly Rail[] _eyeRails = new Rail[8];
-        readonly VisualElement[] _pins = new VisualElement[3]; VisualElement _goalPin; readonly Mate[] _mates = new Mate[8]; readonly Post[] _posts = new Post[4]; PlanVm _plan; Matrix4x4 _vp; Vector3 _eye; bool _hasCam; readonly bool[] _pinOn = { true, true, true, true }; readonly Flag[] _pinHot = new Flag[2];
+        readonly VisualElement[] _pins = new VisualElement[3]; readonly Mate[] _mates = new Mate[8]; readonly Post[] _posts = new Post[3]; PlanVm _plan; Matrix4x4 _vp; Vector3 _eye; bool _hasCam; readonly bool[] _pinOn = { true, true, true }; readonly Flag[] _blipRust = new Flag[20], _blipPolice = new Flag[20]; readonly Flag[] _pinHot = new Flag[2];
 
         sealed class Mate { public VisualElement El; public Label Name; public bool On; }
         /// <summary>Placa no mundo; fora da tela, fica presa à borda com uma seta.</summary>
@@ -20,11 +20,11 @@ namespace Deadlock.UI
         {
             _mapImg = Kit.Box("map-img").Ghost(); _mapImg.usageHints = UsageHints.DynamicTransform; _mapMe = new MapArrow(); _mapBox = Kit.Box("minimap", _mapImg).Ghost();
             for (int i = 0; i < _blips.Length; i++) { var b = Kit.Box("blip").Ghost(); b.usageHints = UsageHints.DynamicTransform; b.Show(false); _blips[i] = b; _mapBox.Add(b); }
-            for (int i = 0; i < 3; i++) { _pins[i] = Kit.Box("pin" + (i == 2 ? " bomb" : ""), i == 2 ? new Icon("bomb", "pin-icon") : (VisualElement)Kit.Txt(i == 0 ? "A" : "B")).Ghost(); _mapBox.Add(_pins[i]); } _goalPin = Kit.Box("goal-pin").Ghost(); _mapBox.With(_goalPin, _mapMe);
+            for (int i = 0; i < 3; i++) { _pins[i] = Kit.Box("pin" + (i == 2 ? " bomb" : ""), i == 2 ? new Icon("bomb", "pin-icon") : (VisualElement)Kit.Txt(i == 0 ? "A" : "B")).Ghost(); _mapBox.Add(_pins[i]); } _mapBox.Add(_mapMe);
             var marks = Kit.Box("marks").Ghost();
             for (int i = 0; i < _mates.Length; i++) { var n = Kit.Txt("", "mate-name"); var e = Kit.Box("mate", n, new Icon("down", "mate-tip")).Ghost(); e.usageHints = UsageHints.DynamicTransform; e.Show(false); _mates[i] = new Mate { El = e, Name = n }; marks.Add(e); }
             for (int i = 0; i < _eyes.Length; i++) { _eyeRails[i] = new Rail("eye-rail") { Smooth = true }; var e = Kit.Box("eye", new Icon("eye", "eye-icon"), _eyeRails[i]).Ghost(); e.usageHints = UsageHints.DynamicTransform; e.Show(false); _eyes[i] = e; marks.Add(e); }
-            for (int i = 0; i < _posts.Length; i++) { var far = Kit.Txt("", "post-far"); var arrow = Kit.Box("post-arrow", new Icon("up")).Ghost(); var e = Kit.Box("post" + (i == 3 ? " goal-post" : ""), arrow, Kit.Box("post-face", i == 2 ? new Icon("bomb") : i == 3 ? Kit.Box("node lit") : (VisualElement)Kit.Txt(i == 0 ? "A" : "B")), far).Ghost(); e.usageHints = UsageHints.DynamicTransform; e.Show(false); _posts[i] = new Post { El = e, Far = far, Arrow = arrow }; marks.Add(e); }
+            for (int i = 0; i < _posts.Length; i++) { var far = Kit.Txt("", "post-far"); var arrow = Kit.Box("post-arrow", new Icon("up")).Ghost(); var e = Kit.Box("post", arrow, Kit.Box("post-face", i == 2 ? new Icon("bomb") : (VisualElement)Kit.Txt(i == 0 ? "A" : "B")), far).Ghost(); e.usageHints = UsageHints.DynamicTransform; e.Show(false); _posts[i] = new Post { El = e, Far = far, Arrow = arrow }; marks.Add(e); }
             return marks;
         }
 
@@ -61,7 +61,7 @@ namespace Deadlock.UI
                 bool here = planted && q.BombSite == site; if (here) at = q.BombPos; float flat = Mathf.Sqrt((at.x - q.Pos.x) * (at.x - q.Pos.x) + (at.z - q.Pos.z) * (at.z - q.Pos.z));
                 if (hide || (planted && !here) || flat < (planted ? 2.5f : NearSite)) Put(p, false, default, false); else Put(p, true, at + Vector3.up * (planted ? 0.9f : 2.2f), here);
             }
-            Put(_posts[2], !hide && s.Bomb == BombWhere.Dropped && s.Attacking, s.BombPos + Vector3.up * 0.7f, true); Put(_posts[3], s.Mode == PlayMode.Campaign && s.HasGoal && !_scopeOn, s.Goal + Vector3.up * 0.4f, false);
+            Put(_posts[2], !hide && s.Bomb == BombWhere.Dropped && s.Attacking, s.BombPos + Vector3.up * 0.7f, true);
         }
         void Put(Post p, bool on, Vector3 at, bool hot)
         {
@@ -80,10 +80,10 @@ namespace Deadlock.UI
             int n = 0; for (int i = 0; s.Blips != null && i < s.BlipCount && n < _blips.Length; i++)
             {
                 At(s.Blips[i].Pos, out float x, out float y); if (Mathf.Abs(x) > half || Mathf.Abs(y) > half) continue; if (!_blipOn[n]) { _blipOn[n] = true; _blips[n].Show(true); }
-                _blips[n].style.translate = new Translate(half + x, half + y); _blipRival[n].Set(_blips[n], "rival", s.Blips[i].Enemy); n++;
+                _blips[n].style.translate = new Translate(half + x, half + y); bool solo = s.Mode == PlayMode.FreeForAll; _blipRival[n].Set(_blips[n], "rival", !solo && s.Blips[i].Enemy); _blipPolice[n].Set(_blips[n], "police", solo && s.Blips[i].Squad == SquadId.Police); _blipRust[n].Set(_blips[n], "rust", solo && s.Blips[i].Squad == SquadId.Rust); n++;
             }
             for (; n < _blips.Length; n++) if (_blipOn[n]) { _blipOn[n] = false; _blips[n].Show(false); }
-            bool bomb = s.Mode == PlayMode.Bomb, planted = s.Bomb == BombWhere.Planted; Pin(0, _pins[0], bomb, s.SiteA); Pin(1, _pins[1], bomb, s.SiteB); Pin(2, _pins[2], bomb && s.Bomb == BombWhere.Dropped && s.Attacking, s.BombPos); Pin(3, _goalPin, s.Mode == PlayMode.Campaign && s.HasGoal, s.Goal);
+            bool bomb = s.Mode == PlayMode.Bomb, planted = s.Bomb == BombWhere.Planted; Pin(0, _pins[0], bomb, s.SiteA); Pin(1, _pins[1], bomb, s.SiteB); Pin(2, _pins[2], bomb && s.Bomb == BombWhere.Dropped && s.Attacking, s.BombPos);
             _pinHot[0].Set(_pins[0], "hot", planted && s.BombSite == Core.Site.A); _pinHot[1].Set(_pins[1], "hot", planted && s.BombSite == Core.Site.B);
 
             void At(Vector3 p, out float x, out float y) { float dx = (p.x - me.x) * MapPx, dz = (p.z - me.z) * MapPx; x = dx * cos - dz * sin; y = -(dx * sin + dz * cos); }

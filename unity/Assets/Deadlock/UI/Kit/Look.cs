@@ -20,7 +20,7 @@ namespace Deadlock.UI
         public static Func<string, Texture2D> Silhouette;
 
         static readonly string[] WeaponIds = Lower<WeaponId>(), GrenadeIds = Lower<GrenadeId>(), GearIds = Lower<GearId>();
-        static readonly Dictionary<string, Texture2D> Small = new Dictionary<string, Texture2D>(), Large = new Dictionary<string, Texture2D>();
+        static readonly Dictionary<string, Texture2D> Small = new Dictionary<string, Texture2D>();
         static readonly Dictionary<string, string> Names = new Dictionary<string, string>();
 
         static string[] Lower<T>() where T : Enum { var v = (T[])Enum.GetValues(typeof(T)); var s = new string[v.Length]; for (int i = 0; i < v.Length; i++) s[i] = v[i].ToString().ToLowerInvariant(); return s; }
@@ -36,23 +36,20 @@ namespace Deadlock.UI
             t = Silhouette?.Invoke(id); if (t == null) t = Resources.Load<Texture2D>("DeadlockUi/Weapons/" + id);
             return Small[id] = t;
         }
-        public static Texture2D BigShape(string id) { if (!Large.TryGetValue(id, out var t)) Large[id] = t = Resources.Load<Texture2D>("DeadlockUi/WeaponsLarge/" + id); return t; }
         /// <summary>Esqueça as silhuetas guardadas (depois de trocar Silhouette).</summary>
-        public static void Forget() { Small.Clear(); Large.Clear(); }
+        public static void Forget() => Small.Clear();
 
-        /// <summary>UiRoot aprende os nomes pela loja do host.</summary>
-        internal static void Learn(ShopVm s)
+        /// <summary>UiRoot aprende os nomes pelo host.</summary>
+        internal static void Learn(IReadOnlyList<ItemVm> items)
         {
-            if (s == null) return;
-            foreach (var w in s.Weapons) Names[Id(w.Id)] = w.Name;
-            foreach (var g in s.Grenades) Names[Id(g.Id)] = g.Name;
-            foreach (var g in s.Gear) Names[Id(g.Id)] = g.Name;
+            if (items == null) return;
+            foreach (var i in items) Names[i.Id] = i.Name;
         }
         public static string NameOf(string id) => id == "kit" ? Text.Get("buy.kit") : id == "none" ? Text.Get("hud.empty") : Names.TryGetValue(id, out var n) ? n : id;
         public static string WeaponName(WeaponId id) => NameOf(Id(id));
         public static string GrenadeName(GrenadeId id) => NameOf(Id(id));
 
-        /// <summary>Ícone de proteção e de melhoria, que não têm silhueta.</summary>
-        public static string IconOf(string id) => id switch { "vest" => "vest", "military" => "helmet", "shield" => "riot", "kit" => "defuse", "reserve" => "belt", "armor" => "plates", "mobility" => "speed", "reload" => "cycle", "vitality" => "pulse", "stability" => "level", _ => null };
+        /// <summary>Ícone de proteção, que não tem silhueta.</summary>
+        public static string IconOf(string id) => id switch { "vest" => "vest", "military" => "helmet", "shield" => "riot", "kit" => "defuse", _ => null };
     }
 }

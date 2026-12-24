@@ -62,7 +62,7 @@ namespace Deadlock.UI
         void BuyFrame() { if (!Buying) return; if (_bvm == null || !_bvm.Open) { CloseBuy(); return; } if (_bver != _bvm.Version) PaintBuy(); }
         void PaintBuy()
         {
-            var v = _bvm; _bver = v.Version; _buyRound.text = v.Bomb ? Text.Get(v.Attacking ? "buy.attack" : "buy.defend", v.Round) : Text.Get("menu.free"); _buyMoney.text = Num.Fmt(v.Money);
+            var v = _bvm; _bver = v.Version; _buyRound.text = v.Bomb ? Text.Get(v.Attacking ? "buy.attack" : "buy.defend", v.Round) : Text.Get("menu.play"); _buyMoney.text = Num.Fmt(v.Money);
             foreach (var list in _rack) foreach (var g in list)
             {
                 int at = -1; for (int i = 0; i < v.Offers.Count; i++) if (v.Offers[i].Id == g.Id) at = i; g.El.Show(at >= 0); if (at < 0) continue; var o = v.Offers[at]; bool sold = o.Block == BuyBlock.Owned;

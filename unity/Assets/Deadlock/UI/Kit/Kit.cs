@@ -36,9 +36,9 @@ namespace Deadlock.UI
         public static VisualElement Picture(Texture t, string cls) { var e = Box("photo " + cls).Ghost(); SetPicture(e, t); return e; }
         public static void SetPicture(VisualElement e, Texture t) => e.style.backgroundImage = t switch { Texture2D a => new StyleBackground(Background.FromTexture2D(a)), RenderTexture r => new StyleBackground(Background.FromRenderTexture(r)), _ => new StyleBackground(StyleKeyword.None) };
         /// <summary>Foto de fundo de tela, com o véu que garante a leitura à esquerda e embaixo.</summary>
-        public static VisualElement Backdrop(Texture t) => Box("backdrop", Picture(t, "backdrop-photo"), Box("veil-left").Ghost(), Box("veil-bottom").Ghost()).Ghost();
+        public static VisualElement Backdrop(Texture t) => Box("backdrop", Picture(t, "backdrop-photo"), new Veil("veil-left", false), new Veil("veil-bottom", true)).Ghost();
 
-        /// <summary>Placa de parada: lâmpada, nome e lugar.</summary>
+        /// <summary>Placa do cenário: nome e lugar.</summary>
         public static VisualElement Sign(LevelVm l, string cls = null) => Box("sign " + cls, Txt(Text.LevelName(l), "sign-name"), Txt(Text.LevelPlace(l), "sign-place")).Ghost();
         public static VisualElement Money(int n, string cls = null) => Box("money " + cls, new Icon("money"), Txt(Num.Fmt(n), "money-n")).Ghost();
         public static VisualElement KeyCap(string key, string what) => Box("keyhint", Txt(key, "keycap"), what == null ? null : Txt(what, "keyhint-text")).Ghost();
@@ -46,6 +46,32 @@ namespace Deadlock.UI
         public static VisualElement Header(string title, Action back, params VisualElement[] right) => Box("head", Back(back), Txt(title, "h1"), Box("grow").Ghost()).With(right);
         public static VisualElement Fact(string name, string value, string tag = null) => Box("fact", Txt(name, "fact-name"), Box("fact-side", tag == null ? null : Txt(tag, "tag"), Txt(value, "fact-value"))).Ghost();
         public static ScrollView Scroll(string cls) { var s = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden, focusable = false }; s.verticalScroller.focusable = false; s.verticalScroller.slider.focusable = false; s.verticalScroller.lowButton.Show(false); s.verticalScroller.highButton.Show(false); s.mouseWheelScrollSize = 60; return s.Cls(cls); }
+    }
+
+    /// <summary>Véu em degradê (o USS não tem): opaco na borda de origem, transparente na outra. A cor vem de --veil.</summary>
+    sealed class Veil : VisualElement
+    {
+        public Veil(string cls, bool up)
+        {
+            this.Cls(cls).Ghost(); generateVisualContent += c =>
+            {
+                var r = contentRect; if (r.width < 1 || r.height < 1) return; var m = c.Allocate(6, 12);
+                var solid = Look.Alpha(Look.Night, 0.94f); var mid = Look.Alpha(Look.Night, 0.8f); var clear = Look.Alpha(Look.Night, 0);
+                // Três faixas de vértices: cheia, meio e apagada.
+                for (int i = 0; i < 3; i++)
+                {
+                    float k = i * 0.5f; Color32 t = i == 0 ? solid : i == 1 ? mid : clear;
+                    var a = up ? new Vector2(r.xMin, r.yMax - r.height * k) : new Vector2(r.xMin + r.width * k, r.yMin);
+                    var b = up ? new Vector2(r.xMax, r.yMax - r.height * k) : new Vector2(r.xMin + r.width * k, r.yMax);
+                    m.SetNextVertex(new Vertex { position = new Vector3(a.x, a.y, Vertex.nearZ), tint = t }); m.SetNextVertex(new Vertex { position = new Vector3(b.x, b.y, Vertex.nearZ), tint = t });
+                }
+                for (int q = 0; q < 2; q++)
+                {
+                    ushort v = (ushort)(q * 2); ushort[] order = up ? new ushort[] { 0, 2, 1, 1, 2, 3 } : new ushort[] { 0, 1, 2, 2, 1, 3 };
+                    foreach (var o in order) m.SetNextIndex((ushort)(v + o));
+                }
+            };
+        }
     }
 
     /// <summary>Escolha única em fileira. Uma parada de foco só; as setas laterais trocam.</summary>
@@ -63,8 +89,11 @@ namespace Deadlock.UI
         }
         void Paint(int i) { _at = i; for (int k = 0; k < _cells.Count; k++) _cells[k].EnableInClassList("on", k == i); }
         public int At { get => _at; set => Paint(value); }
-        void Pick(int i) { if (i < 0 || i >= _cells.Count || i == _at) return; Paint(i); UiRoot.Play(UiCue.Tick); _pick(i); }
-        public bool Nav(Direction d) { if (d == Direction.Left && _at > 0) { Pick(_at - 1); return true; } if (d == Direction.Right && _at < _cells.Count - 1) { Pick(_at + 1); return true; } return d == Direction.Left || d == Direction.Right; }
+        /// <summary>Casa desligada não pode ser escolhida (combinação que as regras recusam).</summary>
+        public void Allow(int i, bool on) { if (i >= 0 && i < _cells.Count) _cells[i].EnableInClassList("off", !on); }
+        bool Off(int i) => _cells[i].ClassListContains("off");
+        void Pick(int i) { if (i < 0 || i >= _cells.Count || i == _at) return; if (Off(i)) { UiRoot.Play(UiCue.Deny); return; } Paint(i); UiRoot.Play(UiCue.Tick); _pick(i); }
+        public bool Nav(Direction d) { int step = d == Direction.Left ? -1 : d == Direction.Right ? 1 : 0; if (step == 0) return false; for (int i = _at + step; i >= 0 && i < _cells.Count; i += step) if (!Off(i)) { Pick(i); break; } return true; }
     }
 
     /// <summary>Lista longa em pouco espaço: anterior, valor, próximo.</summary>
@@ -133,7 +162,10 @@ namespace Deadlock.UI
                 float off = dx != 0 ? Mathf.Max(0, b.yMin - a.yMax, a.yMin - b.yMax) : Mathf.Max(0, b.xMin - a.xMax, a.xMin - b.xMax), mid = dx != 0 ? Mathf.Abs(b.center.y - a.center.y) : Mathf.Abs(b.center.x - a.center.x), s = Mathf.Max(0, gap) + off * 3 + mid * 0.2f;
                 if (s < score) { score = s; best = e; }
             }
-            if (best == null) return false; Go(best); return true;
+            if (best == null) return false;
+            // Voltar à coluna de abas cai na aba aberta: focar outra trocaria de página.
+            if (best.ClassListContains("side-tab") && !cur.ClassListContains("side-tab")) best = All.Find(e => e.ClassListContains("side-tab") && e.ClassListContains("on")) ?? best;
+            Go(best); return true;
         }
         public static void Step(VisualElement root, bool back) { Of(root); if (All.Count == 0) return; int i = All.IndexOf(Current(root)); Go(All[(i + (back ? -1 : 1) + All.Count) % All.Count]); }
         public static void First(VisualElement root, VisualElement wanted) { if (wanted != null && wanted.enabledSelf) { Go(wanted); return; } Of(root); if (All.Count > 0) Go(All[0]); }

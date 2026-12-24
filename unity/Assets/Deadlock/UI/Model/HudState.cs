@@ -4,12 +4,12 @@ using UnityEngine;
 namespace Deadlock.UI
 {
     public enum PromptKind { None, /// <summary>Um toque: Label é o texto pronto.</summary>
-        Tap, /// <summary>Segurar no terminal: Label é o nome dele.</summary>
-        Hold, Plant, Defuse }
+        Tap, Plant, Defuse }
     public enum BombWhere { Gone, Carried, Dropped, Planted }
 
     /// <summary>Ponto no minimapa. Só mande inimigo que se revelou.</summary>
-    public struct MapBlip { public Vector3 Pos; public bool Enemy; }
+    public struct MapBlip { public Vector3 Pos; public bool Enemy; /// <summary>Só no Cada um por si: a farda de quem é.</summary>
+        public SquadId Squad; }
     /// <summary>Marca sobre a cabeça do aliado. O nome aparece perto da mira, ou sempre com Always.</summary>
     public struct AllyMark { public Vector3 Head; public string Name; public bool Always; }
     /// <summary>Quanto um inimigo à vista já percebeu do jogador, de 0 a 1.</summary>
@@ -36,11 +36,15 @@ namespace Deadlock.UI
         public float Aim; public bool Scope, Sprinting;
         // interação
         public PromptKind Prompt; public string PromptLabel; public float PromptProgress;
-        // campanha
-        public string Objective; public int ObjectiveDone, ObjectiveTotal; /// <summary>Defesa: segundos que faltam; menor que 0 é nenhum.</summary>
-        public float ObjectiveSeconds; public bool HasGoal; public Vector3 Goal;
-        /// <summary>Campanha: tempo de fase. Partida Livre: o que falta.</summary>
+        // relógio
+        /// <summary>Equipes e Cada um por si: o que falta, em segundos.</summary>
         public float Time;
+        /// <summary>Scoreboard.Timed. Falso esconde o relógio.</summary>
+        public bool Timed;
+        /// <summary>Limite de abates; 0 é sem limite.</summary>
+        public int KillLimit;
+        // Cada um por si: Ours são os meus abates e Theirs os do melhor dos outros.
+        public int Place, People; public string LeaderName; public SquadId LeaderSquad;
         // times
         public SquadId Squad; public int Ours, Theirs, PerTeam, AliveOurs, AliveTheirs; public bool FriendlyFire;
         // modo bomba
@@ -57,5 +61,6 @@ namespace Deadlock.UI
     }
 
     public struct KillNote { /// <summary>Nulo: caiu sem autor.</summary>
-        public string By, Victim; public bool ByOurs, VictimOurs, ByMe, VictimMe, Head; public CauseId Cause; }
+        public string By, Victim; public bool ByOurs, VictimOurs, ByMe, VictimMe, Head; /// <summary>Só no Cada um por si: a farda de cada um.</summary>
+        public SquadId BySquad, VictimSquad; public CauseId Cause; }
 }

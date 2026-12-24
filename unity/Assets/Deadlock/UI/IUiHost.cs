@@ -10,11 +10,12 @@ namespace Deadlock.UI
         // ---- dados
         GameSettings Settings { get; }
         VideoVm Video { get; }
-        CampaignVm Campaign { get; }
-        ShopVm Shop { get; }
-        /// <summary>Última montagem usada; a tela trabalha em uma cópia.</summary>
-        BombSetup LastBomb { get; }
+        SetupVm Setup { get; }
+        IReadOnlyList<ItemVm> Items { get; }
+        /// <summary>Última partida jogada; o menu mostra.</summary>
         MatchSetup LastMatch { get; }
+        /// <summary>Última montagem usada naquele modo, ou o padrão das regras. A tela trabalha em uma cópia.</summary>
+        MatchSetup LastOf(PlayMode mode);
         IReadOnlyList<CreditGroup> Credits { get; }
         string PlayerName { get; }
 
@@ -24,18 +25,10 @@ namespace Deadlock.UI
         PlanVm Plan(string levelId);
         /// <summary>Time de corpo inteiro, com fundo transparente.</summary>
         Texture TeamPhoto(SquadId squad);
-        /// <summary>Imagem viva do item na loja (RenderTexture, por exemplo). Chamado uma vez por item; nulo usa a silhueta grande.</summary>
-        Texture ShopPreview(ShopKind kind, string id);
-        /// <summary>Arrasto sobre a imagem da loja, em unidades de tela.</summary>
-        void RotatePreview(float dx);
-        void ShopClosed();
 
         // ---- ações
         /// <summary>Grava e aplica. A cópia recebida é nova a cada chamada.</summary>
         void ApplySettings(GameSettings s);
-        void ResetProgress();
-        void StartLevel(int index);
-        void StartBomb(BombSetup s);
         void StartMatch(MatchSetup s);
         /// <summary>Carregou e a pessoa mandou começar, ou fechou a pausa. Esconda o cursor aqui.</summary>
         void Resume();
@@ -43,8 +36,6 @@ namespace Deadlock.UI
         /// <summary>Descarrega a partida, se houver. A interface já volta sozinha para a tela certa.</summary>
         void LeaveGame();
         void QuitGame();
-        /// <summary>Compra ou troca na loja da campanha. Falso recusa, com o motivo por Shop.*.Block.</summary>
-        bool Trade(ShopKind kind, string id, ShopAction action);
         /// <summary>Compra na loja da partida.</summary>
         bool Buy(string id);
 

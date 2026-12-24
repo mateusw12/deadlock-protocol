@@ -2,12 +2,12 @@
 
 ## Ideia
 
-A história é uma linha de carga que precisa ser fechada, parada por parada. Quem fecha uma linha de trem é a sala de controle, com o **painel de intertravamento**: um quadro azul-noite em que a rota travada acende em lâmpadas amarelas. Toda a interface é esse painel.
+A história é uma linha de carga que precisa ser fechada. Quem fecha uma linha de trem é a sala de controle, com o **painel de intertravamento**: um quadro azul-noite em que a rota travada acende em lâmpadas amarelas. Toda a interface é esse painel.
 
-- **O trilho de lâmpadas** é a única peça de efeito, e aparece em tudo: menu, abas, progresso da campanha, rodadas, carregamento, vida, recarga, volume. Lâmpada acesa quer dizer a mesma coisa em qualquer tela: feito, cheio ou escolhido.
+- **O trilho de lâmpadas** é a única peça de efeito, e aparece em tudo: menu, abas, modos, rodadas, carregamento, vida, recarga, volume. Lâmpada acesa quer dizer a mesma coisa em qualquer tela: feito, cheio ou escolhido.
 - **Cor só carrega sentido.** O painel é azul-noite; matiz aparece para time, perigo, dinheiro e escolha. Nada de enfeite colorido.
 - **O escolhido vira placa acesa:** fundo amarelo, tinta escura. Serve de foco para teclado e controle e se vê de longe.
-- **A planta da fase** é imagem de primeira classe: está na montagem da partida, na campanha, no carregamento e no minimapa, sempre com o mesmo traço.
+- **A planta da fase** é imagem de primeira classe: está na montagem da partida, na pausa, no carregamento e no minimapa, sempre com o mesmo traço.
 
 ## Paleta
 
@@ -23,13 +23,13 @@ A história é uma linha de carga que precisa ser fechada, parada por parada. Qu
 | Aliado (Polícia nos modos de time) | Azul | `#74B9FF` | 7,7 | 6,5 | 4,9 |
 | Inimigo (Ferrugem nos modos de time) | Laranja | `#FF9A5C` | 7,6 | 6,4 | 4,9 |
 | Perigo, vida baixa, recusa | Perigo | `#FF6B78` | 5,8 | 4,9 | 3,7 |
-| Dinheiro e créditos | Dinheiro | `#86E3A6` | 10,3 | 8,7 | 6,6 |
+| Dinheiro | Dinheiro | `#86E3A6` | 10,3 | 8,7 | 6,6 |
 
 Contraste calculado pela fórmula da WCAG. Texto comum fica em 4,5 ou mais; `Linha` nunca é texto; `Perigo` sobre `Alto` só em número grande. Tinta escura sobre a Lâmpada tem 11,5.
 
 Azul e laranja continuam distintos nos tipos comuns de daltonismo. Mesmo assim, time nunca depende só da cor: o seu fica sempre à esquerda, aliado tem marca sobre a cabeça e inimigo não.
 
-Nos modos de time a cor segue a farda, como no resto do jogo: quem joga pela Ferrugem é laranja.
+Nos modos de time a cor segue a farda, como no resto do jogo: quem joga pela Ferrugem é laranja. No Cada um por si não há aliado: cada nome leva a cor da farda de quem é, e o seu vai em Lâmpada.
 
 ## Letra
 
@@ -53,6 +53,16 @@ Big Shoulders vem do letreiro ferroviário e industrial americano: alta, estreit
 - Um só momento encenado: na abertura, as lâmpadas acendem de ponta a ponta e o título entra.
 - No HUD, só o que mudou se move. Com **Reduzir efeitos**, o clarão vira véu cinza e o abalo não treme a tela.
 
+## Telas
+
+- **Menu:** Partida livre, Rede local, Configurações, Créditos, Sair. Os cinco modos ficam no trilho de baixo.
+- **Montar a partida:** modo em abas no alto (LB/RB ou Q/E), cenário e planta à esquerda, lado e regras à direita. Combinação sem tempo e sem limite de abates fica desligada. Conquista aparece como "Em breve".
+- **Rodadas:** empate é marca clara sobre o trilho, sem lado.
+
+## Peças
+
+Estilo todo em `UI/Resources/DeadlockUi/Theme.uss`. `Deadlock > Interface > Montar recursos` recria o `PanelSettings` e o `Assets.asset`.
+
 ## Capturas
 
-Em [telas/](telas/), feitas com o `DemoHost` por `Deadlock > Interface > Capturar telas`.
+Em [telas/](telas/), uma pasta por resolução, feitas com o `DemoHost` por `Deadlock > Interface > Capturar telas`, sem entrar no Play. A captura também lista texto cortado, foco que as setas não alcançam e controle que o mouse não acerta.

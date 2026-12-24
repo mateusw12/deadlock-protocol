@@ -35,3 +35,6 @@ unity/[Uu]ser[Ss]ettings/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Capturas de tela em tamanho cheio; os resumos ficam no git
+/docs/unity/telas/*/

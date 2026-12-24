@@ -54,13 +54,13 @@ namespace Deadlock.UI
             {
                 var t = (QualityTier)i; bool over = gb > 0 && Memory[i] > gb; string tag = over ? Text.Get("set.quality.over") : t == v.Suggested ? Text.Get("set.quality.best") : " ";
                 // A régua é a mesma nos quatro: a memória da placa, ou 4 GB se ela tiver menos.
-                var card = Kit.Press(null, "card tier" + (over ? " over" : ""), Kit.Box("card-top", Kit.Box("node"), Kit.Txt(Text.Get("set.quality." + t.ToString().ToLowerInvariant()), "card-name")), new Rail("vram", Memory[i] / Mathf.Max(4f, gb)) { Smooth = true, Ghost = gb > 0 && gb < 4 ? gb / 4 : -1 }, Kit.Txt(Text.Get("set.quality.use", Num.Dec(Memory[i], Memory[i] == 0.85f ? 2 : 1)), "card-text"), Kit.Txt(tag, "card-tag"));
+                var card = Kit.Press(null, "card tier" + (over ? " over" : ""), Kit.Box("card-top", Kit.Box("node"), Kit.Txt(Text.Get("set.quality." + t.ToString().ToLowerInvariant()), "card-name")), new Rail("vram", Memory[i] / Mathf.Max(4f, gb)) { Smooth = true, Ghost = gb > 0 && gb < 4 ? gb / 4 : -1 }, Kit.Txt(Text.Get("set.quality." + t.ToString().ToLowerInvariant() + ".text"), "card-text"), Kit.Txt(Text.Get("set.quality.use", Num.Dec(Memory[i], Memory[i] == 0.85f ? 2 : 1)), "card-mem"), Kit.Txt(tag, "card-tag"));
                 card.clicked += () => { Ui.Change(s => s.Quality = t); Mark(tiers, card); }; card.EnableInClassList("on", S.Quality == t); tiers.Add(card);
             }
-            _body.Add(tiers); _body.Add(Kit.Txt(Text.Get("set.quality.later"), "hint"));
+            _body.Add(tiers);
 
             Head("set.screen"); var sizes = new List<ScreenMode> { default }; sizes.AddRange(v.Modes); int at = Mathf.Max(0, sizes.FindIndex(m => m.Width == S.Width && m.Height == S.Height));
-            _body.Add(Kit.Row(Text.Get("set.size"), null, new Stepper(sizes.Select(m => m.Width == 0 ? Text.Get("set.size.native") : m.Width + " × " + m.Height).ToArray(), at, i => Ui.Change(s => { s.Width = sizes[i].Width; s.Height = sizes[i].Height; }))));
+            _body.Add(Kit.Row(Text.Get("set.size"), Text.Get("set.size.note"), new Stepper(sizes.Select(m => m.Width == 0 ? Text.Get("set.size.native") : m.Width + " × " + m.Height).ToArray(), at, i => Ui.Change(s => { s.Width = sizes[i].Width; s.Height = sizes[i].Height; }))));
             Toggle("fullscreen", s => s.Fullscreen, (s, b) => s.Fullscreen = b); Slide("scale", 0.5f, 1, 0.05f, S.Resolution, Num.Pct, (s, x) => s.Resolution = x, false); Toggle("auto", s => s.AutoResolution, (s, b) => s.AutoResolution = b);
             Head("set.image"); Slide("fov", 60, 100, 1, S.Fov, x => Mathf.RoundToInt(x) + "°", (s, x) => s.Fov = x); Toggle("reduce", s => s.ReduceEffects, (s, b) => s.ReduceEffects = b); Toggle("blood", s => s.Blood, (s, b) => s.Blood = b); Toggle("fps", s => s.ShowFps, (s, b) => s.ShowFps = b);
         }
@@ -80,7 +80,6 @@ namespace Deadlock.UI
         {
             Head("set.game"); _body.Add(Kit.Row(Text.Get("set.language"), null, new Segment(new[] { "Português", "English" }, (int)S.Language, i => { Ui.Change(s => s.Language = (Language)i); int t = _tab; El.schedule.Execute(() => { Build(t); Focusing.First(El, First); }); })));
             Toggle("minimap", s => s.Minimap, (s, b) => s.Minimap = b);
-            Head("set.progress"); _body.Add(Kit.Row(Text.Get("set.reset"), Text.Get("set.reset.note"), Kit.Btn(Text.Get("set.reset"), () => Ui.Confirm(Text.Get("set.reset.title"), Text.Get("set.reset.text"), Text.Get("set.reset"), () => { Host.ResetProgress(); Ui.Toast(Text.Get("set.reset.done")); }), "danger")));
         }
 
         // ---- teclas

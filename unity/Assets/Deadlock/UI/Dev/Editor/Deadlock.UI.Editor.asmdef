@@ -1,0 +1,1 @@
+{ "name": "Deadlock.UI.Editor", "rootNamespace": "Deadlock.UI", "references": ["Deadlock.UI","Deadlock.Contracts","Unity.InputSystem"], "includePlatforms": ["Editor"], "autoReferenced": true, "noEngineReferences": false }
