@@ -128,8 +128,8 @@ namespace Deadlock.Render
 
         // ---------------------------------------------------------------- quadros
 
-        /// <summary>Teto de quadros: 60 no modo Quality; no Performance, o limite do jogador ou nenhum (0).</summary>
-        public static int CapOf(GameSettings s) => s.Mode == PerfMode.Quality ? 60 : Mathf.Max(0, s.FpsLimit);
+        /// <summary>Teto de quadros: 60 no modo Quality, ou 72 com sincronia em monitor de 144 Hz, que não divide por 60; no Performance, o limite do jogador ou nenhum (0).</summary>
+        public static int CapOf(GameSettings s, double hz) => s.Mode == PerfMode.Quality ? s.VSync && System.Math.Abs(hz - 144) < 2 ? 72 : 60 : Mathf.Max(0, s.FpsLimit);
 
         /// <summary>
         /// Sincronia com o monitor ignora o teto de quadros do motor. Se a taxa do monitor é múltipla do teto, divide; se não, o teto vale e a sincronia sai.
@@ -145,7 +145,7 @@ namespace Deadlock.Render
 
         private void Pace()
         {
-            Pacing(settings.VSync, CapOf(settings), Hz, out int every, out int target);
+            Pacing(settings.VSync, CapOf(settings, Hz), Hz, out int every, out int target);
             QualitySettings.vSyncCount = every; Application.targetFrameRate = target;
         }
 
@@ -154,7 +154,7 @@ namespace Deadlock.Render
         /// <summary>Taxa que o ajuste automático persegue. Sem limite, a do monitor, entre 60 e 120.</summary>
         public static double GoalOf(GameSettings s, double hz)
         {
-            int cap = CapOf(s);
+            int cap = CapOf(s, hz);
             double goal = cap > 0 ? cap : System.Math.Min(120, System.Math.Max(60, hz));
             return s.VSync ? System.Math.Min(goal, System.Math.Max(30, hz)) : goal;
         }

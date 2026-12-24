@@ -51,7 +51,7 @@ namespace Deadlock.UI
             { "lan.lost", "A sala fechou", "The room closed" }, { "lan.lost.text", "Quem criou saiu ou a rede caiu. Crie outra sala ou peça o endereço de novo.", "The host left or the network dropped. Open another room or ask for the address again." },
 
             { "set.video", "Vídeo", "Video" }, { "set.sound", "Som", "Sound" }, { "set.controls", "Controles", "Controls" }, { "set.keys", "Teclas", "Keys" }, { "set.game", "Jogo", "Game" },
-            { "set.mode", "Prioridade", "Priority" }, { "set.mode.quality", "Qualidade", "Quality" }, { "set.mode.quality.text", "Trava em 60 FPS e mantém a imagem sempre nítida.", "Locks to 60 FPS and keeps the image sharp at all times." },
+            { "set.mode", "Prioridade", "Priority" }, { "set.mode.quality", "Qualidade", "Quality" }, { "set.mode.quality.text", "Trava em 60 FPS (72 em monitor de 144 Hz com sincronia) e mantém a imagem sempre nítida.", "Locks to 60 FPS (72 on a 144 Hz display with VSync) and keeps the image sharp at all times." },
             { "set.mode.performance", "Desempenho", "Performance" }, { "set.mode.performance.text", "Solta os quadros e baixa a resolução quando precisar.", "Unlocks the frame rate and lowers resolution when needed." },
             { "set.limit", "Limite de FPS", "FPS limit" }, { "set.limit.none", "Sem limite", "No limit" }, { "set.limit.note", "Só no modo Desempenho", "Performance mode only" },
             { "set.quality", "Qualidade gráfica", "Graphics quality" }, { "set.quality.low", "Baixo", "Low" }, { "set.quality.medium", "Médio", "Medium" }, { "set.quality.high", "Alto", "High" }, { "set.quality.ultra", "Ultra", "Ultra" },
