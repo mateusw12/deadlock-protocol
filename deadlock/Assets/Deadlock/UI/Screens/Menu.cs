@@ -25,26 +25,31 @@ namespace Deadlock.UI
         }
     }
 
+    /// <summary>Lista à esquerda, arte cheia ao fundo e modos em cartões embaixo. O primeiro cartão repete a última partida.</summary>
     sealed class MenuScreen : Screen
     {
         public MenuScreen()
         {
             var setup = Host.Setup; var last = Host.LastMatch; var level = setup.Levels[Mathf.Clamp(last.Level, 0, setup.Levels.Count - 1)];
-            Button Item(string key, Action run, string sub = null, string cls = null) => Kit.Press(run, "item " + cls, Kit.Box("node"), Kit.Txt(Text.Get(key), "item-name"), sub == null ? null : Kit.Txt(sub, "item-sub"));
-            First = Item("menu.play", () => Ui.ShowSetup(), Text.Name(last.Mode) + ", " + Text.LevelName(level) + ", " + Text.Sizes(last).ToLowerInvariant(), "main");
-            var list = Kit.Box("menu-list", new Rail("menu-rail", 0, true), First,
-                Item("menu.lan", Ui.OpenLan, Text.Get("menu.lan.sub"), "last"),
-                Item("menu.settings", () => Ui.OpenSettings(), null, "minor"), Item("menu.credits", Ui.OpenCredits, null, "minor"),
-                Item("menu.quit", () => Ui.Confirm(Text.Get("menu.quit.title"), Text.Get("menu.quit.text"), Text.Get("menu.quit.yes"), Host.QuitGame), null, "minor"));
-            var stops = Kit.Box("strip-stops"); int at = 0, n = setup.Modes.Count;
-            for (int i = 0; i < n; i++)
-            {
-                var m = setup.Modes[i]; if (m.Mode == last.Mode) at = i; string state = !m.Available ? "locked" : m.Mode == last.Mode ? "open" : "free";
-                var stop = Kit.Press(() => Ui.ShowSetup(m.Mode), "strip-stop " + state, Kit.Box("node", m.Available ? null : new Icon("lock")), Kit.Txt(Text.Name(m.Mode), "strip-name"), m.Available ? null : Kit.Txt(Text.Get("mode.soon"), "strip-note"));
-                stop.SetEnabled(m.Available); stops.Add(stop);
-            }
-            var strip = Kit.Box("strip", Kit.Txt(Text.Get("menu.modes"), "strip-story"), Kit.Box("strip-line", new Rail("strip-rail", n > 1 ? (float)at / (n - 1) : 1), stops));
-            El = Kit.Box("menu", Kit.Backdrop(Host.Photo(level.Id)), Kit.Box("menu-body", Kit.Box("menu-left", Kit.Box("menu-title", Kit.Txt("Deadlock", "title"), Kit.Txt("Protocol", "title second")).Ghost(), list), Kit.Box("menu-right", Kit.Box("grow").Ghost(), strip)));
+            Button Item(string key, Action run) => Kit.Press(run, "item", Kit.Txt(Kit.Caps(Text.Get(key)), "item-name"));
+            First = Item("menu.play", () => Ui.ShowSetup());
+            var list = Kit.Box("menu-list", First, Item("menu.lan", Ui.OpenLan), Item("menu.settings", () => Ui.OpenSettings()), Item("menu.credits", Ui.OpenCredits),
+                Item("menu.quit", () => Ui.Confirm(Text.Get("menu.quit.title"), Text.Get("menu.quit.text"), Text.Get("menu.quit.yes"), Host.QuitGame)));
+
+            var row = Kit.Box("tiles"); row.Add(Tile(last.Mode, true, Text.LevelName(level) + ", " + Text.Sizes(last).ToLowerInvariant()));
+            foreach (var m in setup.Modes) if (m.Mode != last.Mode) row.Add(Tile(m.Mode, m.Available, Text.Get(m.Available ? "mode." + m.Mode + ".short" : "mode.soon")));
+            row[0].AddToClassList("wide"); row[0].Insert(1, Kit.Txt(Text.Get("menu.last"), "tile-tag"));
+
+            // Letra a letra: o espaçamento da fonte aplica o kerning por cima e sai desigual.
+            var second = Kit.Box("wordmark-line"); foreach (char c in "PROTOCOL") second.Add(Kit.Txt(c.ToString(), "wordmark-b")); second.Add(Kit.Box("wordmark-bar"));
+            El = Kit.Box("menu", Kit.Picture(Look.Art("menu") ?? Host.Photo(level.Id), "menu-art"), new Veil("menu-left-veil", false, 0.82f, 0.42f), new Veil("menu-bottom-veil", true, 0.92f, 0.5f),
+                Kit.Box("menu-body", Kit.Box("wordmark", Kit.Txt("DEADLOCK", "wordmark-a"), second).Ghost(), list, row,
+                    new Hints(("Enter", "A", "hint.select"))));
+        }
+        VisualElement Tile(PlayMode mode, bool on, string note)
+        {
+            var t = Kit.Press(() => Ui.ShowSetup(mode), "tile", Kit.Box("tile-frame", Kit.Picture(Look.Art("mode_" + mode.ToString().ToLowerInvariant()), "tile-art"), new Veil("tile-veil", true, 0.96f, 0.72f)).Ghost(),
+                Kit.Box("tile-words", Kit.Txt(Kit.Caps(Text.Name(mode)), "tile-name"), Kit.Txt(note, "tile-note"))); t.SetEnabled(on); return t;
         }
     }
 

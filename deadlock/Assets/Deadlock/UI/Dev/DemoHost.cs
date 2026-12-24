@@ -21,7 +21,7 @@ namespace Deadlock.UI
 
         public static readonly string[] Scenes =
         {
-            "splash", "menu", "setup-teams", "setup-bomb", "setup-elim", "setup-ffa", "lan", "room", "credits", "dialog", "settings-video", "settings-video-screen", "settings-game",
+            "splash", "menu", "setup-teams", "setup-bomb", "setup-elim", "setup-ffa", "setup-large", "setup-snow", "lan", "room", "credits", "dialog", "settings-video", "settings-video-screen", "settings-game",
             "loading", "pause-teams", "pause-ffa", "hud-teams", "hud-bomb", "hud-elim", "hud-ffa", "scores-teams", "scores-ffa", "buy", "round-end", "round-draw", "swap",
             "end-teams", "end-ffa", "end-ffa-draw", "end-bomb", "end-elim-draw", "en-menu", "en-setup-bomb", "en-settings-video",
         };
@@ -48,7 +48,7 @@ namespace Deadlock.UI
             if (_data != null) return;
             _data = JsonUtility.FromJson<Data>(Resources.Load<TextAsset>("DeadlockUiDemo/demo").text);
             Items = _data.weapons.Concat(_data.grenades).Concat(_data.gear).Select(i => new ItemVm { Id = i.id, Name = i.name }).ToList();
-            int[] per = { 1, 2, 3, 4, 5, 6, 7, 8 }, wins = { 4, 7, 10, 13 }, round = { 75, 105, 150 }, money = { 800, 2400, 9000 };
+            int[] per = Enumerable.Range(1, 16).ToArray(), wins = { 4, 7, 10, 13 }, round = { 75, 105, 150 }, money = { 800, 2400, 9000 };
             _setup = new SetupVm
             {
                 Levels = _data.levels.Select((l, i) => new LevelVm { Index = i, Id = l.id, Name = l.name, Place = l.place, Bomb = l.bomb,
@@ -107,7 +107,7 @@ namespace Deadlock.UI
         void Create()
         {
             _ui = UiRoot.Create(this);
-            _world = Kit.Picture(null, "backdrop-photo").Ghost(); _world.Show(false); _ui.Root.Insert(0, _world);
+            _world = Kit.Picture(null, "fill").Ghost(); _world.Show(false); _ui.Root.Insert(0, _world);
             if (_cam == null) { var go = new GameObject("Demo camera") { hideFlags = HideFlags.HideAndDontSave }; _cam = go.AddComponent<Camera>(); _cam.enabled = false; go.transform.position = new Vector3(0, 1.6f, 0); _cam.fieldOfView = 60; }
         }
         public void Dispose() { if (_ui != null) DestroyImmediate(_ui.gameObject); if (_cam != null) DestroyImmediate(_cam.gameObject); _ui = null; _cam = null; }
@@ -115,7 +115,7 @@ namespace Deadlock.UI
         /// <summary>Recria a interface e abre uma das Scenes, já parada no estado final.</summary>
         public void Show(string scene, float aspect = 16f / 9f)
         {
-            Load(); Settings = new GameSettings { ShowFps = false, Language = scene.StartsWith("en-") ? Language.En : Language.Pt }; _last = _drafts[PlayMode.Bomb]; _playing = false;
+            _data = null; Load(); Settings = new GameSettings { ShowFps = false, Language = scene.StartsWith("en-") ? Language.En : Language.Pt }; _last = _drafts[PlayMode.Bomb]; _playing = false;
             Create(); Num.Clear(); _ui.Root.AddToClassList("still"); _cam.aspect = aspect;
             var level = _setup.Levels[0];
             switch (scene.StartsWith("en-") ? scene.Substring(3) : scene)
@@ -124,6 +124,8 @@ namespace Deadlock.UI
                 case "menu": _ui.ShowMenu(); break;
                 case "setup-teams": _ui.ShowSetup(PlayMode.Teams); break;
                 case "setup-bomb": _ui.ShowSetup(PlayMode.Bomb); break;
+                case "setup-large": _setup.Levels[4].MaxPerTeam = 16; _drafts[PlayMode.Teams].Level = 4; _drafts[PlayMode.Teams].PerTeam = _drafts[PlayMode.Teams].Rivals = 16; _ui.ShowSetup(PlayMode.Teams); break;
+                case "setup-snow": _setup.Levels[0].Weathers = new[] { MatchWeather.Clear, MatchWeather.Cloudy, MatchWeather.Fog, MatchWeather.Snow }; _drafts[PlayMode.Bomb].Weather = MatchWeather.Snow; _ui.ShowSetup(PlayMode.Bomb); break;
                 case "setup-elim": _ui.ShowSetup(PlayMode.Elimination); break;
                 case "setup-ffa": _ui.ShowSetup(PlayMode.FreeForAll); break;
                 case "lan": _ui.OpenLan(); break;
@@ -172,7 +174,7 @@ namespace Deadlock.UI
         void Play(PlayMode mode)
         {
             _playing = true; var level = _setup.Levels[0]; var plan = Plan(level.Id); bool rounds = mode == PlayMode.Bomb || mode == PlayMode.Elimination, solo = mode == PlayMode.FreeForAll, bomb = mode == PlayMode.Bomb;
-            _ui.ShowGame(); Kit.SetPicture(_world, Photo(level.Id)); _world.Show(true); _ui.Hud.Reset(); _ui.Hud.SetPlan(plan);
+            _ui.ShowGame(); Kit.SetPicture(_world, Photo("hud")); _world.Show(true); _ui.Hud.Reset(); _ui.Hud.SetPlan(plan);
             _buy = new BuyVm
             {
                 Open = true, Money = 5200, Round = 5, Bomb = bomb, Attacking = false, Primary = WeaponId.Carbine, Sidearm = WeaponId.Pistol, Vest = GearId.Vest, VestArmor = 40, Frags = 1, Flashes = 2, KillPrize = 300, AllyFine = 300,

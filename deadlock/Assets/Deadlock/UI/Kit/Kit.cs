@@ -69,9 +69,25 @@ namespace Deadlock.UI
                 }
                 for (int q = 0; q < 2; q++)
                 {
-                    ushort v = (ushort)(q * 2); ushort[] order = up ? new ushort[] { 0, 2, 1, 1, 2, 3 } : new ushort[] { 0, 1, 2, 2, 1, 3 };
+                    ushort v = (ushort)(q * 2); ushort[] order = { 0, 2, 1, 1, 2, 3 };
                     foreach (var o in order) m.SetNextIndex((ushort)(v + o));
                 }
+            };
+        }
+    }
+
+    /// <summary>Escuro sem borda visível atrás de texto: cheio em (cx, cy), de 0 a 1 na própria caixa, e nada nas bordas opostas.</summary>
+    sealed class Shade : VisualElement
+    {
+        const int N = 12;
+        public Shade(string cls, float cx, float cy, float full)
+        {
+            this.Cls("shade " + cls).Ghost(); generateVisualContent += c =>
+            {
+                var r = contentRect; if (r.width < 1 || r.height < 1) return; var m = c.Allocate((N + 1) * (N + 1), N * N * 6);
+                static float Fall(float at, float from) { float reach = Mathf.Max(from, 1 - from), k = Mathf.Clamp01(1 - Mathf.Abs(at - from) / reach); return k * k * (3 - 2 * k); }
+                for (int y = 0; y <= N; y++) for (int x = 0; x <= N; x++) { float u = (float)x / N, v = (float)y / N; m.SetNextVertex(new Vertex { position = new Vector3(r.xMin + r.width * u, r.yMin + r.height * v, Vertex.nearZ), tint = Look.Alpha(Look.Night, full * Fall(u, cx) * Fall(v, cy)) }); }
+                for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { int a = y * (N + 1) + x, b = a + N + 1; foreach (int i in new[] { a, a + 1, b, b, a + 1, b + 1 }) m.SetNextIndex((ushort)i); }
             };
         }
     }

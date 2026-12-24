@@ -6,15 +6,19 @@ using UnityEngine.UIElements;
 
 namespace Deadlock.UI
 {
-    /// <summary>Monta a partida: modo no alto, cenário com foto e planta à esquerda, regras à direita. As listas vêm de Host.Setup.</summary>
+    /// <summary>
+    /// Monta a partida sobre a foto do mapa: modos no alto, lista de mapas à esquerda, planta, nome e clima no meio, time e regras à direita.
+    /// As listas vêm de Host.Setup; o mapa corta o tamanho dos times (MaxPerTeam) e os climas (Weathers).
+    /// </summary>
     sealed class SetupScreen : Screen
     {
-        readonly bool _room; MatchSetup _m; ModeVm _mode;
+        readonly bool _room; MatchSetup _m; ModeVm _mode; int _builtMax;
         readonly Dictionary<PlayMode, MatchSetup> _drafts = new Dictionary<PlayMode, MatchSetup>(); readonly List<(PlayMode mode, Button b)> _tabs = new List<(PlayMode, Button)>();
-        readonly VisualElement _body = Kit.Box("setup-body"), _photo = Kit.Box("stage-photo"), _sign = Kit.Box("stage-sign"); readonly PlanView _plan = new PlanView("stage-plan");
+        readonly VisualElement _body = Kit.Box("setup-body"), _photo = Kit.Box("setup-photo").Ghost(), _sign = Kit.Box("stage-sign").Ghost(), _sky = Kit.Box("sky"); readonly PlanView _plan = new PlanView("stage-plan"); ScrollView _opts;
         readonly List<(int level, Button b)> _maps = new List<(int, Button)>(); readonly List<(SquadId id, Button b)> _teams = new List<(SquadId, Button)>();
         SetupVm Data => Host.Setup;
         bool Rounds => _m.Mode == PlayMode.Bomb || _m.Mode == PlayMode.Elimination;
+        LevelVm Map => Data.Levels[_m.Level];
 
         public SetupScreen(MatchSetup m, bool room)
         {
@@ -22,10 +26,11 @@ namespace Deadlock.UI
             var modes = Kit.Box("mode-row");
             foreach (var v in Data.Modes)
             {
-                var q = v; var b = Kit.Press(() => Switch(q.Mode), "mode-tab", Kit.Box("node", v.Available ? null : new Icon("lock")), Kit.Box("mode-words", Kit.Txt(Text.Name(v.Mode), "mode-name"), Kit.Txt(Text.Get(v.Available ? "mode." + v.Mode + ".short" : "mode.soon"), "mode-note")));
+                var q = v; var b = Kit.Press(() => Switch(q.Mode), "mode-tab", Kit.Txt(Kit.Caps(Text.Name(v.Mode)), "mode-name"), v.Available ? null : Kit.Txt(Text.Get("mode.soon"), "mode-note"));
                 b.SetEnabled(v.Available); _tabs.Add((v.Mode, b)); modes.Add(b);
             }
-            El = Kit.Box("setup", Kit.Header(Text.Get("menu.play"), Cancel), modes, _body);
+            El = Kit.Box("setup", _photo, Kit.Box("setup-shade").Ghost(), new Veil("setup-left-veil", false, 0.9f, 0.55f), new Veil("setup-right-veil", false, 0.96f, 0.78f, true), new Veil("setup-bottom-veil", true, 0.9f, 0.45f),
+                Kit.Box("setup-frame", Kit.Box("setup-top", Kit.Back(Cancel), Kit.Txt(Kit.Caps(Text.Get("menu.play")), "setup-title"), modes), _body, new Hints(("Enter", "A", "hint.select"), ("Esc", "B", "hint.back"), ("Q  E", "LB  RB", "hint.modes"))));
             Build();
         }
 
@@ -38,23 +43,31 @@ namespace Deadlock.UI
         void Switch(PlayMode mode)
         {
             if (mode == _m.Mode) return; _drafts[_m.Mode] = _m;
-            var next = _drafts.TryGetValue(mode, out var d) ? d : Host.LastOf(mode).Clone(); next.Mode = mode; next.Level = _m.Level; next.Skill = _m.Skill; _m = next; _mode = Data.Of(mode); Build();
+            var next = _drafts.TryGetValue(mode, out var d) ? d : Host.LastOf(mode).Clone(); next.Mode = mode; next.Level = _m.Level; next.Skill = _m.Skill; next.Weather = _m.Weather; _m = next; _mode = Data.Of(mode); Build();
         }
 
-        static int Fit(int[] list, int value, int fallback) => list == null || System.Array.IndexOf(list, value) >= 0 ? value : System.Array.IndexOf(list, fallback) >= 0 ? fallback : list[0];
-        /// <summary>Valores fora das listas voltam para dentro delas, e a partida nunca fica sem fim.</summary>
+        static int Fit(int[] list, int value, int fallback) => list == null || list.Length == 0 || System.Array.IndexOf(list, value) >= 0 ? value : System.Array.IndexOf(list, fallback) >= 0 ? fallback : list[0];
+        static int[] UpTo(int[] list, int max) => list?.Where(n => n <= max).ToArray();
+        int[] PerTeam => UpTo(_mode.PerTeam, Map.MaxPerTeam);
+        int[] People => UpTo(_mode.Players, Map.MaxPerTeam * 2);
+        /// <summary>Valores fora das listas voltam para dentro delas, e a partida nunca fica sem fim. Time grande demais para o mapa cai no máximo dele.</summary>
         void Clamp()
         {
-            _m.PerTeam = Fit(_mode.PerTeam, _m.PerTeam, 5); _m.Rivals = Fit(_mode.PerTeam, _m.Rivals > 0 ? _m.Rivals : _m.PerTeam, _m.PerTeam); _m.Players = Fit(_mode.Players, _m.Players, 8);
+            int max = Map.MaxPerTeam; _m.PerTeam = Fit(PerTeam, Mathf.Min(_m.PerTeam, max), 5); _m.Rivals = Fit(PerTeam, Mathf.Min(_m.Rivals > 0 ? _m.Rivals : _m.PerTeam, max), _m.PerTeam); _m.Players = Fit(People, Mathf.Min(_m.Players, max * 2), 8);
             _m.Minutes = Fit(_mode.Minutes, _m.Minutes, 5); _m.KillLimit = Fit(_mode.KillLimits, _m.KillLimit, 0); _m.WinRounds = Fit(_mode.WinRounds, _m.WinRounds, 7); _m.RoundTime = Fit(_mode.RoundTimes, _m.RoundTime, 105); _m.StartMoney = Fit(_mode.StartMoney, _m.StartMoney, 800);
             if (!Rounds && _m.Minutes == 0 && _m.KillLimit == 0 && _mode.Minutes != null) _m.Minutes = System.Array.Find(_mode.Minutes, n => n > 0);
+            if (_m.Weather != MatchWeather.Dynamic && !Map.Weathers.Contains(_m.Weather)) _m.Weather = MatchWeather.Dynamic;
         }
 
         void Build()
         {
-            Clamp(); _body.Clear(); _maps.Clear(); _teams.Clear(); foreach (var (mode, b) in _tabs) b.EnableInClassList("on", mode == _m.Mode);
-            var row = Kit.Box("map-row");
-            foreach (var l in Data.Levels.Where(l => _m.Mode != PlayMode.Bomb || l.Bomb)) { int k = l.Index; var b = Kit.Press(() => Pick(k), "map-card", Kit.Picture(Host.Photo(l.Id), "fill"), Kit.Box("map-lamp"), Kit.Txt(Text.LevelName(l), "map-name")); _maps.Add((k, b)); row.Add(b); }
+            _body.Clear(); _maps.Clear(); _teams.Clear(); foreach (var (mode, b) in _tabs) b.EnableInClassList("on", mode == _m.Mode);
+            var list = Kit.Scroll("map-list");
+            foreach (var l in Data.Levels.Where(l => _m.Mode != PlayMode.Bomb || l.Bomb))
+            {
+                int k = l.Index; var b = Kit.Press(() => Pick(k), "map-card", Kit.Box("map-frame", Kit.Picture(Host.Photo(l.Id), "map-shot"), new Veil("map-veil", false, 0.9f, 0.45f)).Ghost(), Kit.Txt(Kit.Caps(Text.LevelName(l)), "map-name"), Kit.Txt(Text.Get("setup.upto", l.MaxPerTeam), "map-size")); _maps.Add((k, b)); list.Add(b);
+            }
+            if (!_maps.Any(x => x.level == _m.Level) && _maps.Count > 0) _m.Level = _maps[0].level;
 
             VisualElement side = null;
             if (_m.Mode != PlayMode.FreeForAll)
@@ -62,53 +75,65 @@ namespace Deadlock.UI
                 var pair = Kit.Box("team-pair");
                 foreach (var id in new[] { SquadId.Police, SquadId.Rust })
                 {
-                    var q = id; string look = Rounds ? Text.Get((id == SquadId.Rust ? "setup.attack" : "setup.defense") + (_m.Mode == PlayMode.Bomb ? "" : "First")) : Text.Get(id == SquadId.Police ? "squad.police.look" : "squad.rust.look");
-                    var t = Kit.Press(() => PickTeam(q), "team " + (id == SquadId.Police ? "police" : "rust"), Kit.Picture(Host.TeamPhoto(id), "team-photo"), Kit.Box("team-words", Kit.Txt(Text.Name(id), "team-name"), Kit.Txt(look, "team-look"))); _teams.Add((id, t)); pair.Add(t);
+                    var q = id; string look = Rounds ? Text.Get((id == SquadId.Rust ? "setup.attack" : "setup.defense") + (_m.Mode == PlayMode.Bomb ? ".short" : "First")) : null;
+                    var t = Kit.Press(() => PickTeam(q), "team " + (id == SquadId.Police ? "police" : "rust"), Kit.Box("team-frame", Kit.Picture(Host.TeamPhoto(id), "team-photo"), new Veil("team-veil", true, 0.95f, 0.55f)).Ghost(), Kit.Box("team-words", Kit.Txt(Kit.Caps(Text.Name(id)), "team-name"), look == null ? null : Kit.Txt(look, "team-look"))); _teams.Add((id, t)); pair.Add(t);
                 }
-                side = Kit.Box("team-block", Kit.Txt(Text.Get(Rounds ? "setup.side" : "setup.team"), "h3"), pair);
+                side = Kit.Box("team-block", Kit.Txt(Text.Get(Rounds ? "setup.side" : "setup.team"), "part"), pair);
             }
-            else side = Kit.Box("team-block", Kit.Txt(Text.Get("setup.ffa"), "h3"), Kit.Txt(Text.Get("setup.ffa.note"), "body"));
+            else side = Kit.Box("team-block", Kit.Txt(Text.Get("setup.ffa"), "part"), Kit.Txt(Text.Get("setup.ffa.note"), "body"));
 
-            var opts = Kit.Scroll("opts"); Options(opts);
-            First = Kit.Btn(Text.Get(_room ? "setup.use" : "setup.start"), Start, "primary wide");
-            _body.With(Kit.Box("stage", Kit.Box("stage-view", _photo, Kit.Box("stage-side", _plan), _sign), row), Kit.Box("setup-side", side, opts, Kit.Txt(Text.Get("setup.rule." + _m.Mode), "hint"), First));
-            int level = _maps.Any(x => x.level == _m.Level) ? _m.Level : _maps.Count > 0 ? _maps[0].level : 0; Pick(level); if (_m.Mode != PlayMode.FreeForAll) PickTeam(Rounds ? (_m.Side == Side.Attack ? SquadId.Rust : SquadId.Police) : _m.Squad);
+            _opts = Kit.Scroll("opts");
+            First = Kit.Btn(Kit.Caps(Text.Get(_room ? "setup.use" : "setup.start")), Start, "go");
+            _body.With(Kit.Box("maps", Kit.Txt(Text.Get("setup.maps"), "part"), list), Kit.Box("stage", new Shade("plan-shade", 0.5f, 0.4f, 0.85f), _plan, _sign, _sky), Kit.Box("setup-side", side, Kit.Txt(Text.Get("setup.rules"), "part"), _opts, First));
+            _builtMax = 0; Pick(_m.Level); if (_m.Mode != PlayMode.FreeForAll) PickTeam(Rounds ? (_m.Side == Side.Attack ? SquadId.Rust : SquadId.Police) : _m.Squad);
         }
 
         void Options(ScrollView to)
         {
-            Segment Choice(string label, string note, int[] list, int now, System.Func<int, string> show, System.Action<int> set, bool full = false)
+            void Choice(string label, int[] list, int now, System.Func<int, string> show, System.Action<int> set)
+            {
+                if (list == null || list.Length == 0) return;
+                to.Add(Kit.Row(label, null, new Stepper(list.Select(show).ToArray(), Mathf.Max(0, System.Array.IndexOf(list, now)), i => set(list[i]))));
+            }
+            Segment Wide(string label, int[] list, int now, System.Func<int, string> show, System.Action<int> set)
             {
                 if (list == null || list.Length == 0) return null;
-                var seg = new Segment(list.Select(show).ToArray(), Mathf.Max(0, System.Array.IndexOf(list, now)), i => set(list[i]), full ? "full" : "tight");
-                to.Add(full ? Kit.Box("opt tall", Words(label, note), seg) : Kit.Row(label, note, seg)); return seg;
+                var seg = new Segment(list.Select(show).ToArray(), Mathf.Max(0, System.Array.IndexOf(list, now)), i => set(list[i]), "full"); to.Add(Kit.Box("opt tall", Kit.Txt(label, "opt-name"), seg)); return seg;
             }
-            VisualElement Words(string label, string note) => Kit.Box("opt-words", Kit.Txt(label, "opt-name"), note == null ? null : Kit.Txt(note, "opt-note")).Ghost();
             string N(int n) => Num.Int(n);
 
-            Choice(Text.Get("setup.mine"), Text.Get("setup.mine.note"), _mode.PerTeam, _m.PerTeam, N, v => _m.PerTeam = v);
-            Choice(Text.Get("setup.rivals"), null, _mode.PerTeam, _m.Rivals, N, v => _m.Rivals = v);
-            if (_mode.Players != null) { var p = _mode.Players; to.Add(Kit.Row(Text.Get("setup.players"), Text.Get("setup.mine.note"), new Stepper(p.Select(N).ToArray(), Mathf.Max(0, System.Array.IndexOf(p, _m.Players)), i => _m.Players = p[i]))); }
+            Choice(Text.Get("setup.mine"), PerTeam, _m.PerTeam, N, v => _m.PerTeam = v);
+            Choice(Text.Get("setup.rivals"), PerTeam, _m.Rivals, N, v => _m.Rivals = v);
+            Choice(Text.Get("setup.players"), People, _m.Players, N, v => _m.Players = v);
 
             // Sem tempo e sem limite de abates a partida não acaba: a casa que faria isso fica desligada.
             Segment time = null, kills = null;
             void Guard() { if (time == null || kills == null) return; time.Allow(System.Array.IndexOf(_mode.Minutes, 0), _m.KillLimit > 0); kills.Allow(System.Array.IndexOf(_mode.KillLimits, 0), _m.Minutes > 0); }
-            time = Choice(Text.Get("setup.minutes"), null, _mode.Minutes, _m.Minutes, n => n == 0 ? Text.Get("setup.none") : n + " min", v => { _m.Minutes = v; Guard(); }, true);
-            kills = Choice(Text.Get("setup.kills"), _mode.Minutes != null && _mode.KillLimits != null ? Text.Get("setup.end.note") : null, _mode.KillLimits, _m.KillLimit, n => n == 0 ? Text.Get("setup.none") : N(n), v => { _m.KillLimit = v; Guard(); }, true);
+            time = Wide(Text.Get("setup.minutes"), _mode.Minutes, _m.Minutes, n => n == 0 ? Text.Get("setup.none") : n + " min", v => { _m.Minutes = v; Guard(); });
+            kills = Wide(Text.Get("setup.kills"), _mode.KillLimits, _m.KillLimit, n => n == 0 ? Text.Get("setup.none") : N(n), v => { _m.KillLimit = v; Guard(); });
             Guard();
 
-            Choice(Text.Get("setup.rounds"), null, _mode.WinRounds, _m.WinRounds, N, v => _m.WinRounds = v);
-            Choice(Text.Get("setup.roundTime"), null, _mode.RoundTimes, _m.RoundTime, n => n + " s", v => _m.RoundTime = v);
-            Choice(Text.Get("setup.money"), null, _mode.StartMoney, _m.StartMoney, n => Num.Fmt(n), v => _m.StartMoney = v);
+            Choice(Text.Get("setup.rounds"), _mode.WinRounds, _m.WinRounds, N, v => _m.WinRounds = v);
+            Choice(Text.Get("setup.roundTime"), _mode.RoundTimes, _m.RoundTime, n => n + " s", v => _m.RoundTime = v);
+            Choice(Text.Get("setup.money"), _mode.StartMoney, _m.StartMoney, n => "$ " + Num.Fmt(n), v => _m.StartMoney = v);
+            Choice(Text.Get("setup.bots"), new[] { 0, 1, 2, 3 }, (int)_m.Skill, n => Text.Get("skill." + ((BotSkill)n).ToString().ToLowerInvariant()), v => _m.Skill = (BotSkill)v);
+            if (_m.Mode != PlayMode.FreeForAll) to.Add(Kit.Row(Text.Get("setup.fire"), null, new Switch(_m.FriendlyFire, v => _m.FriendlyFire = v)));
+        }
 
-            string[] skills = { Text.Get("skill.easy"), Text.Get("skill.normal"), Text.Get("skill.hard"), Text.Get("skill.extreme") };
-            to.Add(Kit.Box("opt tall", Words(Text.Get("setup.bots"), Text.Get("setup.bots.note")), new Segment(skills, (int)_m.Skill, i => _m.Skill = (BotSkill)i, "full")));
-            if (_m.Mode != PlayMode.FreeForAll) to.Add(Kit.Row(Text.Get("setup.fire"), Text.Get(Rounds ? "setup.fire.rounds" : "setup.fire.teams"), new Switch(_m.FriendlyFire, v => _m.FriendlyFire = v)));
+        /// <summary>Dinâmico e os climas fixos que o mapa aceita, cada um com o que muda na partida.</summary>
+        void Sky()
+        {
+            var kinds = new List<MatchWeather> { MatchWeather.Dynamic }; foreach (var w in Map.Weathers) if (!kinds.Contains(w)) kinds.Add(w);
+            var note = Kit.Txt("", "sky-note"); void Say() => note.text = Text.Get("weather." + _m.Weather + ".note"); Say(); _sky.Clear();
+            _sky.With(Kit.Box("sky-top", Kit.Txt(Text.Get("setup.weather"), "part"), note).Ghost(), new Segment(kinds.Select(w => Text.Get("weather." + w)).ToArray(), kinds.IndexOf(_m.Weather), i => { _m.Weather = kinds[i]; Say(); }, "full weather", kinds.Select(w => "w-" + w).ToArray()) { Leaves = true });
         }
 
         void Pick(int level)
         {
-            _m.Level = level; var l = Data.Levels[level]; Kit.SetPicture(_photo, Host.Photo(l.Id)); _plan.Set(Host.Plan(l.Id), _m.Mode == PlayMode.Bomb); _sign.Clear(); _sign.Add(Kit.Sign(l)); if (!string.IsNullOrEmpty(l.Description)) _sign.Add(Kit.Txt(Text.Or("level." + l.Id + ".desc", l.Description), "stage-desc")); foreach (var (i, b) in _maps) b.EnableInClassList("on", i == level);
+            _m.Level = level; Clamp(); var l = Map; Kit.SetPicture(_photo, Host.Photo(l.Id)); _plan.Set(Host.Plan(l.Id), _m.Mode == PlayMode.Bomb);
+            _sign.Clear(); _sign.With(Kit.Txt(Kit.Caps(Text.LevelName(l)), "stage-name"), Kit.Txt(Text.LevelPlace(l), "stage-place"), string.IsNullOrEmpty(l.Description) ? null : Kit.Txt(Text.Or("level." + l.Id + ".desc", l.Description), "stage-desc"));
+            foreach (var (i, b) in _maps) b.EnableInClassList("on", i == level); Sky();
+            if (_builtMax != l.MaxPerTeam) { _builtMax = l.MaxPerTeam; _opts.Clear(); Options(_opts); }
         }
         void PickTeam(SquadId id) { if (Rounds) _m.Side = id == SquadId.Rust ? Side.Attack : Side.Defense; else _m.Squad = id; foreach (var (q, b) in _teams) b.EnableInClassList("on", q == id); }
         void Start() { if (_room) Host.SetRoomMatch(_m); else Host.StartMatch(_m); }

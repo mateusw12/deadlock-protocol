@@ -42,11 +42,11 @@ namespace Deadlock.UI
             var center = Kit.Box("center").Ghost(); for (int i = 0; i < _hurt.Length; i++) { var a = new HurtArc { usageHints = UsageHints.DynamicTransform }; a.Show(false); _hurt[i].El = a; center.Add(a); }
             _hit = Kit.Box("hitmark", _hitMark).Ghost(); _hit.Show(false); center.With(_cross, _hit);
 
-            _vitals = Kit.Box("vitals", Kit.Box("vital", new Icon("health", "vital-icon"), _hp, Kit.Box("vital-side", Kit.Txt(Text.Get("hud.health"), "vital-name"), _hpRail)), Kit.Box("vital armor", new Icon("armor", "vital-icon"), _ar, Kit.Box("vital-side", Kit.Txt(Text.Get("hud.armor"), "vital-name"), _arRail))).Ghost();
+            _vitals = Kit.Box("vitals", new Shade("vitals-shade", 0.27f, 1, 0.78f), Kit.Box("vital", new Icon("health", "vital-icon"), _hp, Kit.Box("vital-side", Kit.Txt(Text.Get("hud.health"), "vital-name"), _hpRail)), Kit.Box("vital armor", new Icon("armor", "vital-icon"), _ar, Kit.Box("vital-side", Kit.Txt(Text.Get("hud.armor"), "vital-name"), _arRail))).Ghost();
             var slots = Kit.Box("slots").Ghost(); for (int i = 0; i < 3; i++) { var art = Kit.Picture(null, "slot-art"); var key = Kit.Txt("", "slot-key"); var e = Kit.Box("slot", key, art).Ghost(); _slots[i] = new Slot { El = e, Art = art, Key = key }; slots.Add(e); }
             var belt = Kit.Box("slot belt").Ghost(); var beltKey = Kit.Txt("", "slot-key"); belt.Add(beltKey); _slots[3] = new Slot { El = belt, Key = beltKey };
             for (int i = 0; i < 3; i++) { var id = (GrenadeId)(i + 1); var n = Kit.Txt("", "nade-n"); var e = Kit.Box("nade", Kit.Picture(Look.Shape(Look.Id(id)), "nade-art"), n).Ghost(); _nades[i] = new NadeCell { El = e, N = n, Id = id }; belt.Add(e); }
-            slots.Add(belt); _tips = Kit.Box("throw-tips", _far, _near).Ghost(); _weapon = Kit.Box("weapon", slots, _tips, Kit.Box("gun", Kit.Box("gun-left", _gun, _reload), Kit.Box("ammo", _ammo, _reserve))).Ghost();
+            slots.Add(belt); _tips = Kit.Box("throw-tips", _far, _near).Ghost(); _weapon = Kit.Box("weapon", slots, _tips, Kit.Box("gun", new Shade("gun-shade", 0.68f, 1, 0.85f), Kit.Box("gun-left", _gun, _reload), Kit.Box("ammo", _ammo, _reserve))).Ghost();
 
             _prompt = Kit.Box("prompt", Kit.Box("prompt-line", _promptKey, _promptText), _promptRail).Ghost(); _prompt.Show(false); _banner = Kit.Box("banner", _bannerTitle, _bannerSub).Ghost();
             for (int i = 0; i < _kills.Length; i++) { var k = new KillLine { By = Kit.Txt("", "kill-name"), Victim = Kit.Txt("", "kill-name"), How = Kit.Txt("", "kill-how"), Art = Kit.Picture(null, "kill-art"), Head = new Icon("head", "kill-head") }; k.El = Kit.Box("kill", k.By, k.Art, k.How, k.Head, k.Victim).Ghost(); k.El.Show(false); _kills[i] = k; _feed.Add(k.El); }
@@ -64,7 +64,7 @@ namespace Deadlock.UI
         internal void Covered(bool on) => El.style.visibility = on ? Visibility.Hidden : Visibility.Visible;
         internal void Options(GameSettings s) { _reduce = s.ReduceEffects; _map = s.Minimap; _fps = s.ShowFps; _mapBox.Show(_map); _fpsText.Show(_fps); _blind.EnableInClassList("soft", _reduce); }
         /// <summary>Idioma trocado no meio da partida.</summary>
-        internal void Relabel() { _vitals[0].Q<Label>(null, "vital-name").text = Text.Get("hud.health"); _vitals[1].Q<Label>(null, "vital-name").text = Text.Get("hud.armor"); _gunWas = (WeaponId)(-1); Labels(); RelabelMatch(); RebuildBuy(); }
+        internal void Relabel() { _vitals[1].Q<Label>(null, "vital-name").text = Text.Get("hud.health"); _vitals[2].Q<Label>(null, "vital-name").text = Text.Get("hud.armor"); _gunWas = (WeaponId)(-1); Labels(); RelabelMatch(); RebuildBuy(); }
         void Labels()
         {
             var k = _ui.Keys; _slots[0].Key.text = k.Name("Primary"); _slots[1].Key.text = k.Name("Secondary"); _slots[2].Key.text = k.Name("Knife"); _slots[3].Key.text = k.Name("Grenade"); foreach (var s in _slots) s.Key.Show(!k.UsingPad || s == _slots[2] || s == _slots[3]);

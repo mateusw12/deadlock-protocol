@@ -28,7 +28,7 @@ namespace Deadlock.UI
             { "setup.side", "Lado em que você começa", "Side you start on" }, { "setup.team", "Seu time", "Your team" }, { "setup.ffa", "Sem times", "No teams" },
             { "setup.ffa.note", "Todos são alvo, e a farda serve só para reconhecer quem é.", "Everyone is a target; the uniform only tells people apart." },
             { "setup.attackFirst", "Começa atacando", "Starts attacking" }, { "setup.defenseFirst", "Começa defendendo", "Starts defending" }, { "setup.attack", "Ataca: planta a bomba", "Attack: plant the bomb" }, { "setup.defense", "Defende: impede e desarma", "Defend: stop it or defuse" },
-            { "setup.mine", "No seu time", "Your team size" }, { "setup.mine.note", "Você conta como um", "You count as one" }, { "setup.rivals", "No time rival", "Rival team size" }, { "setup.players", "Jogadores", "Players" },
+            { "setup.attack.short", "Ataca", "Attacks" }, { "setup.defense.short", "Defende", "Defends" }, { "setup.mine", "No seu time", "Your team size" }, { "setup.mine.note", "Você conta como um", "You count as one" }, { "setup.rivals", "No time rival", "Rival team size" }, { "setup.players", "Jogadores", "Players" },
             { "setup.minutes", "Duração", "Match length" }, { "setup.kills", "Limite de abates", "Kill limit" }, { "setup.end.note", "A partida precisa de tempo ou de limite", "A match needs a time or a kill limit" }, { "setup.none", "Sem", "None" },
             { "setup.rounds", "Rodadas para vencer", "Rounds to win" }, { "setup.roundTime", "Tempo da rodada", "Round time" }, { "setup.money", "Dinheiro inicial", "Starting money" },
             { "setup.bots", "Dificuldade dos bots", "Bot difficulty" }, { "setup.bots.note", "Vale para todos os bots", "Applies to every bot" },

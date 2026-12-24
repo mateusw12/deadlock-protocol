@@ -27,4 +27,15 @@ namespace Deadlock.UI
             if (panel.themeStyleSheet == null || assets.Input == null || assets.Styles[0] == null) Debug.LogError("Interface: faltou tema, entrada ou estilo.");
         }
     }
+
+    /// <summary>Arte dos menus: proporção original, sem streaming (a tela aparece já nítida) e com mipmaps nos cartões, que são desenhados pequenos.</summary>
+    sealed class UiArtImport : AssetPostprocessor
+    {
+        public override uint GetVersion() => 2;
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.Contains("/UI/Resources/DeadlockUi/Art/") && !assetPath.Contains("/DeadlockUiDemo/")) return;
+            var t = (TextureImporter)assetImporter; t.npotScale = TextureImporterNPOTScale.None; t.wrapMode = TextureWrapMode.Clamp; t.mipmapEnabled = true; t.streamingMipmaps = false; t.maxTextureSize = 4096; t.textureCompression = TextureImporterCompression.CompressedHQ; t.filterMode = FilterMode.Trilinear;
+        }
+    }
 }

@@ -1,68 +1,99 @@
 # Interface de Deadlock Protocol
 
+Segunda direção de arte (24/12/2026). A primeira, azul-noite com lâmpadas amarelas, foi reprovada: cor, cara de site e menus.
+
+Estado: **piloto** em três telas (menu, montagem da partida, HUD de Bomba). As outras já usam a paleta e os controles novos, mas ainda têm a organização antiga.
+
+## O que a pesquisa mostrou
+
+| Fonte | O que se tira |
+|---|---|
+| Counter-Strike 2, HUD ([Dexerto](https://dexerto.com/counter-strike-2/cs2-hud-changes-leave-players-nostalgic-for-csgos-old-display-2331423)) | A queixa foi trocar a contagem de vivos por imagem: quem está de pé tem que ser lido de relance, junto do relógio |
+| Menus de Modern Warfare II ([Kotaku](https://kotaku.com/call-of-duty-mw2-modern-warfare-multiplayer-ui-menu-1849715947), [GamesRadar](https://www.gamesradar.com/modern-warfare-2-menus-are-confusing-the-hell-out-of-players)) e Battlefield 6 ([PC Gamer](https://www.pcgamer.com/games/fps/battlefield-6s-netflix-ui-has-already-been-rejected-and-redesigned-by-players-and-im-on-board)) | Fileiras de cartões grandes ("menu de streaming") foram rejeitadas: escondem o que se procura e pedem rolagem. Lista vertical resolve; imagem entra como fundo e como apoio |
+| Battlefield 6, letra ([Fonts In Use](https://fontsinuse.com/uses/71228/battlefield-6-video-game)) | Título em letra estreita e muito pesada, com uma segunda letra neutra para o resto |
+
+A posição dos elementos (vida embaixo à esquerda, arma embaixo à direita, relógio no alto) é convenção do gênero. Nenhum logotipo, ícone, fonte ou arte de outro jogo foi usado.
+
 ## Ideia
 
-A história é uma linha de carga que precisa ser fechada. Quem fecha uma linha de trem é a sala de controle, com o **painel de intertravamento**: um quadro azul-noite em que a rota travada acende em lâmpadas amarelas. Toda a interface é esse painel.
+**Noite de operação no pátio de trens.** A imagem do jogo ocupa a tela inteira e dá a cor; a interface é osso e preto, chapada, por cima dela.
 
-- **O trilho de lâmpadas** é a única peça de efeito, e aparece em tudo: menu, abas, modos, rodadas, carregamento, vida, recarga, volume. Lâmpada acesa quer dizer a mesma coisa em qualquer tela: feito, cheio ou escolhido.
-- **Cor só carrega sentido.** O painel é azul-noite; matiz aparece para time, perigo, dinheiro e escolha. Nada de enfeite colorido.
-- **O escolhido vira placa acesa:** fundo amarelo, tinta escura. Serve de foco para teclado e controle e se vê de longe.
-- **A planta da fase** é imagem de primeira classe: está na montagem da partida, na pausa, no carregamento e no minimapa, sempre com o mesmo traço.
+1. **A imagem é a tela.** Nada de painel: o texto fica sobre a arte, com um escuro que some para o centro.
+2. **O escolhido é uma placa clara com letra preta.** No menu ela nasce na borda da tela. É o único bloco sólido, então o foco se vê de longe, com qualquer aparelho.
+3. **Cor só com função:** azul e laranja são times, verde é começar e dinheiro, vermelho é perigo. Todo o resto é osso, cinza e preto.
 
 ## Paleta
 
-| Papel | Nome | Cor | Sobre a noite | Sobre o painel | Sobre o alto |
-|---|---|---|---|---|---|
-| Fundo | Noite | `#1A2136` | | | |
-| Superfície | Painel | `#252E49` | | | |
-| Superfície de controle | Alto | `#334063` | | | |
-| Lâmpada apagada, divisão | Linha | `#5E6E96` | 3,2 | 2,6 | 2,0 |
-| Texto | Texto | `#EEF2FA` | 14,2 | 12,0 | 9,1 |
-| Texto de apoio | Apoio | `#B3BFD8` | 8,6 | 7,3 | 5,5 |
-| Destaque, escolha, feito | Lâmpada | `#FFD66B` | 11,5 | 9,6 | 7,3 |
-| Aliado (Polícia nos modos de time) | Azul | `#74B9FF` | 7,7 | 6,5 | 4,9 |
-| Inimigo (Ferrugem nos modos de time) | Laranja | `#FF9A5C` | 7,6 | 6,4 | 4,9 |
-| Perigo, vida baixa, recusa | Perigo | `#FF6B78` | 5,8 | 4,9 | 3,7 |
-| Dinheiro | Dinheiro | `#86E3A6` | 10,3 | 8,7 | 6,6 |
+| Papel | Token | Cor | Contraste sobre o preto |
+|---|---|---|---|
+| Fundo | `--night` | `#0C0E10` | |
+| Superfície opaca | `--panel` | `#15181B` | |
+| Superfície alta | `--high` | `#262A2E` | |
+| Risco e divisão, nunca texto | `--line` | `#575D62` | 2,9 |
+| Texto | `--text` | `#F2F0EA` | 17,0 |
+| Apoio | `--soft` | `#B4B7B8` | 9,6 |
+| Escolhido (placa) | `--lamp` | `#EDEAE0` | 16,1 |
+| Polícia | `--police` | `#82B4E6` | 8,9 |
+| Ferrugem | `--rust` | `#EB9748` | 8,3 |
+| Perigo, bomba, vida baixa | `--danger` | `#F2594B` | 5,8 |
+| Dinheiro | `--money` | `#A9CC83` | 10,7 |
+| Começar | `--go` | `#86BF5B` | 8,9 |
 
-Contraste calculado pela fórmula da WCAG. Texto comum fica em 4,5 ou mais; `Linha` nunca é texto; `Perigo` sobre `Alto` só em número grande. Tinta escura sobre a Lâmpada tem 11,5.
+Contraste pela fórmula da WCAG. Sobre a partida: `rgba(12,14,16,0.74)` atrás de número e linha de abate. As mesmas cores estão em `Kit/Look.cs`.
 
-Azul e laranja continuam distintos nos tipos comuns de daltonismo. Mesmo assim, time nunca depende só da cor: o seu fica sempre à esquerda, aliado tem marca sobre a cabeça e inimigo não.
-
-Nos modos de time a cor segue a farda, como no resto do jogo: quem joga pela Ferrugem é laranja. No Cada um por si não há aliado: cada nome leva a cor da farda de quem é, e o seu vai em Lâmpada.
+Time nunca depende só da cor: o seu fica à esquerda, e aliado tem marca sobre a cabeça.
 
 ## Letra
 
 | Uso | Fonte | Corpo em 1080p |
 |---|---|---|
-| Títulos, nomes de fase, números | Big Shoulders Display, Black e ExtraBold | 148, 64, 44, 32 |
-| Texto, rótulos, botões | Barlow Semi Condensed, Medium e SemiBold | 24, 22, 18 |
+| Marca, item de menu, modo, mapa, time, números do HUD | Big Shoulders Display Black, em maiúsculas | 118, 92, 56, 46, 40, 28 |
+| Rótulo, opção, tecla, texto | Barlow Semi Condensed Medium e SemiBold, em caixa normal | 22, 20, 18 |
 
-Big Shoulders vem do letreiro ferroviário e industrial americano: alta, estreita e pesada, cabe nome comprido e se lê de relance. Barlow vem das placas de estrada e some atrás do conteúdo. As duas são OFL e têm todos os acentos. Nada abaixo de 18 em 1080p (12 em 720p). Frases em caixa normal, sem rótulo todo em maiúsculas.
+Maiúscula só na letra pesada (`Kit.Caps`). Nada abaixo de 18 em 1080p. As duas fontes são OFL e têm os acentos.
 
-## Grade e espaço
+## Grade
 
-- Referência de 1920 × 1080. A escala aumenta a área e nunca corta: 1280 × 720 usa 0,67; 3440 × 1440 usa 1,33 e sobra largura.
-- Margem de 72 nas telas e 36 no HUD. Em tela larga o conteúdo do menu para em 2200, centrado; o HUD para em 2320.
-- Espaços: 4, 8, 12, 16, 24, 36, 72. Canto de 3 em tudo.
-- HUD: estado seu embaixo à esquerda, arma embaixo à direita, mapa em cima à esquerda, placar em cima no centro, abates em cima à direita. O centro fica livre.
+- Referência de 1920 × 1080, escala por expansão: 1280 × 720 usa 0,67 e 3440 × 1440 usa 1,33, sobrando largura.
+- Margem de 72 nos menus e 36 no HUD. Conteúdo encostado nas bordas, nunca centrado em bloco. O que é diálogo pode ficar no centro.
+- Espaços: 4, 8, 12, 16, 24, 48, 72. Canto reto em tudo.
+- Separação por risco de 1 px ou por espaço. Sem contorno em volta de grupo e sem caixa dentro de caixa.
+
+## Regras de peça
+
+- **Item de menu:** só texto; vira placa ao receber foco.
+- **Cartão com imagem** (modo, mapa, time): a imagem enche o cartão, o texto fica embaixo sobre o escuro. Só para o que tem imagem própria.
+- **Opção:** nome à esquerda, `‹ valor ›` à direita, risco embaixo. Setas trocam. Fileira de casas só quando ver todas ajuda (clima, duração).
+- **Botão verde:** um por tela, e só o que começa a partida.
+- **Teclas** no rodapé, conforme o aparelho em uso.
+- **Barra** contínua de 4 a 8 px, sem segmentos.
 
 ## Movimento
 
-- Resposta a ação em 90 a 140 ms: foco, apertar, trocar de aba.
-- Um só momento encenado: na abertura, as lâmpadas acendem de ponta a ponta e o título entra.
-- No HUD, só o que mudou se move. Com **Reduzir efeitos**, o clarão vira véu cinza e o abalo não treme a tela.
+- Foco e aperto em 110 ms; imagem do cartão cresce 7% em 220 ms.
+- No HUD só se move o que mudou. **Reduzir efeitos** troca o clarão por véu cinza e tira o tremor.
 
 ## Telas
 
-- **Menu:** Partida livre, Rede local, Configurações, Créditos, Sair. Os cinco modos ficam no trilho de baixo.
-- **Montar a partida:** modo em abas no alto (LB/RB ou Q/E), cenário e planta à esquerda, lado e regras à direita. Combinação sem tempo e sem limite de abates fica desligada. Conquista aparece como "Em breve".
-- **Rodadas:** empate é marca clara sobre o trilho, sem lado.
+- **Menu:** marca no alto, lista à esquerda, última partida e os outros modos embaixo à direita.
+- **Montar a partida:** foto do mapa cheia. Modos no alto (Q/E ou LB/RB), mapas à esquerda, planta, nome e **clima** no meio, time e regras à direita. A planta fica sobre a foto, em traço claro.
+- **HUD de Bomba:** mapa em cima à esquerda; placar, vivos e relógio no alto; vida e dinheiro embaixo à esquerda; munição e armas embaixo à direita; abates em cima à direita. O centro fica livre.
 
-## Peças
+### Clima e tamanho de time
 
-Estilo todo em `UI/Resources/DeadlockUi/Theme.uss`. `Deadlock > Interface > Montar recursos` recria o `PanelSettings` e o `Assets.asset`.
+- `LevelVm.Weathers`: climas fixos que o mapa aceita (padrão: todos menos neve). **Dinâmico** sempre aparece.
+- `LevelVm.MaxPerTeam`: 8 nos mapas pequenos, 16 nos grandes. Corta `ModeVm.PerTeam`, e o dobro dele corta `ModeVm.Players`: mande as listas inteiras.
+- `MatchSetup.Weather`: o escolhido. Se o mapa novo não aceita, volta para Dinâmico.
 
-## Capturas
+## Imagens de fundo
 
-Em [telas/](telas/), uma pasta por resolução, feitas com o `DemoHost` por `Deadlock > Interface > Capturar telas`, sem entrar no Play. A captura também lista texto cortado, foco que as setas não alcançam e controle que o mouse não acerta.
+Ficam em `UI/Resources/DeadlockUi/Art`: `menu.jpg` (2560 × 1440) e `mode_<modo>.jpg` (800 × 640). Para trocar, substitua o arquivo ou responda em `Look.ArtSource`.
+
+São renders da arte do próprio jogo. Quando os soldados mudarem, refaça:
+
+1. `tools/unity/u.sh script run --file <repo>/tools/unity/ui/KeyArt.cs --entry KeyArt.Run --args '["menu,mode_teams","<pasta>",2560,1440]'` (modos: 1600 × 1280).
+2. `python tools/unity/ui/keyart.py <pasta> <saída.jpg> menu 2560 1440` (`mode_conquest`, `yard` e `hud` levam `dia` no fim; `team_*` leva `recorte` e sai em PNG).
+
+## Peças e capturas
+
+Estilo todo em `UI/Resources/DeadlockUi/Theme.uss`. `Deadlock > Interface > Montar recursos` recria o `PanelSettings` e o `Assets.asset`. `UiCapture.Run(largura, altura, "menu,setup-bomb")` captura sem entrar no Play e lista texto cortado, foco que as setas não alcançam e controle que o mouse não acerta. O fundo do HUD nas capturas é montagem (`DeadlockUiDemo/hud.jpg`), não partida.

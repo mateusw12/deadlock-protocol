@@ -19,7 +19,7 @@ namespace Deadlock.UI
         {
             VisualElement Pips(VisualElement[] to, string cls) { var b = Kit.Box("pips " + cls).Ghost(); for (int i = 0; i < to.Length; i++) { to[i] = Kit.Box("pip").Ghost(); b.Add(to[i]); } return b; }
             _pipBoxA = Pips(_pipsA, "left"); _pipBoxB = Pips(_pipsB, "right"); _timeIcon = new Icon("bomb", "vs-bomb"); _boxA = Kit.Box("vs-side left", Kit.Box("vs-words", _nameA, _pipBoxA), _nA).Ghost(); _boxB = Kit.Box("vs-side right", _nB, Kit.Box("vs-words", _nameB, _pipBoxB)).Ghost();
-            _score = Kit.Box("versus", Kit.Box("vs-line", _boxA, Kit.Box("vs-mid", Kit.Box("vs-clock", _timeIcon, _time), _round), _boxB), _risk).Ghost();
+            _score = Kit.Box("versus", new Shade("score-shade", 0.5f, 0, 0.85f), Kit.Box("vs-line", _boxA, Kit.Box("vs-mid", Kit.Box("vs-clock", _timeIcon, _time)), _boxB), _round, _risk).Ghost();
             _carry = Kit.Box("chip hot", new Icon("bomb"), _carryText); _kit = Kit.Box("chip", new Icon("defuse"), _kitText); _shopKey = Kit.Box("keyhint", _purseKey, _shopText); _purseMoney = Kit.Box("money big", new Icon("money"), _cash, _earned); _purse = Kit.Box("purse", Kit.Box("chips", _carry, _kit), Kit.Box("purse-line", _purseMoney, _shopKey)).Ghost(); _earned.Show(false);
             _actFuse = Kit.Box("act-row", _fuseName, _fuseRail, _fuseTime); _act = Kit.Box("act", _actTitle, Kit.Box("act-row", _actName, _actRail, _actTime), _actFuse, _actLate).Ghost();
             _seenCarry = Kit.Box("chip hot", new Icon("bomb"), _seenCarryText); _seen = Kit.Box("seen", Kit.Box("seen-top", Kit.Box("seen-who", _seenWord, _seenName), Kit.Box("seen-stat", new Icon("health"), _seenHp), Kit.Box("seen-stat", new Icon("armor"), _seenAr), _seenGun, _seenCarry), Kit.Box("keyhint", _seenKey, _seenHint)).Ghost();
@@ -53,7 +53,7 @@ namespace Deadlock.UI
             if (rounds) _round.Show(true);
             bool purse = !(rounds && !s.Alive) && !Buying; if (_purseOn != purse) { _purseOn = purse; _purse.Show(purse); }
             {
-                _nA.Set(Num.Int(s.Ours)); _nB.Set(Num.Int(s.Theirs)); bool risk = s.FriendlyFire && !solo; if (_riskOn != risk) { _riskOn = risk; _risk.Show(_riskOn); }
+                _nA.Set(Num.Int(s.Ours)); _nB.Set(Num.Int(s.Theirs)); bool risk = s.FriendlyFire && !solo && (!rounds || s.Phase == Phase.Buy); if (_riskOn != risk) { _riskOn = risk; _risk.Show(_riskOn); }
                 if (_pipsOn != rounds) { _pipsOn = rounds; _pipBoxA.Show(rounds); _pipBoxB.Show(rounds); }
                 bool timed = rounds || s.Timed; if (_timedOn != timed) { _timedOn = timed; _time.Show(timed); }
                 if (rounds)

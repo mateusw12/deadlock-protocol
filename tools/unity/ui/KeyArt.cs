@@ -21,7 +21,7 @@ public static class KeyArt
     public static string Run(string names, string dir, int w, int h)
     {
         Directory.CreateDirectory(dir); var log = new StringBuilder(); var was = ShaderUtil.allowAsyncCompilation; ShaderUtil.allowAsyncCompilation = false; var wet = Shader.GetGlobalVector("_DL_Weather");
-        try { foreach (var n in names.Split(',')) { log.Append(Shot(n, dir, n.StartsWith("mode_") || n.StartsWith("team_") ? h * 3 / 4 : w, h)).Append("; "); } }
+        try { foreach (var n in names.Split(',')) { log.Append(Shot(n, dir, n.StartsWith("mode_") ? h * 5 / 4 : n.StartsWith("team_") ? h * 3 / 4 : w, h)).Append("; "); } }
         finally { ShaderUtil.allowAsyncCompilation = was; Shader.SetGlobalVector("_DL_Weather", wet); if (_view != null) { _view.Cleanup(); _view = null; } }
         return log.ToString();
     }
@@ -79,7 +79,7 @@ public static class KeyArt
                 Lamp(0, 4, 24, warm, 700, 50, true, new Vector3(0, 0.6f, 4), 60); Lamp(-3, 3, 1.5f, cold, 6, 9, false); eye = new Vector3(0, 1.1f, 0.2f); aim = new Vector3(0.05f, 1.25f, 6); fov = 34; break;
             case "mode_bomb":
                 Slab("concreteFloor", new Vector3(0, -0.5f, 5), new Vector3(30, 1, 30)); Put("Items/bomb", 0, 1.1f, 205); Put("Props/wooden_military_crate", -1.3f, 3.2f, 20); Put("Props/barrel_01", 1.3f, 3.4f); Put("Props/wooden_military_crate", 0.9f, 4.4f, 80);
-                sun.intensity = 0.25f; Lamp(0.5f, 2.2f, 4.6f, warm, 22, 14, true, new Vector3(0, 0, 1), 90); Lamp(0.12f, 0.42f, 0.75f, new Color(1, 0.16f, 0.1f), 1.3f, 3, false); Lamp(-1, 1.1f, 0, cold, 1.6f, 4, false); eye = new Vector3(0.05f, 0.62f, -0.25f); aim = new Vector3(0, 0.3f, 1.1f); fov = 40; break;
+                sun.intensity = 0.25f; Lamp(0.5f, 2.2f, 4.6f, warm, 22, 14, true, new Vector3(0, 0, 1), 90); Lamp(0.12f, 0.42f, 0.75f, new Color(1, 0.16f, 0.1f), 1.3f, 3, false); Lamp(-1, 1.1f, 0, cold, 1.6f, 4, false); eye = new Vector3(0.05f, 0.5f, -0.2f); aim = new Vector3(0, 0.1f, 1.1f); fov = 42; break;
             case "mode_elimination":
                 Yard(); Put("Props/wagon_hopper_120_9c4a2f", 5.4f, 14, TrackYaw); Man(SquadId.Police, WeaponId.Precision, 0.1f, 3.6f, 118, new MoveState { Aiming = true, Crouched = true }); Put("Props/water_tower", -4, 30);
                 Lamp(2.2f, 4, 16, warm, 500, 40, true, new Vector3(0, 0.6f, 3.4f), 60); Lamp(-2, 2.4f, 0.5f, cold, 4, 8, false); eye = new Vector3(0.1f, 0.95f, 0.2f); aim = new Vector3(0.2f, 1.0f, 4); fov = 40; break;
@@ -91,7 +91,7 @@ public static class KeyArt
                 Lamp(0, 6, 44, warm, 900, 70, true, new Vector3(0, 0, 8), 60); sun.color = warm; sun.intensity = 2.4f; sun.transform.rotation = Quaternion.Euler(14, 214, 0); fill.intensity = 0.6f; _view.ambientColor = new Color(0.3f, 0.34f, 0.4f); eye = new Vector3(0, 1.7f, 0); aim = new Vector3(0, 3.6f, 20); fov = 46; break;
             case "team_police": case "team_rust":
                 { var q = name == "team_police" ? SquadId.Police : SquadId.Rust; Man(q, WeaponId.Carbine, 0, 3.6f, 186, new MoveState()); Man(q, WeaponId.Shotgun, -0.62f, 4.5f, 170, new MoveState()); Man(q, WeaponId.Smg, 0.66f, 4.6f, 196, new MoveState()); }
-                Shader.SetGlobalVector("_DL_Weather", Vector4.zero); sun.color = new Color(1, 0.95f, 0.88f); sun.intensity = 1.7f; sun.transform.rotation = Quaternion.Euler(35, 38, 0); fill.intensity = 0.25f; fill.transform.rotation = Quaternion.Euler(20, -60, 0); Lamp(1.9f, 2.4f, 5.4f, warm, 26, 8, false); Lamp(-1.9f, 2.4f, 5.4f, cold, 26, 8, false); eye = new Vector3(0, 1.25f, 0); aim = new Vector3(0, 0.96f, 4); fov = 31; break;
+                Shader.SetGlobalVector("_DL_Weather", Vector4.zero); sun.color = new Color(1, 0.95f, 0.88f); sun.intensity = 1.7f; sun.transform.rotation = Quaternion.Euler(35, 38, 0); fill.intensity = 0.25f; fill.transform.rotation = Quaternion.Euler(20, -60, 0); Lamp(1.9f, 2.4f, 5.4f, warm, 26, 8, false); Lamp(-1.9f, 2.4f, 5.4f, cold, 26, 8, false); eye = new Vector3(0, 1.25f, 0); aim = new Vector3(0, 0.96f, 4); fov = 36; break;
             case "yard": case "hud":
                 Yard(); Put("Props/wagon_box_100_9c4a2f", 5.4f, 9, TrackYaw); Put("Props/wagon_box_120_4c6b4a", 5.4f, 23, TrackYaw); Put("Props/wagon_hopper_120_9c4a2f", -5.2f, 14, TrackYaw); Put("Props/wagon_box_110_35586b", -5.2f, 30, TrackYaw); Put("Props/water_tower", -13, 46); Put("Props/signal_cabin", 14, 36, 180); Put("Props/gantry", 0, 42); Put("Props/wooden_military_crate", 1.9f, 9, 15); Put("Props/wooden_military_crate", 2.2f, 9.2f, 60, 0.62f); Put("Props/concrete_road_barrier_02", -1.6f, 15, 90); Put("Props/barrel_01", 2.9f, 11); 
                 Man(SquadId.Police, WeaponId.Carbine, -2.9f, 11, 10, new MoveState { Velocity = new Vector3(0, 0, 3) }); Man(SquadId.Police, WeaponId.Pdw, 3.0f, 17, -5, new MoveState { Velocity = new Vector3(0, 0, 3) }); Man(SquadId.Rust, WeaponId.Battle, 0.3f, 27, 182, new MoveState { Aiming = true });
