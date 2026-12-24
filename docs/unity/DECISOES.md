@@ -37,3 +37,5 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Mapas novos pequenos | Base na neve, Fábrica abandonada, Mercado e becos, Hospital ou presídio |
 | Pasta do projeto Unity | `unity/` virou `deadlock/` |
 | Carregamento (feito, falta medir) | Ao abrir o jogo: tela inicial com imagens bonitas, já carregando o que é comum a todas as partidas (armas, personagens, sons, efeitos). No carregamento de cada partida, só o mapa, para entrar mais rápido. Medir o tempo antes e depois e respeitar o limite de memória de cada qualidade |
+| Skins (regras feitas; faltam loja, texturas e ligação com o jogo) | Moedas ganhas ao terminar partidas, sem relação com o dinheiro da Bomba. Skins por moedas, por objetivo e com dinheiro de verdade; estas ficam bloqueadas por enquanto. A cor que identifica o time continua em todas |
+| Bomba plantada (a fazer) | Modelo bem mais realista: explosivo, fios, visor com contagem e luz piscando |
