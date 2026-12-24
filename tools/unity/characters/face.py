@@ -9,9 +9,12 @@ BOX, NECK = (1290, 270, 2048, 1700), (480, 1660, 1130, 2048)     # cabeça e pes
 SHAPE = ((BOX[3] - BOX[1] + NECK[3] - NECK[1]) * K, (BOX[2] - BOX[0]) * K)
 # rosto de cada soldado: alvos do MakeHuman (l- e r- entram aos pares), sobrancelha, barba (0 a 1), tom da pele
 FACES = {
-    ('police', 'scout'): dict(skin='young_caucasian_male2/young_lightskinned_male_diffuse2.png', brow=9, beard=.55, tone=(.86, .78, .72), iris='#4a2f1a',
+    ('police', 'scout'): dict(skin='young_caucasian_male2/young_lightskinned_male_diffuse2.png', brow=9, beard=.55, tone=(.86, .78, .72), iris='#5b3a20',
                               extra=(('nose/nose-hump-incr', .35), ('nose/nose-scale-horiz-incr', .25), ('nose/nose-point-down', .2), ('chin/chin-width-incr', .35), ('chin/chin-prominent-incr', .25), ('chin/chin-jaw-drop-decr', .1), ('head/head-rectangular', .35), ('head/head-age-incr', .25), ('eyebrows/eyebrows-trans-down', .45),
                                      ('*cheek/cheek-bones-incr', .3), ('*cheek/cheek-volume-decr', .3), ('*eyes/eye-bag-incr', .25), ('*eyes/eye-height2-decr', .30), ('mouth/mouth-scale-vert-decr', .25), ('mouth/mouth-laugh-lines-in', .35), ('expression/units/caucasian/mouth-compression', .20), ('expression/units/caucasian/eyebrows-left-down', .35), ('expression/units/caucasian/eyebrows-right-down', .45))),
+    ('rust', 'scout'): dict(skin='middleage_caucasian_male/middleage_lightskinned_male_diffuse.png', brow=9, beard=.75, full=.80, tone=(.90, .78, .69), iris='#6b7a4a', scar=True, hair=(.105, .066, .044),
+                            extra=(('nose/nose-hump-incr', .75), ('nose/nose-scale-vert-incr', .35), ('nose/nose-point-down', .35), ('nose/nose-scale-horiz-decr', .15), ('head/head-diamond', .45), ('head/head-age-incr', .55), ('head/head-scale-horiz-decr', .18), ('head/head-fat-decr', .45), ('chin/chin-triangle', .35), ('chin/chin-height-incr', .20), ('eyebrows/eyebrows-angle-down', .5), ('eyebrows/eyebrows-trans-down', .3),
+                                   ('*cheek/cheek-bones-incr', .65), ('*cheek/cheek-volume-decr', .70), ('*eyes/eye-bag-incr', .6), ('*eyes/eye-scale-decr', .20), ('*eyes/eye-corner2-down', .35), ('*eyes/eye-height2-decr', .35), ('mouth/mouth-scale-horiz-decr', .15), ('mouth/mouth-laugh-lines-in', .6), ('expression/units/caucasian/eyebrows-left-down', .45), ('expression/units/caucasian/eyebrows-right-down', .30))),
 }
 
 
@@ -95,12 +98,21 @@ def paint(H, hd, team, role, eyes):
     c = c * (1 + .05 * (m1 - .5) + .05 * (m2 - .5) + .022 * g1 + .02 * g2)[..., None]
     red = np.exp(-((x / .016) ** 2 + ((z + .035) / .016) ** 2)) * (y > .08) * .3 + .3 * np.exp(-(((x - .042) / .018) ** 2 + ((z + .030) / .018) ** 2)); c = c * (1 + red[..., None] * A(.05, -.05, -.06)); h = -.35 * np.clip(g1, 0, 3) - .25 * g2
     # cabelo raspado
-    hl = np.interp(y, (-.1, -.05, -.03, -.012, -.004, .018, .034, .050, .10), (-.062, -.050, -.010, .030, -.010, -.004, .040, .074, .088)); d = smoothstep(-.006, .008, z - hl + .006 * (m1 - .5) + .002 * g1); k = d * (.55 + .30 * smoothstep(-.6, 1.4, g1 + .4 * g2)); c = c * (1 - k[..., None]) + A(.115, .088, .072) * k[..., None]; h += d * 1.2 * np.clip(g1, -1, 2)
+    hl = np.interp(y, (-.1, -.05, -.03, -.012, -.004, .018, .034, .050, .10), (-.062, -.050, -.010, .030, -.010, -.004, .040, .074, .088)); d = smoothstep(-.006, .008, z - hl + .006 * (m1 - .5) + .002 * g1); k = d * (.55 + .30 * smoothstep(-.6, 1.4, g1 + .4 * g2)); c = c * (1 - k[..., None]) + A(*o.get('hair', (.115, .088, .072))) * k[..., None]; h += d * .6 * np.clip(g1, -1, 1.5)
     # sobrancelha e barba por fazer
     b = brow_layer(H, o['brow'], shape); b = np.clip(b * .95, 0, .85)[..., None]; c = c * (1 - b) + A(.085, .062, .048) * (.85 + .25 * g1[..., None]) * b; h += 1.2 * b[..., 0]
     jaw = smoothstep(-.030, -.050, z - .55 * np.maximum(x - .030, 0)) * smoothstep(-.140, -.112, z) * smoothstep(-.012, .012, y) + smoothstep(.030, .012, np.abs(x - .070)) * smoothstep(-.06, -.03, z) * smoothstep(.028, .0, z) * smoothstep(-.02, .0, y) * smoothstep(.035, .012, y) * .8
     lip = np.exp(-((x / .027) ** 2 + ((z + .0705) / .0105) ** 2) ** 2) * (y > .05); must = np.exp(-((x / .034) ** 2 + ((z + .054) / .010) ** 2) ** 2); s = np.clip(np.maximum(jaw * .85, must) * (1 - lip), 0, 1) * o['beard']; dots = smoothstep(.25, 1.6, grain(shape, 21, 1) + .5 * m2)
     c = c * (1 - s[..., None] * (.30 + .55 * dots[..., None])) + A(.10, .10, .11) * (s * (.30 + .55 * dots))[..., None] * .75; h += .8 * s * dots
+    if 'full' in o:              # barba cheia, aparada: fios curtos para baixo, mais rala na bochecha
+        st = np.random.default_rng(33).standard_normal(shape).astype(F)
+        for i in range(7): st = (st + np.roll(st, 1, 0) + (np.roll(st, 1, 1) if i % 3 == 0 else st)) / 3
+        st /= st.std(); lip2 = np.exp(-((x / .024) ** 2 + ((z + .0705) / .0082) ** 2) ** 3) * (y > .05); line = z - 1.35 * np.maximum(x - .050, 0) + .25 * np.maximum(.040 - x, 0)
+        f = smoothstep(-.050, -.066, line + .010 * (m1 - .5) + .003 * g2) * smoothstep(-.150, -.122, z + .25 * np.maximum(.04 - y, 0)) * smoothstep(-.004, .016, y) + smoothstep(.022, .008, np.abs(x - .070)) * smoothstep(-.06, -.04, z) * smoothstep(.022, .0, z) * smoothstep(-.012, .004, y) * smoothstep(.032, .014, y)
+        f = np.clip(np.maximum(f, np.exp(-((x / .032) ** 2 + ((z + .0580) / .0068) ** 2) ** 2)) * (1 - lip2), 0, 1) * o['full']; a = (f * (.48 + .52 * smoothstep(-.9, 1.1, st + .5 * (m2 - .5))))[..., None]
+        c = c * (1 - a) + A(*o['hair']) * (.95 + .22 * np.clip(st, -1.5, 2) + .35 * smoothstep(1.2, 2.2, st))[..., None] * a; h += f * 1.0 * np.clip(st, -1.5, 2)
+    if 'scar' in o:              # corte antigo na sobrancelha e na maçã do rosto
+        t = np.clip((.036 - z) / .062, 0, 1); d = np.abs(q[:, 0].reshape(shape) - .036 - .011 * t - .0014 * np.sin(z * 260)) + np.where((z > .036) | (z < -.026), 1, 0) + np.where((z < .013) & (z > -.012), 1, 0); w = smoothstep(.0028, .0009, d) * (y > .03); c = c * (1 - .75 * w[..., None]) + A(.74, .50, .44) * .75 * w[..., None]; h -= 2.2 * w
     # cílios e linha d'água: escurece a borda da pálpebra
     for ec, er in eyes:
         e = np.linalg.norm(P - ec, axis=2) / er; up = P[..., 2] - ec[2]; f = P[..., 1] > ec[1]; k = f * smoothstep(1.13, 1.03, e) * np.where(up > 0, .80, .45); c = c * (1 - k[..., None]) + A(.06, .04, .035) * k[..., None]

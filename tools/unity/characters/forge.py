@@ -316,11 +316,16 @@ def skin_groups(ob, H, W):
         for v in np.unique(q): g.add(idx[q == v].tolist(), float(v), 'REPLACE')
 
 
+def outward(n):
+    """No fundo de uma prega o raio do bake pega o pano do lado e o relevo aponta para dentro, o que na luz vira mancha preta: limita a inclinação."""
+    v = n[..., :3] * 2 - 1; v[..., 2] = np.maximum(v[..., 2], .35); v /= np.linalg.norm(v, axis=-1, keepdims=True); n[..., :3] = v * .5 + .5; return n
+
+
 def finish(cid, H, L0, W, imgs, out, lods, shell=None, info=None):
     os.makedirs(out, exist_ok=True)
     c, o, n = pixels(imgs['color']), pixels(imgs['orm']), pixels(imgs['normal'])
     mask = np.stack([o[..., 2], o[..., 0], np.zeros_like(o[..., 0]), 1 - o[..., 1]], -1)
-    c[..., 3] = imgs['detail']
+    c[..., 3] = imgs['detail']; n = outward(n)
     ims = dict(color=save('c', c, f'{out}/{cid}_color.png', True), mask=save('m', mask, f'{out}/{cid}_mask.png', False), normal=save('n', n, f'{out}/{cid}_normal.png', False))
     m = L0.data.materials[0]; m.name = cid; nt = m.node_tree; nt.nodes.clear(); N, L = nt.nodes, nt.links; ou = N.new('ShaderNodeOutputMaterial'); b = N.new('ShaderNodeBsdfPrincipled'); L.new(b.outputs[0], ou.inputs[0])
     def tex(k): t = N.new('ShaderNodeTexImage'); t.image = ims[k]; return t

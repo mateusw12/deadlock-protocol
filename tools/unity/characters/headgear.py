@@ -102,31 +102,50 @@ if POLICE:
 else:
     zo = lambda P: (P[:, 2] - J['upperarm_r'][2]) / k + 1.462          # altura no corpo antigo, referência pelo ombro
     if SCOUT:
+        # boné de sarja: seis gomos com costura dupla, frente mais em pé, aba curva pespontada, ilhoses e disco com o X
+        CB = lambda q: .027 - .003 * smoothstep(.06, .0, q[:, 1]) - .022 * smoothstep(-.02, -.09, q[:, 1])          # borda de baixo
+        hv = lambda q: B.vol((q * B.kh + B.O).astype(F)) / B.kh          # assenta na cabeça de verdade perto da borda
+        C0 = lambda q, g=0.: smin(smin(ellipsoid(q, (0, -.006, .026), (.0815 + g, .1105 + g, .095 + g)), ellipsoid(q, (0, .030, .050), (.066 + g, .080 + g, .067 + g)), .03), hv(q) - .0060 - g, .012)
+        def CC(q, g=0.): w = smoothstep(.034, .004, q[:, 2] - CB(q)); return C0(q, g) * (1 - w) + (hv(q) - .0075 - g) * w
+
+        def gomo(q): ang = np.arctan2(q[:, 0], q[:, 1] + .004); r = np.hypot(q[:, 0], q[:, 1] + .004); return np.abs(((ang / np.pi * 3) % 1) - .5) * -1 * (np.pi / 3) * r + (np.pi / 6) * r          # distância até a costura do gomo
+
         def cap(q):
-            d = smax(ellipsoid(q, (0, -.004, .030), (.089, .116, .093)), .034 - .024 * smoothstep(.02, -.09, q[:, 1]) - q[:, 2], .005); ang = np.arctan2(q[:, 0], q[:, 1] + .004)
-            return d + DET[0] * .0018 * np.exp(-((np.abs(((ang / np.pi * 3) % 1) - .5) - .5) / .02) ** 2) * (q[:, 2] > .048) - .0012 * fbm(q, .03, 5)
+            e = q[:, 2] - CB(q); s = gomo(q); top = smoothstep(.0, .012, e - .012); d = smax(smax(CC(q), -e, .004), -CC(q, -.0045), .002)
+            d = d + DET[0] * (.0012 * gs(s, .0011) - .0005 * step2(s, .002, .0065) + .0006 * gs(s - .0072, .0006)) * top - DET[0] * (.0008 * step2(e, .0, .016) - .0007 * gs(e - .0165, .0007) - .0005 * gs(e - .0035, .0006))
+            return d - .0010 * fbm(q, .030, 5) - .0012 * noise(q * A(1, 1, .5), .035, 8) - DET[0] * .0011 * np.exp(-((np.hypot(np.abs(q[:, 0]) - .047, (q[:, 1] - .010) * .8) - .0) / .0045) ** 2) * (e > .05)
+        BZ = lambda q: .0370 - 4.0 * q[:, 0] ** 2 - .16 * (q[:, 1] - .085) - 1.1 * np.maximum(q[:, 1] - .085, 0) ** 2
 
         def brim(q):
-            y = q[:, 1] - .078; z = .050 - 6.0 * q[:, 0] ** 2 - .20 * y; pl = (np.hypot(q[:, 0] / .078, np.maximum(y, 0) / .112) - 1) * .078
-            return smax(smax(np.abs(q[:, 2] - z) - .0036, pl, .003), -y, .004)
-        btn = lambda q: ellipsoid(q, (0, -.004, .124), (.008, .008, .005))
+            y = q[:, 1] - .088; pl = (np.sqrt((q[:, 0] / .076) ** 2 + (np.maximum(y, 0) / .087) ** 2) ** 1.0 - 1) * .078; r = -pl
+            return smax(smax(np.abs(q[:, 2] - BZ(q)) - .0026, pl, .002), -(y + .030), .003) + DET[0] * .0006 * sum(gs(r - v, .0007) for v in (.004, .012, .020, .028, .036))
+        btn = lambda q: ellipsoid(q, (0, -.004, .1228), (.0068, .0068, .0036))
+        DZ = .0800
+        disco = lambda q: smax(smax(CC(q, .0014), -CC(q, -.003), .0008), np.hypot(q[:, 0], q[:, 2] - DZ) - .0205, .0008) + (q[:, 1] < .04) * 1. - DET[0] * .0006 * gs(np.hypot(q[:, 0], q[:, 2] - DZ) - .0192, .0009)
+
+        CAPM = Mat('#6b2410', .92, denim=.7)
 
         def capl(P, i):
-            q = B.hd(P); x, z = q[:, 0], q[:, 2] - .082; r_ = np.hypot(x, z); v = (r_ - .022, np.where(r_ < .021, np.minimum(np.abs(x + z), np.abs(x - z)) - .005, 1.), r_ - .018)[i]; return np.where(q[:, 1] > .05, v, 1.) * kh
+            q = B.hd(P); x, z = q[:, 0], q[:, 2] - DZ; r_ = np.hypot(x, z); v = (r_ - .0205, np.where(r_ < .0165, np.minimum(np.abs(x + z), np.abs(x - z)) * .7071 - .0030, 1.), r_ - .0150)[i]; return np.where(q[:, 1] > .05, v, 1.) * kh
 
         def capp(P, N, at):
-            q = B.hd(P); b = (np.hypot(q[:, 0], q[:, 2] - .082) < .022) & (q[:, 1] > .05); at['col'][b] = MARK['col']; r_ = np.hypot(q[:, 0], q[:, 2] - .082); at['col'][b & (np.minimum(np.abs(q[:, 0] + q[:, 2] - .082), np.abs(q[:, 0] - q[:, 2] + .082)) < .005) & (r_ < .018)] = TOP2['col']
-        add('hat', [(h(cap), Mat('#7d2a14', .9, denim=1., wear=.2)), (h(brim), MARK2), (h(btn), MARK2)], *Hbox((-.13, -.15, -.03), (.13, .21, .15)), 1300, vox=.0016, weight='head', uv=1.3, paint=capp, lines=[lambda P: capl(P, 0), lambda P: capl(P, 1), lambda P: capl(P, 2)], cage=.005, cull=[h(lambda q: ellipsoid(q, (0, -.004, .030), (.082, .108, .092)))], margin=0.)
-        hcull.append(h(lambda q: np.maximum(ellipsoid(q, (0, -.004, .030), (.084, .111, .094)), .052 - q[:, 2])))
+            q = B.hd(P); x, z = q[:, 0], q[:, 2] - DZ; d = (np.hypot(x, z) < .0205) & (q[:, 1] > .05) & (at['sub'] != 1); at['col'][at['sub'] == 3] = CAPM['col']; at['col'][d] = MARK['col']; at['col'][d & (np.minimum(np.abs(x + z), np.abs(x - z)) * .7071 < .0030) & (np.hypot(x, z) < .0150)] = TOP2['col']; at['ao'][d] = np.maximum(at['ao'][d], .9)
+            il = np.hypot(np.abs(q[:, 0]) - .047, (q[:, 1] - .010) * .8); at['col'][(at['sub'] == 0) & (il < .0024) & (q[:, 2] > .07)] = (.004, .003, .002); g = (at['sub'] == 0); at['col'][:] = at['col'] * (1 - .25 * g * smoothstep(.016, .0, q[:, 2] - CB(q)))[:, None]          # suor na borda
+        add('hat', [(h(cap), CAPM), (h(brim), Mat('#5a1d0d', .92, denim=.7)), (h(btn), CAPM), (h(disco), MARK)], *Hbox((-.13, -.15, -.03), (.13, .21, .15)), 1700, vox=.0014, weight='head', uv=1.35, paint=capp, lines=[lambda P: capl(P, 0), lambda P: capl(P, 1), lambda P: capl(P, 2)], cage=.004, cull=[h(lambda q: CC(q, -.008))], margin=0.)
+        hcull.append(h(lambda q: np.maximum(CC(q, -.003), CB(q) + .012 - q[:, 2])))
 
     if SCOUT or HEAVY:
         def scarf(P):
-            q = P - A(0, J['neck_01'][1] + .012, J['neck_01'][2] + .018); ang = np.arctan2(q[:, 0], q[:, 1]); rr = np.hypot(q[:, 0] / 1.03, q[:, 1]); R_ = (.074 if SCOUT else .080) * k; d = None
+            q = P - A(0, J['neck_01'][1] + .012, J['neck_01'][2] + .018); ang = np.arctan2(q[:, 0], q[:, 1]); rr = np.hypot(q[:, 0] / 1.03, q[:, 1]); R_ = (.069 if SCOUT else .080) * k; d = None
             # voltas de pano, cada uma inclinada para um lado
             for z0, t1, t2, g, w in ((-.022, .010, .012, .013, .020), (-.002, -.012, .010, .008, .019), (.018, .008, .014, .002, .018)):
                 zz = q[:, 2] - z0 + t1 * np.sin(ang + .6) + t2 * np.cos(ang); e = np.hypot((rr - R_ - g) * 1.7, zz) - w; e -= .0022 * np.abs(np.sin(zz * 210 + 2.5 * np.sin(ang * 2 + z0 * 90))) + .002 * fbm(P, .03, 4); d = e if d is None else smin(d, e, .004)
             return d * .7
-        nk = J['neck_01']; add('scarf', [(scarf, MARK2 if SCOUT else Mat('#6b5a3a', .92, hessian=.8))], nk - A(.16, .15, .08), nk + A(.16, .19, .12), 800, vox=.0023, weight=B.only('neck_01', 'spine_03'), cage=.007)
+
+        def ponta(P):         # ponta do lenço caída no peito
+            nz_ = J['neck_01'][2]; v = nz_ - .012 - P[:, 2]; x = P[:, 0] + .012 + .10 * np.maximum(v, 0) * .4; w = .070 - .50 * np.maximum(v, 0) ** 1.12 + .0035 * np.sin(v * 70 + 3 * np.sign(x)); b = d_up(P, .0290) - .0062 * (1 + np.sin(x * 120 * (1 + 3 * np.maximum(v, 0)) + 1.0 + 2 * noise(P, .06, 5))) * smoothstep(-.01, .03, v) - .0015 * fbm(P, .03, 4)
+            return smax(smax(smax(b, -(b + .0075), .002), (np.abs(x) - w) * .8, .003), np.maximum(.012 - v, -P[:, 1] + J['neck_01'][1] + .02), .004) * .8
+        nk = J['neck_01']; add('scarf', [(scarf, MARK2 if SCOUT else Mat('#6b5a3a', .92, hessian=.8))] + ([(ponta, MARK2)] if SCOUT else []), nk - A(.16, .15, .17), nk + A(.16, .19, .12), 1150 if SCOUT else 800, vox=.0021, weight=(lambda P, a=B.only('neck_01', 'spine_03'), b=CH: (lambda t: a(P) * t + b(P) * (1 - t))(smoothstep(nk[2] - .06, nk[2] - .01, P[:, 2])[:, None])), cage=.006, detail=.6)
     if HEAVY:
         def hat(q):
             ang = np.arctan2(q[:, 0], q[:, 1] + .005); rib = .0020 * np.abs(np.sin(ang * 26)) * DET[0]; e = .026 - .034 * smoothstep(.0, -.09, q[:, 1])
