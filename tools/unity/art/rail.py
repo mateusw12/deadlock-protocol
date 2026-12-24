@@ -1,7 +1,7 @@
-"""Vagões, pórtico, caixa-d'água, cabine, trilhos, bomba e kit: modelos próprios nas medidas dos sólidos de Core~/Levels/Arenas.
+"""Vagões, pórtico, caixa-d'água, cabine, trilhos e kit: modelos próprios nas medidas dos sólidos de Core~/Levels/Arenas.
 Coordenadas do jogo (web): Y para cima. Cada material leva o nome de uma superfície, com a tinta: "paintedSteel#34393b". UV em metros.
-Uso: lock.sh heavy blender -b --factory-startup --python tools/unity/art/rail.py"""
-import json, math
+Uso: lock.sh heavy blender -b --factory-startup --python tools/unity/art/rail.py [-- rail_track]  (só os modelos com esse começo)"""
+import json, math, random, sys
 from pathlib import Path
 import bpy, bmesh
 from mathutils import Vector, Matrix
@@ -282,41 +282,68 @@ def signal_cabin(m):
     for y in (1.2, 2.2, 3.2): m.box(DARK, -1.4, y, 2.2, -.6, y+.05, 2.24, top=0)
 
 
+RAIL = [(-.066, .05), (-.066, .058), (-.02, .07), (-.009, .078), (-.009, .108), (-.034, .118), (-.035, .14), (-.027, .15),
+        (.027, .15), (.035, .14), (.034, .118), (.009, .108), (.009, .078), (.02, .07), (.066, .058), (.066, .05)]
+OLD_IRON, WORN = 'rustSteel#7a5240', 'metalFlat#c4c1ba'
+
+
+def turn(m, mat, n, c, yaw):
+    """Gira em torno de c os vértices do material criados depois do n-ésimo."""
+    bm = m.mesh(mat); o = V(*c); r = Matrix.Rotation(yaw, 3, 'Z')
+    for v in list(bm.verts)[n:]: v.co = o + r @ (v.co-o)
+
+
 def track(m, ln):
-    """Dormentes a cada 0,8 m a partir de z0 + 0,4 e dois trilhos, como ArenaKit.Track. Origem no meio."""
-    z = -ln/2+.4
-    while z < ln/2-1e-6:
-        m.box('wood#7d6a58', -1.25, -.01, z-.13, 1.25, .05, z+.13, top=1, bevel=.012)
-        for k in (-.8, .8):
-            m.box('metalFlat#5b5048', k-.09, .05, z-.08, k+.09, .065, z+.08, top=0)
-        z += .8
-    if m.lod == 2:
-        m.box('wood#7d6a58', -1.25, -.01, -ln/2+.3, 1.25, .02, ln/2-.3)
-    for k in (-.8, .8):
+    """Linha rente ao chão, com origem no meio: lastro de brita, dormentes a cada 0,8 m a partir de z0 + 0,4 e dois trilhos de perfil real.
+    Passo, bitola e altura são os sólidos de ArenaKit.TrackParts."""
+    rng = random.Random(round(ln*10)); z0, z1 = -ln/2, ln/2
+    # Lastro: calombo baixo de borda irregular, que entra no piso.
+    xs, step = ((-1.75, -1.45, -1.1, -.8, -.4, 0, .4, .8, 1.1, 1.45, 1.75), .28) if m.lod == 0 else ((-1.75, -1.35, 0, 1.35, 1.75), 1.6) if m.lod == 1 else ((-1.7, -1.35, 1.35, 1.7), ln)
+    n = max(1, round(ln/step)); rows = []
+    for i in range(n+1):
+        z = z0+ln*i/n; row = []
+        for j, x in enumerate(xs):
+            edge = j in (0, len(xs)-1); rough = .013 if m.lod == 0 else 0
+            row.append((x+(rng.uniform(-.13, .13) if edge and m.lod == 0 else 0), -.012 if edge else .03+rng.uniform(-rough, rough), z+(rng.uniform(-.06, .06) if m.lod == 0 and 0 < i < n else 0)))
+        rows.append(row)
+    for p, q in zip(rows, rows[1:]):
+        for j in range(len(xs)-1):
+            m.poly('gravel#b9b2a8', [p[j], q[j], q[j+1]]); m.poly('gravel#b9b2a8', [p[j], q[j+1], p[j+1]])
+    if m.lod == 0:
+        for _ in range(int(ln*9)):
+            # Pedra solta: octaedro torto.
+            x, z, r = rng.uniform(-1.8, 1.8), rng.uniform(z0+.1, z1-.1), rng.uniform(.018, .038); y = .035 if abs(x) < 1.4 else .008
+            q = [(x+dx*r*rng.uniform(.7, 1.3), y+dy*r*rng.uniform(.5, .9), z+dz*r*rng.uniform(.7, 1.3)) for dx, dy, dz in ((1, 0, 0), (0, 0, 1), (-1, 0, 0), (0, 0, -1), (0, 1, 0))]
+            for i in range(4): m.poly(rng.choice(('gravel#cfc8bd', 'gravel#8f887e')), [q[4], q[(i+1) % 4], q[i]])
+    z = z0+.4
+    while z < z1-1e-6:
+        wood = rng.choice(('woodDark#a8988a', 'woodDark#8a7b6f', 'wood#6f6156')); w, h, yaw = rng.uniform(.115, .135), rng.uniform(.046, .056), rng.uniform(-.02, .02)
+        if m.lod == 2: m.poly(wood, [(-1.25, .05, z-.13), (-1.25, .05, z+.13), (1.25, .05, z+.13), (1.25, .05, z-.13)])
+        else:
+            k = len(m.mesh(wood).verts); m.box(wood, -1.25+rng.uniform(-.04, .04), -.01, z-w, 1.25+rng.uniform(-.04, .04), h, z+w, bevel=.014); turn(m, wood, k, (0, 0, z), yaw)
         if m.lod == 0:
-            m.box('metalFlat#8a7f75', k-.06, .05, -ln/2, k+.06, .068, ln/2)
-            m.box('metalFlat#8a7f75', k-.013, .068, -ln/2, k+.013, .115, ln/2)
-            m.box('metalFlat#8a7f75', k-.04, .115, -ln/2, k+.04, .15, ln/2, bevel=.01)
-        else: m.box('metalFlat#8a7f75', k-.04, .03, -ln/2, k+.04, .15, ln/2)
-
-
-def bomb(m):
-    """Maleta de src/world/BombView.ts. A luz (led) é um nó à parte."""
-    m.box('flat#1c241d', -.22, 0, -.15, .22, .09, .15, bevel=.012)
-    m.box('flat#2a3327', -.23, .08, -.16, .23, .1, .16, bevel=.006)
-    for s in (-1, 1):
-        m.box('flat#8a6818', s*.15-.0175, 0, -.165, s*.15+.0175, .1, .165, top=1, bevel=.004)
-        m.box('metalFlat#9aa0a2', s*.232-.01, .045, -.03, s*.232+.01, .075, .03, top=0, bevel=.004)
-    m.box('flat#23282a', -.02, .095, -.005, .18, .145, .125, bevel=.008)
-    m.box('flat#5b1712', .015, .142, .01, .145, .154, .06, top=1)
-    m.box('flat#b5432a', -.026, .164, -.15, -.014, .176, .05, top=0); m.box('flat#e6b93c', .024, .159, -.13, .036, .171, .03, top=0)
-    for i in range(3): m.cyl('flat#7c2c18', (-.05, .13, -.1+i*.062), 'x', .064, .26, seg=(12, 8, 6)[m.lod])
-    for i in range(9):
-        x, z = .03+(i % 3)*.028, .078+(i//3)*.018; m.box('flat#c9cfc0', x-.01, .145, z-.006, x+.01, .153, z+.006, top=0)
-    m.cyl('metalFlat#1b2022', (.19, .21, -.11), 'y', .012, .24, top=1, seg=6, d1=.008)
-
-
-def led(m): m.cyl('glowRed#ffffff', (.155, .152, .04), 'y', .028, .022, seg=10, d1=.014)
+            for r in (-.8, .8):
+                # Placa de apoio, com duas garras parafusadas de cada lado do trilho.
+                m.box(OLD_IRON, r-.16, .05, z-.085, r+.16, .064, z+.085, bevel=.003)
+                for s in (-1, 1):
+                    m.box(OLD_IRON, r+s*.05, .062, z-.03, r+s*.115, .08, z+.03, bevel=.004)
+                    m.cyl(OLD_IRON, (r+s*.1, .087, z), 'y', .034, .018, seg=6)
+        z += .8
+    prof = RAIL if m.lod == 0 else [(-.05, .05), (-.035, .15), (.035, .15), (.05, .05)]
+    for r in (-.8, .8):
+        for (x0, y0), (x1, y1) in zip(prof, prof[1:]):
+            # Só o topo é polido pela roda; o resto fica com ferrugem.
+            m.poly(WORN if y0 == y1 == .15 else OLD_IRON, [(r+x0, y0, z0), (r+x0, y0, z1), (r+x1, y1, z1), (r+x1, y1, z0)])
+        for e, z in ((True, z0), (False, z1)): m.poly(OLD_IRON, [(r+x, y, z) for x, y in prof], e)
+        if m.lod: continue
+        j = z0+4.8+(.8 if r > 0 else 0)
+        while j < z1-1:
+            # Emenda: fresta, talas e quatro parafusos.
+            m.box('flat#17120f', r-.028, .146, j-.004, r+.028, .1506, j+.004)
+            for s in (-1, 1):
+                m.box(OLD_IRON, r+s*.009, .078, j-.27, r+s*.026, .108, j+.27, bevel=.003)
+                for d in (-.2, -.08, .08, .2): m.cyl(OLD_IRON, (r+s*.032, .093, j+d), 'x', .026, .014, seg=6)
+            j += 12
 
 
 def kit(m):
@@ -361,6 +388,16 @@ def export(rid, draw, levels=LEVELS, extra=()):
     return {'id': rid, 'model': f'Models/Built/{rid}.glb', 'tris': tris, 'materials': sorted(mats), 'levels': levels}
 
 
+ONLY = sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else ''
+WAS = json.loads((MAN/'built.json').read_text('utf8'))['items']
+_export = export
+
+
+def export(rid, *a):
+    if rid.startswith(ONLY): return _export(rid, *a)
+    return next(i for i in WAS if i['id'] == rid)
+
+
 items = []
 for kind, ln, tint in FREIGHT:
     items.append(export(f'wagon_{kind}_{round(ln*10):03d}_{tint}', lambda m: freight(m, kind, ln, tint)))
@@ -368,6 +405,7 @@ for ln in TRACKS: items.append(export(f'rail_track_{round(ln*10):03d}', lambda m
 items.append(export('gantry', gantry))
 items.append(export('water_tower', water_tower))
 items.append(export('signal_cabin', signal_cabin))
-items.append(export('bomb', bomb, 2, (('led', led),)))
 items.append(export('kit', kit, 2))
+# A carga é do bomb.py: a entrada dela fica como está.
+items += [i for i in WAS if i['id'] == 'bomb']
 (MAN/'built.json').write_text(json.dumps({'items': items}, indent=0), 'utf8')

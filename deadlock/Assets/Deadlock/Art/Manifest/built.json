@@ -225,14 +225,20 @@
 "id": "rail_track_165",
 "model": "Models/Built/rail_track_165.glb",
 "tris": [
-1564,
-276,
-36
+10556,
+352,
+68
 ],
 "materials": [
-"metalFlat#5b5048",
-"metalFlat#8a7f75",
-"wood#7d6a58"
+"flat#17120f",
+"gravel#8f887e",
+"gravel#b9b2a8",
+"gravel#cfc8bd",
+"metalFlat#c4c1ba",
+"rustSteel#7a5240",
+"wood#6f6156",
+"woodDark#8a7b6f",
+"woodDark#a8988a"
 ],
 "levels": 3
 },
@@ -240,14 +246,20 @@
 "id": "rail_track_166",
 "model": "Models/Built/rail_track_166.glb",
 "tris": [
-1564,
-276,
-36
+10560,
+352,
+68
 ],
 "materials": [
-"metalFlat#5b5048",
-"metalFlat#8a7f75",
-"wood#7d6a58"
+"flat#17120f",
+"gravel#8f887e",
+"gravel#b9b2a8",
+"gravel#cfc8bd",
+"metalFlat#c4c1ba",
+"rustSteel#7a5240",
+"wood#6f6156",
+"woodDark#8a7b6f",
+"woodDark#a8988a"
 ],
 "levels": 3
 },
@@ -255,14 +267,20 @@
 "id": "rail_track_172",
 "model": "Models/Built/rail_track_172.glb",
 "tris": [
-1564,
-276,
-36
+10620,
+360,
+68
 ],
 "materials": [
-"metalFlat#5b5048",
-"metalFlat#8a7f75",
-"wood#7d6a58"
+"flat#17120f",
+"gravel#8f887e",
+"gravel#b9b2a8",
+"gravel#cfc8bd",
+"metalFlat#c4c1ba",
+"rustSteel#7a5240",
+"wood#6f6156",
+"woodDark#8a7b6f",
+"woodDark#a8988a"
 ],
 "levels": 3
 },
@@ -270,14 +288,20 @@
 "id": "rail_track_571",
 "model": "Models/Built/rail_track_571.glb",
 "tris": [
-4964,
-876,
-36
+36396,
+1160,
+168
 ],
 "materials": [
-"metalFlat#5b5048",
-"metalFlat#8a7f75",
-"wood#7d6a58"
+"flat#17120f",
+"gravel#8f887e",
+"gravel#b9b2a8",
+"gravel#cfc8bd",
+"metalFlat#c4c1ba",
+"rustSteel#7a5240",
+"wood#6f6156",
+"woodDark#8a7b6f",
+"woodDark#a8988a"
 ],
 "levels": 3
 },
@@ -285,14 +309,20 @@
 "id": "rail_track_581",
 "model": "Models/Built/rail_track_581.glb",
 "tris": [
-5100,
-900,
-36
+37268,
+1184,
+172
 ],
 "materials": [
-"metalFlat#5b5048",
-"metalFlat#8a7f75",
-"wood#7d6a58"
+"flat#17120f",
+"gravel#8f887e",
+"gravel#b9b2a8",
+"gravel#cfc8bd",
+"metalFlat#c4c1ba",
+"rustSteel#7a5240",
+"wood#6f6156",
+"woodDark#8a7b6f",
+"woodDark#a8988a"
 ],
 "levels": 3
 },
@@ -356,6 +386,24 @@
 "levels": 3
 },
 {
+"id": "kit",
+"model": "Models/Built/kit.glb",
+"tris": [
+296,
+80
+],
+"materials": [
+"flat#2e3226",
+"flat#565d40",
+"flat#6b7350",
+"flat#b5432a",
+"flat#e6b93c",
+"metalFlat#9aa0a2",
+"metalFlat#b9b6a8"
+],
+"levels": 2
+},
+{
 "id": "bomb",
 "model": "Models/Built/bomb.glb",
 "tris": [
@@ -377,24 +425,8 @@
 "metalFlat#9aa0a2"
 ],
 "levels": 2
-},
-{
-"id": "kit",
-"model": "Models/Built/kit.glb",
-"tris": [
-296,
-80
-],
-"materials": [
-"flat#2e3226",
-"flat#565d40",
-"flat#6b7350",
-"flat#b5432a",
-"flat#e6b93c",
-"metalFlat#9aa0a2",
-"metalFlat#b9b6a8"
-],
-"levels": 2
+}
+]
 }
 ]
 }
