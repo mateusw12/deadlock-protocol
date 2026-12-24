@@ -38,6 +38,21 @@ namespace Deadlock.Core
         private const float Chest = 1f, Eyes = 1.55f;
         private const float MaxThrow = 17f;
 
+        /// <summary>Ajuste de quem luta por conta própria: o mesmo repertório, usado do jeito de cada um.</summary>
+        public static Doctrine Own(Doctrine k, Temper who)
+        {
+            var o = k.Clone(); o.Radio = 15; o.Siege = o.Regroup = false;
+            switch (who)
+            {
+                // Avança ferido e não perde tempo atirando em quem sumiu.
+                case Temper.Hunter: o.Caution = 0.3f; o.Suppress *= 0.6f; break;
+                case Temper.Sneak: o.Caution = 0.6f; o.Suppress *= 0.5f; o.NadeFrag = 0; o.NadeFlash++; break;
+                case Temper.Guard: o.Caution = 0.85f; o.Suppress *= 1.5f; o.NadeFlash = 0; o.NadeSmoke++; break;
+                case Temper.Buddy: o.Caution = 0.5f; o.Suppress *= 1.4f; o.NadeFrag++; break;
+            }
+            return o;
+        }
+
         private static Vec3 High(Vec3 p, float y) => new Vec3(p.X, p.Y + y, p.Z);
 
         /// <summary>Velocidade para a granada sair de <paramref name="from"/> e cair em <paramref name="to"/> em até <paramref name="limit"/> segundos, ou nulo se algo barra o arco.</summary>

@@ -105,9 +105,9 @@ namespace Deadlock.Core
         }
 
         /// <summary>O cenário sem itens no chão: aqui munição e colete se compram.</summary>
-        public static LevelDef BombLevel(LevelDef l, BotSkill skill)
+        public static LevelDef BombLevel(LevelDef l, BotSkill skill, bool? team = null)
         {
-            var o = MatchConfigRules.FreeLevel(l, skill);
+            var o = MatchConfigRules.FreeLevel(l, skill, team);
             o.Pickups = new List<PickupDef>();
             return o;
         }

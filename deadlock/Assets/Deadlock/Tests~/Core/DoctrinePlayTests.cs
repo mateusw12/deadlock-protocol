@@ -34,7 +34,10 @@ namespace Deadlock.Core.Tests
                 if (sim.Enemies.Any(e => e.Alive && e.Flanking)) flank++;
             });
             Assert.That(noFrom, Is.EqualTo(0));
-            Assert.That(Math.Min(thrown, Math.Min(wings, flank)), Is.GreaterThan(0), $"thrown={thrown} wings={wings} flank={flank}");
+            Assert.That(thrown, Is.GreaterThan(0));
+            // No Difícil cada um luta por conta própria: ninguém combina ala nem volta.
+            if (skill == BotSkill.Extreme) Assert.That(Math.Min(wings, flank), Is.GreaterThan(0), $"wings={wings} flank={flank}");
+            else Assert.That(wings + flank, Is.EqualTo(0), $"wings={wings} flank={flank}");
             var plain = Play(BotSkill.Normal, 9);
             int plainThrown = 0;
             Run(plain, 60, e => { if (e is GrenadeThrow) plainThrown++; });

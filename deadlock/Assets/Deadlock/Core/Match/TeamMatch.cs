@@ -32,14 +32,10 @@ namespace Deadlock.Core
     /// <summary>Mata-mata, em times ou Cada um por si, e Conquista: nascer, cair, voltar, contar e mandar os bots atrás de combate.</summary>
     public sealed class TeamMatch : IMatchState
     {
-        /// <summary>Quantos andam juntos nas dificuldades com estratégia.</summary>
-        private const int Fireteam = 3;
         /// <summary>Com adversário para todo lado, achar um lugar escondido pede mais tentativas.</summary>
         private const int SoloTries = 400;
 
         private sealed class Seat { public Member Member; public ISafeTarget Body; public float DownFor, SafeFor; public Vec3? Last; public int Slot = -1; }
-        /// <summary>Wings: onde cada um se posiciona antes de entrar; Go: quando o ataque começa, prontos ou não.</summary>
-        private sealed class Push { public Vec3 At; public float Until, Go; public HashSet<int> Who; public Dictionary<int, Vec3> Wings; }
 
         public Scoreboard Board { get; }
         /// <summary>Cópia da escolha do jogador; o fogo amigo pode mudar no meio da partida.</summary>
@@ -52,15 +48,10 @@ namespace Deadlock.Core
         private readonly HashSet<int> _left = new HashSet<int>();
         private readonly List<Seat> _seats = new List<Seat>();
         private readonly Dictionary<int, Seat> _byBody = new Dictionary<int, Seat>();
-        private readonly Push[] _push = new Push[2];
-        private readonly float[] _nextPush;
+        private readonly SquadPlay _squads;
         private readonly MatchWorld _w;
-        private float _time;
         private bool _warned;
         // Listas reaproveitadas.
-        private readonly List<ITargetView> _pool = new List<ITargetView>();
-        private readonly List<Enemy> _bots = new List<Enemy>();
-        private readonly List<ISafeTarget> _people = new List<ISafeTarget>();
         private readonly List<Watcher> _eyes = new List<Watcher>();
         private readonly List<Vec3> _taken = new List<Vec3>();
 
@@ -69,6 +60,7 @@ namespace Deadlock.Core
             _w = w;
             crew ??= ScoreboardRules.Solo;
             Config = config.Clone();
+            _squads = new SquadPlay(w);
             var solo = Config as FreeForAllConfig;
             if (solo != null)
             {
@@ -87,7 +79,6 @@ namespace Deadlock.Core
             // Sem times não há base nem avanço em grupo: cada um nasce longe dos outros.
             if (solo != null) { foreach (Seat s in _seats) Enter(s, Pick(s)); return; }
             if (War != null) { foreach (Seat s in _seats) Enter(s, War.Spawn(s.Member.Team, 0)); return; }
-            _nextPush = new[] { w.Rng.Range(8, 16), w.Rng.Range(8, 16) };
             (Vec3 mine, Vec3 theirs) = SpawnsRules.PickBases(w.Nav, w.Phys, w.Rng);
             var foes = new List<Vec3> { theirs };
             for (int team = 0; team < 2; team++)
@@ -166,7 +157,6 @@ namespace Deadlock.Core
 
         public void Update(float dt, IReadOnlyList<PlayerInput> inputs)
         {
-            _time += dt;
             War?.Update(dt);
             // O limite de abates fecha o placar na hora da queda; o tempo, aqui.
             if (Board.Over || Board.Tick(dt))
@@ -193,119 +183,13 @@ namespace Deadlock.Core
                 input.Reload = input.Inspect = input.Quick = false;
                 _w.Emit(new PlayerSpawn(), m.Crew);
             }
-            if (!Board.Solo && War == null) for (int team = 0; team < 2; team++) Command(team);
+            if (!Board.Solo && War == null) _squads.Update(dt);
         }
 
-        /// <summary>Bots de pé, na ordem dos ids. A lista é reaproveitada na chamada seguinte.</summary>
-        private List<Enemy> Bots(int team)
-        {
-            _bots.Clear();
-            foreach (ITargetView t in _w.Targets) if (t.Team == team && t is Enemy e) _bots.Add(e);
-            return _bots;
-        }
-        private ITargetView FoeOf(int team)
-        {
-            _pool.Clear();
-            foreach (ITargetView t in _w.Targets) if (t.Team != team) _pool.Add(t);
-            return _pool.Count > 0 ? _w.Rng.Pick(_pool) : null;
-        }
-        private static void Send(IEnumerable<Enemy> bots) { foreach (Enemy e in bots) e.Reroute(); }
-
-        /// <summary>De tempos em tempos, parte do time avança junto.</summary>
-        private void Command(int team)
-        {
-            Push p = _push[team];
-            if (p != null && _time > p.Until) _push[team] = null;
-            if (_time < _nextPush[team]) return;
-            Doctrine plan = _w.Level.Difficulty.Doctrine;
-            _nextPush[team] = _time + (plan != null ? _w.Rng.Range(plan.PushMin, plan.PushMax) : _w.Rng.Range(18, 36));
-            List<Enemy> bots = Bots(team);
-            ITargetView foe = FoeOf(team);
-            if (bots.Count < 2 || foe == null) return;
-            if (plan != null) { Pincer(team, bots.Where(e => !e.SeesTarget).ToList(), foe); return; }
-            Enemy lead = _w.Rng.Pick(bots);
-            Vec3? at = Near(foe.Pos, 8);
-            if (at == null) return;
-            // A ordem da web é estável no empate, como OrderBy.
-            List<Enemy> who = bots.OrderBy(e => Vec3.Flat(e.Pos, lead.Pos)).Take(_w.Rng.Int(2, 4)).ToList();
-            _push[team] = new Push { At = at.Value, Until = _time + 18, Who = new HashSet<int>(who.Select(e => e.Id)) };
-            Send(who);
-        }
-
-        /// <summary>Ataque combinado: duas alas se posicionam em lados diferentes, fora da vista, e entram juntas.</summary>
-        private void Pincer(int team, List<Enemy> bots, ITargetView foe)
-        {
-            Rng rng = _w.Rng;
-            Vec3? mid = Near(foe.Pos, 5);
-            if (bots.Count < 2 || mid == null) return;
-            Vec3 at = mid.Value, eye = new Vec3(foe.Pos.X, foe.EyeY, foe.Pos.Z);
-            Vec3? one = null, two = null;
-            for (int i = 0; i < 24 && two == null; i++)
-            {
-                float a = rng.Range(0, Mathx.Pi * 2), r = rng.Range(13, 20);
-                Vec3? q = Near(new Vec3(at.X + MathF.Cos(a) * r, at.Y, at.Z + MathF.Sin(a) * r), 2);
-                if (q == null) continue;
-                Vec3 p = q.Value;
-                if (i <= 15 && _w.Phys.Clear(new Vec3(p.X, p.Y + 1.5f, p.Z), eye, G.Sight)) continue;
-                if (one == null) one = p; else if (DoctrineRules.Angle(p, one.Value, at) > 1.2f) two = p;
-            }
-            if (one == null || two == null) return;
-            // Cada um vai pela ala mais próxima, sem deixar nenhuma vazia.
-            List<Enemy> order = bots.OrderBy(e => Vec3.Flat(e.Pos, one.Value) - Vec3.Flat(e.Pos, two.Value)).ToList();
-            var wings = new Dictionary<int, Vec3>();
-            for (int i = 0; i < order.Count; i++) wings[order[i].Id] = i < (order.Count + 1) / 2 ? one.Value : two.Value;
-            _push[team] = new Push { At = at, Until = _time + 28, Who = new HashSet<int>(wings.Keys), Wings = wings, Go = _time + 12 };
-            Send(bots);
-        }
         /// <summary>Lados diferentes do ataque combinado em andamento: 0 sem ataque, 2 com as duas alas.</summary>
-        public int Wings(int team) => _push[team]?.Wings?.Values.Distinct().Count() ?? 0;
-
-        /// <summary>Todos os que restam já estão na posição combinada, ou o tempo de espera acabou.</summary>
-        private bool Ready(Push p, int team)
-        {
-            if (_time < p.Go) foreach (Enemy e in Bots(team)) if (p.Wings.TryGetValue(e.Id, out Vec3 w) && !e.SeesTarget && Vec3.Flat(e.Pos, w) > 5) return false;
-            p.Go = 0;
-            return true;
-        }
-
-        /// <summary>Com estratégia, ninguém anda sozinho: cada trio segue o primeiro dele, ou nulo se este é quem guia.</summary>
-        private Enemy Leader(Enemy e)
-        {
-            List<Enemy> bots = Bots(e.Team);
-            bots.Sort((a, b) => a.Id - b.Id);
-            int i = bots.IndexOf(e);
-            if (i < 0) return null;
-            Enemy lead = bots[i - i % Fireteam];
-            return lead != e ? lead : null;
-        }
+        public int Wings(int team) => _squads.Wings(team);
 
         /// <summary>Para onde um bot sem alvo vai agora.</summary>
-        public Vec3? Goal(Enemy e)
-        {
-            if (War != null) return War.Goal(e);
-            Rng rng = _w.Rng;
-            NavGrid nav = _w.Nav;
-            Push push = Board.Solo ? null : _push[e.Team];
-            if (push?.Wings != null && push.Wings.TryGetValue(e.Id, out Vec3 wing) && !Ready(push, e.Team)) return Vec3.Flat(e.Pos, wing) > 3 ? wing : (Vec3?)null;
-            if (push != null && push.Who.Contains(e.Id) && Vec3.Flat(e.Pos, push.At) > 5) return Near(push.At, 4);
-            Enemy lead = _w.Level.Difficulty.Doctrine != null ? Leader(e) : null;
-            if (lead != null) return Vec3.Flat(e.Pos, lead.Pos) > 6 ? Near(lead.Pos, 5) : null;
-            _people.Clear();
-            foreach (ISafeTarget p in _w.People) if (p.Team == e.Team && p.Alive) _people.Add(p);
-            double luck = rng.Next();
-            if (_people.Count > 0 && luck < 0.2) return Near(_people[e.Id % _people.Count].Pos, 7);
-            ITargetView foe = FoeOf(e.Team);
-            // Uma ideia vaga de onde está a briga, nunca a posição exata.
-            if (foe != null && luck < 0.8) return Near(foe.Pos, 13);
-            for (int i = 0; i < 8; i++)
-            {
-                Vec3 p = nav.Point(nav.Open[rng.Int(0, nav.Open.Length - 1)]);
-                float d = Vec3.Flat(p, e.Pos);
-                if (d > 12 && d < 60) return p;
-            }
-            return null;
-        }
-
-        private Vec3? Near(Vec3 p, float r) => SpawnsRules.Near(_w.Nav, _w.Rng, p, r);
+        public Vec3? Goal(Enemy e) => War != null ? War.Goal(e, _squads.Leader(e)) : _squads.Goal(e);
     }
 }

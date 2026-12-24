@@ -21,7 +21,7 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Emblema da Ferrugem | O X simples do boné |
 | Eliminação, empate | Ninguém pontua |
 | Eliminação, bots | Tática própria de equipe: avançam juntos, cercam e se protegem (nas condições da linha abaixo) |
-| Táticas de equipe dos bots (a fazer, depois da renovação) | Só na dificuldade Muito difícil e em certas configurações de partida. Fora disso, cada bot age por conta própria, com um jeito de jogar diferente |
+| Táticas de equipe dos bots (feito) | Sempre no Muito difícil; no Difícil, só na Eliminação e na Conquista; nunca no Cada um por si. Fora disso, cada bot age por conta própria, com um jeito de jogar diferente |
 | Céu e luz (a fazer, com o clima) | Nuvens e sol com sombra e reflexo: nuvem mais baixa faz sombra que passa pelo chão; olhar para o sol dá ofuscamento e reflexo de lente; materiais que pedem (vidro, metal, água, piso molhado) refletem |
 | Destruição (a fazer) | Alguns objetos do cenário quebram, além dos vidros. Melhorar as partículas de vidro |
 | Opções gráficas (a fazer) | Nível de detalhamento, ligar ou desligar sombras e ligar ou desligar reflexos, além das opções atuais. As novidades de céu, reflexo e destruição respeitam essas opções e os limites de FPS e memória |

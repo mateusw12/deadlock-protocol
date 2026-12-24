@@ -30,11 +30,12 @@ namespace Deadlock.Core
         public BySite<Vec3> Sites { get; }
         public Arena Arena { get; }
         private readonly MatchWorld _w;
-        /// <summary>Ordens da Bomba; nula na Eliminação, em que os bots só caçam.</summary>
+        /// <summary>Ordens da Bomba; nula na Eliminação, em que valem SquadPlay e o jeito de cada um.</summary>
         private readonly Tactics _tactics;
         /// <summary>Bases da Eliminação, sorteadas uma vez: a do ataque e a da defesa.</summary>
         private readonly Vec3 _attackBase, _defenseBase;
-        private readonly List<ITargetView> _prey = new List<ITargetView>();
+        /// <summary>Só na Eliminação.</summary>
+        private readonly SquadPlay _squads;
         /// <summary>Quem está em campo nesta rodada, por lugar na partida.</summary>
         private readonly Dictionary<int, ITargetView> _bodies = new Dictionary<int, ITargetView>();
         /// <summary>Lugar na partida de cada corpo, inclusive de quem já caiu.</summary>
@@ -62,7 +63,7 @@ namespace Deadlock.Core
                 Sites = new BySite<Vec3>(Arena.Sites.A.Center, Arena.Sites.B.Center);
                 _tactics = new Tactics(w, Rules, Arena, config.Skill);
             }
-            else (_attackBase, _defenseBase) = SpawnsRules.PickBases(w.Nav, w.Phys, w.Rng);
+            else { (_attackBase, _defenseBase) = SpawnsRules.PickBases(w.Nav, w.Phys, w.Rng); _squads = new SquadPlay(w); }
             if (config.Watch) w.Bench();
             Relay();
         }
@@ -74,23 +75,7 @@ namespace Deadlock.Core
 
         public Vec3? Goal(Enemy e)
         {
-            foreach (Bot b in _bots) if (b.Body == e) return _tactics != null ? _tactics.Goal(e, b) : Hunt(e);
-            return null;
-        }
-
-        /// <summary>Sem pontos para atacar ou defender: vai atrás da briga, com uma ideia vaga de onde ela está.</summary>
-        private Vec3? Hunt(Enemy e)
-        {
-            if (Rules.Phase != Phase.Live) return null;
-            _prey.Clear();
-            foreach (ITargetView t in _w.Targets) if (t.Team != e.Team) _prey.Add(t);
-            if (_prey.Count > 0 && _w.Rng.Next() < 0.8) return SpawnsRules.Near(_w.Nav, _w.Rng, _w.Rng.Pick(_prey).Pos, 13);
-            for (int i = 0; i < 8; i++)
-            {
-                Vec3 p = _w.Nav.Point(_w.Nav.Open[_w.Rng.Int(0, _w.Nav.Open.Length - 1)]);
-                float d = Vec3.Flat(p, e.Pos);
-                if (d > 12 && d < 60) return p;
-            }
+            foreach (Bot b in _bots) if (b.Body == e) return _tactics != null ? _tactics.Goal(e, b) : Rules.Phase == Phase.Live ? _squads.Goal(e) : null;
             return null;
         }
 
@@ -232,7 +217,12 @@ namespace Deadlock.Core
             Act(input);
             Spectate(dt, input);
             Bomb bomb = Rules.Bomb;
-            if (_tactics == null) return;
+            if (_tactics == null)
+            {
+                // Cada rodada começa sem ataque em curso; o primeiro sai logo.
+                if (Rules.Phase == Phase.Live) _squads.Update(dt); else _squads.Reset(3, 6);
+                return;
+            }
             _tactics.Carrier = bomb.State == BombState.Carried ? BodyOf(bomb.By) : null;
             _tactics.Update(dt, _bots);
         }

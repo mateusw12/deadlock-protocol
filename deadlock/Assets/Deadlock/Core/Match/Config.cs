@@ -151,11 +151,15 @@ namespace Deadlock.Core
             }
         }
 
-        /// <summary>O cenário com a dificuldade dos bots escolhida.</summary>
-        public static LevelDef FreeLevel(LevelDef l, BotSkill skill)
+        /// <summary>Tática de equipe: sempre no Muito difícil; no Difícil, só nos modos em que o time luta por um objetivo comum sem a bomba. No resto cada bot joga do seu jeito.</summary>
+        public static bool TeamPlay(ModeConfig c) => !(c is FreeForAllConfig) && (c.Skill == BotSkill.Extreme || (c.Skill == BotSkill.Hard && (c is EliminationConfig || c is ConquestConfig)));
+
+        /// <summary>O cenário com a dificuldade dos bots escolhida. `team`: tática de equipe (TeamPlay); nulo é só no Muito difícil.</summary>
+        public static LevelDef FreeLevel(LevelDef l, BotSkill skill, bool? team = null)
         {
             var o = l.Clone();
             o.Difficulty = DifficultyOf(skill);
+            if (o.Difficulty.Doctrine != null) o.Difficulty.Doctrine.Team = team ?? skill == BotSkill.Extreme;
             return o;
         }
     }

@@ -34,7 +34,14 @@ namespace Deadlock.Core
             Make(EnemyKind.Marksman, "Vigia", WeaponId.Dmr, 3.2f, 4.6f, 27, 1, 3, 0.8f, 1.4f, 1.2f, 12, 34, 0.3f, 0.25f, 65, 0.6f, linger: new float[] { 2, 5 }),
             Make(EnemyKind.Scout, "Atirador", WeaponId.Pistol, 3.5f, 5, 16, 2, 3, 0.4f, 0.9f, 2.2f, 5, 14, 0.6f, 0.22f, 40),
         };
+        private const int Tempered = 5;
         private static readonly Style[] Order = { Style.Rifle, Style.Rush, Style.Sniper, Style.Flank, Style.Tank, Style.Breach, Style.Compact, Style.Spotter };
+
+        /// <summary>Na ordem de Style.</summary>
+        private static readonly Temper[] Tempers =
+        {
+            Temper.Drifter, Temper.Hunter, Temper.Guard, Temper.Sneak, Temper.Buddy, Temper.Hunter, Temper.Buddy, Temper.Hunter, Temper.Sneak, Temper.Guard, Temper.Drifter,
+        };
 
         private static EnemyDef Dressed(EnemyDef def, SquadId squad) { var d = def.Clone(); d.Body = SquadsRules.BodyOf(squad, def.Kind); return d; }
 
@@ -43,7 +50,10 @@ namespace Deadlock.Core
         {
             int at = seat % Order.Length;
             var style = squad == SquadId.Police && at == 4 ? Style.Gatling : squad == SquadId.Rust && at == 1 ? Style.Pumper : Order[at];
-            return Dressed(Profiles[(int)style], squad);
+            var d = Dressed(Profiles[(int)style], squad);
+            // Nos times grandes a arma se repete, mas o jeito muda.
+            d.Temper = (Temper)(((int)Tempers[(int)style] + seat / Order.Length) % Tempered);
+            return d;
         }
         /// <summary>Quem luta com esta arma; sem jeito próprio, vale o do fuzileiro.</summary>
         public static EnemyDef Gunner(WeaponId weapon, SquadId squad)
@@ -51,6 +61,7 @@ namespace Deadlock.Core
             var own = Array.Find(Profiles, p => p.Weapon == weapon);
             var d = Dressed(own ?? Profiles[(int)Style.Rifle], squad);
             d.Weapon = weapon;
+            d.Temper = own != null ? Tempers[Array.IndexOf(Profiles, own)] : Temper.Drifter;
             return d;
         }
     }

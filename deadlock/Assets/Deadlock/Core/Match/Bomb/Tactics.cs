@@ -128,7 +128,7 @@ namespace Deadlock.Core
 
         private bool Sees(Vec3 a, Vec3 b) => _w.Phys.Clear(new Vec3(a.X, a.Y + 1.5f, a.Z), new Vec3(b.X, b.Y + 1.3f, b.Z), G.Sight);
 
-        private Doctrine Doctrine => _w.Level.Difficulty.Doctrine;
+        private Doctrine Doctrine => _w.Level.Difficulty.Doctrine is Doctrine d && d.Team ? d : null;
         /// <summary>Cerco: entra por dois lados com a arma apontada, cega a porta vigiada e luta de esconderijos.</summary>
         private bool Siege => Doctrine != null && Doctrine.Siege;
 

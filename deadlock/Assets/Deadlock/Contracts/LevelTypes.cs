@@ -79,10 +79,13 @@ namespace Deadlock.Core
         public LevelDef Clone() => (LevelDef)MemberwiseClone();
     }
 
-    /// <summary>Estratégia de combate em equipe (src/enemies/doctrine.ts). Nula: cada um luta por conta própria.</summary>
+    /// <summary>Combate com cobertura, granadas e fogo de supressão (src/enemies/doctrine.ts); nula nas dificuldades baixas.</summary>
     public sealed class Doctrine
     {
+        /// <summary>Tática de equipe: rádio, trios, volta combinada e ataque em alas. Falso: cada um luta por conta própria, no seu jeito.</summary>
+        public bool Team;
         public float Radio, Suppress, Flank, Caution; public int NadeFrag, NadeSmoke, NadeFlash; public bool Regroup, Siege; public float PushMin, PushMax;
+        public Doctrine Clone() => (Doctrine)MemberwiseClone();
     }
 
     /// <summary>Dados de um objeto de cenário (src/data/props.ts).</summary>

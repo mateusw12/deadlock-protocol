@@ -2,6 +2,9 @@ using System.Collections.Generic;
 
 namespace Deadlock.Core
 {
+    /// <summary>Jeito de quem joga por conta própria: sem padrão, caça, chega por trás, segura um ângulo, anda com alguém.</summary>
+    public enum Temper { Drifter, Hunter, Sneak, Guard, Buddy }
+
     public sealed class EnemyDef
     {
         public EnemyKind Kind; public string Name; public float Health, Armor, WalkSpeed, RunSpeed;
@@ -28,6 +31,7 @@ namespace Deadlock.Core
         public bool Roams;
         /// <summary>Segundos parado em cada ponto da ronda; nulo é o padrão.</summary>
         public float[] Linger;
+        public Temper Temper;
         /// <summary>Cópia rasa: troque os vetores, não o conteúdo deles.</summary>
         public EnemyDef Clone() => (EnemyDef)MemberwiseClone();
     }

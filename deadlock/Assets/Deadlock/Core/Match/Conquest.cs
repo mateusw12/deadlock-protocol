@@ -176,8 +176,14 @@ namespace Deadlock.Core
         // ------------------------------------------------ bots
 
         /// <summary>Quem avança escolhe setor alheio; quem espera, por jeito, cuida dos que o time tem. Quem está tomando um não sai antes.</summary>
-        public Vec3? Goal(Enemy e)
+        /// <param name="lead">Quem guia o grupo, com tática de equipe: vão para o mesmo setor.</param>
+        public Vec3? Goal(Enemy e, Enemy lead = null)
         {
+            if (lead != null && _task.TryGetValue(lead.Id, out int with))
+            {
+                _task[e.Id] = with; Sector to = Sectors[with];
+                return SpawnsRules.Near(_w.Nav, _w.Rng, to.Def.P, to.Def.Radius * 0.75f);
+            }
             int team = e.Team; Sector best = null; float top = float.NegativeInfinity;
             foreach (Sector s in Sectors)
             {

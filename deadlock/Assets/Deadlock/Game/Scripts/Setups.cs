@@ -96,8 +96,8 @@ namespace Deadlock.Game
         public static Simulation Begin(MatchSetup s, LevelDef level, int seed)
         {
             var c = Config(s); var gear = new Loadout();
-            if (c is RoundConfig) { var o = ArsenalRules.Outfit(new string[0]); gear.Primary = o.Primary; gear.Sidearm = o.Sidearm; gear.Vest = o.Vest; gear.Grenades = o.Grenades; gear.Stats.StartArmor = 0; return new Simulation(BombConfigRules.BombLevel(level, s.Skill), gear, seed, c); }
-            gear.Primary = WeaponId.Smg; return new Simulation(MatchConfigRules.FreeLevel(level, s.Skill), gear, seed, c);
+            if (c is RoundConfig) { var o = ArsenalRules.Outfit(new string[0]); gear.Primary = o.Primary; gear.Sidearm = o.Sidearm; gear.Vest = o.Vest; gear.Grenades = o.Grenades; gear.Stats.StartArmor = 0; return new Simulation(BombConfigRules.BombLevel(level, s.Skill, MatchConfigRules.TeamPlay(c)), gear, seed, c); }
+            gear.Primary = WeaponId.Smg; return new Simulation(MatchConfigRules.FreeLevel(level, s.Skill, MatchConfigRules.TeamPlay(c)), gear, seed, c);
         }
     }
 }

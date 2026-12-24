@@ -98,7 +98,7 @@ namespace Deadlock.Core
         /// <summary>0–1: desequilíbrio depois de uma explosão.</summary>
         public float Reel;
         public BodyId Body { get; }
-        /// <summary>Estratégia em equipe; nula nas dificuldades baixas e na campanha.</summary>
+        /// <summary>Como luta; nula nas dificuldades baixas.</summary>
         public Doctrine Doctrine;
         /// <summary>Granadas que leva.</summary>
         public readonly GrenadeCounts Nades;
@@ -146,6 +146,7 @@ namespace Deadlock.Core
             Health = Def.Health * level.Difficulty.Health;
             Armor = Def.Armor;
             Doctrine = level.Difficulty.Doctrine;
+            if (Doctrine != null && !Doctrine.Team) Doctrine = DoctrineRules.Own(Doctrine, Def.Temper);
             Nades = new GrenadeCounts();
             if (Doctrine != null) { Nades[GrenadeId.Frag] = Doctrine.NadeFrag; Nades[GrenadeId.Smoke] = Doctrine.NadeSmoke; Nades[GrenadeId.Flash] = Doctrine.NadeFlash; }
             _thinkIn = rng.Range(0, ThinkFar);
@@ -357,7 +358,7 @@ namespace Deadlock.Core
             Choose(ctx);
             // Quem não vê o adversário sabe dele pelo rádio de quem vê.
             ITargetView who = _focus.Who;
-            if (Doctrine == null || who == null || _focus.Seen || _focus.Awareness < 1) return;
+            if (Doctrine == null || !Doctrine.Team || who == null || _focus.Seen || _focus.Awareness < 1) return;
             foreach (Enemy o in ctx.Others) if (o._focus.Seen && o._focus.Who == who && Mate(o)) { _focus.At = who.Pos; break; }
         }
 
@@ -372,7 +373,7 @@ namespace Deadlock.Core
                 if (!c.Seen || (c != _focus && Engaged && c.Awareness < 1)) continue;
                 // Fogo concentrado: dois atirando no mesmo derrubam mais rápido.
                 int also = 0;
-                if (Doctrine != null) foreach (Enemy o in ctx.Others) if (o._focus.Who == c.Who && Mate(o)) also++;
+                if (Doctrine != null && Doctrine.Team) foreach (Enemy o in ctx.Others) if (o._focus.Who == c.Who && Mate(o)) also++;
                 float s = Vec3.Flat(c.At, _pos) - (c == _focus ? 6 : 0) + (c.Awareness < 1 ? 10 : 0) - 4 * Math.Min(2, also);
                 if (s < top) { top = s; best = c; }
             }
@@ -615,7 +616,7 @@ namespace Deadlock.Core
         private bool Outflank(Doctrine k, AIContext ctx)
         {
             ITargetView t = _focus.Who;
-            if (t == null || Orders != null || _lobbing != null || _flankIn > 0 || Def.Kind != EnemyKind.Scout || Awareness < 1) return false;
+            if (!k.Team || t == null || Orders != null || _lobbing != null || _flankIn > 0 || Def.Kind != EnemyKind.Scout || Awareness < 1) return false;
             // Quem está na mira não vira as costas; e a volta só vale com alguém segurando o adversário.
             if (SeesTarget) return false;
             int front = 0, squad = 0, turning = 0;
