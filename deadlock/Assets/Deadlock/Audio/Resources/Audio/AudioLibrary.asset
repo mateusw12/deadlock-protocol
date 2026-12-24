@@ -59,9 +59,21 @@ MonoBehaviour:
     - {fileID: 8300000, guid: d5d22415dafd597409f39e0f17f5fa39, type: 3}
     - {fileID: 8300000, guid: f663c74ec2edec5479e4b75fabd63ac2, type: 3}
     - {fileID: 8300000, guid: 4c2ba75722473ba4f86c781112fad61d, type: 3}
+  - Id: Ambience/rain_heavy_outdoor
+    Clips:
+    - {fileID: 8300000, guid: 4cb532e04374ad646acd2ecf2910aadd, type: 3}
+  - Id: Ambience/rain_heavy_roof
+    Clips:
+    - {fileID: 8300000, guid: 8e9bba37a2445414daf55ae403ea0ebf, type: 3}
   - Id: Ambience/rain_indoor
     Clips:
     - {fileID: 8300000, guid: ef9aad9a2ddf6514688ef4f1c9c77905, type: 3}
+  - Id: Ambience/rain_light_outdoor
+    Clips:
+    - {fileID: 8300000, guid: 5e0bf0d2a01f3bc458787134ab218cd1, type: 3}
+  - Id: Ambience/rain_light_roof
+    Clips:
+    - {fileID: 8300000, guid: 7bab20574898d9147b02ad90d624f988, type: 3}
   - Id: Ambience/rain_outdoor
     Clips:
     - {fileID: 8300000, guid: 8e6811b0777625446a015bfa5c3adce0, type: 3}
@@ -129,6 +141,11 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 97ff9d4e0451f2242aaf215a42492d76, type: 3}
     - {fileID: 8300000, guid: 0c4c5226d125d2648be2aa184ddbe357, type: 3}
     - {fileID: 8300000, guid: db2e5c8ea20a13b4c8e23094c98ee681, type: 3}
+  - Id: Footsteps/land_snow
+    Clips:
+    - {fileID: 8300000, guid: 915b0fbf2598d124bb832e92cabd6d14, type: 3}
+    - {fileID: 8300000, guid: 9e8f453a648bef14fa2f1a724221f6d1, type: 3}
+    - {fileID: 8300000, guid: e2a8ebbb3b322974d8806f44f8a93dc0, type: 3}
   - Id: Footsteps/land_wood
     Clips:
     - {fileID: 8300000, guid: e9bd88563f7763e4da1adb036a228aae, type: 3}
@@ -246,6 +263,34 @@ MonoBehaviour:
     - {fileID: 8300000, guid: e545e30e1ae03f442bc4eb09eaa5f2f7, type: 3}
     - {fileID: 8300000, guid: f3c7a87e3a8d7924881f4cdbcd9c2622, type: 3}
     - {fileID: 8300000, guid: 394de45ec300b6e47a9c9de44cf81922, type: 3}
+  - Id: Footsteps/step_snow_crouch
+    Clips:
+    - {fileID: 8300000, guid: 31b74bb79b14efc499fdeff2b6e4feb6, type: 3}
+    - {fileID: 8300000, guid: 2cefe0e9d91026946af7d3edb733846a, type: 3}
+    - {fileID: 8300000, guid: d5f010349ce0cb84cb377410b53ba84d, type: 3}
+    - {fileID: 8300000, guid: 679edae71633b9843becaa90ab3ddf4a, type: 3}
+    - {fileID: 8300000, guid: bf2dec5e7cf5c37459bc08cccc869511, type: 3}
+    - {fileID: 8300000, guid: e12ee994d5fde64429db5eb11f5ffa64, type: 3}
+  - Id: Footsteps/step_snow_run
+    Clips:
+    - {fileID: 8300000, guid: 99fa0822faf862f4cb8df07290622124, type: 3}
+    - {fileID: 8300000, guid: cba000b1aecf9164c865c6e7b2d4b041, type: 3}
+    - {fileID: 8300000, guid: b7399be0c45f01648a3d203613cf8abe, type: 3}
+    - {fileID: 8300000, guid: 9c01edcba23a1e24d8d9079f673b808c, type: 3}
+    - {fileID: 8300000, guid: ce35a0da47f9d3a45b2b39a97cc09fa8, type: 3}
+    - {fileID: 8300000, guid: 8398f3d860566e44a99243751b0e5901, type: 3}
+    - {fileID: 8300000, guid: 11068dff250800641939ea48b6c8b9c5, type: 3}
+    - {fileID: 8300000, guid: 171de40cdbbdee547b21d1fa245de97f, type: 3}
+  - Id: Footsteps/step_snow_walk
+    Clips:
+    - {fileID: 8300000, guid: c36cfa9dba1182546b6cd8d2f0d27428, type: 3}
+    - {fileID: 8300000, guid: a8ce372b2652f6048b0bbb12ebe51214, type: 3}
+    - {fileID: 8300000, guid: fb11a2622a82b834cb50e667fb4deea5, type: 3}
+    - {fileID: 8300000, guid: f49cbf8e1a094e94db3b87970ce34162, type: 3}
+    - {fileID: 8300000, guid: 6b84f980debce3f44b26a8fbde40c360, type: 3}
+    - {fileID: 8300000, guid: ebc95040c7e391c4b99c8ad5f39c8b1a, type: 3}
+    - {fileID: 8300000, guid: f0d0fcad35c88bd489b09bfc06362b53, type: 3}
+    - {fileID: 8300000, guid: 0a49a1b6fd43b4847b6a1a9d08ff4472, type: 3}
   - Id: Footsteps/step_wood_crouch
     Clips:
     - {fileID: 8300000, guid: 421229cede1644e48a752c8439056408, type: 3}
@@ -368,6 +413,13 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 14143256fbfe53c47897ea4599073c74, type: 3}
     - {fileID: 8300000, guid: e7242a955dcb5cf4e878357d3a4833a7, type: 3}
     - {fileID: 8300000, guid: b29664a721f676745a7ac46c6965def3, type: 3}
+  - Id: Impacts/imp_snow
+    Clips:
+    - {fileID: 8300000, guid: d9c48e8fca2dfe64c9be3f39d6dfe1b6, type: 3}
+    - {fileID: 8300000, guid: 0ae5d549a3511884c8d987309ab6a6fd, type: 3}
+    - {fileID: 8300000, guid: ef7191fc5ba8c664182b7ea057cef386, type: 3}
+    - {fileID: 8300000, guid: 12cb28a5596667b4f80ad2722ecb85d6, type: 3}
+    - {fileID: 8300000, guid: 2014591fae9ffd0408a7519a23a2d5df, type: 3}
   - Id: Impacts/imp_vest
     Clips:
     - {fileID: 8300000, guid: 18de90147ea2f5f4ea9972f2a1aa8b7a, type: 3}
