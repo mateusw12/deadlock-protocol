@@ -6,11 +6,11 @@ tools/_cache/
 __pycache__/
 previa/
 
-# Unity: o que o Editor gera (o restante está em unity/.gitignore)
-unity/[Ll]ibrary/
-unity/[Tt]emp/
-unity/[Ll]ogs/
-unity/[Uu]ser[Ss]ettings/
+# Unity: o que o Editor gera (o restante está em deadlock/.gitignore)
+deadlock/[Ll]ibrary/
+deadlock/[Tt]emp/
+deadlock/[Ll]ogs/
+deadlock/[Uu]ser[Ss]ettings/
 
 # Jogo compilado e saída do instalador (o script do instalador vai para o git)
 /[Bb]uilds/

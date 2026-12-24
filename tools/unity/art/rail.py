@@ -6,7 +6,7 @@ from pathlib import Path
 import bpy, bmesh
 from mathutils import Vector, Matrix
 
-ART = Path(__file__).resolve().parents[3]/'unity/Assets/Deadlock/Art'
+ART = Path(__file__).resolve().parents[3]/'deadlock/Assets/Deadlock/Art'
 OUT, MAN = ART/'Models/Built', ART/'Manifest'
 LEVELS = 3
 SEG = (24, 12, 8)

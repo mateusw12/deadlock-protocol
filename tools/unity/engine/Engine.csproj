@@ -10,7 +10,7 @@
     <DefineConstants>$(DefineConstants);UNITY_6000_0_OR_NEWER;UNITY_6000_4_OR_NEWER;UNITY_EDITOR;UNITY_STANDALONE_WIN;ENABLE_INPUT_SYSTEM</DefineConstants>
     <NoWarn>$(NoWarn);CS0649;CS0169;CS0414;CS1701;CS1702;MSB3277;MSB3243</NoWarn>
     <Unity>C:/Program Files/Unity/Hub/Editor/6000.4.7f1/Editor/Data/Managed</Unity>
-    <U>../../../unity</U>
+    <U>../../../deadlock</U>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(U)/Assets/Deadlock/$(Part)/**/*.cs" />

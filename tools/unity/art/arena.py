@@ -17,5 +17,5 @@ for i in line('PROPS'):
     props.append(e)
 # "glass" não está nos sólidos: vem dos painéis de Fixtures.Panes.
 out = {'level': 'warehouse', 'props': props, 'surfaces': sorted({*line('MATS'), 'glass'})}
-(ROOT/'unity/Assets/Deadlock/Art/Manifest/arena_warehouse.json').write_text(json.dumps(out, indent=0), 'utf8')
+(ROOT/'deadlock/Assets/Deadlock/Art/Manifest/arena_warehouse.json').write_text(json.dumps(out, indent=0), 'utf8')
 print(len(props), 'objetos', len(out['surfaces']), 'superfícies', sum('min' in p for p in props), 'com caixa da web')

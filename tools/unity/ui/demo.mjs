@@ -16,7 +16,7 @@ const demo = {
   weapons: WEAPON_LIST.map((w) => ({ id: w.id, name: w.name, kind: w.kind, slot: w.slot, weight: w.weight, description: w.description, damage: w.damage, pellets: w.pellets, fireRate: w.fireRate, capacity: w.capacity, reserve: w.reserve, reloadTime: w.reloadTime, perShell: !!w.perShell, spread: w.spread, aimSpread: w.aimSpread, range: w.range, mobility: w.mobility, cost: w.cost, requiresLevel: w.requiresLevel, slash: w.melee?.slash, stab: w.melee?.stab })),
   grenades: GRENADE_LIST, gear: GEAR_LIST, upgrades: UPGRADE_LIST.map((u) => ({ ...u, requiresUpgrade: u.requires?.upgrade ?? '', requiresUpgradeLevel: u.requires?.level ?? 0, requires: undefined })), catalog: CATALOG,
 };
-const out = new URL('unity/Assets/Deadlock/UI/Dev/Resources/DeadlockUiDemo/', root), cache = new URL('tools/_cache/', root);
+const out = new URL('deadlock/Assets/Deadlock/UI/Dev/Resources/DeadlockUiDemo/', root), cache = new URL('tools/_cache/', root);
 mkdirSync(out, { recursive: true }); mkdirSync(cache, { recursive: true });
 writeFileSync(new URL('demo.json', out), JSON.stringify(demo, null, 1));
 writeFileSync(new URL('ui-plans.json', cache), JSON.stringify(levels.map((l) => ({ id: l.id, bounds: l.bounds, solids: l.solids.filter((s) => s.collider === 'world' && s.visible).map((s) => [...s.p, ...s.s, s.ry]) }))));

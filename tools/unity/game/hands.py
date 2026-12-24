@@ -7,7 +7,7 @@ import json, re, struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-GAME = ROOT / 'unity/Assets/Deadlock/Game'
+GAME = ROOT / 'deadlock/Assets/Deadlock/Game'
 KIND = {5120: 'b', 5121: 'B', 5122: 'h', 5123: 'H', 5125: 'I', 5126: 'f'}
 WIDE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 

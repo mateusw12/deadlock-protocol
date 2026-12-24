@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 import ph
 
-OUT, MAN = ph.ROOT/'unity/Assets/Deadlock/Art/Textures/Surfaces', ph.ROOT/'unity/Assets/Deadlock/Art/Manifest'
+OUT, MAN = ph.ROOT/'deadlock/Assets/Deadlock/Art/Textures/Surfaces', ph.ROOT/'deadlock/Assets/Deadlock/Art/Manifest'
 # Superfícies novas: id -> (textura, metros por repetição ou None para a medida da fonte, extras)
 NEW = {
     'asphaltCracked': ('road_damaged_2', 4, {}), 'cobble': ('cobblestone_floor_08', None, {}), 'cobbleLarge': ('cobblestone_large_01', None, {}),

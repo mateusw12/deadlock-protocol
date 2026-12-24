@@ -3,7 +3,7 @@ import pathlib
 import numpy as np
 import scipy.ndimage as nd
 from PIL import Image
-OUT = pathlib.Path(__file__).resolve().parents[3] / 'unity/Assets/Deadlock/Render/Textures/Fx'
+OUT = pathlib.Path(__file__).resolve().parents[3] / 'deadlock/Assets/Deadlock/Render/Textures/Fx'
 N = 256; rng = np.random.default_rng(23)
 Y, X = np.mgrid[0:N, 0:N]; X = (X + .5) / N; Y = 1 - (Y + .5) / N * 2
 

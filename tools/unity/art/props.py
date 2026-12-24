@@ -11,7 +11,7 @@ import ph
 from gltfio import Gltf, Writer, Part, parts, merge, compact, weld
 from catalog import WEB, BEDS, FROM_WEB, NEW
 
-ART = ph.ROOT/'unity/Assets/Deadlock/Art'
+ART = ph.ROOT/'deadlock/Assets/Deadlock/Art'
 MODELS, TEX, MAN = ART/'Models/Props', ART/'Textures/Props', ART/'Manifest/props'
 Image.MAX_IMAGE_PIXELS = None
 

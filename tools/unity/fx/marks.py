@@ -3,7 +3,7 @@ marks_a: cor e alfa. marks_b: normal XY, lisura, calor. Folha de 2048: metade de
 import pathlib, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-OUT = pathlib.Path(__file__).resolve().parents[3] / 'unity/Assets/Deadlock/Render/Textures/Fx'
+OUT = pathlib.Path(__file__).resolve().parents[3] / 'deadlock/Assets/Deadlock/Render/Textures/Fx'
 rng = np.random.default_rng(12)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 

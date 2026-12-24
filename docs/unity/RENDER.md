@@ -58,7 +58,7 @@ Em jogo, `GraphicsDirector` usa uma cópia do asset do nível: mudar escala e so
 
 ## Conferência
 
-| Comando (dentro de `unity/`) | O que faz |
+| Comando (dentro de `deadlock/`) | O que faz |
 |---|---|
 | `../tools/unity/u.sh script run --file ../tools/unity/fx/CheckVariants.cs --entry CheckVariants.Run --args '["Surface"]' --timeout 280` | Compila as combinações usadas em cada nível de um shader |
 | `../tools/unity/u.sh script run --file ../tools/unity/fx/CheckLogic.cs --entry CheckLogic.Run` | Governador, sugestão de nível, ritmo de quadros e sorteio do clima |

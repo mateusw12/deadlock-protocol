@@ -25,7 +25,7 @@ Leia inteiro antes de escrever código. O plano está em [../MIGRACAO_UNITY.md](
 
 Só entra conteúdo **CC0** ou próprio. CC-BY apenas sem alternativa, com crédito. Nada de licença "não comercial", "editorial", de fã, extraído de outro jogo, nem marca real de arma. Registre tudo em `docs/unity/CREDITOS.md` (uma linha: item, autor, link, licença), na seção da sua frente.
 
-## Estrutura de `unity/Assets/Deadlock`
+## Estrutura de `deadlock/Assets/Deadlock`
 
 | Pasta | Assembly | Conteúdo |
 |---|---|---|

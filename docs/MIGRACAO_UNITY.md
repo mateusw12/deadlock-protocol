@@ -1,6 +1,6 @@
 # Deadlock Protocol: plano de migração para Unity e lançamento na Steam
 
-Situação em 23/12/2026: projeto criado em `unity/` e migração em andamento (seção 5). A versão web continua funcionando e serve de referência. Regras de trabalho e de código: [unity/AGENTES.md](unity/AGENTES.md).
+Situação em 23/12/2026: projeto criado em `deadlock/` e migração em andamento (seção 5). A versão web continua funcionando e serve de referência. Regras de trabalho e de código: [deadlock/AGENTES.md](deadlock/AGENTES.md).
 
 ## 0. O que se quer desta versão
 
@@ -42,7 +42,7 @@ São metas. O número medido entra aqui ao fim de cada etapa. Máquina de teste:
 | Licença | Unity Personal | Gratuita com receita e investimento de até US$ 200 mil em 12 meses; tela "Made with Unity" opcional |
 | Plataforma | Windows 64 bits primeiro; Steam Deck pelo Proton, sem versão Linux própria | Uma só versão para manter |
 | Jogadores | **Decidido em 23/12/2026:** só Partida Livre, sozinho com bots ou com outras pessoas | A simulação já nasce com várias pessoas e anfitrião decidindo; o transporte entra na etapa F |
-| Repositório | Pasta `unity/` ao lado da versão web, com Git LFS para arte | As duas versões usam os mesmos dados e modelos |
+| Repositório | Pasta `deadlock/` ao lado da versão web, com Git LFS para arte | As duas versões usam os mesmos dados e modelos |
 
 ## 2. O que se aproveita
 
@@ -175,7 +175,7 @@ A versão web já separa a simulação do desenho. A Unity mantém isso: as regr
 
 ### Etapa A. Fundação (feita em 23/12/2026)
 
-Projeto URP em `unity/`, pacotes, contratos entre as partes, testes fora do Editor, trava de uso do Editor e guia de trabalho.
+Projeto URP em `deadlock/`, pacotes, contratos entre as partes, testes fora do Editor, trava de uso do Editor e guia de trabalho.
 
 ### Etapa B. Frentes em paralelo
 

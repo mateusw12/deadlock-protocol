@@ -14,7 +14,7 @@ static class Sim
 
     static void Main(string[] a)
     {
-        string res = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../../unity/Assets/Deadlock/Characters/Resources/Characters"));
+        string res = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../../deadlock/Assets/Deadlock/Characters/Resources/Characters"));
         _set = ClipSet.Parse(File.ReadAllBytes(res + "/clips.bytes")); _grips = GripSet.Parse(File.ReadAllBytes(res + "/grips.bytes"));
         var R = WeaponId.Carbine;
         Still("parado_mira", R, 0, true); Still("mira_cima", R, -40, true); Still("mira_baixo", R, 40, true); Still("arma_baixa", R, 0, false); Still("pistola", WeaponId.Pistol, 0, true); Still("faca", WeaponId.Knife, 0, true);

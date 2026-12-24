@@ -5,8 +5,8 @@
     <IsPackable>false</IsPackable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <ServerGarbageCollector>false</ServerGarbageCollector>
-    <TestsDir Condition="Exists('../../../unity/Assets/Deadlock/Tests')">../../../unity/Assets/Deadlock/Tests</TestsDir>
-    <TestsDir Condition="'$(TestsDir)' == ''">../../../unity/Assets/Deadlock/Tests~</TestsDir>
+    <TestsDir Condition="Exists('../../../deadlock/Assets/Deadlock/Tests')">../../../deadlock/Assets/Deadlock/Tests</TestsDir>
+    <TestsDir Condition="'$(TestsDir)' == ''">../../../deadlock/Assets/Deadlock/Tests~</TestsDir>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(TestsDir)/Core/**/*.cs" />

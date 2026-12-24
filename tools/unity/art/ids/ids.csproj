@@ -2,7 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems><RollForward>Major</RollForward>
-    <Art>../../../../unity/Assets/Deadlock</Art>
+    <Art>../../../../deadlock/Assets/Deadlock</Art>
     <CoreDir Condition="Exists('$(Art)/Core')">$(Art)/Core</CoreDir><CoreDir Condition="'$(CoreDir)' == ''">$(Art)/Core~</CoreDir>
   </PropertyGroup>
   <ItemGroup><Compile Include="Program.cs" /><Compile Include="$(CoreDir)/**/*.cs" /><Compile Include="$(Art)/Contracts/**/*.cs" /></ItemGroup>

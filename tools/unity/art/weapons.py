@@ -9,7 +9,7 @@ from gltfio import Gltf, Writer, Part, local, weld, merge
 from props import Simplifier, tangents, srgb
 
 WEB = ph.ROOT/'public/assets/models'
-ART = ph.ROOT/'unity/Assets/Deadlock/Art'
+ART = ph.ROOT/'deadlock/Assets/Deadlock/Art'
 TEX, MAN = ART/'Textures/Weapons', ART/'Manifest'
 GUNS = 'pistol smg carbine shotgun marksman revolver bullpup drum dmr lmg autopistol pdw battle scout lever rotary minigun pump antimat precision knife karambit'.split()
 

@@ -1,7 +1,7 @@
 """Prévia de uma folha de fumaça ou fogo com uma luz qualquer: python preview.py boom saida.png [calor]"""
 import sys, pathlib, numpy as np
 from PIL import Image
-P = pathlib.Path(__file__).resolve().parents[3] / 'unity/Assets/Deadlock/Render/Textures/Fx'
+P = pathlib.Path(__file__).resolve().parents[3] / 'deadlock/Assets/Deadlock/Render/Textures/Fx'
 def ramp(t):
     s = lambda a, b: (lambda x: x * x * (3 - 2 * x))(np.clip((t - a) / (b - a), 0, 1))[..., None]
     return np.array([1, .33, .055]) * s(0, .35) * .55 + np.array([1, .52, .13]) * s(.2, .75) * 1.8 + np.array([1, .78, .42]) * s(.6, 1.2) * 5

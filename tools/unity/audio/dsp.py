@@ -6,7 +6,7 @@ from scipy import signal
 SR = 48000
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..'))
 SRC = os.path.join(ROOT, 'tools', '_cache', 'audio', 'src')
-OUT = os.path.join(ROOT, 'unity', 'Assets', 'Deadlock', 'Audio', 'Clips')
+OUT = os.path.join(ROOT, 'deadlock', 'Assets', 'Deadlock', 'Audio', 'Clips')
 _cache = {}
 USED = set()
 

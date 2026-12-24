@@ -1,4 +1,4 @@
-"""Gera unity/Assets/Deadlock/Audio/Clips e o manifesto. Uso: python -I build.py [guns foley world ui beds]"""
+"""Gera deadlock/Assets/Deadlock/Audio/Clips e o manifesto. Uso: python -I build.py [guns foley world ui beds]"""
 import os, sys, json, glob, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dsp

@@ -10,7 +10,7 @@ import sys, math, pathlib, numpy as np, torch
 import torch.nn.functional as F
 from PIL import Image
 
-OUT = pathlib.Path(__file__).resolve().parents[3] / 'unity/Assets/Deadlock/Render/Textures/Fx'
+OUT = pathlib.Path(__file__).resolve().parents[3] / 'deadlock/Assets/Deadlock/Render/Textures/Fx'
 dev = 'cuda' if torch.cuda.is_available() else 'cpu'
 torch.set_grad_enabled(False)
 
