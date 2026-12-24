@@ -9,7 +9,7 @@ Pedido do dono em 23/12/2026:
 | Tema | Decisão |
 |---|---|
 | Nome | **Deadlock Protocol** (era Linha Morta) |
-| Memória de vídeo | Mínimo 1 GB, recomendado 2 GB, gráficos no máximo em até 4 GB |
+| Memória de vídeo | Mínimo 1 GB, recomendado 2 GB, e o jogo usa até 4 GB no gráfico máximo |
 | Taxa de quadros | 30 FPS no mínimo exigido, 60 ou mais no recomendado |
 | Modo de vídeo | **Qualidade:** trava em 60 FPS. **Desempenho:** sem trava, ou no limite que o jogador escolher |
 | Modos | **Só Partida Livre, sem campanha.** O jogador configura modo, cenário, quantidade de jogadores (com bots nas vagas) e condição de vitória. Cinco modos: Equipes, Bomba, Eliminação, Cada um por si e Conquista (seção 4.4) |
@@ -29,7 +29,7 @@ Inclui texturas, malhas, sombras e alvos de render. O nível é sugerido pela pl
 | Baixo | 1 GB | 0,85 GB | 0,35 GB | 1 cascata | 30 FPS ou mais |
 | Médio | 2 GB | 1,7 GB | 0,9 GB | 2 cascatas | 60 FPS |
 | Alto | 3 a 4 GB | 2,6 GB | 1,5 GB | 3 cascatas | 60 FPS ou mais |
-| Ultra | 4 GB | 3,5 GB | 2,2 GB | 4 cascatas | 60 FPS ou mais |
+| Ultra | 6 GB ou mais | 4 GB | 2,7 GB | 4 cascatas | 60 FPS ou mais |
 
 São metas. O número medido entra aqui ao fim de cada etapa. Máquina de teste: Radeon integrada, que serve de piso, e RTX 4050 de 6 GB.
 

@@ -27,6 +27,7 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Telas | **Reprovadas; refazer.** Problemas: cores, cara de site e menus. Referência: partida limpa como no CS2, menus com imagem como no Call of Duty, mapa e Conquista como no Battlefield. Pesquisar na internet está autorizado. Inspirar-se no estilo, sem copiar logotipo, ícone ou arte |
 | Clima | Neve, chuva leve e chuva pesada, com efeito na partida; dinâmico ou fixo, escolhido na montagem; neve só em mapas próprios. Força **moderada** |
 | Mapas | Pequenos mais complexos (corredores, armazéns); grandes e detalhados para até 32 pessoas; bastante variedade. Máximo de 32 no total, 16 por time |
+| Memória de vídeo | Mínimo 1 GB de placa; o jogo pode usar até 4 GB no Ultra (era 3,5) |
 | Mapas novos grandes | Vila na montanha com neve, Cidade destruída, Campo e trincheiras, Porto industrial |
 | Mapas novos pequenos | Base na neve, Fábrica abandonada, Mercado e becos, Hospital ou presídio |
 | Pasta do projeto Unity | `unity/` virou `deadlock/` |

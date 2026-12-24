@@ -1,6 +1,6 @@
 namespace Deadlock.Core
 {
-    /// <summary>Teto de memória de vídeo do jogo inteiro: Low 0,85 GB, Medium 1,7 GB, High 2,6 GB, Ultra 3,5 GB.</summary>
+    /// <summary>Teto de memória de vídeo do jogo inteiro: Low 0,85 GB, Medium 1,7 GB, High 2,6 GB, Ultra 4 GB.</summary>
     public enum QualityTier { Low, Medium, High, Ultra }
     /// <summary>Quality trava em 60 FPS e prioriza imagem estável. Performance solta o limite e deixa a resolução cair para manter a taxa.</summary>
     public enum PerfMode { Quality, Performance }

@@ -11,7 +11,7 @@ namespace Deadlock.UI
     sealed class SettingsScreen : Screen
     {
         static readonly string[] Names = { "video", "sound", "controls", "keys", "game" }; static readonly string[] Icons = { "video", "sound", "mouse", "keys", "game" };
-        static readonly int[] Limits = { 0, 75, 90, 120, 144, 165, 240 }; static readonly float[] Memory = { 0.85f, 1.7f, 2.6f, 3.5f };
+        static readonly int[] Limits = { 0, 75, 90, 120, 144, 165, 240 }; static readonly float[] Memory = { 0.85f, 1.7f, 2.6f, 4f };
         static int _last;
         readonly List<Button> _tabs = new List<Button>(); readonly VisualElement _side = Kit.Box("set-tabs"), _page = Kit.Box("set-page"); ScrollView _body; int _tab; Label _say; readonly List<(KeyRow row, int slot, Button b)> _caps = new List<(KeyRow, int, Button)>();
         GameSettings S => Host.Settings; UiKeys Keys => Ui.Keys;

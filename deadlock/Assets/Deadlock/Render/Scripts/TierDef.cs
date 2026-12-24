@@ -33,7 +33,7 @@ namespace Deadlock.Render
                 Ao = true, AoHalf = true, AoSamples = 4, VolumeDivisor = 2, Air = true, Marks = 128, Particles = 0.65f, FxLamps = 2, LodBias = 1f, BoneWeights = 4, Stp = true, Bloom = true, RainDrops = 4000, Splashes = 700, Motes = 250 },
             new TierDef { Id = QualityTier.High, VramMb = 2660, ShadowMap = 4096, Cascades = 3, ShadowDistance = 60, LampShadowMap = 2048, SoftShadows = 2, MipLimit = 0, TextureMb = 1500, Aniso = 8,
                 Ao = true, AoHalf = false, AoSamples = 8, VolumeDivisor = 2, Air = true, Marks = 256, Particles = 1f, FxLamps = 3, LodBias = 1.5f, BoneWeights = 4, Stp = true, Bloom = true, RainDrops = 8000, Splashes = 1400, Motes = 500 },
-            new TierDef { Id = QualityTier.Ultra, VramMb = 3580, ShadowMap = 4096, Cascades = 4, ShadowDistance = 90, LampShadowMap = 4096, SoftShadows = 3, MipLimit = 0, TextureMb = 2200, Aniso = 16,
+            new TierDef { Id = QualityTier.Ultra, VramMb = 4096, ShadowMap = 4096, Cascades = 4, ShadowDistance = 90, LampShadowMap = 4096, SoftShadows = 3, MipLimit = 0, TextureMb = 2700, Aniso = 16,
                 Ao = true, AoHalf = false, AoSamples = 12, VolumeDivisor = 1, Air = true, Marks = 440, Particles = 1.3f, FxLamps = 4, LodBias = 2f, BoneWeights = 4, Stp = true, Bloom = true, RainDrops = 14000, Splashes = 2400, Motes = 800 },
         };
 

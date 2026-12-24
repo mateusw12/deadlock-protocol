@@ -70,7 +70,7 @@ Enquanto a classe do outro não existe, seu código não compila; escreva mesmo 
 | Baixo | 1 GB (mínimo) | até 0,85 GB | 30 FPS ou mais |
 | Médio | 2 GB (recomendado) | até 1,7 GB | 60 FPS |
 | Alto | 3 a 4 GB | até 2,6 GB | 60 FPS ou mais |
-| Ultra | 4 GB (máximo) | até 3,5 GB | 60 FPS ou mais |
+| Ultra | 6 GB ou mais | até 4 GB | 60 FPS ou mais |
 
 Isso inclui os alvos de render. Textura sempre comprimida (BC7 cor e normal BC5; BC1/BC4 onde servir), com mipmaps e streaming de mipmaps ligado. Tamanho máximo: cenário 2K, objeto grande 2K, objeto pequeno 1K, arma em primeira pessoa 2K, personagem 2K. Um material por objeto sempre que possível. Todo modelo com mais de 500 triângulos tem LODs.
 
