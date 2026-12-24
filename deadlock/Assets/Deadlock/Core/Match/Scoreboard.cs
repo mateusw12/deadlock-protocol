@@ -96,6 +96,14 @@ namespace Deadlock.Core
             if (Limit > 0 && Score[k.Team] >= Limit) Over = true;
         }
 
+        /// <summary>Pontos que não vêm de abate.</summary>
+        public void Gain(int team, int points)
+        {
+            if (Over) return;
+            Score[team] += points;
+            if (Limit > 0 && Score[team] >= Limit) Over = true;
+        }
+
         /// <summary>Verdadeiro no instante em que o tempo acaba.</summary>
         public bool Tick(float dt)
         {

@@ -57,8 +57,17 @@ namespace Deadlock.Core
     /// <summary>Ajustes de dificuldade; Doctrine só nas mais altas, em partida com bots.</summary>
     public sealed class Difficulty { public float Reaction = 1, Accuracy = 1, Health = 1; public Doctrine Doctrine; }
 
+    /// <summary>
+    /// Setor da Conquista: captura num círculo de centro P e raio Radius; Spawns são os pés de quem renasce nele.
+    /// Em LevelDef.Sectors as bases dos times entram na mesma lista, com Id "base-attack" (a primeira) e "base-defense" (a última):
+    /// não se capturam. Entre elas vêm os setores, na ordem de quem sai da base do ataque.
+    /// </summary>
+    public sealed class SectorDef { public string Id, Name; public Vec3 P; public float Radius; public List<Vec3> Spawns = new List<Vec3>(); }
+
     public sealed class LevelDef
     {
+        /// <summary>Vazio nas fases sem Conquista.</summary>
+        public List<SectorDef> Sectors = new List<SectorDef>();
         public int Index; public string Id, Name, Place, Briefing; public Vec3 BoundsMin, BoundsMax; public LevelEnv Env = new LevelEnv();
         public List<Solid> Solids = new List<Solid>(); public List<PropInstance> Props = new List<PropInstance>();
         /// <summary>Modelos só de aparência, no lugar de peças de Solids.</summary>

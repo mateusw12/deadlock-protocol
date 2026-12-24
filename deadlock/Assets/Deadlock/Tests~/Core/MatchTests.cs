@@ -270,7 +270,7 @@ namespace Deadlock.Core.Tests
             f.Run(TeamMatchRules.Respawn - 0.1);
             Assert.That(f.Sim.Enemies.Count, Is.EqualTo(3));
             f.Run(0.2);
-            var n = f.Sim.Enemies[3];
+            Assert.That(f.Sim.Enemies.Count, Is.EqualTo(3), "volta no mesmo lugar da lista"); var n = f.Sim.Enemies[a.Id]; Assert.That(n, Is.Not.SameAs(a));
             n.Frozen = true;
             Assert.That(f.Match.MemberOf(n.Id), Is.SameAs(who));
             Assert.That((n.Alive, n.Team, n.Def.Weapon), Is.EqualTo((true, 1, a.Def.Weapon)));

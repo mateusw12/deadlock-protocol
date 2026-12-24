@@ -16,6 +16,8 @@ namespace Deadlock.UI
         public int Index; public string Id, Name, Place, Description;
         /// <summary>Tem pontos A e B: aceita o modo Bomba.</summary>
         public bool Bomb;
+        /// <summary>Tem setores: aceita a Conquista.</summary>
+        public bool Conquest;
         /// <summary>Climas fixos que o mapa aceita; Dinâmico sempre aparece. Neve só nos mapas feitos para ela.</summary>
         public IReadOnlyList<MatchWeather> Weathers = MatchWeathers.NoSnow;
         /// <summary>Máximo por time: 8 nos mapas pequenos, 16 nos grandes. A tela corta por ele as listas do ModeVm.</summary>

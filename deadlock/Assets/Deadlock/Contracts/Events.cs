@@ -39,6 +39,8 @@ namespace Deadlock.Core
     public sealed class PlayerSpawn : SimEvent { }
     public sealed class LastMinute : SimEvent { }
     public sealed class MatchOver : SimEvent { public int? Winner; }
+    /// <summary>Setor mudou de mãos. Owner -1 é neutralizado; By é o time que o fez.</summary>
+    public sealed class SectorChange : SimEvent { public int Sector, Owner, By; }
     public sealed class Footstep : SimEvent { public bool Player; public Vec3 P; public SurfaceKind Surface; public float Loud; }
     public sealed class DoorMove : SimEvent { public DoorKind Kind; public bool Open, Wood; public Vec3 P; }
     public sealed class DoorStop : SimEvent { public DoorKind Kind; public bool Open; public Vec3 P; }
@@ -81,6 +83,8 @@ namespace Deadlock.Core
         public SlotPick Slot;
         /// <summary>Compra pedida, pela posição na loja a partir de 1; 0 é nenhuma.</summary>
         public int Buy;
+        /// <summary>Conquista: por onde voltar. 0 é a base; os setores contam de 1.</summary>
+        public int Deploy;
         public PlayerInput Clone() => (PlayerInput)MemberwiseClone();
     }
 }

@@ -10,7 +10,7 @@ namespace Deadlock.Game
     /// <summary>Traduz a simulação para os modelos da interface: HUD, loja, placar, avisos e fim de rodada.</summary>
     public sealed class HudFeed
     {
-        private readonly MatchRun _run; private readonly HudView _hud; private readonly PlayMode _mode; private HudState _s; private readonly BuyVm _buy = new BuyVm(); private (int, int, int, int, Phase, bool, WeaponId, WeaponId, GearId, int, int) _bought; private float _scoresIn; private bool _tableOn, _ended, _turned; private readonly MapBlip[] _blips = new MapBlip[24]; private readonly AllyMark[] _allies = new AllyMark[16]; private readonly EyeMark[] _eyes = new EyeMark[16]; private readonly float[] _seen = new float[64];
+        private readonly MatchRun _run; private readonly HudView _hud; private readonly PlayMode _mode; private HudState _s; private readonly BuyVm _buy = new BuyVm(); private (int, int, int, int, Phase, bool, WeaponId, WeaponId, GearId, int, int) _bought; private float _scoresIn; private bool _tableOn, _ended, _turned; private readonly MapBlip[] _blips = new MapBlip[32]; private readonly AllyMark[] _allies = new AllyMark[16]; private readonly EyeMark[] _eyes = new EyeMark[16]; private readonly float[] _seen = new float[64];
         /// <summary>Abre a loja sozinha no começo da rodada.</summary>
         public bool AutoBuy = true; private bool _wantBuy;
 
@@ -44,6 +44,7 @@ namespace Deadlock.Game
                 case Pickup e when e.Index >= 0: _hud.Note(e.Kind == PickupKind.Ammo ? "Munição" : e.Kind == PickupKind.Armor ? "Colete" : "Kit médico"); break;
                 case Pickup e when e.Index < 0 && Play == null: _hud.Note("Pente de emergência"); break;
                 case LastMinute _: _hud.Banner("Último minuto", null, 2.4f); break;
+                case SectorChange e: { string at = "Setor " + SectorName(e.Sector); bool ours = e.By == 0; _hud.Banner(e.Owner < 0 ? at + (ours ? " neutralizado" : " perdido") : at + (ours ? " é nosso" : " é do inimigo"), null, 2); break; }
                 case MatchOver _: _hud.Banner("Fim da partida", _mode == PlayMode.FreeForAll ? null : string.Join(" a ", Sim.Match.Board.Score), 3); break;
                 case BombRound _: _hud.HideRound(); _hud.Banner(null); _ended = _turned = false; _wantBuy = AutoBuy; break;
                 case BombPhase e when e.Phase == Phase.Live: Live(); break;
@@ -119,11 +120,21 @@ namespace Deadlock.Game
             Marks(dt, p, ally); if (_s.ShowScores) { _scoresIn -= dt; if (!_tableOn || _scoresIn <= 0) { _scoresIn = 0.5f; _hud.SetScores(Scores(true)); } } _tableOn = _s.ShowScores; _hud.Set(in _s);
         }
 
+        private static readonly string[] Letters = { "A", "B", "C", "D", "E", "F", "G" };
+        private static string SectorName(int i) => Letters[i];
+
         private void Free(Player p)
         {
             var b = Sim.Match.Board; _s.Time = b.Left; _s.Timed = b.Timed; _s.KillLimit = b.Limit; _s.Money = Sim.Humans[0].Shop?.Money ?? 0; var me = Me;
             if (b.Solo) { Member best = null; int place = 1; foreach (var m in b.Members) if (!m.Human) { if (best == null || m.Kills > best.Kills) best = m; if (m.Kills > me.Kills) place++; } _s.Ours = me.Kills; _s.Theirs = best?.Kills ?? 0; _s.Place = place; _s.People = b.Members.Count; _s.LeaderName = best?.Name; if (best != null) _s.LeaderSquad = b.SideOf(best).Id; }
             else { _s.Ours = b.Score[0]; _s.Theirs = b.Score[1]; }
+            if (Sim.Match.War is Conquest war)
+            {
+                _s.KillLimit = 0; _s.GoalPoints = b.Limit; _s.InSector = p.Alive ? war.At(p.Pos) : 0; _s.SectorCount = war.Sectors.Length; _s.Sectors ??= new SectorMark[war.Sectors.Length]; _s.ShowMap = _run.S.Ui.Keys.Player.FindAction("Map").IsPressed();
+                static int Seen(int team) => team == 0 ? 1 : team == 1 ? -1 : 0;
+                foreach (var c in war.Sectors) _s.Sectors[c.Index] = new SectorMark { Name = SectorName(c.Index), Pos = Map.P(c.Def.P), Owner = Seen(c.Owner), Taking = Seen(c.Taking), Progress = c.Progress, Contested = c.Contested, Mine = c.Inside[0], Rivals = c.Inside[1] };
+                _run.Input.Deploy = _hud.DeployPick;
+            }
             _s.WatchName = null; _s.RespawnIn = p.Alive ? 0 : Sim.Match.Wait; var k = Sim.Match.Killer; _s.KillerName = p.Alive ? null : k?.Name; if (k != null) { _s.KillerCause = k.Weapon; _s.KillerMate = !b.Solo && k.Team == 0; }
         }
 

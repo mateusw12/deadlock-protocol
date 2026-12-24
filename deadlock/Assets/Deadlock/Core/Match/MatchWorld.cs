@@ -8,7 +8,8 @@ namespace Deadlock.Core
     {
         /// <param name="crew">Assunto só dessa pessoa; -1 é de todos.</param>
         public delegate void EmitFn(SimEvent e, int crew = -1);
-        public delegate Enemy SpawnFn(EnemySpawn s, int team, EnemyDef def);
+        /// <param name="slot">Lugar em Enemies de quem caiu e volta; -1 é um novo. Sem reaproveitar, a lista cresceria a cada queda.</param>
+        public delegate Enemy SpawnFn(EnemySpawn s, int team, EnemyDef def, int slot = -1);
         public delegate void ReviveFn(Vec3 at, float yaw, int crew = 0);
 
         public LevelDef Level;

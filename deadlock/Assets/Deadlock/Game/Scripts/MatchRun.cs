@@ -116,7 +116,7 @@ namespace Deadlock.Game
             if (ally != null) at = Follow(ally, dt);
             else
             {
-                _chased = -1; if (down) { float f = Mathf.Min(1, (Sim.Match != null ? TeamMatchRules.Respawn - Sim.Match.Wait : Sim.Bomb.DownFor) / 2 * 2.2f); at.y -= (p.EyeY - p.Pos.Y - 0.3f) * f * f; roll = f * 0.9f; }
+                _chased = -1; if (down) { float f = Mathf.Min(1, (Sim.Match != null ? Sim.Match.RespawnTime - Sim.Match.Wait : Sim.Bomb.DownFor) / 2 * 2.2f); at.y -= (p.EyeY - p.Pos.Y - 0.3f) * f * f; roll = f * 0.9f; }
             }
             var turn = Quaternion.Euler(Map.Pitch(pitch), Map.Yaw(yaw), roll * Mathf.Rad2Deg); if (ally == null) turn *= Quaternion.Euler(S.Fx.Shake);
 

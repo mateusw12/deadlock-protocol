@@ -20,12 +20,12 @@ namespace Deadlock.Game
             ModeVm Rounds(PlayMode m) => new ModeVm { Mode = m, PerTeam = team, WinRounds = wins, RoundTimes = times, StartMoney = money };
             return new SetupVm
             {
-                Levels = _levels.Select(l => new LevelVm { Index = l.Index, Id = l.Id, Name = l.Name, Place = l.Place, Description = l.Briefing, Bomb = BombConfigRules.BombLevels.Contains(l.Index) }).ToList(),
+                Levels = _levels.Select(l => new LevelVm { Index = l.Index, Id = l.Id, Name = l.Name, Place = l.Place, Description = l.Briefing, Bomb = BombConfigRules.BombLevels.Contains(l.Index), Conquest = ConquestRules.Fits(l), MaxPerTeam = ConquestRules.Fits(l) ? ConquestRules.MaxTeam : MatchConfigRules.MaxTeam }).ToList(),
                 Modes = new[]
                 {
                     new ModeVm { Mode = PlayMode.Teams, PerTeam = team, Minutes = MatchConfigRules.Minutes.ToArray(), KillLimits = MatchConfigRules.KillLimits.ToArray() }, Rounds(PlayMode.Bomb), Rounds(PlayMode.Elimination),
                     new ModeVm { Mode = PlayMode.FreeForAll, Players = Enumerable.Range(FreeForAllConfigRules.MinPlayers, FreeForAllConfigRules.MaxPlayers - FreeForAllConfigRules.MinPlayers + 1).ToArray(), Minutes = FreeForAllConfigRules.Minutes.ToArray(), KillLimits = FreeForAllConfigRules.KillLimits.ToArray() },
-                    new ModeVm { Mode = PlayMode.Conquest, Available = false },
+                    new ModeVm { Mode = PlayMode.Conquest, Available = _levels.Any(ConquestRules.Fits), PerTeam = Enumerable.Range(ConquestRules.MinTeam, ConquestRules.MaxTeam - ConquestRules.MinTeam + 1).ToArray(), Minutes = ConquestRules.Minutes.ToArray(), Points = ConquestRules.Points.ToArray() },
                 },
             };
         }
@@ -46,11 +46,12 @@ namespace Deadlock.Game
                 case PlayMode.Bomb: return From(mode, BombConfigRules.LoadBomb(store));
                 case PlayMode.Elimination: return From(mode, EliminationConfigRules.Load(store, Levels.Count));
                 case PlayMode.FreeForAll: { var c = FreeForAllConfigRules.Load(store, Levels.Count); var s = From(mode, c); s.Players = c.Players; s.Minutes = c.Minutes; s.KillLimit = c.KillLimit; return s; }
+                case PlayMode.Conquest: { var c = ConquestRules.Load(store, Levels.Count); var s = From(mode, c); s.Squad = c.Squad; s.Minutes = c.Minutes; s.Points = c.Points; return s; }
                 default: { var c = MatchConfigRules.LoadMatch(store, Levels.Count); var s = From(PlayMode.Teams, c); s.Squad = c.Squad; s.Minutes = c.Minutes; s.KillLimit = c.KillLimit; return s; }
             }
         }
 
-        public static PlayMode LastMode(ISaveStore store) => System.Enum.TryParse(Read(store, LastKey), out PlayMode m) && m != PlayMode.Conquest ? m : PlayMode.Bomb;
+        public static PlayMode LastMode(ISaveStore store) => System.Enum.TryParse(Read(store, LastKey), out PlayMode m) && (m != PlayMode.Conquest || Levels.All().Any(ConquestRules.Fits)) ? m : PlayMode.Bomb;
 
         private static string Read(ISaveStore store, string key) { try { return store.Read(key)?.Trim('"'); } catch (System.Exception) { return null; } }
 
@@ -62,6 +63,7 @@ namespace Deadlock.Game
                 case BombConfig c: BombConfigRules.StoreBomb(store, c); break;
                 case EliminationConfig c: EliminationConfigRules.Store(store, c); break;
                 case FreeForAllConfig c: FreeForAllConfigRules.Store(store, c); break;
+                case ConquestConfig c: ConquestRules.Store(store, c); break;
                 case MatchConfig c: MatchConfigRules.StoreMatch(store, c); break;
             }
         }
@@ -79,6 +81,7 @@ namespace Deadlock.Game
             {
                 case PlayMode.Bomb: c = Rounds(new BombConfig(), s); break; case PlayMode.Elimination: c = Rounds(new EliminationConfig(), s); break;
                 case PlayMode.FreeForAll: { var f = new FreeForAllConfig { Players = s.Players, Minutes = s.Minutes, KillLimit = s.KillLimit }; FreeForAllConfigRules.Bound(f); f.Level = s.Level; f.Skill = s.Skill; return f; }
+                case PlayMode.Conquest: { var w = new ConquestConfig { Squad = s.Squad, Minutes = s.Minutes, Points = s.Points }; c = w; break; }
                 default: { var m = new MatchConfig { Squad = s.Squad, Minutes = s.Minutes, KillLimit = s.KillLimit }; MatchConfigRules.Bound(m); c = m; break; }
             }
             c.Level = s.Level; c.Skill = s.Skill; c.FriendlyFire = s.FriendlyFire; c.PerTeam = s.PerTeam; c.Rivals = s.Rivals == s.PerTeam ? 0 : s.Rivals; return c;

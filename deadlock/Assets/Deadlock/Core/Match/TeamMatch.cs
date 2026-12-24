@@ -22,10 +22,14 @@ namespace Deadlock.Core
         float Wait { get; }
         /// <summary>Quem derrubou o jogador por último, ou nulo.</summary>
         Killer Killer { get; }
+        /// <summary>Segundos no chão antes de voltar.</summary>
+        float RespawnTime { get; }
+        /// <summary>Setores; nulo fora da Conquista.</summary>
+        Conquest War { get; }
         Member MemberOf(int body);
     }
 
-    /// <summary>Mata-mata, em times ou Cada um por si: nascer, cair, voltar, contar e mandar os bots atrás de combate.</summary>
+    /// <summary>Mata-mata, em times ou Cada um por si, e Conquista: nascer, cair, voltar, contar e mandar os bots atrás de combate.</summary>
     public sealed class TeamMatch : IMatchState
     {
         /// <summary>Quantos andam juntos nas dificuldades com estratégia.</summary>
@@ -33,13 +37,15 @@ namespace Deadlock.Core
         /// <summary>Com adversário para todo lado, achar um lugar escondido pede mais tentativas.</summary>
         private const int SoloTries = 400;
 
-        private sealed class Seat { public Member Member; public ISafeTarget Body; public float DownFor, SafeFor; public Vec3? Last; }
+        private sealed class Seat { public Member Member; public ISafeTarget Body; public float DownFor, SafeFor; public Vec3? Last; public int Slot = -1; }
         /// <summary>Wings: onde cada um se posiciona antes de entrar; Go: quando o ataque começa, prontos ou não.</summary>
         private sealed class Push { public Vec3 At; public float Until, Go; public HashSet<int> Who; public Dictionary<int, Vec3> Wings; }
 
         public Scoreboard Board { get; }
         /// <summary>Cópia da escolha do jogador; o fogo amigo pode mudar no meio da partida.</summary>
         public MatchConfig Config { get; }
+        public Conquest War { get; }
+        public float RespawnTime => War != null ? ConquestRules.Respawn : TeamMatchRules.Respawn;
         /// <summary>Quem derrubou cada pessoa por último.</summary>
         public readonly Killer[] Killers;
         /// <summary>Pessoas que saíram e não voltam ao campo.</summary>
@@ -71,13 +77,16 @@ namespace Deadlock.Core
             }
             else
             {
-                MatchConfigRules.Bound(Config);
-                Board = new Scoreboard(Config.PerTeam, Config.Minutes * 60, SquadsRules.SidesOf(Config.Squad), crew, rivals: Config.Rivals, limit: Config.KillLimit);
+                var war = Config as ConquestConfig;
+                if (war != null) ConquestRules.Bound(war); else MatchConfigRules.Bound(Config);
+                Board = new Scoreboard(Config.PerTeam, Config.Minutes * 60, SquadsRules.SidesOf(Config.Squad), crew, rivals: Config.Rivals, limit: war != null ? war.Points : Config.KillLimit);
+                if (war != null) War = new Conquest(w, Board);
             }
             Killers = new Killer[crew.Count];
             foreach (Member m in Board.Members) _seats.Add(new Seat { Member = m });
             // Sem times não há base nem avanço em grupo: cada um nasce longe dos outros.
             if (solo != null) { foreach (Seat s in _seats) Enter(s, Pick(s)); return; }
+            if (War != null) { foreach (Seat s in _seats) Enter(s, War.Spawn(s.Member.Team, 0)); return; }
             _nextPush = new[] { w.Rng.Range(8, 16), w.Rng.Range(8, 16) };
             (Vec3 mine, Vec3 theirs) = SpawnsRules.PickBases(w.Nav, w.Phys, w.Rng);
             var foes = new List<Vec3> { theirs };
@@ -92,7 +101,7 @@ namespace Deadlock.Core
 
         /// <summary>Tempo até o jogador voltar, ou zero se está de pé.</summary>
         public float Wait => WaitOf(0);
-        public float WaitOf(int crew) { Seat s = SeatOf(crew); return s.Body != null ? 0 : MathF.Max(0, TeamMatchRules.Respawn - s.DownFor); }
+        public float WaitOf(int crew) { Seat s = SeatOf(crew); return s.Body != null ? 0 : MathF.Max(0, RespawnTime - s.DownFor); }
         public Killer Killer => Killers.Length > 0 ? Killers[0] : null;
         public Member MemberOf(int body) => _byBody.TryGetValue(body, out Seat s) ? s.Member : null;
         private Seat SeatOf(int crew) { foreach (Seat s in _seats) if (s.Member.Crew == crew) return s; return null; }
@@ -123,7 +132,8 @@ namespace Deadlock.Core
             else
             {
                 EnemyDef def = RosterRules.ProfileOf(m.Seat, Board.SideOf(m).Id);
-                Enemy e = _w.Spawn(new EnemySpawn { Kind = def.Kind, P = at, Yaw = yaw }, m.Team, def);
+                Enemy e = _w.Spawn(new EnemySpawn { Kind = def.Kind, P = at, Yaw = yaw }, m.Team, def, s.Slot);
+                s.Slot = e.Id;
                 e.Safe = true;
                 s.Body = e;
             }
@@ -148,6 +158,7 @@ namespace Deadlock.Core
             s.Body = null;
             s.DownFor = 0;
             _w.Targets.Remove(victim);
+            War?.Forget(victim.Id);
             Board.Kill(k?.Id, s.Member.Id);
             if (s.Member.Human) Killers[s.Member.Crew] = k != null ? new Killer { Name = k.Name, Team = k.Team, Weapon = by.Weapon } : null;
             _w.Emit(new Kill { By = k?.Id, Victim = s.Member.Id, Weapon = by.Weapon, Head = head });
@@ -156,6 +167,7 @@ namespace Deadlock.Core
         public void Update(float dt, IReadOnlyList<PlayerInput> inputs)
         {
             _time += dt;
+            War?.Update(dt);
             // O limite de abates fecha o placar na hora da queda; o tempo, aqui.
             if (Board.Over || Board.Tick(dt))
             {
@@ -170,8 +182,8 @@ namespace Deadlock.Core
                 Member m = s.Member;
                 if (_left.Contains(m.Crew)) continue;
                 s.DownFor += dt;
-                if (s.DownFor < TeamMatchRules.Respawn) continue;
-                Enter(s, Pick(s));
+                if (s.DownFor < RespawnTime) continue;
+                Enter(s, War == null ? Pick(s) : War.Spawn(m.Team, m.Crew < 0 ? War.BotPick(m.Team) : m.Crew < inputs.Count ? inputs[m.Crew].Deploy : 0));
                 if (m.Crew < 0 || m.Crew >= inputs.Count) continue;
                 PlayerInput input = inputs[m.Crew];
                 // A mira é da entrada: sem isto o jogador voltaria olhando para onde caiu.
@@ -181,7 +193,7 @@ namespace Deadlock.Core
                 input.Reload = input.Inspect = input.Quick = false;
                 _w.Emit(new PlayerSpawn(), m.Crew);
             }
-            if (!Board.Solo) for (int team = 0; team < 2; team++) Command(team);
+            if (!Board.Solo && War == null) for (int team = 0; team < 2; team++) Command(team);
         }
 
         /// <summary>Bots de pé, na ordem dos ids. A lista é reaproveitada na chamada seguinte.</summary>
@@ -270,6 +282,7 @@ namespace Deadlock.Core
         /// <summary>Para onde um bot sem alvo vai agora.</summary>
         public Vec3? Goal(Enemy e)
         {
+            if (War != null) return War.Goal(e);
             Rng rng = _w.Rng;
             NavGrid nav = _w.Nav;
             Push push = Board.Solo ? null : _push[e.Team];

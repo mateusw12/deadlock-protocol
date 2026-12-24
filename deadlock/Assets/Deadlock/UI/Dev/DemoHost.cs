@@ -132,7 +132,7 @@ namespace Deadlock.UI
                 case "setup-bomb": _ui.ShowSetup(PlayMode.Bomb); break;
                 case "setup-large": _setup.Levels[4].MaxPerTeam = 16; _drafts[PlayMode.Teams].Level = 4; _drafts[PlayMode.Teams].PerTeam = _drafts[PlayMode.Teams].Rivals = 16; _ui.ShowSetup(PlayMode.Teams); break;
                 case "setup-snow": _setup.Levels[0].Weathers = new[] { MatchWeather.Clear, MatchWeather.Cloudy, MatchWeather.Fog, MatchWeather.Snow }; _drafts[PlayMode.Bomb].Weather = MatchWeather.Snow; _ui.ShowSetup(PlayMode.Bomb); break;
-                case "setup-conquest": _setup.Modes[4].Available = true; _setup.Levels[4].MaxPerTeam = 16; _drafts[PlayMode.Conquest].Level = 4; _drafts[PlayMode.Conquest].PerTeam = _drafts[PlayMode.Conquest].Rivals = 16; _drafts[PlayMode.Conquest].Minutes = 20; _ui.ShowSetup(PlayMode.Conquest); break;
+                case "setup-conquest": _setup.Modes[4].Available = true; _setup.Levels[4].Conquest = true; _setup.Levels[4].MaxPerTeam = 16; _drafts[PlayMode.Conquest].Level = 4; _drafts[PlayMode.Conquest].PerTeam = _drafts[PlayMode.Conquest].Rivals = 16; _drafts[PlayMode.Conquest].Minutes = 20; _ui.ShowSetup(PlayMode.Conquest); break;
                 case "settings-keys": _ui.ShowMenu(); _ui.OpenSettings("keys"); break;
                 case "settings-sound": _ui.ShowMenu(); _ui.OpenSettings("sound"); break;
                 case "hud-down": Play(PlayMode.Teams); _hud.Health = 0; _hud.Alive = false; _hud.RespawnIn = 3; _hud.KillerName = "Otto"; _hud.KillerCause = WeaponId.Battle; _ui.Hud.Set(in _hud); break;

@@ -110,7 +110,7 @@ namespace Deadlock.Core
         private readonly PlayerInput[] _one = new PlayerInput[1];
         private PlayerInput[] _acts;
 
-        /// <param name="mode">Um ModeConfig (MatchConfig, FreeForAllConfig, BombConfig, EliminationConfig) ou nulo para um cenário solto, sem regra de fim (testes).</param>
+        /// <param name="mode">Um ModeConfig (MatchConfig, ConquestConfig, FreeForAllConfig, BombConfig, EliminationConfig) ou nulo para um cenário solto, sem regra de fim (testes).</param>
         /// <param name="physics">Outro motor no lugar do ManagedPhysics.</param>
         public Simulation(LevelDef level, Loadout loadout, int seed = 1, ModeConfig mode = null, NetCrew net = null, Func<LevelDef, IPhysicsWorld> physics = null)
         {
@@ -230,10 +230,10 @@ namespace Deadlock.Core
             return e;
         }
 
-        private Enemy SpawnBot(EnemySpawn s, int team, EnemyDef def)
+        private Enemy SpawnBot(EnemySpawn s, int team, EnemyDef def, int slot = -1)
         {
-            var e = new Enemy(Enemies.Count, s, Phys, Nav, Level, Rng, team, def);
-            Enemies.Add(e);
+            var e = new Enemy(slot < 0 ? Enemies.Count : slot, s, Phys, Nav, Level, Rng, team, def);
+            if (slot < 0) Enemies.Add(e); else Enemies[slot] = e;
             _targets.Add(e);
             Emit(new EnemySpawned { Id = e.Id });
             return e;

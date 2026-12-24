@@ -88,6 +88,15 @@
           "initialStateCheck": false
         },
         {
+          "name": "Map",
+          "type": "Button",
+          "id": "96f2d458-dca4-511b-b206-51209bfb210d",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
           "name": "Butt",
           "type": "Button",
           "id": "3c54f697-1d16-5d82-8c4f-0b4ae86b92ef",
@@ -586,6 +595,39 @@
           "processors": "",
           "groups": "Controle",
           "action": "Reload",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "0637d9c2-f5aa-541e-842b-0b52c7ae2f2e",
+          "path": "<Keyboard>/m",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Map",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "5ee677bf-a2c0-58d6-b14f-95fa535720ac",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Map",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "0e90df23-8995-58b8-8440-5f279cf63727",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Map",
           "isComposite": false,
           "isPartOfComposite": false
         },
