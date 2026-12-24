@@ -123,7 +123,7 @@ As marcas ficam até o fim da fase, dentro de um limite por qualidade gráfica. 
   | Chuva pesada | Bem abafados; o trovão encobre tiros | Menor à distância | Piso de metal e barro menos firme |
   | Neve | Abafados; passo na neve tem som próprio | Menor na nevasca; pegadas ficam marcadas | Um pouco mais lento na neve funda |
 
-  Valores a ajustar jogando. Efeito que muda a regra é igual em todos os níveis gráficos, para ninguém ganhar vantagem baixando a qualidade.
+  Intensidade **moderada**: dá para sentir na visão, no som e no movimento, sem atrapalhar a mira. Valores a ajustar jogando. Efeito que muda a regra é igual em todos os níveis gráficos, para ninguém ganhar vantagem baixando a qualidade.
 - **Interiores:** áreas marcadas não recebem chuva, só o som e a luz que entram pelas aberturas.
 - **Controle:** na montagem da partida, escolhe-se **Dinâmico** (muda durante a partida) ou um clima fixo. Cada fase tem uma lista de climas possíveis e a tela só mostra os permitidos nela. O sorteio usa uma semente, para que todos os jogadores vejam o mesmo clima.
 
@@ -178,9 +178,19 @@ Hoje o Galpão 12 ocupa cerca de 94 × 122 m. Esticar o mapa só aumentaria a ca
 | Estação Lameiro | Segunda plataforma e túnel de manutenção |
 | Avenida do Relógio | Interiores de lojas, telhados e metrô |
 | Complexo Ícaro | Subsolo e heliponto |
-| Mapa novo 1 e mapa novo 2 | Feitos para Conquista: cerca de 250 × 300 m, cinco setores, terreno aberto e construções. Um deles é de neve |
+| **Novos, grandes** (Conquista, até 32 pessoas, cerca de 250 × 300 m, cinco setores) | |
+| Vila na montanha | Neve: casas, igreja, trincheiras, floresta de pinheiros |
+| Campo e trincheiras | Relevo aberto, fazenda, moinho, barro e chuva pesada |
+| Cidade destruída | Ruas largas, prédios abertos em ruínas, praça central |
+| Porto industrial | Navios, guindastes, contêineres e armazéns; avaliar se nasce do Cais Morto ampliado |
 | Cais Morto | Interior do navio e pátio de contêineres maior |
-| Mapa novo 3 (pequeno, neve) | Feito para neve, com armazéns e corredores |
+| **Novos, pequenos e complexos** (até 8 por time) | |
+| Base na neve | Neve: hangares, corredores e túneis |
+| Fábrica abandonada | Linhas de produção, passarelas, dutos e vários andares |
+| Mercado e becos | Ruelas, lojas, telhados e pátios internos |
+| Hospital ou presídio | Muitas salas e corredores, combate de perto |
+
+Ordem dos novos: um grande (Vila na montanha) e um pequeno (Base na neve) primeiro, que também provam a neve; os outros seguem o que se aprender neles.
 
 ## 5. Etapas
 

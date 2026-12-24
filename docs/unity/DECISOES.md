@@ -11,7 +11,6 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Rede local | Desativada, "em breve" | - |
 | Sons | Prontos, mas ninguém ouviu | Ouvir tiros, passos e explosões |
 | Nome | Deadlock Protocol | Conferir a marca *Deadlock*, da Valve, antes de publicar |
-| Limite de 32 jogadores | 32 na partida, 16 por time | Era 32 por time? |
 | Recuperação de cena da Unity (`deadlock/Assets/_Recovery`) | Fica no disco, fora do git | Pode apagar? |
 
 ## Decidido em 24/12/2026
@@ -26,6 +25,8 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Modo Qualidade em 144 Hz | 72 FPS com sincronia vertical; nos outros monitores, 60 |
 | Galpão 12 | Tarde clara |
 | Telas | **Reprovadas; refazer.** Problemas: cores, cara de site e menus. Referência: partida limpa como no CS2, menus com imagem como no Call of Duty, mapa e Conquista como no Battlefield. Pesquisar na internet está autorizado. Inspirar-se no estilo, sem copiar logotipo, ícone ou arte |
-| Clima | Neve, chuva leve e chuva pesada, com efeito na partida; dinâmico ou fixo, escolhido na montagem; neve só em mapas próprios |
-| Mapas | Pequenos mais complexos (corredores, armazéns); grandes e detalhados para até 32 pessoas; bastante variedade |
+| Clima | Neve, chuva leve e chuva pesada, com efeito na partida; dinâmico ou fixo, escolhido na montagem; neve só em mapas próprios. Força **moderada** |
+| Mapas | Pequenos mais complexos (corredores, armazéns); grandes e detalhados para até 32 pessoas; bastante variedade. Máximo de 32 no total, 16 por time |
+| Mapas novos grandes | Vila na montanha com neve, Cidade destruída, Campo e trincheiras, Porto industrial |
+| Mapas novos pequenos | Base na neve, Fábrica abandonada, Mercado e becos, Hospital ou presídio |
 | Pasta do projeto Unity | `unity/` virou `deadlock/` |
