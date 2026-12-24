@@ -86,7 +86,8 @@ for name, body in poses():
             if i < 3: ds = j[f'{f}{i + 1}'] - j[f'{f}{i}']
             else:
                 # a ponta continua a dobra: gira a última falange com a junta 3 da web
-                pm = Zm @ M[f'{s}_{f}2'][:3, :3] @ Zm; d3 = Zm @ M[f'{s}_{f}3'][:3, :3] @ Zm; seg = j[f'{f}3'] - j[f'{f}2']; ds = d3 @ pm.T @ seg
+                pm = Zm @ M[f'{s}_{f}2'][:3, :3] @ Zm; d3 = Zm @ M[f'{s}_{f}3'][:3, :3] @ Zm; rest = aa(HINGE[f], -(RT[1] if f == 'thumb' else BEND[2])); rest = qm(rest * np.array([1, -1, -1, 1]) if s == 'l' else rest)
+                seg = j[f'{f}3'] - j[f'{f}2']; ds = d3 @ Zm @ rest @ Zm @ pm.T @ seg          # a malha da web já nasce com a ponta dobrada
             cur = arc(prev @ dt, ds) @ prev; q.append(quat(prev.T @ cur)); prev = cur
     R.append((name, at, Rh.T @ (Zm @ (M[f'{s}_forearm'][:3, 3] - M[f'{s}_hand'][:3, 3])) if f'{s}_forearm' in M else np.zeros(3), q))
 with open(sys.argv[1], 'wb') as w:

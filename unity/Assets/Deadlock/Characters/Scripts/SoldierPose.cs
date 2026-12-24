@@ -188,10 +188,23 @@ namespace Deadlock.Characters
             if (step > 0) { var c = cr > 0.5f ? _crouch.F[0] : _walk.F[0]; _low.Add(c, _phase * c.Length, still * step); still *= 1 - step; }
             var idle = _set[Hold == HoldKind.Rifle || Hold == HoldKind.Hip ? "idle" : "idle_pistol"]; var ci = _set["crouch_idle"]; _low.Add(idle, _time % idle.Length, still * (1 - cr)); _low.Add(ci, _time % ci.Length, still * cr);
             var air = _set["air"]; _low.Add(air, _time % air.Length, _air); _low.End();
+            Stand((1 - _move) * (1 - _air) * (1 - cr) * (1 - _work));
             float turn = residual * _move + _lag * (1 - _move) * (1 - _air); _low.Q[Bones.Pelvis] = Norm(Yaw(turn) * _low.Q[Bones.Pelvis]);
             _lean = Damp(_lean, Clamp(fwd, -5, 7) * 1.5f * _move, 8, dt); _side = Damp(_side, Clamp(right, -5, 5) * 1.1f * _move, 8, dt);
         }
         private float _emit, _strideSum, _speedSum;
+
+        /// <summary>Parado com arma longa o clipe junta os joelhos: abre a coxa e deixa canela e pé como estavam.</summary>
+        private void Stand(float k)
+        {
+            if (k < 1e-3f || (Hold != HoldKind.Rifle && Hold != HoldKind.Hip)) return;
+            for (int s = 0; s < 2; s++)
+            {
+                int th = Bones.Thigh[s], ca = Bones.Calf[s]; var open = Axis(Fwd, (s == 0 ? -1 : 1) * StandOpen * k); var leg = _low.Q[th];
+                _low.Q[th] = Norm(open * leg); _low.Q[ca] = Norm(Inv(leg) * Inv(open) * leg * _low.Q[ca]);
+            }
+        }
+        private const float StandOpen = 6;
 
         /// <summary>Os dois clipes vizinhos da direção pedida, o peso do segundo e o que falta girar no quadril.</summary>
         private static void Sector(Clip[] c, float a, bool back, out Clip x, out Clip y, out float k, out float rest)

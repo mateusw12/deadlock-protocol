@@ -25,6 +25,7 @@ static class Sim
         Act("granada", R, p => { p.HoldGrenade(GrenadeId.Frag); p.Throw(ThrowKind.Long, 1.0f, 0.5f); }, 1.0f, 8); Act("tiro_levado", R, p => p.Hit(new Vector3(0.4f, 0, -1), 1), 0.4f, 5);
         Act("morte_tras", R, p => p.Die(new Vector3(0, 0, -1), false, false, 0), 2.4f, 8); Act("morte_frente", R, p => p.Die(new Vector3(0, 0, 1), false, false, 0), 3.4f, 8); Act("morte_cabeca", R, p => p.Die(new Vector3(0, 0, -1), true, false, 0), 2.4f, 8);
         Work(); Jump();
+        if (a.Length == 0) { Console.WriteLine($"{Out.Count} poses, {_fail} avisos"); return; }
         using var w = new BinaryWriter(File.Create(a[0])); w.Write(Out.Count); w.Write(_set.Bones.Length); foreach (var b in _set.Bones) w.Write(b);
         foreach (var (n, d) in Out) { w.Write(n); foreach (float x in d) w.Write(x); }
         Console.WriteLine($"{Out.Count} poses, {_fail} avisos");
@@ -42,7 +43,7 @@ static class Sim
 
     static void Still(string n, WeaponId w, float pitch, bool aim, bool crouch = false, bool shield = false)
     {
-        var p = New(w); p.Shield = shield; var m = At(pitch, aim, crouch); m.Guard = shield ? 1 : 0; for (int i = 0; i < 90; i++) p.Update(Dt, m); Keep(n, p); if (aim) Grips(n, p, pitch);
+        var p = New(w); p.Shield = shield; var m = At(pitch, aim, crouch); m.Guard = shield ? 1 : 0; for (int i = 0; i < 90; i++) p.Update(Dt, m); Keep(n, p); if (aim) Grips(n, p, pitch); var q = p.Bones; Console.WriteLine($"  {n}: entre joelhos {(q.P[q.Calf[1]].x - q.P[q.Calf[0]].x) * 100:0} cm, entre pés {(q.P[q.Foot[1]].x - q.P[q.Foot[0]].x) * 100:0} cm, altura dos pés {q.P[q.Foot[0]].y * 100:0.0}/{q.P[q.Foot[1]].y * 100:0.0}");
     }
     static void Grips(string n, SoldierPose p, float pitch)
     {

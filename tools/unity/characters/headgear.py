@@ -14,7 +14,7 @@ def goggles(lens, up=False):
     le = lambda q: gog(q, .004, .065, .027, .019)
     st = lambda q: smax(smax(ellipsoid(q, (0, -.008, .004), (.0905, .108, .16)), np.abs(q[:, 2] - .008) - .013, .003), q[:, 1] - .055, .004)
     add('goggles', [(h(fr), HARD), (h(le), lens), (h(st), RUB)], *Hbox((-.13, -.14, -.07), (.13, .16, .07)), 900, vox=.0016, weight='head', uv=1.4, cage=.004)
-    hcull.append(h(lambda q: np.maximum(ellipsoid(q, e0, (.086, .118, .15)), np.maximum(rrect(q[:, 0], q[:, 2], 0, 0, .060, .022, .015), .05 - q[:, 1]))))
+    hcull.append(h(lambda q: np.maximum(ellipsoid(q, e0, (.086, .118, .15)), np.maximum(rrect(q[:, 0], q[:, 2], 0, 0, .066, .0265, .017), .05 - q[:, 1]))))
 
 
 if POLICE:
@@ -55,7 +55,7 @@ if POLICE:
         for lo, hi, m in ((.060, .075, MARK), (.053, .060, MARK2)):
             b = s & (z > lo) & (z < hi); at['col'][b] = m['col']; at['rough'][b] = .45
         at['dirt'][at['sub'] == 3] *= .3 if HEAVY else 1
-    add('helmet', subs, *Hbox((-.17, -.17, -.19), (.17, .20, .19)), 2600, vox=.0017, weight='head', uv=1.35, paint=helmp, cage=.006, cull=[h(lambda q: skull(q, -.012))], margin=.0)
+    add('helmet', subs, *Hbox((-.17, -.17, -.19), (.17, .20, .19)), 2600, vox=.0017, weight='head', uv=1.35, paint=helmp, lines=[lambda P, v=v: (lambda q: q[:, 2] - .10 * q[:, 1] - v)(B.hd(P)) * kh for v in (.053, .060, .075)], cage=.006, cull=[h(lambda q: skull(q, -.012))], margin=.0)
     hcull.append(h(lambda q: np.maximum(skull(q, -.008), .050 - q[:, 2])))
     if HEAVY:
         hcull.append(h(lambda q: np.maximum(ellipsoid(q, (0, .004, -.018), (.105, .140, .165)), np.maximum(-.085 - q[:, 2], -.01 - q[:, 1]))))
@@ -79,7 +79,7 @@ if POLICE:
         add('guard', [(guard_, VEST2)], (-.18, ny - .18, nz_ - .08), (.18, ny + .18, nz_ + .09), 560, vox=.0024, weight=CH, cage=.006)
     if SCOUT: goggles(LENS)
     if MARKS:
-        pk = lambda P: smax(smax(torso(P, .092), rrect(P[:, 0], P[:, 2], 0, ZB + .16 * k, .100, .120, .035), .022), P[:, 1], .01) + stitch(P, ZB + .19 * k, .004) - .002 * fbm(P, .04, 5)
+        pk = lambda P: smax(smax(torso(P, .092), rrect(P[:, 0], P[:, 2], 0, ZB + .125 * k, .105, .092, .030), .022), P[:, 1], .01) + stitch(P, ZB + .15 * k, .004) - .002 * fbm(P, .04, 5)
         add('pack', [(pk, VEST2)], (-.2, -.34, ZB - .03), (.2, .02, ZT + .02), 560, vox=.0024, weight=TW, cage=.006, cull=[lambda P: torso(P, .036)], margin=0.)
 else:
     zo = lambda P: (P[:, 2] - J['upperarm_r'][2]) / k + 1.462          # altura no corpo antigo, referência pelo ombro
@@ -93,9 +93,12 @@ else:
             return smax(smax(np.abs(q[:, 2] - z) - .0036, pl, .003), -y, .004)
         btn = lambda q: ellipsoid(q, (0, -.004, .124), (.008, .008, .005))
 
+        def capl(P, i):
+            q = B.hd(P); x, z = q[:, 0], q[:, 2] - .082; r_ = np.hypot(x, z); v = (r_ - .022, np.where(r_ < .021, np.minimum(np.abs(x + z), np.abs(x - z)) - .005, 1.), r_ - .018)[i]; return np.where(q[:, 1] > .05, v, 1.) * kh
+
         def capp(P, N, at):
             q = B.hd(P); b = (np.hypot(q[:, 0], q[:, 2] - .082) < .022) & (q[:, 1] > .05); at['col'][b] = MARK['col']; r_ = np.hypot(q[:, 0], q[:, 2] - .082); at['col'][b & (np.minimum(np.abs(q[:, 0] + q[:, 2] - .082), np.abs(q[:, 0] - q[:, 2] + .082)) < .005) & (r_ < .018)] = TOP2['col']
-        add('hat', [(h(cap), Mat('#7d2a14', .9, denim=1., wear=.2)), (h(brim), MARK2), (h(btn), MARK2)], *Hbox((-.13, -.15, -.03), (.13, .21, .15)), 1300, vox=.0016, weight='head', uv=1.3, paint=capp, cage=.005, cull=[h(lambda q: ellipsoid(q, (0, -.004, .030), (.082, .108, .092)))], margin=0.)
+        add('hat', [(h(cap), Mat('#7d2a14', .9, denim=1., wear=.2)), (h(brim), MARK2), (h(btn), MARK2)], *Hbox((-.13, -.15, -.03), (.13, .21, .15)), 1300, vox=.0016, weight='head', uv=1.3, paint=capp, lines=[lambda P: capl(P, 0), lambda P: capl(P, 1), lambda P: capl(P, 2)], cage=.005, cull=[h(lambda q: ellipsoid(q, (0, -.004, .030), (.082, .108, .092)))], margin=0.)
         hcull.append(h(lambda q: np.maximum(ellipsoid(q, (0, -.004, .030), (.084, .111, .094)), .052 - q[:, 2])))
 
     if SCOUT or HEAVY:
@@ -113,7 +116,7 @@ else:
             return smin(d, smax(ellipsoid(q, (0, -.005, .033), (.0965, .124, .15)) - rib, np.abs(q[:, 2] - e - .018) - .021, .008), .004)
         add('hat', [(h(hat), MARK2)], *Hbox((-.14, -.17, -.05), (.14, .15, .17)), 1100, vox=.0018, weight='head', uv=1.25, cage=.005, cull=[h(lambda q: ellipsoid(q, (0, -.006, .036), (.080, .106, .096)))], margin=0.)
         hcull.append(h(lambda q: np.maximum(ellipsoid(q, (0, -.006, .036), (.084, .110, .100)), .048 - q[:, 2])))
-        TAIL = Column([(.40, -.030, .300, .24, .250), (.60, -.028, .278, .21, .225), (.86, -.012, .226, .165, .180), (1.02, -.004, .206, .150, .150), (1.10, 0, .196, .142, .138)], 2.4)
+        TAIL = Column([(.40, -.030, .300, .24, .250), (.60, -.028, .278, .21, .225), (.86, -.012, .216, .160, .162), (1.02, -.004, .196, .140, .130), (1.10, 0, .186, .135, .122)], 2.4)
         to_t = lambda P: np.stack([P[:, 0] / k, (P[:, 1] - .012) / k, (P[:, 2] - ZW) / k + .985], 1).astype(F)
 
         def tmid(p): ang = np.arctan2(p[:, 0], -(p[:, 1] + .02)); low = smoothstep(1.0, .60, p[:, 2]); return TAIL(p, 0.) - (.003 + .015 * low) * np.sin(ang * 7.5 + 1.3 * noise(p, (.3, .3, .5), 9) + .6)
@@ -126,7 +129,7 @@ else:
             W = np.zeros((len(P), len(B.bi)), F); z = to_t(P)[:, 2]; t = .38 * smoothstep(.93, .60, z); r = smoothstep(-.10, .10, P[:, 0]); W[:, B.bi['pelvis']] = 1 - t; W[:, B.bi['thigh_r']] = t * r; W[:, B.bi['thigh_l']] = t * (1 - r); return W
 
         def tpaint(P, N, at): z = to_t(P)[:, 2]; at['col'][(z < .660) & (z > .632)] = MARK['col']
-        add('coat', [(tail, TOP)], (-.42, -.42, .50 * k), (.42, .20, ZW + .04), 1900, vox=.0028, weight=tailw, paint=tpaint, cage=.006, chart=lambda C, N: np.where(tmid(to_t(C)) > -.006, 0, 100))
+        add('coat', [(tail, TOP)], (-.42, -.42, .50 * k), (.42, .20, ZW + .04), 1900, vox=.0028, weight=tailw, paint=tpaint, lines=[lambda P, v=v: (to_t(P)[:, 2] - v) * k for v in (.632, .660)], cage=.006, chart=lambda C, N: np.where(tmid(to_t(C)) > -.006, 0, 100))
         up, shp = B.limbs['upperarm_l'], J['upperarm_l']; o = norm(A(-.7, 0, .7) - up.d * (A(-.7, 0, .7) @ up.d))
 
         def pa(P, up=up, shp=shp, o=o):
@@ -169,7 +172,7 @@ else:
             z = zo(P); emblem(P, at)
             for lo, hi, m in ((1.155, 1.180, MARK), (1.128, 1.146, MARK2)): at['col'][(z > lo) & (z < hi)] = m['col']
         add('hood', [(h(hood), CLOAK)], *Hbox((-.20, -.22, -.24), (.20, .22, .16)), 2000, vox=.0024, weight=NW, cage=.007, uv=1.1, chart=lambda C, N: np.where(hood_outer(B.hd(C.astype(F))) > -.0085, 0, 100) + (C[:, 0] > 0) * 1)
-        add('poncho', [(poncho, CLOAK)], (-.46, -.30, J['upperarm_r'][2] - .43 * k), (.46, .34, J['upperarm_r'][2] + .16), 2600, vox=.0028, weight=lambda P: B.near(P, 16), ws=8, paint=ponp, cage=.007, cull=[h(lambda q: hood_outer(q, -.016))], margin=0., chart=lambda C, N: np.where(pmid(C.astype(F)) > -.0065, 0, 100) + (C[:, 1] > .02) * 2)
+        add('poncho', [(poncho, CLOAK)], (-.46, -.30, J['upperarm_r'][2] - .43 * k), (.46, .34, J['upperarm_r'][2] + .16), 2600, vox=.0028, weight=lambda P: B.near(P, 16), ws=8, paint=ponp, lines=[lambda P, v=v: (zo(P) - v) * k for v in (1.128, 1.146, 1.155, 1.180)] + EMB, cage=.007, cull=[h(lambda q: hood_outer(q, -.016))], margin=0., chart=lambda C, N: np.where(pmid(C.astype(F)) > -.0065, 0, 100) + (C[:, 1] > .02) * 2)
         hcull.append(h(lambda q: np.maximum(hood_outer(q, -.022), .035 - q[:, 1])))
         jcull = lambda P: np.maximum(np.maximum(ubase(P, .020), 1.235 - zo(P)), np.maximum((P - J['upperarm_l']) @ B.limbs['upperarm_l'].d, (P - J['upperarm_r']) @ B.limbs['upperarm_r'].d) - .10)
         next(p for p in parts if p.name == 'jacket').cull = [jcull]; next(p for p in parts if p.name == 'jacket').margin = 0.

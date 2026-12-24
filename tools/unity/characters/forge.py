@@ -75,9 +75,10 @@ def smooth_w(W, T, it):
 
 
 class Part:
-    """subs: [(sdf, Mat)] ou mesh=(V, T). weight: 'body', nome de osso ou função. cull: funções; o que ficar dentro delas some."""
+    """subs: [(sdf, Mat)] ou mesh=(V, T). weight: 'body', nome de osso ou função. cull: funções; o que ficar dentro delas some.
+    lines: funções que valem zero onde a pintura muda de cor; a malha densa é cortada ali. rig(V, T, W): retoque nos pesos."""
 
-    def __init__(self, name, subs=None, lo=None, hi=None, tris=500, vox=.0025, k=0., mesh=None, mat=None, weight='body', cull=(), margin=.004, smooth=60, chart=None, paint=None, uv=1., ws=2, keep=1., cage=.010):
+    def __init__(self, name, subs=None, lo=None, hi=None, tris=500, vox=.0025, k=0., mesh=None, mat=None, weight='body', cull=(), margin=.004, smooth=60, chart=None, paint=None, uv=1., ws=2, keep=1., cage=.010, lines=(), rig=None):
         self.__dict__.update(locals())
 
     def f(self, P):
@@ -90,6 +91,18 @@ class Part:
 def prune(V, T, extra, hid):
     T2 = T[~hid[T].all(1)]; used = np.zeros(len(V), bool); used[T2] = True; m = np.cumsum(used) - 1
     return V[used], m[T2], ([e[used] for e in extra] if extra else extra)
+
+
+def slit(V, T, X, f, eps=.0003):
+    """Corta a malha na linha f = 0, com uma faixa fina de cada lado: a cor por vértice muda sem serrilhar."""
+    for iso in (-eps, eps):
+        s = f(V) - iso; s = np.where(np.abs(s) < 1e-6, 1e-6, s); g = s > 0; n = g[T].sum(1); mix = (n == 1) | (n == 2)
+        if not mix.any(): continue
+        M = T[mix]; lone = np.where(n[mix] == 1, g[M].argmax(1), (~g[M]).argmax(1)); r = np.arange(len(M)); a, b, c = M[r, lone], M[r, (lone + 1) % 3], M[r, (lone + 2) % 3]
+        E = np.sort(np.concatenate([np.stack([a, b], 1), np.stack([a, c], 1)]), 1); U, inv = np.unique(E, axis=0, return_inverse=True); inv = inv.reshape(-1); t = (s[U[:, 0]] / (s[U[:, 0]] - s[U[:, 1]])).astype(F); k = len(V); ab, ac = k + inv[:len(M)], k + inv[len(M):]
+        m = lambda A_: np.concatenate([A_, A_[U[:, 0]] * (1 - t.reshape((-1,) + (1,) * (A_.ndim - 1))) + A_[U[:, 1]] * t.reshape((-1,) + (1,) * (A_.ndim - 1))]).astype(A_.dtype)
+        V, X = m(V), [m(x) for x in X]; T = np.concatenate([T[~mix], np.stack([a, ab, ac], 1), np.stack([ab, b, c], 1), np.stack([ab, c, ac], 1)])
+    return V, T, X
 
 
 def surface(p, vox, detail):
@@ -128,6 +141,10 @@ def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055),
     EXP, highs, lows, W0 = 2.5, [], [], []
     for i, (p, (V, T, X)) in enumerate(zip(parts, data)):
         N = vnormals(V, T); cv = curvature(V, N, T, 3); ao = occ.ao(V, N)
+        if p.lines:
+            X = [N, cv, ao, *X]
+            for f in p.lines: V, T, X = slit(V, T, X, f)
+            N, cv, ao, *X = X; N = N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9)
         if p.subs:
             ds = np.stack([s[0](V) for s in p.subs], 1) if len(p.subs) > 1 else np.zeros((len(V), 1)); b = ds.argmin(1); ms = [s[1] for s in p.subs]
         else: b, ms = np.zeros(len(V), int), [p.mat]
@@ -136,6 +153,7 @@ def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055),
         at['dirt'] = np.maximum(at['dirt'], dirt * np.maximum(dz, .2)); at['ao'], at['cav'], at['N'], at['X'], at['sub'] = ao, np.clip(.5 + cv * .0022, 0, 1), N, X, b
         if p.paint: p.paint(V, N, at)
         hi = new_mesh('hi_' + p.name, V, T); me = hi.data; one = np.ones((len(V), 1), F)
+        if p.lines: me.polygons.foreach_set('use_smooth', np.ones(len(T), bool)); me.normals_split_custom_set_from_vertices(N.tolist())
         set_attr(me, 'rest', 'FLOAT_VECTOR', V); set_attr(me, 'col', 'FLOAT_COLOR', np.hstack([at['col'], one]))
         set_attr(me, 'surf', 'FLOAT_COLOR', np.stack([at['rough'], at['metal'], at['wear'], one[:, 0]], 1)); set_attr(me, 'misc', 'FLOAT_COLOR', np.stack([at['ao'], at['cav'], at['dirt'], one[:, 0]], 1))
         set_attr(me, 'tex', 'FLOAT_COLOR', np.hstack([at['tex'][:, :3], one])); set_attr(me, 'leather', 'FLOAT', at['tex'][:, 3]); set_attr(me, 'emis', 'FLOAT_COLOR', np.hstack([np.repeat(at['emis'][:, None], 3, 1), one]))
@@ -187,6 +205,7 @@ def weigh(p, H, near, V, T):
     if isinstance(w, str) and w in H.bones: W = np.zeros((len(V), len(H.bones)), F); W[:, H.bones.index(w)] = 1
     elif callable(w): W = w(V)
     else: W = smooth_w(near(V), T, p.ws)
+    if p.rig: W = p.rig(V, T, W)
     o = np.argsort(-W, 1); W = W.copy(); np.put_along_axis(W, o[:, 4:], 0, 1); W[W < .02] = 0
     return W / W.sum(1, keepdims=True)
 
