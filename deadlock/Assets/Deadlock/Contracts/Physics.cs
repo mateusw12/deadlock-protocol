@@ -27,7 +27,12 @@ namespace Deadlock.Core
         public static readonly ColliderTag Default = new ColliderTag { Kind = HitKind.World, Surface = SurfaceKind.Concrete, EnemyId = -1, Pane = -1, Prop = -1 };
     }
 
-    public struct RayHit { public float Dist; public Vec3 Normal; public ColliderTag Tag; }
+    public struct RayHit
+    {
+        public float Dist; public Vec3 Normal; public ColliderTag Tag;
+        /// <summary>Só em tiro: fração do dano que ficou no que a bala atravessou.</summary>
+        public float Lost;
+    }
 
     /// <summary>Corpo criado por IPhysicsWorld; 0 é nenhum.</summary>
     public readonly struct BodyId { public readonly int Value; public BodyId(int v) { Value = v; } public bool Valid => Value != 0; }

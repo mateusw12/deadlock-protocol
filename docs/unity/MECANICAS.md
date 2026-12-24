@@ -4,8 +4,8 @@ Aprovadas pelo dono em 24/12/2026. Uma de cada vez, com regra no Core, teste, us
 
 | # | Mecânica | Como funciona | Situação |
 |---|---|---|---|
-| 1 | Tiro que atravessa | Madeira, porta e chapa fina deixam a bala passar, com menos dano. Concreto, tijolo e terra não | Em andamento |
-| 2 | Pular obstáculos | Subir em caixas, muros baixos e janelas. Os bots também usam | Na fila |
+| 1 | Tiro que atravessa | Madeira, porta e chapa fina deixam a bala passar, com menos dano. Concreto, tijolo e terra não | Regras e bots prontos; falta ver no jogo |
+| 2 | Pular obstáculos | Subir em caixas, muros baixos e janelas. Os bots também usam | Em andamento |
 | 3 | Marcar no mapa | Um botão avisa os bots aliados: "inimigo ali" ou "vá para lá" | Na fila |
 | 4 | Câmera da morte | Mostra de onde veio o tiro e com qual arma | Depois |
 | 5 | Acessórios de arma | Silenciador, miras, empunhadura e carregador maior, comprados com moedas | Depois |

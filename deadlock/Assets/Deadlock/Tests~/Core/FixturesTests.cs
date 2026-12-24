@@ -220,6 +220,41 @@ namespace Deadlock.Core.Tests
             }
         }
 
+        private static float Through(string mat, double thick, int walls = 1)
+        {
+            var a = new TestArena(new[] { TestArena.Foe(0, -8) }, build: b => { for (int i = 0; i < walls; i++) b.Block(-2, 0, -4 - i - thick, 2, 3, -4 - i, mat); });
+            var e = a.Sim.Enemies[0]; a.Run(0.05);
+            bool got = a.Sim.Fixtures.Shot(new Vec3(e.Pos.X, 1.1f, 0), new Vec3(0, 0, -1), 30, G.PlayerShot, out var hit, 30, default);
+            Assert.That(got, Is.True);
+            bool passed = hit.Tag.Kind == HitKind.Enemy;
+            Assert.That(a.Sim.Fixtures.Thin(new Vec3(e.Pos.X, 1.1f, 0), new Vec3(e.Pos.X, 1.1f, e.Pos.Z), 30), Is.EqualTo(passed), "Thin");
+            return passed ? 1 - hit.Lost : 0;
+        }
+
+        [Test]
+        public void MadeiraEChapaFinaDeixamABalaPassarComMenosDano()
+        {
+            float thin = Through("wood", 0.05), thick = Through("wood", 0.2);
+            Assert.That(thin, Is.InRange(0.6f, 0.75f)); Assert.That(thick, Is.InRange(0.3f, 0.5f)); Assert.That(Through("sheet", 0.05), Is.InRange(0.4f, 0.75f));
+            Assert.That(Through("wood", 0.05, 2), Is.EqualTo(thin * thin).Within(0.08f));
+        }
+
+        [Test]
+        public void ParedeGrossaTijoloETresTabuasParamABala()
+        {
+            Assert.That(Through("wood", 0.4), Is.Zero); Assert.That(Through("sheet", 0.25), Is.Zero); Assert.That(Through("brick", 0.05), Is.Zero); Assert.That(Through("wood", 0.05, 3), Is.Zero);
+        }
+
+        [Test]
+        public void CaixaDePapelaoNaoProtegeEMarcaEntradaESaida()
+        {
+            var a = new TestArena(new[] { TestArena.Foe(0, -8) }, build: b => b.Prop("cardboard_box_01", 0, 0, -4)); a.Run(0.4);
+            var e = a.Sim.Enemies[0]; var at = a.Sim.Phys.GetPose(a.Sim.Fixtures.LooseOf(0).Body).Pos; a.Events.Clear();
+            a.Sim.Fixtures.Shot(new Vec3(at.X, at.Y, 0), new Vec3(0, 0, -1), 30, G.PlayerShot, out var hit, 30, default); a.Run(0.02);
+            Assert.That(hit.Lost, Is.EqualTo(0.15f).Within(1e-4f)); Assert.That(hit.Dist, Is.GreaterThan(6));
+            Assert.That(a.Of<Impact>().Count, Is.EqualTo(2));
+        }
+
         [Test]
         public void ExplosaoDesfazOQueEstaPerto()
         {

@@ -663,12 +663,13 @@ namespace Deadlock.Core
             _dug = Def.Kind != EnemyKind.Heavy && !ctx.Phys.Clear(new Vec3(_pos.X, EyeY - Duck, _pos.Z), target.Eye, G.Sight);
         }
 
-        /// <summary>Vale atirar às cegas: ele acabou de sumir e nada barra a bala logo na saída.</summary>
+        /// <summary>Vale atirar às cegas: ele acabou de sumir e nada barra a bala logo na saída, ou a cobertura é fina e ela atravessa.</summary>
         private bool Suppresses(AIContext ctx)
         {
             if (Doctrine == null || _focus.Awareness < 1 || _focus.LostFor > Doctrine.Suppress) return false;
             Vec3 m = Muzzle(), at = _focus.At;
-            return ctx.Phys.Clear(m, Vec3.Lerp(m, new Vec3(at.X, at.Y + 1.18f, at.Z), 0.7f), G.Sight);
+            var chest = new Vec3(at.X, at.Y + 1.18f, at.Z);
+            return ctx.Phys.Clear(m, Vec3.Lerp(m, chest, 0.7f), G.Sight) || ctx.Thin(m, chest, this);
         }
 
         /// <summary>Granadas que esta briga pede, da mais útil à menos, em _ideas.</summary>
@@ -851,7 +852,7 @@ namespace Deadlock.Core
             bool foe = hit.Tag.Kind == HitKind.Enemy, struck = got && (foe || hit.Tag.Kind == HitKind.Player);
             Vec3? stop = ctx.Deflect(from, dir, dist, this);
             ctx.Emit(new EnemyShot { Id = Id, From = from, To = stop ?? to, Hit = struck || stop != null });
-            if (stop == null && struck) ctx.Hurt(hit.Tag.EnemyId, Def.Damage * (d > 25 && Def.Kind != EnemyKind.Marksman ? 0.7f : 1) * (foe && hit.Tag.Head ? ShieldRules.HeadBonus : 1), hit.Tag.Head, from, to, dir, this);
+            if (stop == null && struck) ctx.Hurt(hit.Tag.EnemyId, Def.Damage * (1 - hit.Lost) * (d > 25 && Def.Kind != EnemyKind.Marksman ? 0.7f : 1) * (foe && hit.Tag.Head ? ShieldRules.HeadBonus : 1), hit.Tag.Head, from, to, dir, this);
             else if (stop == null && got) ctx.Emit(new Impact { P = to, N = hit.Normal, Surface = hit.Tag.Surface });
             ctx.Heard(this);
             Firing = 0.12f;

@@ -64,6 +64,8 @@ namespace Deadlock.Core
         public Func<Enemy, Vec3?> Goal;
         /// <summary>Raio do tiro; vidro quebra e objetos reagem no caminho.</summary>
         public ShootFn Shoot;
+        /// <summary>O tiro dele chega de um ponto ao outro, mesmo que por cobertura fina.</summary>
+        public Func<Vec3, Vec3, Enemy, bool> Thin;
         /// <summary>Abre a porta à frente e diz se ainda é preciso esperar.</summary>
         public WaitsFn Waits;
         /// <summary>Escudo do jogador no caminho do tiro: onde ele parou, ou nulo.</summary>

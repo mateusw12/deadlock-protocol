@@ -146,6 +146,7 @@ namespace Deadlock.Core
                 Heard = by => { by.Safe = false; Noise(by, float.PositiveInfinity, by.Pos); },
                 Goal = e => _rules != null ? _rules.Goal(e) : Bomb?.Goal(e),
                 Shoot = (Vec3 from, Vec3 dir, float max, int filter, out RayHit hit, Enemy by) => Fixtures.Shot(from, dir, max, Friendly ? filter | (by.Team == Teams.Player ? G.Ally | G.Player : G.Enemy | G.Rival) : filter, out hit, by.Def.Damage, new Author(by, by.Def.Weapon), by.Body),
+                Thin = (from, to, by) => Fixtures.Thin(from, to, by.Def.Damage),
                 Waits = (at, dx, dz) => Fixtures.Waits(at, dx, dz),
                 Deflect = (from, dir, max, by) => Deflect(from, dir, max, by),
                 Smash = (by, t, dmg) =>
@@ -504,7 +505,7 @@ namespace Deadlock.Core
                     bool head = rival != null ? rival.Player.IsHead(at) : h.Tag.Head;
                     int n = _wounds.FindIndex(q => q.Id == id);
                     var acc = n >= 0 ? _wounds[n] : new Wound { Id = id, P = at };
-                    acc.Dmg += DamageRules.DamageAtDistance(w.Def, reach) * (h.Tag.Head ? w.Def.Headshot : 1);
+                    acc.Dmg += DamageRules.DamageAtDistance(w.Def, reach) * (1 - h.Lost) * (h.Tag.Head ? w.Def.Headshot : 1);
                     acc.Head |= head;
                     if (n >= 0) _wounds[n] = acc; else _wounds.Add(acc);
                 }
