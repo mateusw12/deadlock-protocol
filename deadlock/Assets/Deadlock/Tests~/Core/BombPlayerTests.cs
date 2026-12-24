@@ -57,7 +57,7 @@ namespace Deadlock.Core.Tests
                 var by = Bots(false)[0];
                 Sim.Me.Safe = false;
                 var hurt = typeof(Simulation).GetMethod("HurtPlayer", Hidden);
-                hurt.Invoke(Sim, new object[] { Sim.Humans[0], 9999f, by.Pos, null, new Vec3(0, 0, 1), new Author(by, by.Def.Weapon), 0f, null, false });
+                hurt.Invoke(Sim, new object[] { Sim.Humans[0], 9999f, by.Pos, null, new Vec3(0, 0, 1), new Author(by, by.Def.Weapon), 0f, null, false, false });
             }
             /// <summary>Bomba plantada pela regra, no meio do ponto.</summary>
             public void Planted(Site site)

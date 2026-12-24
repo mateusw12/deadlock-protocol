@@ -41,7 +41,7 @@ namespace Deadlock.Core.Tests
                 var h = Sim.Humans[0];
                 h.Me.Safe = false;
                 typeof(Simulation).GetMethod("HurtPlayer", BindingFlags.Instance | BindingFlags.NonPublic)
-                    .Invoke(Sim, new object[] { h, 9999f, by.Pos, null, new Vec3(0, 0, 1), new Author(by, WeaponId.Smg), 0f, null, false });
+                    .Invoke(Sim, new object[] { h, 9999f, by.Pos, null, new Vec3(0, 0, 1), new Author(by, WeaponId.Smg), 0f, null, false, false });
                 Run();
             }
         }

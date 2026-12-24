@@ -154,7 +154,7 @@ namespace Deadlock.Core.Tests
             Start(sim);
             var foe = SideOf(sim, false)[0];
             typeof(Simulation).GetMethod("HurtPlayer", BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(sim, new object[] { sim.Humans[0], 9999f, foe.Pos, null, new Vec3(0, 0, 1), new Author(foe, foe.Def.Weapon), 0f, null, false });
+                .Invoke(sim, new object[] { sim.Humans[0], 9999f, foe.Pos, null, new Vec3(0, 0, 1), new Author(foe, foe.Def.Weapon), 0f, null, false, false });
             Assert.That((sim.Player.Alive, rules.Members[0].Alive), Is.EqualTo((false, false)));
             Assert.That(sim.Drain().OfType<Kill>().Select(k => k.Victim), Is.EqualTo(new[] { 0 }));
             Assert.That(Until<BombRound>(sim, 160)?.Round, Is.EqualTo(2));
