@@ -38,6 +38,9 @@ namespace Deadlock.Game
         private static readonly float[][] Right = { new[] { 0.1f, 0.09f, 0.04f, 0.25f, -0.7f, -0.35f }, new[] { -0.12f, 0.11f, -0.12f, 0.08f, 0.3f, -0.75f }, new[] { -0.27f, 0.05f, -0.03f, 0, 1.05f, -0.9f } },
             LeftCut = { new[] { -0.27f, 0.07f, -0.02f, 0.05f, 1.1f, 0.5f }, new[] { -0.12f, 0.09f, -0.13f, 0.08f, 0.25f, 0.95f }, new[] { 0.1f, 0.03f, 0, 0, -0.7f, 0.8f } },
             Stab = { new[] { 0.05f, 0.04f, 0.13f, 0.12f, -0.05f, -0.2f }, new[] { -0.13f, 0.1f, -0.2f, 0.06f, 0.02f, -0.35f }, new[] { -0.13f, 0.09f, -0.17f, 0.03f, 0.04f, -0.4f } };
+        // Coronhada: a arma comprida gira e a coronha vai à frente; a curta sobe e desce com o punho.
+        private static readonly float[][] Stock = { new[] { 0.07f, -0.03f, 0.09f, 0.1f, 0.25f, 0.15f }, new[] { -0.1f, 0.1f, -0.2f, 0.55f, -1.15f, -0.35f }, new[] { -0.15f, 0.08f, -0.16f, 0.5f, -1.3f, -0.4f } },
+            Grip = { new[] { 0.02f, 0.11f, 0.08f, 0.75f, 0, 0.1f }, new[] { -0.07f, 0.03f, -0.18f, -0.35f, 0.15f, 0.2f }, new[] { -0.08f, -0.02f, -0.15f, -0.5f, 0.15f, 0.25f } };
         private static readonly Vector3 Ring = new Vector3(0, -0.063f, 0.023f);
 
         private Camera _cam; private Transform _eye, _rig, _carry; private HandRig _hands; private readonly Dictionary<WeaponId, Gun> _guns = new Dictionary<WeaponId, Gun>(); private readonly Dictionary<GrenadeId, (GameObject Go, Transform Pin, Vector3 At)> _nades = new Dictionary<GrenadeId, (GameObject, Transform, Vector3)>();
@@ -89,7 +92,7 @@ namespace Deadlock.Game
 
         public void Rebase() => _sway.Rebase();
         public void Fire(float strength) { _recoil.V += 1.6f + strength * 0.75f; _roll = (Random.value - 0.5f) * 0.05f * strength; _boltT = 1; _leverT = 0.52f; _hands?.PullTrigger(); }
-        public void Swing(MeleeKind kind, int side, float seconds, float windup) { _path = kind == MeleeKind.Stab ? Stab : side > 0 ? Right : LeftCut; _swingLen = seconds; _windup = windup; _swingT = 0; _inspectT = 0; }
+        public void Swing(MeleeKind kind, int side, float seconds, float windup) { _path = kind == MeleeKind.Butt ? Weapons.Get(Current).Slot == WeaponSlot.Sidearm ? Grip : Stock : kind == MeleeKind.Stab ? Stab : side > 0 ? Right : LeftCut; _swingLen = seconds; _windup = windup; _swingT = 0; _inspectT = 0; }
         /// <summary>Tranco da lâmina ao encontrar corpo ou parede.</summary>
         public void Jolt() { _recoil.V += 1.5f; _roll += (Random.value - 0.5f) * 0.12f; }
         public void ShieldHit(float u, float w, bool raised) { if (raised && _shield != null) _shield.Hit(u, w); else Jolt(); }
@@ -123,6 +126,7 @@ namespace Deadlock.Game
                 f.Grenade = true; f.Pull = h.Pull; f.Open = h.Open; if (h.Free.HasValue) f.Free = new Vector3(h.Free.Value.X, h.Free.Value.Y, h.Free.Value.Z); if (_nades.TryGetValue(_nade.Id, out var n)) n.Go.SetActive(_nade.InHand);
             }
             else if (p.Weapon.Def.Melee != null) { f.Body = new Rigid(v, Rigid.Turn(e)); Knife(dt, g, ref f); }
+            else { Stroke(dt, out var a, out var want, out float t); Ease(dt, a, want, t); v += new Vector3(_pose[0], _pose[1], _pose[2]); e += new Vector3(_pose[3], _pose[4], _pose[5]); }
 
             var dir = MagOut(Current); float mag = 0; bool magOn = true;
             if (g.Pump != null)
@@ -166,21 +170,28 @@ namespace Deadlock.Game
             bool seen = !(p.Weapon.Def.Scope && p.Aim > 0.8f); if (_rig.gameObject.activeSelf != seen) _rig.gameObject.SetActive(seen); _dot.enabled = g.Reflex && !p.Weapon.Def.Scope && aim > 0.6f && seen && !_nade.Active;
         }
 
-        private void Knife(float dt, Gun g, ref HandFrame f)
+        /// <summary>Ponto do golpe em andamento, da faca ou da coronhada: entre a e want, na fração k.</summary>
+        private void Stroke(float dt, out float[] a, out float[] want, out float k)
         {
-            float[] want = Rest, a = Rest; float k = 1;
+            want = a = Rest; k = 1;
             if (_swingT >= 0)
             {
                 _swingT += dt; float t = _swingT, stop = _windup + 0.08f, back = Mathf.Min(_swingLen * 0.55f, stop + 0.16f);
                 if (t < _windup * 0.45f) want = _path[0]; else if (t < _windup) { a = _path[0]; want = _path[1]; k = (t / _windup - 0.45f) / 0.55f; } else if (t < stop) { a = _path[1]; want = _path[2]; k = (t - _windup) / 0.08f; } else if (t < back) want = _path[2]; else { a = _path[2]; k = Rigid.Smooth(t, back, _swingLen); }
                 if (t >= _swingLen) _swingT = -1;
             }
+        }
+        private void Ease(float dt, float[] a, float[] want, float k) { for (int i = 0; i < 6; i++) _pose[i] = GunMotionRules.Damp(_pose[i], a[i] + (want[i] - a[i]) * k, 48, dt); }
+
+        private void Knife(float dt, Gun g, ref HandFrame f)
+        {
+            Stroke(dt, out var a, out var want, out float k);
             float turn = 0; bool claw = Current == WeaponId.Karambit;
             if (_inspectT > 0) { _inspectT -= dt; float t = 1 - Mathf.Max(0, _inspectT) / InspectTime; a = Rest; want = Look; k = Rigid.Smooth(t, 0, 0.22f) * (1 - Rigid.Smooth(t, 0.78f, 1)); e.z += Mathf.Sin(Rigid.Smooth(t, 0.25f, 0.75f) * Mathf.PI) * 1.1f; if (claw) turn = Rigid.Smooth(t, 0.3f, 0.6f); }
             _drawT = Mathf.Max(0, _drawT - dt); float d = _drawT / DrawTime; if (claw) turn = Mathf.Max(turn, d > 0 ? 1 - d : 0); else e.z -= d * d * 1.6f; f.Spin = turn;
             // A garra dá uma volta em torno do anel, presa ao dedo.
             var q = Quaternion.Euler(turn * 360, 0, 0); Rigid.Put(g.Go.transform, Ring - q * Ring, q);
-            for (int i = 0; i < 6; i++) _pose[i] = GunMotionRules.Damp(_pose[i], a[i] + (want[i] - a[i]) * k, 48, dt);
+            Ease(dt, a, want, k);
             v += new Vector3(_pose[0], _pose[1], _pose[2]); e += new Vector3(_pose[3] + 0.06f, _pose[4] + 0.22f, _pose[5] - 0.12f);
         }
 

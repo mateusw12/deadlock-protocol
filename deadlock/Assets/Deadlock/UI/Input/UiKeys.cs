@@ -38,7 +38,7 @@ namespace Deadlock.UI
                 Move.Add(new KeyRow { Label = "act." + (part == "up" ? "forward" : part == "down" ? "back" : part), Action = move, Main = a, Alt = b, Pad = -1 });
             }
             void Add(List<KeyRow> to, params string[] ids) { foreach (var id in ids) to.Add(new KeyRow { Label = "act." + id, Action = Player.FindAction(id, true), Main = 0, Alt = 1, Pad = 2 }); }
-            Add(Move, "Sprint", "Crouch", "CrouchToggle", "Jump"); Add(Combat, "Fire", "Aim", "Reload", "Inspect", "Interact", "Quick");
+            Add(Move, "Sprint", "Crouch", "CrouchToggle", "Jump"); Add(Combat, "Fire", "Aim", "Reload", "Butt", "Inspect", "Interact", "Quick");
             Add(Gear, "Primary", "Secondary", "Knife", "Grenade", "Last", "NextWeapon", "PreviousWeapon", "Buy", "Scores");
         }
         public void Dispose() { Stop(); Player.Disable(); Ui.Disable(); UnityEngine.Object.Destroy(Asset); }

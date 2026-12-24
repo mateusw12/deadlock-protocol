@@ -146,6 +146,16 @@ namespace Deadlock.Core
                 Shoot = (Vec3 from, Vec3 dir, float max, int filter, out RayHit hit, Enemy by) => Fixtures.Shot(from, dir, max, Friendly ? filter | (by.Team == Teams.Player ? G.Ally | G.Player : G.Enemy | G.Rival) : filter, out hit, by.Def.Damage, new Author(by, by.Def.Weapon), by.Body),
                 Waits = (at, dx, dz) => Fixtures.Waits(at, dx, dz),
                 Deflect = (from, dir, max, by) => Deflect(from, dir, max, by),
+                Smash = (by, t, dmg) =>
+                {
+                    var author = new Author(by, by.Def.Weapon);
+                    Vec3 from = new Vec3(by.Pos.X, by.EyeY, by.Pos.Z), at = new Vec3(t.Pos.X, t.Pos.Y + (t.Crouched ? 0.72f : 1.18f), t.Pos.Z), line = at - from, dir = line.Normalized;
+                    by.Safe = false;
+                    Noise(by, BladeNoise, by.Pos);
+                    if (Deflect(from, dir, line.Length, by).HasValue) return;
+                    var h = HumanOf(t.Id);
+                    if (h != null) HurtPlayer(h, dmg, by.Pos, null, dir, author, 1.2f, at, false, true); else HurtEnemy(t.Id, dmg, false, at, dir, true, author, 0, true);
+                },
                 // Granada do próprio time não fere: não há por que correr dela.
                 Threat = e => Grenades.Threat(new Vec3(e.Pos.X, e.EyeY, e.Pos.Z), g => Harms(_throwers.TryGetValue(g.Uid, out var who) ? who : Me, e.Team)),
                 Toss = (by, id, from, v) =>
@@ -248,8 +258,8 @@ namespace Deadlock.Core
                 Trade(h, input);
                 if (h.Player.Alive) { h.Player.Update(dt, input, h.Emit); Attack(h, dt, input); }
                 // Consumidos também por quem está caído: o clique não espera o renascimento.
-                input.FireTap = input.AimTap = false;
-                inputs[i].FireTap = inputs[i].AimTap = false;
+                input.FireTap = input.AimTap = input.Butt = false;
+                inputs[i].FireTap = inputs[i].AimTap = inputs[i].Butt = false;
             }
             var signals = Grenades.Update(dt);
             for (int i = 0; i < signals.Count; i++) Signal(signals[i]);
@@ -297,10 +307,26 @@ namespace Deadlock.Core
             if (!p.Alive || (!ready && (p.Holding || !blade))) return;
             if (p.Holding) { Toss(h, dt, input); return; }
             // Com escudo, o botão direito é dele; levantado, a outra mão espera.
-            if (!blade) { Fire(h, input.Fire && !p.Guarding); return; }
+            if (!blade) { if (!Smash(h, dt, input.Butt && !p.Guarding)) Fire(h, input.Fire && !p.Guarding); return; }
             var t = p.Melee.Update(dt, slash, (input.Aim || input.AimTap) && !p.Shield, ready);
             if (t.Start != null) { var a = p.Melee.Def[t.Start.Kind]; h.Emit(new SwingStart { Kind = t.Start.Kind, SwingSide = t.Start.Side, Seconds = a.Interval, Windup = a.Windup }); }
-            if (t.Land != null) Strike(h, t.Land);
+            if (t.Land != null) Strike(h, t.Land, p.Melee, false);
+        }
+
+        /// <summary>Coronhada: larga a recarga e, enquanto dura, a arma não atira.</summary>
+        private bool Smash(Human h, float dt, bool tap)
+        {
+            var w = h.Player.Weapon; var t = w.Butt.Update(dt, tap, false);
+            if (t.Start != null)
+            {
+                if (w.Reloading > 0) h.Emit(new ReloadEnd { Cut = true });
+                w.Still();
+                h.Me.Safe = false;
+                var a = w.Butt.Attack(MeleeKind.Slash);
+                h.Emit(new SwingStart { Kind = MeleeKind.Butt, SwingSide = 1, Seconds = a.Interval, Windup = a.Windup });
+            }
+            if (t.Land != null) Strike(h, t.Land, w.Butt, true);
+            return w.Butting;
         }
 
         /// <summary>Puxa o pino, segura e solta a granada da mão.</summary>
@@ -398,9 +424,9 @@ namespace Deadlock.Core
         }
 
         /// <summary>A lâmina passa: parede no caminho protege, e inimigo na mira tem prioridade sobre os lados. Chamado até acertar algo ou o arco acabar.</summary>
-        private void Strike(Human hu, Swing s)
+        private void Strike(Human hu, Swing s, MeleeState m, bool blunt)
         {
-            var p = hu.Player; var a = p.Melee.Def[s.Kind]; var author = new Author(hu.Me, p.Weapon.Def.Id);
+            var p = hu.Player; var a = m.Def[s.Kind]; var author = new Author(hu.Me, p.Weapon.Def.Id);
             Axes(p, out Vec3 f, out Vec3 r, out Vec3 u);
             float k = MathF.Tan(a.Arc * Mathx.Deg);
             Impact wall = null; int mask = AimMask(hu); Vec3 eye = p.Eye;
@@ -413,26 +439,26 @@ namespace Deadlock.Core
                 if (e != null && e.Alive)
                 {
                     bool back = MeleeRules.IsBehind(p.Pos.X, p.Pos.Z, e.Pos.X, e.Pos.Z, e.Yaw);
-                    HurtEnemy(e.Id, s.Damage * (back ? a.Back : 1), false, at, f, true, author);
+                    HurtEnemy(e.Id, s.Damage * (back ? a.Back : 1), false, at, f, true, author, 0, blunt);
                     Noise(hu.Me, BladeNoise, p.Pos);
-                    p.Melee.Spend();
+                    m.Spend();
                     return;
                 }
                 var rival = h.Tag.Kind == HitKind.Player ? HumanOf(h.Tag.EnemyId) : null;
                 if (rival != null)
                 {
                     var o = rival.Player;
-                    HurtPlayer(rival, s.Damage * (MeleeRules.IsBehind(p.Pos.X, p.Pos.Z, o.Pos.X, o.Pos.Z, o.Yaw) ? a.Back : 1), p.Pos, null, f, author, 1.2f, at, false);
+                    HurtPlayer(rival, s.Damage * (MeleeRules.IsBehind(p.Pos.X, p.Pos.Z, o.Pos.X, o.Pos.Z, o.Yaw) ? a.Back : 1), p.Pos, null, f, author, 1.2f, at, false, blunt);
                     Noise(hu.Me, BladeNoise, p.Pos);
-                    p.Melee.Spend();
+                    m.Spend();
                     return;
                 }
                 if (sx != 0 || sy != 0) continue;
                 Fixtures.Stab(at, f, h.Tag, author);
-                wall = new Impact { P = at, N = h.Normal, Surface = h.Tag.Surface, ByPlayer = true, Blade = true };
+                wall = new Impact { P = at, N = h.Normal, Surface = h.Tag.Surface, ByPlayer = true, Blade = true, Blunt = blunt };
             }
             if (wall == null) return;
-            p.Melee.Spend();
+            m.Spend();
             Emit(wall, -2 - hu.Crew);
             Noise(hu.Me, BladeNoise, p.Pos);
         }
@@ -499,13 +525,13 @@ namespace Deadlock.Core
         public void HurtEnemy(int id, float amount, bool head, Vec3 at, Vec3 dir, bool blade = false) => HurtEnemy(id, amount, head, at, dir, blade, new Author(Me, Player.Weapon.Def.Id));
 
         /// <param name="thrown">Velocidade do arremesso quando a causa é explosão.</param>
-        public void HurtEnemy(int id, float amount, bool head, Vec3 at, Vec3 dir, bool blade, Author by, float thrown = 0)
+        public void HurtEnemy(int id, float amount, bool head, Vec3 at, Vec3 dir, bool blade, Author by, float thrown = 0, bool blunt = false)
         {
             var e = EnemyOf(id);
             if (e == null || !e.Alive || e.Safe || !Harms(by.Who, e.Team)) return;
             bool armored = e.Armor > 0;
             var res = DamageRules.ApplyDamage(e, amount);
-            Emit(new EnemyHit { Id = id, P = at, Head = head, Killed = res.Killed, Armored = armored, Blade = blade, Dir = dir, Dealt = res.Dealt, By = by.Who.Id });
+            Emit(new EnemyHit { Id = id, P = at, Head = head, Killed = res.Killed, Armored = armored, Blade = blade, Blunt = blunt, Dir = dir, Dealt = res.Dealt, By = by.Who.Id });
             // Bala de aliado dói, mas não vira briga.
             if (!res.Killed) { if (e.Team != by.Who.Team && by.Who.Id != SimulationRules.BombId) e.OnDamaged(by.Who); return; }
             e.Die(Phys);
@@ -538,7 +564,7 @@ namespace Deadlock.Core
 
         /// <param name="at">Ponto do corpo atingido por tiro; explosão não tem.</param>
         /// <param name="mark">Onde os outros veem o acerto.</param>
-        private void HurtPlayer(Human h, float amount, Vec3 from, Vec3? at, Vec3 dir, Author by, float thrown, Vec3? mark, bool head)
+        private void HurtPlayer(Human h, float amount, Vec3 from, Vec3? at, Vec3 dir, Author by, float thrown, Vec3? mark, bool head, bool blunt = false)
         {
             var p = h.Player;
             if (!p.Alive || !Open(h, by.Who)) return;
@@ -546,7 +572,7 @@ namespace Deadlock.Core
             h.Emit(new PlayerHit { Amount = p.Damage(amount, head), From = from });
             // Os outros aparelhos veem o corpo desta pessoa reagir como o de qualquer personagem.
             Vec3 spot = mark ?? at ?? new Vec3(p.Pos.X, p.Pos.Y + p.Height * 0.55f, p.Pos.Z); int id = h.Me.Id; bool blade = thrown == 1.2f;
-            if (_net != null) Emit(new EnemyHit { Id = id, P = spot, Head = head, Killed = !p.Alive, Armored = armored, Blade = blade, Dir = dir, Dealt = was - p.Health, By = by.Who.Id });
+            if (_net != null) Emit(new EnemyHit { Id = id, P = spot, Head = head, Killed = !p.Alive, Armored = armored, Blade = blade, Blunt = blunt, Dir = dir, Dealt = was - p.Health, By = by.Who.Id });
             if (p.Alive || !InMode) return;
             if (_net != null) Emit(new EnemyDeath { Id = id, P = p.Pos, Dir = dir, Head = head, By = by.Who.Id, Power = thrown > 0 ? thrown : Mathx.Clamp(amount / 24, 1.5f, 4.5f), Blast = thrown > 1.2f });
             p.Fall();

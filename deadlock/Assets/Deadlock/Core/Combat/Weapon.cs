@@ -24,6 +24,9 @@ namespace Deadlock.Core
         public float Bloom;
         /// <summary>0–1: giro dos canos (só armas com SpinUp).</summary>
         public float Spin;
+        /// <summary>Ritmo da coronhada; nulo nas facas.</summary>
+        public readonly MeleeState Butt;
+        public bool Butting => Butt != null && Butt.Busy;
         private readonly PlayerStats _stats;
         private bool _spinning, _triggerHeld;
         /// <summary>Tempo de vida do clique ainda não atendido; 0 = nenhum.</summary>
@@ -37,6 +40,7 @@ namespace Deadlock.Core
             ReloadTime = def.ReloadTime * stats.ReloadMul;
             Ammo = def.Capacity;
             Reserve = MaxReserve;
+            var butt = MeleeRules.Butt(def); if (butt != null) Butt = new MeleeState(new MeleeDef { Slash = butt, Stab = butt });
         }
 
         public float Spread => Math.Min(Def.SpreadMax, Def.Spread + Bloom);
@@ -72,8 +76,10 @@ namespace Deadlock.Core
         }
 
         public void CancelReload() { Reloading = 0; }
-        /// <summary>Guardar a arma: interrompe recarga e giro.</summary>
-        public void Holster() { CancelReload(); Forget(); Spin = 0; _spinning = false; }
+        /// <summary>Interrompe recarga e giro.</summary>
+        public void Still() { CancelReload(); Forget(); Spin = 0; _spinning = false; }
+        /// <summary>Guardar a arma: interrompe também a coronhada.</summary>
+        public void Holster() { Still(); Butt?.Cancel(); }
 
         /// <summary>Aperto novo do gatilho, mesmo que o botão já tenha sido solto: sem isto, o clique entre dois passos some.</summary>
         public void Press() { _queued = Queue; _triggerHeld = false; }

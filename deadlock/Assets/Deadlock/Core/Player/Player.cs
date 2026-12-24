@@ -282,7 +282,7 @@ namespace Deadlock.Core
             var tick = w.Update(dt);
             if (tick == ReloadTick.End) emit(new ReloadEnd());
             else if (tick == ReloadTick.Next) emit(new ReloadStart { Seconds = w.ReloadTime, Next = true });
-            bool free = input.Aim && !Holding && Switching <= 0 && w.Reloading <= 0, canAim = free && !Shield && w.Def.Melee == null;
+            bool free = input.Aim && !Holding && Switching <= 0 && w.Reloading <= 0, canAim = free && !Shield && w.Def.Melee == null && !w.Butting;
             if (Shield) Cover(dt, free, emit);
             Aim += ((canAim ? 1 : 0) - Aim) * MathF.Min(1, dt * (w.Def.Scope ? 9 : 14));
             if (Aim < 0.001f) Aim = 0;
@@ -356,7 +356,7 @@ namespace Deadlock.Core
 
         private void StartReload(Action<SimEvent> emit)
         {
-            if (Switching > 0) return;
+            if (Switching > 0 || Weapon.Butting) return;
             if (Weapon.StartReload()) emit(new ReloadStart { Seconds = Weapon.ReloadTime });
         }
 

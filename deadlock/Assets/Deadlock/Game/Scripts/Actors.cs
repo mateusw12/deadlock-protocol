@@ -95,7 +95,8 @@ namespace Deadlock.Game
             switch (ev)
             {
                 case EnemyShot e: { if (_live.TryGetValue(e.Id, out var a)) a.Rig.Fire(); break; }
-                case EnemyHit e: { if (_live.TryGetValue(e.Id, out var a) && a.DeadFor < 0) a.Rig.Hit(Map.E(e.Dir), Mathf.Clamp01(e.Dealt / 60), e.Head); if (e.Blade && _live.TryGetValue(e.By, out var by)) by.Rig.Swing(MeleeKind.Slash, 0.5f); break; }
+                case EnemySwing e: { if (_live.TryGetValue(e.Id, out var a)) a.Rig.Swing(MeleeKind.Butt, e.Seconds); break; }
+                case EnemyHit e: { if (_live.TryGetValue(e.Id, out var a) && a.DeadFor < 0) a.Rig.Hit(Map.E(e.Dir), Mathf.Clamp01(e.Dealt / 60), e.Head); if (e.Blade && !e.Blunt && _live.TryGetValue(e.By, out var by)) by.Rig.Swing(MeleeKind.Slash, 0.5f); break; }
                 case EnemyDeath e: { if (_live.TryGetValue(e.Id, out var a)) { a.Rig.Die(Map.E(e.Dir), e.Head, e.Blast); a.DeadFor = 0; } break; }
                 case PlayerHit e: _hitDir = me - Map.E(e.From); break;
                 // Na troca de lado muda a farda.

@@ -8,7 +8,6 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Cada um por si | 8 participantes por padrão, 10 min ou 30 abates | - |
 | Modo Desempenho sem limite | FPS livre; a resolução automática mira a taxa do monitor, entre 60 e 120 | - |
 | Nível sugerido na primeira abertura | Placa de 4 GB começa no Alto; Ultra a partir de 5,5 GB | - |
-| Coronhada | Proposta: todas as armas de fogo, com força e tempo pelo peso; a faca continua melhor | Todas ou só algumas? |
 | Origem de 80 gravações | Coletânea lavender-cc0-sounds: declarada CC0, mas pacotes sem autor nem aviso próprios (impactos, passo no vidro, explosões, granada de luz, chuva) | Confirmar a origem ou trocar antes de publicar |
 | Rede local | Desativada, "em breve" | - |
 | Nome | Deadlock Protocol | Conferir a marca *Deadlock*, da Valve, antes de publicar |
@@ -21,7 +20,12 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Camisa da Polícia | Azul-marinho |
 | Emblema da Ferrugem | O X simples do boné |
 | Eliminação, empate | Ninguém pontua |
-| Eliminação, bots | Tática própria de equipe: avançam juntos, cercam e se protegem |
+| Eliminação, bots | Tática própria de equipe: avançam juntos, cercam e se protegem (nas condições da linha abaixo) |
+| Táticas de equipe dos bots (a fazer, depois da renovação) | Só na dificuldade Muito difícil e em certas configurações de partida. Fora disso, cada bot age por conta própria, com um jeito de jogar diferente |
+| Céu e luz (a fazer, com o clima) | Nuvens e sol com sombra e reflexo: nuvem mais baixa faz sombra que passa pelo chão; olhar para o sol dá ofuscamento e reflexo de lente; materiais que pedem (vidro, metal, água, piso molhado) refletem |
+| Destruição (a fazer) | Alguns objetos do cenário quebram, além dos vidros. Melhorar as partículas de vidro |
+| Opções gráficas (a fazer) | Nível de detalhamento, ligar ou desligar sombras e ligar ou desligar reflexos, além das opções atuais. As novidades de céu, reflexo e destruição respeitam essas opções e os limites de FPS e memória |
+| Coronhada | Em todas as armas de fogo, tecla V: pistolas e revólver 30 de dano, médias 45, pesadas 55, mais lenta quanto maior o peso. Interrompe a recarga e impede de atirar durante o golpe. Não mata sozinha quem está com a vida cheia; a faca continua melhor. Bots usam quando colados |
 | Modo Qualidade em 144 Hz | 72 FPS com sincronia vertical; nos outros monitores, 60 |
 | Galpão 12 | Tarde clara |
 | Telas | **Aprovadas** as novas ("ficaram ótimas"), em estilo FPS: partida limpa como no CS2, menus com imagem como no Call of Duty, mapa e Conquista como no Battlefield. Manter esse padrão em qualquer tela nova |

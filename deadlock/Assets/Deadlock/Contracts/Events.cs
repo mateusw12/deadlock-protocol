@@ -15,15 +15,19 @@ namespace Deadlock.Core
     public sealed class PlayerShot : SimEvent { public WeaponId Weapon; public Vec3[] Dirs, Ends; }
     public sealed class SwingStart : SimEvent { public MeleeKind Kind; public int SwingSide; public float Seconds, Windup; }
     public sealed class Inspect : SimEvent { }
-    public sealed class Impact : SimEvent { public Vec3 P, N; public SurfaceKind Surface; public bool ByPlayer, Blade; }
+    public sealed class Impact : SimEvent { public Vec3 P, N; public SurfaceKind Surface; public bool ByPlayer, Blade; /// <summary>Com Blade: coronhada, e não lâmina.</summary>
+        public bool Blunt; }
     public sealed class DryFire : SimEvent { }
     public sealed class SpinUp : SimEvent { }
     public sealed class ReloadStart : SimEvent { public float Seconds; public bool Next; }
     public sealed class ReloadEnd : SimEvent { public bool Cut; }
     public sealed class WeaponSwitch : SimEvent { public WeaponId Weapon; }
-    public sealed class EnemyHit : SimEvent { public int Id; public Vec3 P; public bool Head, Killed, Armored, Blade; public Vec3 Dir; public float Dealt; public int By; }
+    public sealed class EnemyHit : SimEvent { public int Id; public Vec3 P; public bool Head, Killed, Armored, Blade; /// <summary>Com Blade: coronhada, e não lâmina.</summary>
+        public bool Blunt; public Vec3 Dir; public float Dealt; public int By; }
     public sealed class EnemyDeath : SimEvent { public int Id; public Vec3 P, Dir; public bool Head; public float Power; public bool Blast; public int By; }
     public sealed class EnemyShot : SimEvent { public int Id; public Vec3 From, To; public bool Hit; }
+    /// <summary>Bot começa uma coronhada.</summary>
+    public sealed class EnemySwing : SimEvent { public int Id; public float Seconds; }
     public sealed class EnemySpotted : SimEvent { public int Id; public Vec3 P; }
     public sealed class EnemySpawned : SimEvent { public int Id; }
     public sealed class PlayerHit : SimEvent { public float Amount; public Vec3 From; }
@@ -73,7 +77,7 @@ namespace Deadlock.Core
         /// <summary>Aperto novo desde o último passo; a simulação consome.</summary>
         public bool FireTap, AimTap;
         /// <summary>Ações de um toque; a simulação consome.</summary>
-        public bool Reload, Inspect, Quick;
+        public bool Reload, Inspect, Quick, Butt;
         public SlotPick Slot;
         /// <summary>Compra pedida, pela posição na loja a partir de 1; 0 é nenhuma.</summary>
         public int Buy;

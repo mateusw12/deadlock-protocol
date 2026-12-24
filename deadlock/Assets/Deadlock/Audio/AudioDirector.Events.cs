@@ -189,6 +189,7 @@ namespace Deadlock.Audio
                     break;
 
                 case SwingStart s:
+                    if (s.Kind == MeleeKind.Butt) { Emit(_cloth, Cat.Mech, Play.Flat(1f, Vary(0.07f))); Emit(_gear, Cat.Mech, Play.Flat(0.8f, Vary(0.07f))); break; }
                     Emit(s.Kind == MeleeKind.Slash ? _slash : _stab, Cat.Mech, Play.Flat(0.9f, Vary(0.07f)));
                     break;
                 case Inspect _: Emit(Blade(_weapon) ? _knifeDraw : _cloth, Cat.Mech, Play.Flat(0.4f)); break;
@@ -404,7 +405,7 @@ namespace Deadlock.Audio
         private void Hit(Impact i)
         {
             var at = V(i.P);
-            if (i.Blade)
+            if (i.Blade && !i.Blunt)
             {
                 Emit(_bladeWall, Cat.Impact, Play.World(at, i.Surface == SurfaceKind.Metal ? 1f : 0.6f, Vary(0.08f), 2f, 30f));
                 return;
@@ -418,9 +419,9 @@ namespace Deadlock.Audio
         {
             var at = V(h.P);
             bool mine = h.By == LocalPlayerId;
-            if (!h.Blade) Emit(h.Armored ? (h.Head ? _impHelmet : _impVest) : _impBody, Cat.Impact, Play.World(at, 0.9f, Vary(0.08f), 3f, 60f));
+            if (!h.Blade || h.Blunt) Emit(h.Armored ? (h.Head ? _impHelmet : _impVest) : _impBody, Cat.Impact, Play.World(at, 0.9f, Vary(0.08f), 3f, 60f));
             if (!mine) return;
-            if (h.Blade) Emit(_bladeFlesh, Cat.Impact, Play.Flat(0.9f, Vary(0.08f)));
+            if (h.Blade && !h.Blunt) Emit(_bladeFlesh, Cat.Impact, Play.Flat(0.9f, Vary(0.08f)));
             Emit(h.Killed ? _kill : h.Head ? _head : _hit, Cat.Ui, Play.Flat(1f));
         }
 

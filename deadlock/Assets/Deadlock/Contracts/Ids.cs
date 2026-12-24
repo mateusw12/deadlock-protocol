@@ -8,7 +8,7 @@ namespace Deadlock.Core
     public enum GearId { None = 0, Vest, Military, Shield }
     public enum EnemyKind { Scout, Heavy, Marksman }
     public enum SurfaceKind { Concrete, Metal, Wood, Dirt, Glass }
-    public enum MeleeKind { Slash, Stab }
+    public enum MeleeKind { Slash, Stab, Butt }
     public enum ThrowKind { Long, Short }
     public enum PickupKind { Ammo, Armor, Health }
     public enum DoorKind { Swing, Lift }

@@ -160,7 +160,7 @@ namespace Deadlock.Core
             if (!buying && !busy) return input;
             PlayerInput q = input.Clone();
             q.Right = q.Forward = 0;
-            q.Jump = q.Sprint = q.Fire = q.FireTap = q.Quick = false;
+            q.Jump = q.Sprint = q.Fire = q.FireTap = q.Quick = q.Butt = false;
             if (busy) { q.Aim = q.AimTap = q.Interact = q.Reload = q.Inspect = false; q.Slot = SlotPick.None; }
             // Ações de um toque já foram entregues na cópia.
             input.Slot = SlotPick.None;

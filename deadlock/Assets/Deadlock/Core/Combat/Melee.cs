@@ -76,6 +76,11 @@ namespace Deadlock.Core
 
     public static class MeleeRules
     {
+        private static MeleeAttack Blow(float damage, float interval, float windup) => new MeleeAttack { Damage = damage, Chained = damage, Interval = interval, Windup = windup, Reach = 1.5f, Arc = 16, Back = 1 };
+        private static readonly MeleeAttack Light = Blow(30, 0.65f, 0.12f), Medium = Blow(45, 0.85f, 0.16f), Heavy = Blow(55, 1.15f, 0.24f);
+        /// <summary>Coronhada da arma, pelo peso dela; faca não tem.</summary>
+        public static MeleeAttack Butt(WeaponDef w) => w.Melee != null ? null : w.Slot == WeaponSlot.Sidearm ? Light : w.Weight == WeaponWeight.Heavy ? Heavy : Medium;
+
         /// <summary>Cosseno do meio-ângulo do cone às costas do alvo.</summary>
         private const float Behind = 0.45f;
 

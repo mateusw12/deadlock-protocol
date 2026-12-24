@@ -88,6 +88,15 @@
           "initialStateCheck": false
         },
         {
+          "name": "Butt",
+          "type": "Button",
+          "id": "3c54f697-1d16-5d82-8c4f-0b4ae86b92ef",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
           "name": "Inspect",
           "type": "Button",
           "id": "3bb9a6a5-0cc6-5640-9476-a39de567f11e",
@@ -577,6 +586,39 @@
           "processors": "",
           "groups": "Controle",
           "action": "Reload",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "dea83ee1-51dd-5016-bd49-76bc4abd9fb4",
+          "path": "<Keyboard>/v",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Butt",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "cbd0881d-aced-5cb5-97ce-56f51ae88038",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Butt",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "8b3c98e6-7535-58c2-80ea-02f14a8216ea",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Butt",
           "isComposite": false,
           "isPartOfComposite": false
         },

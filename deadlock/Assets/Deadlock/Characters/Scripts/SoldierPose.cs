@@ -88,7 +88,7 @@ namespace Deadlock.Characters
         // ---------------------------------------------------------------- comandos
         public void Equip(WeaponId id, bool quick = true)
         {
-            Weapon = id; Hold = KindOf(id); Take(id == WeaponId.None ? null : id.ToString().ToLowerInvariant()); _reload = -1; _action = null; if (!quick) _lower = 1;
+            _butt = -1; Weapon = id; Hold = KindOf(id); Take(id == WeaponId.None ? null : id.ToString().ToLowerInvariant()); _reload = -1; _action = null; if (!quick) _lower = 1;
         }
         /// <summary>Granada na mão no lugar da arma, até o próximo Equip.</summary>
         public void HoldGrenade(GrenadeId id) { Hold = HoldKind.Grenade; Take(id.ToString().ToLowerInvariant()); _l = _grips.Get("knife.l"); _reload = -1; _lower = 1; }
@@ -97,7 +97,17 @@ namespace Deadlock.Characters
         public void Fire(float strength = 1) { _kickV += 1.4f + strength * 0.8f; _ready = 1; }
         public void Reload(float seconds) { _reload = 0; _reloadLen = MathF.Max(0.2f, seconds); }
         public void StopReload() { _reload = -1; }
-        public void Swing(MeleeKind kind, float seconds) => Play(_set[kind == MeleeKind.Stab ? "stab" : "slash"], seconds, kind == MeleeKind.Stab ? 1f : 0.42f);
+        public void Swing(MeleeKind kind, float seconds) { if (kind == MeleeKind.Butt) { _butt = 0; _buttLen = MathF.Max(0.2f, seconds); return; } Play(_set[kind == MeleeKind.Stab ? "stab" : "slash"], seconds, kind == MeleeKind.Stab ? 1f : 0.42f); }
+        private float _butt = -1, _buttLen = 1;
+        /// <summary>Coronhada: recolhe a arma e joga a coronha à frente; as mãos seguem a arma.</summary>
+        private void Butt(float dt, Quaternion chest)
+        {
+            if (_butt < 0) return;
+            _butt += dt / _buttLen; if (_butt >= 1) { _butt = -1; return; }
+            float back = Smooth(0, 0.18f, _butt) * (1 - Smooth(0.2f, 0.34f, _butt)), hit = Smooth(0.2f, 0.36f, _butt) * (1 - Smooth(0.5f, 1, _butt)); bool small = Hold == HoldKind.Pistol;
+            WeaponAt += chest * (new Vector3(0.05f, small ? 0.12f : 0, -0.14f) * back + (small ? new Vector3(-0.04f, 0.02f, 0.16f) : new Vector3(-0.08f, 0.06f, 0.2f)) * hit);
+            WeaponTurn = WeaponTurn * (small ? Euler(-50 * back + 25 * hit, 0, 0) : Euler(-20 * back - 45 * hit, 15 * back - 70 * hit, 0));
+        }
         /// <summary>release é o instante, em segundos, em que a granada sai da mão.</summary>
         public void Throw(ThrowKind how, float seconds, float release) { Play(_set[how == ThrowKind.Long ? "throw" : "throw_low"], seconds, 0.95f); _releaseAt = release; }
         /// <summary>Tranco de um tiro que acertou: direção da bala no espaço do personagem.</summary>
@@ -109,7 +119,7 @@ namespace Deadlock.Characters
         public void Die(Vector3 dir, bool head, bool blast, int seed)
         {
             if (Dead) return;
-            Dead = true; _deadT = 0; _action = null; _reload = -1;
+            Dead = true; _butt = -1; _deadT = 0; _action = null; _reload = -1;
             string n = blast ? "death_spin" : head ? "death_d" : dir.z < -0.3f ? ((seed & 1) == 0 ? "death_b" : "death_c") : "death_a"; _death = _set[n];
         }
         public void Revive() { Dead = false; _first = true; _kick = _kickV = _flinchP = _flinchY = _flinchPV = _flinchYV = 0; _reload = -1; _action = null; _work = 0; }
@@ -337,6 +347,7 @@ namespace Deadlock.Characters
             }
             MagOut = magK;
             Hang(b, chest, neck, shoulder, low, reload);
+            Butt(dt, chest);
             if (ik > 0.001f)
             {
                 // Cotovelos para baixo e para fora, no espaço do peito.

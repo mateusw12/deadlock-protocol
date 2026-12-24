@@ -67,6 +67,8 @@ namespace Deadlock.Core
         public WaitsFn Waits;
         /// <summary>Escudo do jogador no caminho do tiro: onde ele parou, ou nulo.</summary>
         public DeflectFn Deflect;
+        /// <summary>A coronhada chegou ao adversário colado.</summary>
+        public Action<Enemy, ITargetView, float> Smash;
         /// <summary>Explosiva à vista que pode ferir este personagem.</summary>
         public Func<Enemy, LiveGrenade> Threat;
         /// <summary>Solta a granada da mão.</summary>

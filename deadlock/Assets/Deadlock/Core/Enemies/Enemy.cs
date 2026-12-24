@@ -122,6 +122,8 @@ namespace Deadlock.Core
         /// <summary>Arremesso em andamento e há quanto tempo.</summary>
         private Lob? _lobbing;
         private float _lobTime, _nadeIn;
+        /// <summary>Coronhada: segundos que restam do golpe, até ele chegar e até poder dar outro.</summary>
+        private float _smash, _smashLands, _smashIn;
         /// <summary>Segundos que restam dando a volta no adversário, e até poder tentar de novo.</summary>
         private float _flanking, _flankIn;
         /// <summary>Agachado aqui, some da vista do adversário: levanta só para atirar.</summary>
@@ -310,6 +312,7 @@ namespace Deadlock.Core
             {
                 Slide(dt, ctx);
                 Stunned = MathF.Max(0, Stunned - dt);
+                _smash = 0;
                 _path.Clear();
                 Walk(dt, ctx);
                 Sync(dt);
@@ -332,7 +335,7 @@ namespace Deadlock.Core
                 if (g != null) Flee(g, ctx);
                 if (Fleeing <= 0) Decide(step, d, ctx);
             }
-            if (State == AIState.Attack && Fleeing <= 0 && _lobbing == null) Shoot(dt, ctx);
+            if (!Smash(dt, ctx) && State == AIState.Attack && Fleeing <= 0 && _lobbing == null) Shoot(dt, ctx);
             Walk(dt, ctx);
             Sync(dt);
         }
@@ -775,6 +778,36 @@ namespace Deadlock.Core
             Vec3 q = ctx.Nav.Point(n), at = t.Pos;
             // Prefere pontos que mantenham linha de tiro.
             if (ctx.Phys.Clear(new Vec3(q.X, q.Y + Def.HeadY, q.Z), new Vec3(at.X, t.EyeY, at.Z), G.Sight) || along > 0) Go(q, ctx);
+        }
+
+        /// <summary>Colado no adversário, bate com a arma em vez de atirar. Verdadeiro enquanto o golpe dura.</summary>
+        private bool Smash(float dt, AIContext ctx)
+        {
+            ITargetView t = _focus.Who;
+            _smashIn -= dt;
+            if (_smash > 0)
+            {
+                _smash -= dt;
+                bool waits = _smashLands > 0;
+                _smashLands -= dt;
+                // O dano acompanha o da arma na dificuldade da partida: vale uns quatro tiros.
+                if (waits && _smashLands <= 0 && Touching(t, 1.7f)) ctx.Smash(this, t, MathF.Min(MeleeRules.Butt(Weapons.Get(Def.Weapon)).Damage, Def.Damage * 4));
+                return true;
+            }
+            if (_smashIn > 0 || _reactIn > 0 || State != AIState.Attack || Fleeing > 0 || _lobbing != null || !SeesTarget || !Touching(t, 1.35f)) return false;
+            MeleeAttack a = MeleeRules.Butt(Weapons.Get(Def.Weapon));
+            if (a == null) return false;
+            // Preparo mais longo que o de uma pessoa: dá para ver o golpe e recuar.
+            _smash = a.Interval; _smashLands = a.Windup * 2; _smashIn = a.Interval + 1.2f;
+            _burstLeft = 0;
+            ctx.Emit(new EnemySwing { Id = Id, Seconds = a.Interval });
+            return true;
+        }
+        private bool Touching(ITargetView t, float reach)
+        {
+            if (t == null || !t.Alive || t.Safe) return false;
+            float dx = t.Pos.X - _pos.X, dz = t.Pos.Z - _pos.Z, l = Mathx.Hypot(dx, dz);
+            return l < reach && MathF.Abs(t.Pos.Y - _pos.Y) < 1.2f && -(dx * MathF.Sin(Yaw) + dz * MathF.Cos(Yaw)) > 0.6f * l;
         }
 
         private void Shoot(float dt, AIContext ctx)

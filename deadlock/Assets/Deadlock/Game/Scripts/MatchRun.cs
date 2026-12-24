@@ -189,7 +189,7 @@ namespace Deadlock.Game
         {
             // Marca só fica em peça fixa: em porta, vidro ou objeto solto ela sobraria no ar.
             Vector3 at = Map.E(e.P), n = Map.E(e.N); bool mark = Physics.Raycast(at + n * 0.06f, -n, out var hit, 0.16f, Stage.Solid) && hit.collider.GetComponentInParent<FixtureView>() == null; if (e.Blade && e.ByPlayer) Gun.Jolt();
-            S.Fx.Impact(at, n, e.Surface, e.ByPlayer ? (at - eye).normalized : default, e.Blade, mark);
+            S.Fx.Impact(at, n, e.Surface, e.ByPlayer ? (at - eye).normalized : default, e.Blade, mark && !e.Blunt);
         }
     }
 }
