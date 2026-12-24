@@ -12,7 +12,9 @@ namespace Deadlock.Game
     /// </summary>
     public sealed class MeshKit
     {
-        private readonly List<Vector3> _pos = new List<Vector3>(), _nor = new List<Vector3>(); private readonly List<Vector2> _uv = new List<Vector2>(); private readonly List<Vector4> _wear = new List<Vector4>(); private readonly List<int> _idx = new List<int>();
+        private readonly List<Vector3> _pos = new List<Vector3>(), _nor = new List<Vector3>(); private readonly List<Vector2> _uv = new List<Vector2>(); private readonly List<Vector4> _wear = new List<Vector4>(); private readonly List<int> _idx = new List<int>(); private readonly List<Color32> _dye = new List<Color32>();
+        /// <summary>Tinta das próximas peças, na cor do vértice: peças de tintas diferentes cabem na mesma malha. Pede Paint.Shared.</summary>
+        public int? Tint;
         public bool Empty => _idx.Count == 0;
 
         // Por face: normal, eixo U e eixo V locais, no Core.
@@ -31,13 +33,14 @@ namespace Deadlock.Game
 
         public MeshKit Box(float sx, float sy, float sz, float x, float y, float z) { Add(new Solid { P = new Vec3(x, y, z), S = new Vec3(sx, sy, sz) }, 0, null); return this; }
 
-        public void Add(Solid s, int index, List<float> floors)
+        /// <summary>`top`: só a face de cima, para pintura de piso.</summary>
+        public void Add(Solid s, int index, List<float> floors, bool top = false)
         {
             var turn = Map.Euler(s.Rx, s.Ry, s.Rz); var at = Map.P(s.P); bool plain = s.Rx == 0 && s.Rz == 0, world = plain && s.Ry == 0, grounded = false; float bottom = s.P.Y - s.S.Y / 2;
             if (plain && floors != null) foreach (float f in floors) if (Mathf.Abs(f - bottom) < 0.08f) { grounded = true; break; }
             void Put(float x, float y, float z, float nx, float ny, float nz, float u, float v, float lu, float lv, float hu, float hv, bool side)
             {
-                _pos.Add(at + turn * new Vector3(-x, y, z)); _nor.Add(turn * new Vector3(-nx, ny, nz)); _uv.Add(new Vector2(u, v)); _wear.Add(new Vector4(lu, lv, hu, side && grounded ? hv : -hv));
+                _pos.Add(at + turn * new Vector3(-x, y, z)); _nor.Add(turn * new Vector3(-nx, ny, nz)); _uv.Add(new Vector2(u, v)); if (Tint is int c) _dye.Add(new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255)); _wear.Add(new Vector4(lu, lv, hu, side && grounded ? hv : -hv));
             }
             // O espelho inverte o sentido dos triângulos.
             void Tri(int a, int b, int c) { _idx.Add(a); _idx.Add(c); _idx.Add(b); }
@@ -48,6 +51,7 @@ namespace Deadlock.Game
                 Vec3 o = world ? s.P : new Vec3(index * 0.37f % 64, 0, index * 0.61f % 64);
                 for (int f = 0; f < 6; f++)
                 {
+                    if (top && f != 2) continue;
                     Vec3 n = N[f], fu = U[f], fv = V[f]; int b = _pos.Count; float wu = Math.Abs(fu.X) * sx + Math.Abs(fu.Z) * sz, wv = n.Y != 0 ? sz : sy;
                     for (int k = 0; k < 4; k++)
                     {
@@ -80,7 +84,7 @@ namespace Deadlock.Game
         public Mesh Bake(string name, bool keep = false)
         {
             var m = new Mesh { name = name, hideFlags = HideFlags.DontSave, indexFormat = _pos.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-            m.SetVertices(_pos); m.SetNormals(_nor); m.SetUVs(0, _uv); m.SetUVs(3, _wear); m.SetTriangles(_idx, 0); m.RecalculateTangents(); m.RecalculateBounds(); m.UploadMeshData(!keep); return m;
+            m.SetVertices(_pos); m.SetNormals(_nor); m.SetUVs(0, _uv); m.SetUVs(3, _wear); if (_dye.Count == _pos.Count) m.SetColors(_dye); m.SetTriangles(_idx, 0); m.RecalculateTangents(); m.RecalculateBounds(); m.UploadMeshData(!keep); return m;
         }
 
         public static MeshRenderer Show(string name, Transform parent, Mesh mesh, Material mat, bool shadow = true)

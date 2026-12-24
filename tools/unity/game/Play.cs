@@ -82,6 +82,25 @@ public static class Play
         if (!gone) { Log.Add("não explodiu"); return; } await Snap("bomba_estouro"); await Awaitable.WaitForSecondsAsync(0.25f); await Snap("bomba_fogo"); await Awaitable.WaitForSecondsAsync(1.5f); await Snap("bomba_depois"); Log.Add("explosão fotografada"); if (run != null) run.Free = null;
     }
 
+    /// <summary>Tiros a 3 cm da quina de paredes de verdade, fotografados de perto: a marca não pode passar da borda.</summary>
+    public static string Edge(string folder, int walls) { Corners(folder, walls); return "indo"; }
+    static async void Corners(string folder, int walls)
+    {
+        var hit = typeof(MatchRun).GetMethod("Hit", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic); int n = 0;
+        foreach (var c in R.Stage.GetComponentsInChildren<BoxCollider>().OrderBy(c => c.center.sqrMagnitude + c.transform.position.sqrMagnitude))
+        {
+            if (n >= walls) break; var t = c.transform; if (c.size.y < 1.2f || c.size.x < 0.3f || c.size.z > 0.8f || c.size.z < 0.1f) continue; var n0 = t.forward; var side = t.right; var at = t.TransformPoint(c.center) + n0 * c.size.z / 2 + side * (c.size.x / 2 - 0.03f); at.y = t.TransformPoint(c.center).y - c.size.y / 2 + 1; var eye = at + n0 * 0.75f + side * 0.35f + Vector3.up * 0.1f;
+            if (at.y < 0 || Physics.CheckSphere(eye, 0.25f, Deadlock.Game.Stage.Solid) || Physics.Linecast(eye, at + n0 * 0.05f, Deadlock.Game.Stage.Solid) || Physics.CheckSphere(at + side * 0.25f, 0.15f, Deadlock.Game.Stage.Solid)) continue;
+            var kinds = new[] { SurfaceKind.Concrete, SurfaceKind.Wood, SurfaceKind.Metal, SurfaceKind.Dirt }; for (int i = 0; i < 4; i++) { var p = at + Vector3.up * (0.24f - i * 0.16f); hit.Invoke(R, new object[] { new Impact { P = new Vec3(p.x, p.y, p.z), N = new Vec3(n0.x, n0.y, n0.z), Surface = kinds[i], ByPlayer = true }, eye }); }
+            var q = Quaternion.LookRotation(at - eye).eulerAngles; R.Free = (eye, q.y, q.x > 180 ? q.x - 360 : q.x, 50); await Awaitable.WaitForSecondsAsync(2.5f); ScreenCapture.CaptureScreenshot($"{folder}/quina_{n++}.png"); await Awaitable.WaitForSecondsAsync(0.3f);
+        }
+        // Caso montado: a peça vizinha está 1 cm recuada (a marca para na borda) e, embaixo, rente (a marca continua).
+        var made = new System.Collections.Generic.List<GameObject>(); Vector3 far = R.Stage.Bounds.center + Vector3.up * 60; void Block(Vector3 p, Vector3 s) { var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.transform.SetParent(R.Stage.transform, false); g.transform.position = p; g.transform.localScale = s; g.GetComponent<Renderer>().sharedMaterial = Deadlock.Game.Paint.Neutral; made.Add(g); }
+        Block(far, new Vector3(1, 1, 0.2f)); Block(far + new Vector3(1, 0.25f, -0.01f), new Vector3(1, 0.5f, 0.2f)); Block(far + new Vector3(1, -0.25f, 0), new Vector3(1, 0.5f, 0.2f)); Physics.SyncTransforms(); var look = far + new Vector3(0.5f, 0, 0.9f); R.Free = (look, 180, 0, 50);
+        for (int i = 0; i < 4; i++) hit.Invoke(R, new object[] { new Impact { P = new Vec3(far.x + 0.47f, far.y + 0.3f - i * 0.2f, far.z + 0.1f), N = new Vec3(0, 0, 1), Surface = i % 2 == 0 ? SurfaceKind.Concrete : SurfaceKind.Metal, ByPlayer = true }, look }); await Awaitable.WaitForSecondsAsync(8); ScreenCapture.CaptureScreenshot($"{folder}/quina_montada.png"); await Awaitable.WaitForSecondsAsync(0.3f); foreach (var g in made) UnityEngine.Object.Destroy(g);
+        if (R != null) R.Free = null; Log.Add($"quinas {n}"); File.WriteAllText(folder + "/quinas.txt", "FIM " + n);
+    }
+
     /// <summary>Uma pessoa de mentira, por teclado e mouse virtuais no mesmo caminho do Input System: menu, partida, andar, girar, atirar, loja, pausa e saída.</summary>
     public static string Hands(string folder) { Log.Clear(); GameHost.Player = null; Person(folder); return "indo"; }
     static async void Person(string folder)

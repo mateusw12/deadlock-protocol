@@ -58,6 +58,8 @@ namespace Deadlock.Editor
                 }
                 so.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(f);
             }
+            // Onde já existe passe de profundidade e normais (SSAO), a cor só pinta o ponto que aparece.
+            var rend = new SerializedObject(data); rend.FindProperty("m_DepthPrimingMode").intValue = (int)DepthPrimingMode.Auto; rend.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(data);
             var o = new SerializedObject(asset); void I(string n, int v) => o.FindProperty(n).intValue = v; void F(string n, float v) => o.FindProperty(n).floatValue = v; void B(string n, bool v) => o.FindProperty(n).boolValue = v;
             o.FindProperty("m_RendererDataList").GetArrayElementAtIndex(0).objectReferenceValue = data;
             I("m_MainLightShadowmapResolution", t.ShadowMap); I("m_ShadowCascadeCount", t.Cascades); F("m_ShadowDistance", t.ShadowDistance); F("m_CascadeBorder", 0.12f);

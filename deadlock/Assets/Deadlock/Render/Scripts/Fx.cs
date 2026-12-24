@@ -59,7 +59,7 @@ namespace Deadlock.Render
             Mesh quad = Own(FxMeshes.Quad()), cube = Own(FxMeshes.Cube()), chip = Own(FxMeshes.Chip()), shell = Own(FxMeshes.Shell()), shard = Own(FxMeshes.Shard());
             sparkB = new Batch(quad, lib.Spark, "_Cell", "_Glow"); haloB = new Batch(quad, lib.Halo, "_Cell", "_Glow"); sideB = new Batch(quad, lib.MuzzleSide, "_Cell", "_Glow"); frontB = new Batch(quad, lib.MuzzleFront, "_Cell", "_Glow");
             chipB = new Batch(chip, lib.Chip, "_Dye", null); metalB = new Batch(shell, lib.Metal, "_Dye", null); shardB = new Batch(shard, lib.Shard, "_Dye", null);
-            markB = new Batch(cube, lib.Mark, "_Cell", "_Look", "_Dye"); bloodB = new Batch(cube, lib.Blood, "_Cell", "_Look", "_Dye");
+            markB = new Batch(cube, lib.Mark, "_Cell", "_Look", "_Dye", "_Edge"); bloodB = new Batch(cube, lib.Blood, "_Cell", "_Look", "_Dye", "_Edge");
             // Poeira que freia logo; fumaça que sobe e demora; jato parado no furo; bola de fogo.
             puff = System("Poeira", lib.Puff, 8, 8, 320, 3.2f, 0.02f, 0.45f); smoke = System("Fumaça", lib.Puff, 8, 8, 260, 1.3f, -0.035f, 0.5f);
             jet = System("Jato", lib.Jet, 8, 4, 64, 0, 0, 0.7f); boom = System("Fogo", lib.Boom, 8, 8, 64, 3.5f, -0.05f, 0.5f);
@@ -149,9 +149,25 @@ namespace Deadlock.Render
         private void Mark(Vector3 p, Vector3 n, float size, Vector4 cell, Color dye, float opacity, float turn, bool large = false, bool blood = false, float heat = 0, float cool = 1, float grow = 0, float depth = 0)
         {
             var q = Quaternion.LookRotation(-n, Mathf.Abs(n.y) > 0.9f ? Vector3.forward : Vector3.up) * Quaternion.Euler(0, 0, turn); if (depth <= 0) depth = large ? size * 0.35f : Mathf.Max(0.05f, size * 0.5f);
-            var m = new MarkPool.M { P = p, N = n, Q = q, Size = size, Depth = depth, At = Matrix4x4.TRS(p, q, new Vector3(size, size, depth)), Cell = cell, Dye = dye, Opacity = opacity, Large = large, Blood = blood, Heat = heat, Cool = cool, Grow = grow };
+            var m = new MarkPool.M { P = p, N = n, Q = q, Size = size, Depth = depth, At = Matrix4x4.TRS(p, q, new Vector3(size, size, depth)), Cell = cell, Dye = dye, Opacity = opacity, Large = large, Blood = blood, Heat = heat, Cool = cool, Grow = grow, Edge = Whole };
+            if (!large && grow <= 0) Rim(p, n, size, q, out m.Edge, out m.Slant);
             marks.Add(m, eye, look, cosHalf);
         }
+
+        private static readonly Vector4 Whole = Vector4.one * 9;
+        /// <summary>
+        /// Até onde a peça atingida vai, para a marca não continuar na vizinha: distância às quatro bordas da face, em tamanhos da marca, e o giro delas.
+        /// Borda com outra peça rente (parede feita de pedaços) não conta.
+        /// </summary>
+        private void Rim(Vector3 p, Vector3 n, float size, Quaternion q, out Vector4 edge, out float slant)
+        {
+            edge = Whole; slant = 0; if (!Physics.Raycast(p + n * 0.06f, -n, out hit, 0.16f, World, QueryTriggerInteraction.Ignore) || !(hit.collider is BoxCollider box)) return;
+            var t = box.transform; Vector3 at = Vector3.Scale(t.InverseTransformPoint(p) - box.center, t.lossyScale), half = Vector3.Scale(box.size, t.lossyScale) / 2, up = t.InverseTransformDirection(n); int face = Mathf.Abs(up.x) > 0.7f ? 0 : Mathf.Abs(up.y) > 0.7f ? 1 : 2, a = (face + 1) % 3, b = (face + 2) % 3; float gap = hit.distance;
+            Vector3 u = Axis(t, a), v = Axis(t, b), x = q * Vector3.right, y = q * Vector3.up; slant = Mathf.Atan2(Vector3.Dot(u, y), Vector3.Dot(u, x)); if (Vector3.Dot(v, y * Mathf.Cos(slant) - x * Mathf.Sin(slant)) < 0) { v = -v; at[b] = -at[b]; }
+            float Side(Vector3 dir, float room) => room > size / 2 || Physics.Raycast(p + dir * (Mathf.Max(room, 0) + 0.02f) + n * 0.06f, -n, out var next, 0.16f, World, QueryTriggerInteraction.Ignore) && Mathf.Abs(next.distance - gap) < 0.003f ? 9 : Mathf.Max(room, 0) / size;
+            edge = new Vector4(Side(u, half[a] - at[a]), Side(-u, half[a] + at[a]), Side(v, half[b] - at[b]), Side(-v, half[b] + at[b]));
+        }
+        private static Vector3 Axis(Transform t, int i) => i == 0 ? t.right : i == 1 ? t.up : t.forward;
 
         private void Burn(Vector3 p, float radius)
         {

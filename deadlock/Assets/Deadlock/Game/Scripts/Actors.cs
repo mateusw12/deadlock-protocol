@@ -13,7 +13,7 @@ namespace Deadlock.Game
 
         private sealed class Actor
         {
-            public CharacterRig Rig; public Enemy Who; public (SquadId, EnemyKind) Kind; public Vector3 From, To; public float DeadFor = -1, Daze; public WeaponId Held = (WeaponId)(-1); public GrenadeId Nade; public bool Thrown, Shield;
+            public CharacterRig Rig; public Enemy Who; public (SquadId, EnemyKind) Kind; public Vector3 From, To; public float DeadFor = -1, Daze; public Renderer[] Skins; public WeaponId Held = (WeaponId)(-1); public GrenadeId Nade; public bool Thrown, Shield;
         }
 
         private Simulation _sim; private Transform _pool; private readonly Dictionary<int, Actor> _live = new Dictionary<int, Actor>(); private readonly List<Actor> _bodies = new List<Actor>(); private readonly Dictionary<(SquadId, EnemyKind), Stack<CharacterRig>> _spare = new Dictionary<(SquadId, EnemyKind), Stack<CharacterRig>>();
@@ -48,16 +48,19 @@ namespace Deadlock.Game
             var m = _sim.Match?.MemberOf(body); return m != null ? _sim.Match.Board.SideOf(m).Id : team == 0 ? SquadId.Police : SquadId.Rust;
         }
 
+        private (SquadId, EnemyKind) KindOf(Enemy e) { var squad = SquadOf(e.Id, e.Team); return (squad, Body(squad, e.Def.Kind)); }
+
         /// <summary>Depois de cada passo da simulação.</summary>
         public void Sync()
         {
             for (int i = 0; i < _sim.Enemies.Count; i++)
             {
                 var e = _sim.Enemies[i]; _live.TryGetValue(e.Id, out var a);
-                if (a != null && a.Who != e) { Rest(a); _live.Remove(e.Id); a = null; }
+                // Combatente novo no lugar de um vivo é começo de rodada: o mesmo corpo serve. No lugar de um caído, o corpo fica no chão.
+                if (a != null && a.Who != e) { if (a.DeadFor < 0 && e.Alive && a.Kind == KindOf(e)) { a.Who = e; a.From = a.To = Map.P(e.Pos); a.Rig.Revive(); } else { Rest(a); _live.Remove(e.Id); a = null; } }
                 if (a == null)
                 {
-                    if (!e.Alive) continue; var squad = SquadOf(e.Id, e.Team); var kind = (squad, Body(squad, e.Def.Kind)); var rig = Take(kind); if (rig == null) continue;
+                    if (!e.Alive) continue; var kind = KindOf(e); var rig = Take(kind); if (rig == null) continue;
                     a = new Actor { Rig = rig, Who = e, Kind = kind, From = Map.P(e.Pos), To = Map.P(e.Pos) }; _live[e.Id] = a; Pose(a); rig.transform.position = a.To; Dress(a); continue;
                 }
                 a.From = a.To; a.To = Map.P(e.Pos); if ((a.To - a.From).sqrMagnitude > 9) a.From = a.To;
@@ -95,7 +98,6 @@ namespace Deadlock.Game
                 case EnemyHit e: { if (_live.TryGetValue(e.Id, out var a) && a.DeadFor < 0) a.Rig.Hit(Map.E(e.Dir), Mathf.Clamp01(e.Dealt / 60), e.Head); if (e.Blade && _live.TryGetValue(e.By, out var by)) by.Rig.Swing(MeleeKind.Slash, 0.5f); break; }
                 case EnemyDeath e: { if (_live.TryGetValue(e.Id, out var a)) { a.Rig.Die(Map.E(e.Dir), e.Head, e.Blast); a.DeadFor = 0; } break; }
                 case PlayerHit e: _hitDir = me - Map.E(e.From); break;
-                case BombRound _: Clear(); break;
                 // Na troca de lado muda a farda.
                 case BombSides _: foreach (var a in _live.Values) Give(a.Rig, a.Kind); _live.Clear(); break;
             }
@@ -111,18 +113,20 @@ namespace Deadlock.Game
         public void ShowMe(bool on) { if (_me != null && _me.Rig.gameObject.activeSelf != on) _me.Rig.gameObject.SetActive(on); }
         public void Stand() { if (_me == null) return; Give(_me.Rig, _me.Kind); _me = null; }
 
-        /// <summary>Rodada nova: saem os corpos.</summary>
-        private void Clear() { foreach (var a in _bodies) Give(a.Rig, a.Kind); _bodies.Clear(); List<int> gone = null; foreach (var kv in _live) if (kv.Value.DeadFor >= 0) (gone ??= new List<int>()).Add(kv.Key); if (gone != null) foreach (int id in gone) { Give(_live[id].Rig, _live[id].Kind); _live.Remove(id); } Stand(); }
+        /// <summary>Rodada nova: saem os corpos. Antes de Sync, para os que voltam da reserva já servirem a quem nasce.</summary>
+        public void NewRound() { foreach (var a in _bodies) Give(a.Rig, a.Kind); _bodies.Clear(); List<int> gone = null; foreach (var kv in _live) if (kv.Value.DeadFor >= 0) (gone ??= new List<int>()).Add(kv.Key); if (gone != null) foreach (int id in gone) { Give(_live[id].Rig, _live[id].Kind); _live.Remove(id); } Stand(); }
 
         /// <summary>Boca da arma do personagem, se ele está em cena.</summary>
         public bool Muzzle(int id, out Vector3 at) { if (_live.TryGetValue(id, out var a) && a.Rig.Muzzle != null) { at = a.Rig.Muzzle.position; return true; } at = default; return false; }
         public Vector3 Head(int id, Vector3 fallback) => _live.TryGetValue(id, out var a) ? a.Rig.Head.position : fallback;
         public Vector3 Feet(int id, Vector3 fallback) => _live.TryGetValue(id, out var a) ? a.Rig.transform.position : fallback;
         public int Count => _live.Count;
+        /// <summary>Alguma parte dele, ou a sombra, entrou no último quadro. Fora de vista a pose anda a 15 por segundo.</summary>
+        private static bool Seen(Actor a) { a.Skins ??= a.Rig.GetComponentsInChildren<SkinnedMeshRenderer>(true); foreach (var s in a.Skins) if (s.isVisible) return true; return false; }
 
         public void Tick(float dt, float k, Vector3 eye)
         {
-            foreach (var a in _live.Values) { if (a.DeadFor >= 0) { a.DeadFor += dt; continue; } var at = Vector3.Lerp(a.From, a.To, k); a.Rig.transform.position = at; float d = (at - eye).sqrMagnitude; a.Rig.Rate = d > 70 * 70 ? 20 : d > 40 * 40 ? 40 : 0; }
+            foreach (var a in _live.Values) { if (a.DeadFor >= 0) { a.DeadFor += dt; continue; } var at = Vector3.Lerp(a.From, a.To, k); a.Rig.transform.position = at; float d = (at - eye).sqrMagnitude; a.Rig.Rate = d > 70 * 70 ? 20 : d > 40 * 40 ? 40 : d > 36 && !Seen(a) ? 15 : 0; }
             for (int i = _bodies.Count - 1; i >= 0; i--)
             {
                 var a = _bodies[i]; a.DeadFor += dt; if (a.DeadFor < Lie) continue; a.Rig.transform.position += Vector3.down * dt * 0.35f; if (a.DeadFor > Lie + Sink) { Give(a.Rig, a.Kind); _bodies.RemoveAt(i); }

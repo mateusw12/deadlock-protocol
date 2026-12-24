@@ -17,7 +17,15 @@ namespace Deadlock.Game
         private static readonly Dictionary<(string, int, bool), Material> Made = new Dictionary<(string, int, bool), Material>();
         private static readonly Dictionary<string, Material> Source = new Dictionary<string, Material>();
         private static Material _neutral;
-        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), WearMode = Shader.PropertyToID("_WearMode");
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), WearMode = Shader.PropertyToID("_WearMode"), VertexTint = Shader.PropertyToID("_VertexTint");
+        private const int ByVertex = -1;
+
+        /// <summary>Um material para todas as tintas da superfície, com a tinta na cor do vértice (MeshKit.Tint); falso se o shader dela não sabe ler.</summary>
+        public static bool Shared(string id, out Material m)
+        {
+            m = null; if (!Load(id).HasProperty(VertexTint)) return false; bool made = Made.TryGetValue((id, ByVertex, true), out m) && m != null; if (made) return true;
+            var white = Of(id); m = new Material(white) { name = id + "#vértice", hideFlags = HideFlags.DontSave }; m.SetFloat(VertexTint, 1); Made[(id, ByVertex, true)] = m; return true;
+        }
 
         /// <summary>`faces`: malha com desgaste por face no UV3.</summary>
         public static Material Of(string id, int tint = 0xffffff, bool faces = true)

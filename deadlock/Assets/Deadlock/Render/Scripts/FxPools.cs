@@ -7,29 +7,29 @@ namespace Deadlock.Render
     internal sealed class Batch
     {
         public const int Max = 480;
-        private readonly Mesh mesh; private readonly Matrix4x4[] m = new Matrix4x4[Max]; private readonly Vector4[] a = new Vector4[Max], b = new Vector4[Max], c;
+        private readonly Mesh mesh; private readonly Matrix4x4[] m = new Matrix4x4[Max]; private readonly Vector4[] a = new Vector4[Max], b = new Vector4[Max], c, d;
         private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
-        private readonly int idA, idB, idC; private RenderParams rp;
+        private readonly int idA, idB, idC, idD; private RenderParams rp;
         public int Count { get; private set; }
 
-        public Batch(Mesh mesh, Material mat, string propA, string propB, string propC = null)
+        public Batch(Mesh mesh, Material mat, string propA, string propB, string propC = null, string propD = null)
         {
-            this.mesh = mesh; idA = Shader.PropertyToID(propA); idB = propB == null ? 0 : Shader.PropertyToID(propB); idC = propC == null ? 0 : Shader.PropertyToID(propC); c = propC == null ? null : new Vector4[Max];
+            this.mesh = mesh; idA = Shader.PropertyToID(propA); idB = propB == null ? 0 : Shader.PropertyToID(propB); idC = propC == null ? 0 : Shader.PropertyToID(propC); c = propC == null ? null : new Vector4[Max]; idD = propD == null ? 0 : Shader.PropertyToID(propD); d = propD == null ? null : new Vector4[Max];
             rp = new RenderParams(mat) { worldBounds = new Bounds(Vector3.zero, Vector3.one * 4000), shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, matProps = block, lightProbeUsage = LightProbeUsage.Off };
         }
 
         public int Layer { set => rp.layer = value; }
         public ShadowCastingMode Shadows { set => rp.shadowCastingMode = value; }
         public void Begin() => Count = 0;
-        public void Add(in Matrix4x4 at, in Vector4 va, in Vector4 vb = default, in Vector4 vc = default)
+        public void Add(in Matrix4x4 at, in Vector4 va, in Vector4 vb = default, in Vector4 vc = default, in Vector4 vd = default)
         {
             if (Count >= Max) return;
-            m[Count] = at; a[Count] = va; b[Count] = vb; if (c != null) c[Count] = vc; Count++;
+            m[Count] = at; a[Count] = va; b[Count] = vb; if (c != null) c[Count] = vc; if (d != null) d[Count] = vd; Count++;
         }
         public void Draw()
         {
             if (Count == 0) return;
-            block.SetVectorArray(idA, a); if (idB != 0) block.SetVectorArray(idB, b); if (c != null) block.SetVectorArray(idC, c);
+            block.SetVectorArray(idA, a); if (idB != 0) block.SetVectorArray(idB, b); if (c != null) block.SetVectorArray(idC, c); if (d != null) block.SetVectorArray(idD, d);
             Graphics.RenderMeshInstanced(rp, mesh, 0, m, Count);
         }
     }
@@ -117,7 +117,7 @@ namespace Deadlock.Render
     /// <summary>Marcas projetadas: furos, riscos, queimados e sangue, com limite por nível.</summary>
     internal sealed class MarkPool
     {
-        public struct M { public Matrix4x4 At; public Vector3 P, N; public Vector4 Cell; public Color Dye; public float Size, Opacity, Heat, Cool, Grow, Born, Dying; public bool On, Large, Blood; public int Seq; public Quaternion Q; public float Depth; }
+        public struct M { public Matrix4x4 At; public Vector3 P, N; public Vector4 Cell, Edge; public float Slant; public Color Dye; public float Size, Opacity, Heat, Cool, Grow, Born, Dying; public bool On, Large, Blood; public int Seq; public Quaternion Q; public float Depth; }
         private readonly M[] s = new M[Batch.Max]; private int seq;
         public int Count { get; private set; }
         public int Limit = 128;
@@ -167,7 +167,7 @@ namespace Deadlock.Render
                     float k = Mathf.Clamp01((Time.time - m.Born) / m.Grow); k = 1 - (1 - k) * (1 - k); float z = m.Size * (0.15f + 0.85f * k);
                     m.At = Matrix4x4.TRS(m.P, m.Q, new Vector3(z, z, m.Depth)); if (k >= 1) m.Grow = 0;
                 }
-                (m.Blood ? blood : marks).Add(m.At, m.Cell, new Vector4(o, m.Heat * m.Heat, m.Large ? 1 : 0, m.Seq), new Vector4(m.Dye.r, m.Dye.g, m.Dye.b, 1));
+                (m.Blood ? blood : marks).Add(m.At, m.Cell, new Vector4(o, m.Heat * m.Heat, m.Large ? 1 : 0, m.Slant), new Vector4(m.Dye.r, m.Dye.g, m.Dye.b, 1), m.Edge);
             }
         }
     }

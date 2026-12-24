@@ -17,10 +17,10 @@ namespace Deadlock.Game
             foreach (var p in yard.Pieces)
             {
                 int sector = Mathf.Min(Sectors - 1, (int)((Mathf.Atan2(p.P.Z - c.z, p.P.X + c.x) / Mathf.PI + 1) / 2 * Sectors)); string mat = p.Look switch { "shed" => "corrugated", "box" => "container", "homes" => "plasterClean", "office" => "concrete", "leaf" => "grass", _ => "concrete" };
-                var key = (sector, mat, Dim(p.Tint, (float)yard.Gain)); if (!bags.TryGetValue(key, out var kit)) bags[key] = kit = new MeshKit();
+                int tint = Dim(p.Tint, (float)yard.Gain); bool mix = Core.Materials.Has(mat) && Paint.Shared(mat, out _); var key = (sector, mat, mix ? -1 : tint); if (!bags.TryGetValue(key, out var kit)) bags[key] = kit = new MeshKit(); if (mix) kit.Tint = tint;
                 kit.Add(new Solid { Shape = p.Form == "cyl" || p.Form == "blob" ? SolidShape.Cyl : SolidShape.Box, P = p.P, S = p.S, Ry = (float)p.Ry, Rz = (float)p.Rz, Mat = mat }, 0, null);
             }
-            foreach (var kv in bags) Put(root, owned, kv.Key.Item2, kv.Value.Bake("entorno"), Core.Materials.Has(kv.Key.Item2) ? Paint.Of(kv.Key.Item2, kv.Key.Item3) : Paint.Neutral);
+            foreach (var kv in bags) Put(root, owned, kv.Key.Item2, kv.Value.Bake("entorno"), kv.Key.Item3 < 0 && Paint.Shared(kv.Key.Item2, out var all) ? all : Core.Materials.Has(kv.Key.Item2) ? Paint.Of(kv.Key.Item2, kv.Key.Item3) : Paint.Neutral);
 
             var ground = new MeshKit(); float y = (float)yard.Y - 0.1f, r = (float)SurroundingsRules.REACH;
             ground.Add(new Solid { P = new Vec3(-c.x, y - 0.5f, c.z), S = new Vec3(r * 2, 1, r * 2) }, 0, null); Put(root, owned, "chão", ground.Bake("chão do entorno"), Paint.Of("asphalt", Dim(yard.Ground, 1.5f)));
@@ -29,7 +29,7 @@ namespace Deadlock.Game
 
         private static int Dim(int c, float k) { int F(int s) => Mathf.Clamp(Mathf.RoundToInt(((c >> s) & 255) * Mathf.Pow(k, 1 / 2.2f)), 0, 255); return (F(16) << 16) | (F(8) << 8) | F(0); }
 
-        private static void Put(Transform root, List<Mesh> owned, string name, Mesh mesh, Material mat) { owned.Add(mesh); MeshKit.Show(name, root, mesh, mat, false); }
+        private static void Put(Transform root, List<Mesh> owned, string name, Mesh mesh, Material mat) { owned.Add(mesh); MeshKit.Show(name, root, mesh, mat, false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
 
         private static Mesh Hills(float h, float cx, float cz, List<Mesh> owned)
         {

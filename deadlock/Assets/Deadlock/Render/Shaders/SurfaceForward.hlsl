@@ -68,6 +68,9 @@ Varyings SurfaceVert(Attributes v)
     o.uv = v.texcoord * _BaseMap_ST.xy / max(_Tile, 1e-3) + _BaseMap_ST.zw;
     o.wear = v.wear;
     o.color = v.color;
+#if !defined(DL_FOLIAGE) && !defined(_WEAR_COLOR)
+    o.color.rgb = lerp(half3(1, 1, 1), SRGBToLinear(v.color.rgb), _VertexTint);
+#endif
     o.fogAndBase = float4(ComputeFogFactor(o.positionCS.z), GetObjectToWorldMatrix()._m13, 0, 0);
     OUTPUT_LIGHTMAP_UV(v.staticLightmapUV, unity_LightmapST, o.staticLightmapUV);
 #ifdef DYNAMICLIGHTMAP_ON
@@ -157,6 +160,9 @@ Look Shade(Varyings i, bool front)
     clip(s.alpha - _Cutoff);
 #endif
     s.albedo = base.rgb * _BaseColor.rgb;
+#if !defined(DL_FOLIAGE) && !defined(_WEAR_COLOR)
+    s.albedo *= i.color.rgb;
+#endif
     half h = 0.5;
 #if defined(_METALLICSPECGLOSSMAP)
     half4 m = Tap(TEXTURE2D_ARGS(_MetallicGlossMap, sampler_MetallicGlossMap), t);

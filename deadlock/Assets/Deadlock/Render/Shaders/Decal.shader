@@ -37,8 +37,9 @@ Shader "Deadlock/Decal"
             CBUFFER_END
             UNITY_INSTANCING_BUFFER_START(P)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Cell)
-                UNITY_DEFINE_INSTANCED_PROP(float4, _Look)  // x opacidade, y calor, z mancha grande, w semente
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Look)  // x opacidade, y calor, z mancha grande, w giro da peça
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Dye)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _Edge)  // distância às bordas da peça: +u, -u, +v, -v
             UNITY_INSTANCING_BUFFER_END(P)
             struct V { float4 cs : SV_POSITION; float4 sp : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct A { float4 p : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -59,6 +60,8 @@ Shader "Deadlock/Decal"
                 float3 q = TransformWorldToObject(p);
                 float4 look = UNITY_ACCESS_INSTANCED_PROP(P, _Look), cell = UNITY_ACCESS_INSTANCED_PROP(P, _Cell);
                 clip(0.5 - abs(q));
+                float4 edge = UNITY_ACCESS_INSTANCED_PROP(P, _Edge); float2 sc; sincos(look.w, sc.x, sc.y);
+                float2 r = float2(sc.y * q.x + sc.x * q.y, sc.y * q.y - sc.x * q.x); clip(edge - float4(r.x, -r.x, r.y, -r.y));
                 float3 X = normalize(TransformObjectToWorldDir(float3(1, 0, 0), false)), Y = normalize(TransformObjectToWorldDir(float3(0, 1, 0), false)), Z = normalize(TransformObjectToWorldDir(float3(0, 0, 1), false));
                 float2 u = q.xy + 0.5;
                 // Derivada da própria caixa: na quina de dois objetos a da profundidade salta e pinta um risco.

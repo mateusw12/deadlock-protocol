@@ -59,15 +59,32 @@ namespace Deadlock.Game
             for (int i = 0; i < Level.Solids.Count; i++)
             {
                 var s = Level.Solids[i]; if (!s.Visible || (s.Model >= 0 && _models[s.Model] != null)) continue;
-                var key = (Mathf.FloorToInt(s.P.X / Region), Mathf.FloorToInt(s.P.Z / Region), s.Mat, s.Tint, s.CastShadow);
-                if (!bags.TryGetValue(key, out var kit)) bags[key] = kit = new MeshKit();
-                kit.Add(s, i, floors);
+                bool paint = Painted(s, out float y); if (paint) { s = s.Clone(); s.P = new Vec3(s.P.X, y, s.P.Z); s.S = new Vec3(s.S.X, 0, s.S.Z); s.CastShadow = false; }
+                bool mix = Paint.Shared(s.Mat, out _); var key = (Mathf.FloorToInt(s.P.X / Region), Mathf.FloorToInt(s.P.Z / Region), s.Mat, mix ? -1 : s.Tint, s.CastShadow);
+                if (!bags.TryGetValue(key, out var kit)) bags[key] = kit = new MeshKit(); if (mix) kit.Tint = s.Tint;
+                kit.Add(s, i, floors, paint);
             }
             foreach (var kv in bags)
             {
                 var (x, z, mat, tint, shadow) = kv.Key; var mesh = kv.Value.Bake(mat); _meshes.Add(mesh); bool glow = (Materials.Get(mat).Emissive ?? 0) > 0;
-                MeshKit.Show($"{mat} {tint:x6} {x} {z}", root, mesh, Paint.Of(mat, tint), shadow && !glow);
+                MeshKit.Show($"{mat} {tint:x6} {x} {z}", root, mesh, tint < 0 && Paint.Shared(mat, out var all) ? all : Paint.Of(mat, tint), shadow && !glow).motionVectorGenerationMode = MotionVectorGenerationMode.Camera;
             }
+        }
+
+        /// <summary>
+        /// Faixa, vaga e letra de piso: chapa lisa, fina e sem colisão sobre uma laje. Na web ela tem espessura; aqui vira tinta, só a face de cima rente ao apoio.
+        /// Um quinto da altura original fica, para a tinta de cima não brigar com a de baixo.
+        /// </summary>
+        private bool Painted(Solid s, out float y)
+        {
+            y = 0; if (s.Mat != "flat" || s.Unlit || s.Shape != SolidShape.Box || s.Collider != SolidCollider.None || s.Rx != 0 || s.Rz != 0 || s.S.Y > 0.021f) return false;
+            float top = s.P.Y + s.S.Y / 2, under = float.NegativeInfinity; bool wide = s.S.X >= s.S.Z; var along = Quaternion.Euler(0, s.Ry * Mathf.Rad2Deg, 0) * (wide ? new Vector3(s.S.X * 0.49f, 0, 0) : new Vector3(0, 0, s.S.Z * 0.49f));
+            foreach (var o in Level.Solids)
+            {
+                float roof = o.P.Y + o.S.Y / 2; if (o == s || !o.Visible || o.Shape != SolidShape.Box || o.Rx != 0 || o.Rz != 0 || o.Mat == "flat" || roof <= under || roof > top + 1e-4f || roof < top - 0.07f) continue;
+                for (int k = -1; k <= 1; k++) { var d = Quaternion.Euler(0, -o.Ry * Mathf.Rad2Deg, 0) * new Vector3(s.P.X + along.x * k - o.P.X, 0, s.P.Z + along.z * k - o.P.Z); if (Mathf.Abs(d.x) <= o.S.X / 2 && Mathf.Abs(d.z) <= o.S.Z / 2) { under = roof; break; } }
+            }
+            if (float.IsNegativeInfinity(under)) return false; y = under + 0.002f + (top - under) * 0.2f; return true;
         }
 
         private void Colliders()
@@ -105,6 +122,8 @@ namespace Deadlock.Game
             }
             go.name = p.Id; go.transform.SetPositionAndRotation(Map.P(p.P), Map.Turn(p.Ry)); go.transform.localScale = Vector3.one * p.Scale;
             if (Core.Props.Has(p.Id) && !Core.Props.Get(p.Id).CastShadow) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            // Peça fixa só se mexe na tela pela câmera; sem isto o passe de vetores desenha o cenário inteiro outra vez. Planta balança com o vento e continua nele.
+            if (!Core.Props.Has(p.Id) || Core.Props.Get(p.Id).Mass <= 0) foreach (var r in go.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial == null || r.sharedMaterial.shader.name != "Deadlock/Foliage") r.motionVectorGenerationMode = MotionVectorGenerationMode.Camera;
             return go.transform;
         }
 

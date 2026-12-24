@@ -4,6 +4,7 @@ using Deadlock.Audio;
 using Deadlock.Core;
 using Deadlock.Render;
 using Deadlock.UI;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace Deadlock.Game
@@ -17,6 +18,7 @@ namespace Deadlock.Game
     /// <summary>Uma partida em andamento: passo fixo da simulação, câmera, eventos e fim. Espelha Game.ts.</summary>
     public sealed class MatchRun : MonoBehaviour
     {
+        private static readonly ProfilerMarker InSim = new ProfilerMarker("DL Simulação"), InActors = new ProfilerMarker("DL Personagens"), InEvents = new ProfilerMarker("DL Eventos"), InDraw = new ProfilerMarker("DL Quadro"), InFeed = new ProfilerMarker("DL Interface");
         private const int MaxSteps = 5; private const float KickRise = 45;
 
         public static MatchRun Current { get; private set; }
@@ -57,8 +59,18 @@ namespace Deadlock.Game
         public IEnumerable<float> Prepare()
         {
             var p = Sim.Player; _eye0 = _eye1 = Map.P(p.Eye); S.Camera.transform.SetPositionAndRotation(_eye0, Quaternion.Euler(0, Map.Yaw(p.Yaw), 0)); int each = (Sim.Enemies.Count + 1) / 2 + 1;
-            foreach (int n in Actors.WarmUp(each)) yield return n / (each * 2f);
+            foreach (int n in Actors.WarmUp(each)) yield return n / (each * 4f);
+            foreach (float n in Armory()) yield return 0.5f + n / 2;
             Actors.Sync(); Gun.SetWeapon(p.Weapon.Def.Id); Gun.Show(false);
+        }
+
+        private readonly List<ResourceRequest> _armory = new List<ResourceRequest>();
+        /// <summary>Lê do disco tudo que se compra: carregada só na hora, cada arma nova parava o quadro no começo da rodada. A lista segura os modelos até o fim da partida.</summary>
+        private IEnumerable<float> Armory()
+        {
+            void Ask(string path) => _armory.Add(Resources.LoadAsync<GameObject>("Art/" + path));
+            foreach (var w in Weapons.All) { Ask("WeaponsWorld/" + Names.Of(w.Id)); Ask("Weapons/" + Names.Of(w.Id)); } foreach (var g in Grenades.All) Ask("Items/grenades/" + Names.Of(g.Id)); Ask("Items/gear/shield");
+            for (int i = 0; i < _armory.Count; i++) while (!_armory[i].isDone) yield return (float)i / _armory.Count;
         }
 
         public void Begin()
@@ -81,13 +93,13 @@ namespace Deadlock.Game
             while (_acc >= SimulationRules.FixedDt)
             {
                 _acc -= SimulationRules.FixedDt; _eye0 = _eye1; _kick0 = new Vector2(p.KickPitch, p.KickYaw); _aim0 = p.Aim; _guard0 = p.Guard;
-                _daze.Through(Input, Step); _eye1 = Map.P(p.Eye);
+                using (InSim.Auto()) _daze.Through(Input, Step); _eye1 = Map.P(p.Eye);
                 // Trocar de arma zera a mira de uma vez: a arma nova não pode aparecer mirando.
                 if (p.Aim == 0) { _aimCut |= _aim0 > 0.01f; _aim0 = 0; }
-                Actors.Sync(); var list = Sim.Drain(); for (int i = 0; i < list.Count; i++) { Map.Turn(list[i]); On(list[i]); }
+                var list = Sim.Drain(); using (InActors.Auto()) { foreach (var ev in list) if (ev is BombRound) Actors.NewRound(); Actors.Sync(); } using (InEvents.Auto()) for (int i = 0; i < list.Count; i++) { Map.Turn(list[i]); On(list[i]); }
                 if (Sim.Status != SimStatus.Running && !Over) { Over = true; Input.FireTap = Input.AimTap = false; bool won = Sim.Match != null ? Sim.Match.Board.Winner == 0 : Sim.Bomb?.Rules.Winner == 0; _endIn = Sim.Match != null ? 2.4f : won ? 1.6f : 2; }
             }
-            Draw(dt); if (!Over) return; _endIn -= dt; if (_endIn <= 0) { Paused = true; Finished?.Invoke(); }
+            using (InDraw.Auto()) Draw(dt); if (!Over) return; _endIn -= dt; if (_endIn <= 0) { Paused = true; Finished?.Invoke(); }
         }
 
         private void Step() => Sim.Step(Input);
@@ -119,7 +131,7 @@ namespace Deadlock.Game
 
             _hurt = Mathf.Max(0, _hurt - dt * 1.7f); float ratio = down ? 1 : p.Health / p.Loadout.Stats.MaxHealth; S.Graphics.Grade(Mathf.Min(1, _hurt + (ratio < 0.3f ? 0.35f : 0)), Mathf.Max(0, 1 - ratio / 0.3f), _daze.Haze, _daze.Blur); S.Audio.SetCondition(ratio, _daze.Muffle);
             _flashT += dt; float blind = _flash > 0 ? GrenadesRules.Blindness(_flashT, _flash) : 0; if (_flash > 0 && _flashT > GrenadesRules.BlindSeconds(_flash)) _flash = 0; ScreenBlind.Set(blind, reduce); S.Ui.Root.style.opacity = 1 - blind * 0.92f;
-            Feed.Tick(dt, cam);
+            using (InFeed.Auto()) Feed.Tick(dt, cam);
         }
 
         /// <summary>Segue um aliado por cima do ombro, com a direção livre e sem atravessar parede.</summary>

@@ -22,6 +22,7 @@ Shader "Deadlock/Surface"
         [Toggle(_BREAKUP)] _Breakup("Quebrar repetição", Float) = 0
         _Wear("Desgaste: manchas, sujeira, quinas, metal nu", Vector) = (0,0,0,0)
         [Enum(Altura,0,Face,1,Cor,2)] _WearMode("Origem do desgaste", Float) = 0
+        _VertexTint("Tinta na cor do vértice", Range(0,1)) = 0
         _GrimeHeight("Altura da sujeira", Float) = 1
         _WetResponse("Resposta à chuva", Range(0,1)) = 1
         _Puddles("Poças", Range(0,1)) = 0
