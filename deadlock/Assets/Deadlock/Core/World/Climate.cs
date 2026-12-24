@@ -62,8 +62,8 @@ namespace Deadlock.Core
             if (_shifting && (_next -= dt) <= 0)
             {
                 _next = _rng.Range(Every, Every + Spread);
-                var to = Pick();
-                if (to != Now) { _before = Now; Now = to; _blend = 0; emit(new SkyChange { To = to, Seconds = Turn }); }
+                Sky to; do to = Pick(); while (to == Now); // toda virada muda o tempo de verdade
+                _before = Now; Now = to; _blend = 0; emit(new SkyChange { To = to, Seconds = Turn });
             }
             if (Now != Sky.HeavyRain || _blend < 1 || (_bolt -= dt) > 0) return;
             _bolt = NextBolt(); _roar = Roar;
