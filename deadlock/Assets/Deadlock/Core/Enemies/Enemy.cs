@@ -114,6 +114,11 @@ namespace Deadlock.Core
         private float _coverIn, _roamLeft, _sinceHit = 99, _reactIn, _stateTime, _thinkIn;
         private readonly List<Vec3> _path = new List<Vec3>();
         private int _pathI;
+        /// <summary>Pulando um obstáculo: de onde, para onde, por que altura e quanto já andou, de 0 a 1.</summary>
+        private Vec3 _hopFrom, _hopTo;
+        private float _hopTop, _hopK, _hopTime;
+        private int _hopSeen = -1;
+        public bool Climbing { get; private set; }
         private float _repath, _wait, _nextShot, _warmup = 1, _strafeIn, _stuck, _stepDist;
         private int _patrolI, _burstLeft, _searchLeft;
         /// <summary>Rumo atual da passada; vira aos poucos.</summary>
@@ -308,6 +313,7 @@ namespace Deadlock.Core
             if (!Alive || Frozen) return;
             _stateTime += dt;
             _sinceHit += dt;
+            _calledFor = MathF.Max(0, _calledFor - dt);
             if (Def.Roams && _sinceHit > 5 && Health < Def.Health * 0.6f) Health += dt * 9;
             Firing = MathF.Max(0, Firing - dt);
             Reel = MathF.Max(0, Reel - dt * 0.75f);
@@ -338,7 +344,7 @@ namespace Deadlock.Core
                 if (g != null) Flee(g, ctx);
                 if (Fleeing <= 0) Decide(step, d, ctx);
             }
-            if (!Smash(dt, ctx) && State == AIState.Attack && Fleeing <= 0 && _lobbing == null) Shoot(dt, ctx);
+            if (!Climbing && !Smash(dt, ctx) && State == AIState.Attack && Fleeing <= 0 && _lobbing == null) Shoot(dt, ctx);
             Walk(dt, ctx);
             Sync(dt);
         }
@@ -509,6 +515,17 @@ namespace Deadlock.Core
             }
         }
 
+        /// <summary>Lugar pedido por quem joga e quanto tempo o pedido ainda vale.</summary>
+        private Vec3 _called;
+        private float _calledFor;
+        /// <summary>Atende ao chamado se estiver livre: quem briga, planta ou desarma continua.</summary>
+        public bool Answer(Vec3 at, float seconds)
+        {
+            if (!Alive || Engaged || State == AIState.Attack || (Orders != null && (Orders.Hold || Orders.Focus))) return false;
+            _called = at; _calledFor = seconds; _wait = 0; if (!Climbing) _path.Clear(); if (State != AIState.Patrol) Set(AIState.Patrol);
+            return true;
+        }
+
         /// <summary>Vai de ponto em ponto; destino que demora demais é trocado.</summary>
         private void Roam(float dt, AIContext ctx)
         {
@@ -517,7 +534,9 @@ namespace Deadlock.Core
             if (!Arrived) { _roamLeft -= dt; if (_roamLeft <= 0) _path.Clear(); return; }
             _wait -= dt;
             if (_wait > 0) return;
-            Vec3? p = ctx.Goal(this);
+            // Já no lugar pedido, espera um pouco e volta ao que fazia.
+            if (_calledFor > 0 && Vec3.Flat(_called, _pos) < 1.5f) { _wait = 4; _calledFor = 0; return; }
+            Vec3? p = _calledFor > 0 ? _called : ctx.Goal(this);
             if (p != null) Go(p.Value, ctx);
             _wait = Orders != null ? 0.3f : Def.Linger != null ? ctx.Rng.Range(Def.Linger[0], Def.Linger[1]) : ctx.Rng.Range(0.2f, 1);
             _roamLeft = 30;
@@ -880,8 +899,9 @@ namespace Deadlock.Core
 
         private void Go(Vec3 p, AIContext ctx, Func<int, bool> avoid = null)
         {
-            ctx.Nav.FindPath(_pos, p, _path, avoid);
-            _pathI = 1;
+            // No meio do pulo, a rota nova sai de onde ele vai pisar.
+            ctx.Nav.FindPath(Climbing ? _hopTo : _pos, p, _path, avoid);
+            _pathI = 1; _hopSeen = -1;
         }
         private float PathLength()
         {
@@ -891,11 +911,32 @@ namespace Deadlock.Core
         }
         private bool Arrived => _pathI >= _path.Count;
 
+        /// <summary>No começo de um trecho de pulo, larga o passo e vence o obstáculo. Verdadeiro enquanto durar.</summary>
+        private bool Climb(float dt, AIContext ctx)
+        {
+            if (!Climbing)
+            {
+                if (Stunned > 0 || _lobbing != null || _pathI < 1 || _pathI >= _path.Count || _hopSeen == _pathI) return false;
+                _hopSeen = _pathI; Vec3 to = _path[_pathI];
+                if (Vec3.Flat(_pos, to) > 3.2f || !ctx.Nav.Hops(_path[_pathI - 1], to, out _hopTop)) return false;
+                Climbing = true; _hopFrom = _pos; _hopTo = to; _hopK = 0; _hopTime = VaultRules.Seconds(_hopTop - _pos.Y);
+                ctx.Emit(new Vault { Id = Id, P = _pos, Seconds = _hopTime });
+            }
+            _hopK = MathF.Min(1, _hopK + dt / _hopTime);
+            _pos = VaultRules.At(_hopFrom, _hopTo, _hopTop, _hopK);
+            float dx = _hopTo.X - _hopFrom.X, dz = _hopTo.Z - _hopFrom.Z, l = Mathx.Hypot(dx, dz);
+            if (l > 0) { _dirX = dx / l; _dirZ = dz / l; Yaw += Mathx.WrapAngle(MathF.Atan2(-dx, -dz) - Yaw) * MathF.Min(1, dt * 12); }
+            _turn = 0; Crouched = true; Speed = MathF.Min(Def.WalkSpeed, l / _hopTime);
+            if (_hopK >= 1) { Climbing = Crouched = false; if (_pathI < _path.Count && Vec3.Flat(_path[_pathI], _pos) < 0.05f) _pathI++; }
+            return true;
+        }
+
         private void Walk(float dt, AIContext ctx)
         {
+            if (Climb(dt, ctx)) return;
             bool going = _pathI < _path.Count, flee = Fleeing > 0;
             Vec3 wp = going ? _path[_pathI] : default;
-            bool run = State == AIState.Chase || (State == AIState.Attack && !Crouched) || (State == AIState.Patrol && Orders != null && Orders.Run);
+            bool run = State == AIState.Chase || (State == AIState.Attack && !Crouched) || (State == AIState.Patrol && (_calledFor > 0 || (Orders != null && Orders.Run)));
             float max = flee ? Def.RunSpeed * 1.1f : State == AIState.Attack ? Def.RunSpeed * 0.62f : run ? Def.RunSpeed : State == AIState.Search ? Def.WalkSpeed * 1.4f : Def.WalkSpeed;
             float dx = 0, dz = 0, want = 0;
             if (going)

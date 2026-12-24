@@ -57,6 +57,10 @@ namespace Deadlock.Core
     public sealed class PropBreak : SimEvent { public int Prop; public Vec3 P, Dir; }
     public sealed class BeltToggle : SimEvent { public bool On; public Vec3 P; }
     public sealed class Jump : SimEvent { }
+    /// <summary>Alguém começou a vencer um obstáculo com as mãos.</summary>
+    public sealed class Vault : SimEvent { public int Id; public Vec3 P; public float Seconds; }
+    /// <summary>Alguém marcou para o time: um inimigo (Foe é o número dele) ou um lugar (Foe é -1). Crew é quantos atenderam.</summary>
+    public sealed class Called : SimEvent { public int By, Foe, Crew; public Vec3 P; }
     public sealed class Land : SimEvent { public float Speed; }
     public sealed class Pickup : SimEvent { public PickupKind Kind; public int Index; }
     public sealed class PurchaseDenied : SimEvent { public WeaponId Primary, Sidearm; public GearId Vest; }
@@ -86,6 +90,8 @@ namespace Deadlock.Core
         public bool FireTap, AimTap;
         /// <summary>Ações de um toque; a simulação consome.</summary>
         public bool Reload, Inspect, Quick, Butt;
+        /// <summary>Marcar o que está na mira para os bots aliados; um toque.</summary>
+        public bool Call;
         public SlotPick Slot;
         /// <summary>Compra pedida, pela posição na loja a partir de 1; 0 é nenhuma.</summary>
         public int Buy;

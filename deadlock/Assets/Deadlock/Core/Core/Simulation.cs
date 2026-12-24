@@ -42,6 +42,8 @@ namespace Deadlock.Core
     {
         public int Crew { get; internal set; }
         public Player Player { get; internal set; }
+        /// <summary>Segundos até poder marcar de novo.</summary>
+        internal float CallIn;
         /// <summary>Ela como alvo e como autora.</summary>
         public Me Me { get; internal set; }
         public int Kills;
@@ -260,10 +262,10 @@ namespace Deadlock.Core
             {
                 var h = Humans[i]; var input = _acts[i];
                 Trade(h, input);
-                if (h.Player.Alive) { h.Player.Update(dt, input, h.Emit); Attack(h, dt, input); }
+                if (h.Player.Alive) { h.Player.Update(dt, input, h.Emit); Attack(h, dt, input); Call(h, dt, input); }
                 // Consumidos também por quem está caído: o clique não espera o renascimento.
-                input.FireTap = input.AimTap = input.Butt = false;
-                inputs[i].FireTap = inputs[i].AimTap = inputs[i].Butt = false;
+                input.FireTap = input.AimTap = input.Butt = input.Call = false;
+                inputs[i].FireTap = inputs[i].AimTap = inputs[i].Butt = inputs[i].Call = false;
             }
             var signals = Grenades.Update(dt);
             for (int i = 0; i < signals.Count; i++) Signal(signals[i]);
@@ -300,6 +302,40 @@ namespace Deadlock.Core
         }
         /// <summary>De quem é o evento i da última entrega: -1 é de todos; -2 para baixo, de todos menos a pessoa -2 - valor.</summary>
         public int OwnerOf(int i) => i >= 0 && i < _spareOwners.Count ? _spareOwners[i] : -1;
+
+        // ------------------------------------------------ marcação para o time
+
+        /// <summary>Alcance da marca e de quem a ouve; quantos vão ao lugar, por quanto tempo, e a pausa entre marcas.</summary>
+        private const float CallReach = 150, CallHeard = 55, CallSeconds = 20, CallPause = 1;
+        private const int CallCrew = 3;
+        /// <summary>Folga da mira para marcar um inimigo: cosseno de 3 graus.</summary>
+        private const float CallAim = 0.9986f;
+
+        /// <summary>Inimigo na mira e à vista: os aliados por perto vão atrás dele. Lugar: os mais próximos correm para lá.</summary>
+        private void Call(Human h, float dt, PlayerInput input)
+        {
+            h.CallIn -= dt;
+            if (!input.Call || h.CallIn > 0) return;
+            var p = h.Player; Axes(p, out Vec3 f, out _, out _); Vec3 eye = p.Eye; Enemy foe = null; float best = CallAim;
+            foreach (var e in Enemies)
+            {
+                if (!e.Alive || e.Team == h.Me.Team) continue;
+                var chest = new Vec3(e.Pos.X, e.Pos.Y + e.BodyHeight * 0.7f, e.Pos.Z); Vec3 d = chest - eye; float l = d.Length, k = l > 0 ? Vec3.Dot(d * (1 / l), f) : 0;
+                if (l < CallReach && k > best && Phys.Clear(eye, chest, G.Sight)) { best = k; foe = e; }
+            }
+            var mates = Enemies.FindAll(e => e.Alive && e.Team == h.Me.Team && Vec3.Flat(e.Pos, p.Pos) < CallHeard);
+            Vec3 at; int crew = 0;
+            if (foe != null) { at = foe.Pos; foreach (var e in mates) { e.Hear(at, _ctx, foe); crew++; } }
+            else
+            {
+                if (!Phys.Raycast(eye, f, CallReach, G.Sight, out var hit)) return;
+                Vec3 spot = eye + f * MathF.Max(0, hit.Dist - 0.3f); int n = Nav.Nearest(spot, 3, 4); if (n < 0) return;
+                at = Nav.Point(n); mates.Sort((a, b) => Vec3.Flat(a.Pos, at).CompareTo(Vec3.Flat(b.Pos, at)));
+                foreach (var e in mates) if (crew < CallCrew && e.Answer(at, CallSeconds)) crew++;
+            }
+            h.CallIn = CallPause;
+            Emit(new Called { By = h.Me.Id, Foe = foe?.Id ?? -1, P = at, Crew = crew });
+        }
 
         // ------------------------------------------------ ataque de quem joga
 

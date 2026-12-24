@@ -513,6 +513,9 @@
 .mate.police { color: var(--police); }
 .mate.rust { color: var(--rust); }
 .mate-tip { width: 20px; height: 20px; }
+.call { position: absolute; left: 0; top: 0; width: 80px; margin-left: -40px; margin-top: -52px; align-items: center; color: var(--text); }
+.call.foe { color: #ff5a4a; }
+.call-tip { width: 30px; height: 30px; }
 .eye { position: absolute; left: 0; top: 0; width: 60px; margin-left: -30px; margin-top: -40px; align-items: center; }
 .eye-rail { width: 48px; height: 5px; --rail-dash: 6; --rail-gap: 2; }
 .post { position: absolute; left: 0; top: 0; width: 60px; margin-left: -30px; margin-top: -30px; align-items: center; }

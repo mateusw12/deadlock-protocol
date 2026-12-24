@@ -68,6 +68,9 @@ namespace Deadlock.UI
         public int InSector; public int GoalPoints; /// <summary>Tecla do mapa apertada. Caído na Conquista, o mapa abre sozinho para escolher onde voltar.</summary>
         public bool ShowMap;
 
+        /// <summary>Marca feita por quem joga; vale enquanto CallLeft, em segundos, for maior que zero.</summary>
+        public Vector3 CallAt; public bool CallFoe; public float CallLeft;
+
         public MapBlip[] Blips; public int BlipCount; public AllyMark[] Allies; public int AllyCount; public EyeMark[] Eyes; public int EyeCount;
     }
 

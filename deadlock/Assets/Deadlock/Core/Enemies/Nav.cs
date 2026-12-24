@@ -33,6 +33,12 @@ namespace Deadlock.Core
         public readonly float[] Px, Py, Pz;
         /// <summary>8 vizinhos por nó; -1 é sem ligação.</summary>
         public readonly int[] Links;
+        /// <summary>4 pulos por nó, sobre obstáculo baixo, e a altura de cada um; -1 é sem pulo.</summary>
+        private readonly int[] _hops;
+        private readonly float[] _tops;
+        /// <summary>Metros que um pulo custa na rota, além da distância, e células que ele alcança.</summary>
+        private const float HopCost = 4;
+        private const int HopReach = 5;
         /// <summary>Região conectada de cada nó; -1 é isolado da área jogável.</summary>
         private readonly int[] _region;
         public readonly int Size;
@@ -93,6 +99,8 @@ namespace Deadlock.Core
             Px = xs.ToArray(); Py = ys.ToArray(); Pz = zs.ToArray();
             Links = new int[n * 8];
             Array.Fill(Links, -1);
+            _hops = new int[n * 4]; _tops = new float[n * 4];
+            Array.Fill(_hops, -1);
             _penalty = new float[n];
             _g = new float[n]; _f = new float[n];
             _from = new int[n]; _stamp = new uint[n]; _closed = new uint[n];
@@ -127,6 +135,7 @@ namespace Deadlock.Core
             _isolated = isolated;
             Open = new int[count];
             for (int i = 0, k = 0; i < n; i++) if (!isolated[i] && _penalty[i] == 0) Open[k++] = i;
+            for (int i = 0; i < n; i++) if (!isolated[i] && _penalty[i] > 0) for (int d = 0; d < 4; d++) if (Links[i * 8 + d] < 0) Hop(phys, i, d);
         }
 
         private int CellX(double x) => (int)Math.Floor((x - _x0) / Cell);
@@ -141,6 +150,32 @@ namespace Deadlock.Core
             return -1;
         }
 
+
+        /// <summary>Liga o nó ao primeiro piso igual do outro lado, se der para pular o que há no meio.</summary>
+        private void Hop(IPhysicsWorld phys, int i, int d)
+        {
+            int cx = CellX(Px[i]), cz = CellZ(Pz[i]);
+            for (int k = 2; k <= HopReach; k++)
+            {
+                int ix = cx + DirX[d] * k, iz = cz + DirZ[d] * k;
+                if (ix < 0 || iz < 0 || ix >= Nx || iz >= Nz) return;
+                int cell = iz * Nx + ix, f = _first[cell], end = f + _count[cell];
+                for (int j = f; j < end; j++)
+                {
+                    if (_isolated[j] || MathF.Abs(Py[j] - Py[i]) > MaxStep) continue;
+                    if (VaultRules.Across(phys, Point(i), Point(j), out float top)) { _hops[i * 4 + d] = j; _tops[i * 4 + d] = top; }
+                    return;
+                }
+            }
+        }
+
+        /// <summary>O trecho da rota entre dois pontos é um pulo? Diz a altura a vencer.</summary>
+        public bool Hops(Vec3 from, Vec3 to, out float top)
+        {
+            top = 0; int a = Nearest(from, 0.5f, 0.6f), b = Nearest(to, 0.5f, 0.6f);
+            if (a >= 0 && b >= 0) for (int d = 0; d < 4; d++) if (_hops[a * 4 + d] == b) { top = _tops[a * 4 + d]; return true; }
+            return false;
+        }
 
         /// <summary>Numera as regiões conectadas para recusar rotas impossíveis sem varrer o mapa.</summary>
         private void Label()
@@ -239,11 +274,11 @@ namespace Deadlock.Core
                 }
                 if (closed[cur] == round) continue;
                 closed[cur] = round;
-                for (int d = 0; d < 8; d++)
+                for (int d = 0; d < 12; d++)
                 {
-                    int n = links[cur * 8 + d];
+                    int n = d < 8 ? links[cur * 8 + d] : _hops[cur * 4 + d - 8];
                     if (n < 0 || closed[n] == round) continue;
-                    double cost = g[cur] + (d < 4 ? Cell : Cell * 1.414) * (1 + (double)_penalty[n]) + (avoid != null && avoid(n) ? 6 : 0);
+                    double cost = g[cur] + (d < 4 ? Cell : d < 8 ? Cell * 1.414 : HopCost + Math.Abs((double)Px[n] - Px[cur]) + Math.Abs((double)Pz[n] - Pz[cur])) * (1 + (double)_penalty[n]) + (avoid != null && avoid(n) ? 6 : 0);
                     if (stamp[n] != round || cost < g[n])
                     {
                         stamp[n] = round; g[n] = (float)cost; f[n] = (float)(cost + Guess(n, tx, ty, tz)); from[n] = cur;

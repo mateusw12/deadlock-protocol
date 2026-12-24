@@ -223,6 +223,9 @@ namespace Deadlock.Audio
                     Emit(_draw, Cat.Mech, Play.Flat(0.8f));
                     break;
 
+                case Vault v when v.Id != Teams.PlayerId: Emit(_jump, Cat.Step, Play.World(V(v.P), 0.8f, 1f, 3f, 25f)); break;
+                case Called _: PlayUi(UiSound.Alert); break;
+                case Vault _:
                 case Jump _:
                     Emit(_jump, Cat.Step, Play.Flat(0.7f, Vary(0.05f)));
                     break;

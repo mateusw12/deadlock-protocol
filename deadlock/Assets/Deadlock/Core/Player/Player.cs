@@ -96,6 +96,13 @@ namespace Deadlock.Core
         private bool _jumpHeld;
         /// <summary>Tempo que resta ao pulo pedido e à margem da borda.</summary>
         private float _jumpAsk, _ledge;
+        /// <summary>Pulando um obstáculo: de onde, para onde, por que altura e quanto já andou, de 0 a 1.</summary>
+        private Vec3 _climbFrom, _climbTo;
+        private float _climbTop, _climbK, _climbTime;
+        public bool Climbing { get; private set; }
+        /// <summary>Pulou cedo demais: ainda se agarra ao obstáculo por este tempo, medido do chão de onde saiu.</summary>
+        private const float Grab = 0.45f;
+        private float _grab, _grabY;
         private Vec3 _safe;
         private readonly float _minY;
         private readonly IPhysicsWorld _phys;
@@ -168,6 +175,7 @@ namespace Deadlock.Core
 
         private void Move(float dt, PlayerInput input, Action<SimEvent> emit)
         {
+            if (Climbing) { Climb(dt); return; }
             // Agachar: só levanta se houver espaço.
             bool blocked = !input.Crouch && Crouched && !_phys.CapsuleFree(new Vec3(Pos.X, Pos.Y + PlayerRules.Stand / 2 + 0.06f, Pos.Z), PlayerRules.Stand / 2 - PlayerRules.Radius - 0.1f, PlayerRules.Radius - 0.02f, G.Solid);
             Crouched = blocked || input.Crouch;
@@ -190,9 +198,11 @@ namespace Deadlock.Core
             // Agachado o pedido se perde, para o pulo não sair sozinho ao levantar.
             _jumpAsk = Crouched ? 0 : input.Jump && !_jumpHeld ? JumpAsk : _jumpAsk - dt;
             _ledge = Grounded ? Ledge : _ledge - dt;
+            _grab = Grounded ? 0 : _grab - dt;
+            if ((_jumpAsk > 0 && Grounded || _grab > 0) && f > 0.3f && Climbs(wx, wz, Grounded ? Pos.Y : _grabY, emit)) { _jumpHeld = input.Jump; return; }
             if (_jumpAsk > 0 && _ledge > 0)
             {
-                Vel.Y = JumpSpeed;
+                Vel.Y = JumpSpeed; _grab = Grab; _grabY = Pos.Y;
                 Grounded = false;
                 _jumpAsk = _ledge = 0;
                 emit(new Jump());
@@ -240,6 +250,34 @@ namespace Deadlock.Core
                     emit(new Footstep { Player = true, P = Pos, Surface = _ground, Loud = Crouched ? 0.25f : Sprinting ? 1 : 0.6f });
                 }
             }
+        }
+
+        /// <summary>Com algo baixo à frente, o pulo vira subida.</summary>
+        private bool Climbs(float wx, float wz, float feet, Action<SimEvent> emit)
+        {
+            float l = Mathx.Hypot(wx, wz);
+            if (l < 0.1f || !VaultRules.Find(_phys, new Vec3(Pos.X, feet, Pos.Z), wx / l, wz / l, PlayerRules.MoveMask(_team), out _climbTo, out _climbTop) || _climbTop < Pos.Y) return false;
+            _climbFrom = Pos; _climbK = 0; _climbTime = VaultRules.Seconds(_climbTop - Pos.Y); Climbing = true;
+            _jumpAsk = _ledge = _grab = 0; Sprinting = false;
+            emit(new Vault { Id = Teams.PlayerId, P = Pos, Seconds = _climbTime });
+            return true;
+        }
+
+        /// <summary>O corpo vai pelo caminho já conferido, encolhido e com a arma baixa; sai andando.</summary>
+        private void Climb(float dt)
+        {
+            Crouched = true; Height += (PlayerRules.Crouch - Height) * MathF.Min(1, dt * 12);
+            Switching = MathF.Max(Switching, 0.25f);
+            _climbK = MathF.Min(1, _climbK + dt / _climbTime);
+            Vec3 next = VaultRules.At(_climbFrom, _climbTo, _climbTop, _climbK), m = next - Pos;
+            Pos = next; Grounded = false; EaseEye(dt, m, false);
+            if (_climbK >= 1)
+            {
+                float dx = _climbTo.X - _climbFrom.X, dz = _climbTo.Z - _climbFrom.Z, l = Mathx.Hypot(dx, dz);
+                Climbing = false; Vel = l > 0 ? new Vec3(dx / l * PlayerRules.Walk, 0, dz / l * PlayerRules.Walk) : Vec3.Zero;
+            }
+            else Vel = Vec3.Zero;
+            Place(PlayerRules.Crouch);
         }
 
         /// <summary>Fração do caminho até a velocidade desejada neste passo: quanto mais o rumo muda, mais firme.</summary>
@@ -445,13 +483,13 @@ namespace Deadlock.Core
             Pos = new Vec3(at.X, at.Y + 0.02f, at.Z);
             _safe = Pos;
             Vel = Vec3.Zero;
-            KickPitch = KickYaw = Pitch = Aim = Guard = Switching = _stepDist = _jumpAsk = _ledge = _eyeLag = _eyeLagVel = 0;
+            KickPitch = KickYaw = Pitch = Aim = Guard = Switching = _stepDist = _jumpAsk = _ledge = _grab = _eyeLag = _eyeLagVel = 0;
             Yaw = yaw;
             Health = Loadout.Stats.MaxHealth;
             Armor = FullArmor;
             _sinceHit = 99;
             Height = PlayerRules.Stand;
-            Crouched = Sprinting = Holding = _walked = false;
+            Crouched = Sprinting = Holding = _walked = Climbing = false;
             Grounded = true;
             foreach (var w in Slots) if (w != null) { w.Holster(); w.Ammo = w.Capacity; w.Reserve = w.MaxReserve; w.Cooldown = w.Bloom = 0; }
             Melee.Cancel();

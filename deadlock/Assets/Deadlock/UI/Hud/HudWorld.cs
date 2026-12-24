@@ -16,6 +16,7 @@ namespace Deadlock.UI
         /// <summary>Placa no mundo; fora da tela, fica presa à borda com uma seta.</summary>
         sealed class Post { public VisualElement El, Arrow; public Label Far; public bool On; public Flag Hot, Edge; }
 
+        VisualElement _call; Label _callText; bool _callOn;
         VisualElement BuildWorld()
         {
             _mapImg = Kit.Box("map-img").Ghost(); _mapImg.usageHints = UsageHints.DynamicTransform; _mapMe = new MapArrow(); _mapBox = Kit.Box("minimap", _mapImg).Ghost();
@@ -25,6 +26,7 @@ namespace Deadlock.UI
             for (int i = 0; i < _mates.Length; i++) { var n = Kit.Txt("", "mate-name"); var e = Kit.Box("mate", n, new Icon("down", "mate-tip")).Ghost(); e.usageHints = UsageHints.DynamicTransform; e.Show(false); _mates[i] = new Mate { El = e, Name = n }; marks.Add(e); }
             for (int i = 0; i < _eyes.Length; i++) { _eyeRails[i] = new Rail("eye-rail") { Smooth = true }; var e = Kit.Box("eye", new Icon("eye", "eye-icon"), _eyeRails[i]).Ghost(); e.usageHints = UsageHints.DynamicTransform; e.Show(false); _eyes[i] = e; marks.Add(e); }
             for (int i = 0; i < _posts.Length; i++) { var far = Kit.Txt("", "post-far"); var arrow = Kit.Box("post-arrow", new Icon("up")).Ghost(); var e = Kit.Box("post", arrow, Kit.Box("post-face", i == 2 ? new Icon("bomb") : (VisualElement)Kit.Txt(i == 0 ? "A" : "B")), far).Ghost(); e.usageHints = UsageHints.DynamicTransform; e.Show(false); _posts[i] = new Post { El = e, Far = far, Arrow = arrow }; marks.Add(e); }
+            _callText = Kit.Txt("", "post-far"); _call = Kit.Box("call", new Icon("down", "call-tip"), _callText).Ghost(); _call.usageHints = UsageHints.DynamicTransform; _call.Show(false); marks.Add(_call);
             BuildSectors(marks); return marks;
         }
 
@@ -38,6 +40,9 @@ namespace Deadlock.UI
         {
             _hasCam = s.Camera != null; if (_hasCam) { _vp = s.Camera.projectionMatrix * s.Camera.worldToCameraMatrix; _eye = s.Camera.transform.position; }
             if (_map) MapFrame(in s);
+
+            float cx = 0, cy = 0; bool call = _hasCam && s.CallLeft > 0 && !_warOn && Project(s.CallAt, out cx, out cy) && Mathf.Abs(cx) < 1 && Mathf.Abs(cy) < 1; if (_callOn != call) { _callOn = call; _call.Show(call); }
+            if (call) { _call.EnableInClassList("foe", s.CallFoe); _call.style.translate = new Translate((cx + 1) * 0.5f * _w, (1 - cy) * 0.5f * _h); _call.style.opacity = Mathf.Min(1, s.CallLeft); _callText.Set(Num.Metres(Vector3.Distance(s.CallAt, _eye))); }
 
             int m = 0; for (int i = 0; _hasCam && s.Allies != null && !_warOn && i < s.AllyCount && m < _mates.Length; i++)
             {

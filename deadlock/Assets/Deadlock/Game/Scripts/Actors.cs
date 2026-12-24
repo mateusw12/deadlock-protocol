@@ -65,7 +65,7 @@ namespace Deadlock.Game
             var e = a.Who; var act = _sim.Bomb?.Rules.Action; int? me = act.HasValue ? _sim.Bomb.MemberOf(e.Id) : null;
             a.Rig.Drive(new MoveState
             {
-                Velocity = Map.P(new Vec3(e.Vel.X, 0, e.Vel.Z)), Yaw = Map.Yaw(e.Yaw), Pitch = Map.Pitch(e.AimPitch), Crouched = e.Crouched, Grounded = true, Aiming = e.State == AIState.Attack || e.State == AIState.Chase || e.State == AIState.Alert || e.Firing > 0,
+                Velocity = Map.P(new Vec3(e.Vel.X, 0, e.Vel.Z)), Yaw = Map.Yaw(e.Yaw), Pitch = Map.Pitch(e.AimPitch), Crouched = e.Crouched, Grounded = !e.Climbing, Aiming = e.State == AIState.Attack || e.State == AIState.Chase || e.State == AIState.Alert || e.Firing > 0,
                 Guard = e.Gear.Guard, Daze = Mathf.Clamp01(Mathf.Max(e.Reel, e.Stunned > 0 ? 0.6f : 0)), Working = act.HasValue && me == act.Value.By,
             });
         }

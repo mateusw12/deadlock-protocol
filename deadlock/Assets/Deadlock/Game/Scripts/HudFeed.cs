@@ -41,6 +41,9 @@ namespace Deadlock.Game
                 case PlayerHit e: _hud.Damage(Map.E(e.From)); break;
                 case Shocked e: _hud.Shock(e.Strength); break;
                 case Kill e: Killed(e); break;
+                case Called e when e.By == Teams.PlayerId:
+                    _s.CallAt = Map.E(e.P) + Vector3.up * (e.Foe >= 0 ? 2 : 0.4f); _s.CallFoe = e.Foe >= 0; _s.CallLeft = e.Foe >= 0 ? 4 : 8;
+                    _hud.Note(e.Foe >= 0 ? "Inimigo marcado" : e.Crew == 0 ? "Ninguém livre por perto" : e.Crew == 1 ? "1 aliado a caminho" : e.Crew + " aliados a caminho"); break;
                 case Pickup e when e.Index >= 0: _hud.Note(e.Kind == PickupKind.Ammo ? "Munição" : e.Kind == PickupKind.Armor ? "Colete" : "Kit médico"); break;
                 case Pickup e when e.Index < 0 && Play == null: _hud.Note("Pente de emergência"); break;
                 case LastMinute _: _hud.Banner("Último minuto", null, 2.4f); break;
@@ -167,7 +170,7 @@ namespace Deadlock.Game
         /// <summary>Nomes sobre os aliados, olhos de quem desconfia e pontos do mapa. Inimigo só aparece no mapa enquanto um dos nossos o vê.</summary>
         private void Marks(float dt, Player p, Enemy watched)
         {
-            int blips = 0, allies = 0, eyes = 0; bool solo = _mode == PlayMode.FreeForAll;
+            _s.CallLeft = Mathf.Max(0, _s.CallLeft - dt); int blips = 0, allies = 0, eyes = 0; bool solo = _mode == PlayMode.FreeForAll;
             foreach (var e in Sim.Enemies)
             {
                 if (e.Alive && !solo && e.Team == 0 && e.Target is Enemy t && e.SeesTarget && t.Id < _seen.Length) _seen[t.Id] = 0.6f;

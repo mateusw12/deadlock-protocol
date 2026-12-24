@@ -163,7 +163,8 @@ namespace Deadlock.Core.Tests
 
         /// <summary>Partidas inteiras só de bots. O equilíbrio fino foi medido em centenas de rodadas; aqui só se pega o que quebrar feio.</summary>
         // No cenário 2 a defesa vence perto de 4 em cada 5 rodadas, com ou sem coronhada: há semente em que o ataque passa em branco (11).
-        [TestCase(0, 11)] [TestCase(0, 14)] [TestCase(2, 12)] [TestCase(2, 14)]
+        // No cenário 0 o ataque vence perto de 6 em cada 10, com ou sem o pulo dos bots, e há semente em que a defesa passa em branco (11 com pulo, 25 sem).
+        [TestCase(0, 21)] [TestCase(0, 14)] [TestCase(2, 12)] [TestCase(2, 14)]
         public void PartidaSoDeBotsVaiAteOFimComVitoriasDosDoisLados(int level, int seed)
         {
             var arena = ArenaRules.Get(Levels.Get(level).Id);
@@ -184,7 +185,7 @@ namespace Deadlock.Core.Tests
                 if (i % 30 != 0) continue;
                 foreach (var e in sim.Enemies)
                 {
-                    if (!e.Alive) continue;
+                    if (!e.Alive || e.Climbing) continue;
                     if (sim.Nav.Nearest(e.Pos.X, e.Pos.Y, e.Pos.Z, 0.5f, 0.7f) >= 0) astray.Remove(e.Id); else if (astray.Contains(e.Id)) off++; else astray.Add(e.Id);
                     // Preso é ter para onde ir e não sair do lugar, sem adversário à vista.
                     Vec3? goal = rules.Phase == Phase.Live || rules.Phase == Phase.Planted ? sim.Bomb.Goal(e) : null;

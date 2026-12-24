@@ -106,6 +106,15 @@
           "initialStateCheck": false
         },
         {
+          "name": "Call",
+          "type": "Button",
+          "id": "cab1555d-d42d-51ff-b36b-0b3f704daacf",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
           "name": "Inspect",
           "type": "Button",
           "id": "3bb9a6a5-0cc6-5640-9476-a39de567f11e",
@@ -628,6 +637,39 @@
           "processors": "",
           "groups": "Controle",
           "action": "Map",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "1fcfee28-d27d-5810-b6db-f1ac3ad74864",
+          "path": "<Keyboard>/z",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Call",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "c34b092c-b7c3-529c-aa73-5ceb97eda820",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Call",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "bdb5fadb-e62a-5759-b48c-04a498ce49cf",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Call",
           "isComposite": false,
           "isPartOfComposite": false
         },
