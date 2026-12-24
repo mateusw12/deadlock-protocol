@@ -94,18 +94,23 @@ namespace Deadlock.Core
         /// <summary>Lugares para nascer dentro da base, sorteados e afastados entre si.</summary>
         public static List<Vec3> BaseSpots(NavGrid nav, Rng rng, Area at, int count)
         {
-            List<Vec3> free = FloorOf(nav, at), spots = new List<Vec3>(count);
-            while (spots.Count < count && free.Count > 0)
+            List<Vec3> floor = FloorOf(nav, at), spots = new List<Vec3>(count);
+            // Um sorteio infeliz deixa vãos grandes e não cabe todo mundo: sorteia de novo. Só a base pequena de verdade esgota as tentativas.
+            for (int attempt = 0; attempt < 40; attempt++)
             {
-                int i = rng.Int(0, free.Count - 1);
-                Vec3 p = free[i];
-                free.RemoveAt(i);
-                bool ok = true;
-                foreach (Vec3 q in spots) if (Vec3.Flat(p, q) < Apart) { ok = false; break; }
-                if (ok) spots.Add(p);
+                var free = new List<Vec3>(floor); spots.Clear();
+                while (spots.Count < count && free.Count > 0)
+                {
+                    int i = rng.Int(0, free.Count - 1);
+                    Vec3 p = free[i];
+                    free.RemoveAt(i);
+                    bool ok = true;
+                    foreach (Vec3 q in spots) if (Vec3.Flat(p, q) < Apart) { ok = false; break; }
+                    if (ok) spots.Add(p);
+                }
+                if (spots.Count == count) return spots;
             }
-            if (spots.Count < count) throw new InvalidOperationException($"Base pequena demais: {spots.Count} de {count} lugares");
-            return spots;
+            throw new InvalidOperationException($"Base pequena demais: {spots.Count} de {count} lugares");
         }
     }
 }

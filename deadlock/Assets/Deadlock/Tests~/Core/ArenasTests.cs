@@ -42,6 +42,13 @@ namespace Deadlock.Core.Tests
             }
         }
 
+        /// <summary>Em 8x8, um sorteio ruim em cada vinte não cabia na base e derrubava a partida.</summary>
+        [TestCaseSource(nameof(Ids))] public void CadaBaseComportaOitoEmQualquerSorteio(string id)
+        {
+            Arena arena = ArenaRules.Get(id); NavGrid nav = World(id).Nav;
+            foreach (Side side in Sides) for (int seed = 1; seed <= 300; seed++) Assert.That(ArenaRules.BaseSpots(nav, new Rng(seed), arena.Bases[side], 8), Has.Count.EqualTo(8));
+        }
+
         [TestCaseSource(nameof(Ids))] public void PontosTemChaoLivreEFicamLonge(string id)
         {
             Arena arena = ArenaRules.Get(id); NavGrid nav = World(id).Nav;
