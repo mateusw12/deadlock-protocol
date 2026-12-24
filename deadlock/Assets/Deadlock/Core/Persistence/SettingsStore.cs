@@ -26,6 +26,8 @@ namespace Deadlock.Core
             int I(string key, int now) => d.Number(key, out double v) ? (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, Math.Floor(v))) : now;
             if (Names.TryParse(d.Text("quality"), out QualityTier quality)) s.Quality = quality;
             if (Names.TryParse(d.Text("mode"), out PerfMode mode)) s.Mode = mode;
+            if (Names.TryParse(d.Text("detail"), out DetailLevel detail)) s.Detail = detail;
+            s.Shadows = B("shadows", s.Shadows); s.Reflections = B("reflections", s.Reflections);
             if (Names.TryParse(d.Text("language"), out Language language)) s.Language = language;
             s.FpsLimit = I("fpsLimit", s.FpsLimit); s.VSync = B("vSync", s.VSync);
             s.Resolution = F("resolution", s.Resolution); s.AutoResolution = B("autoResolution", s.AutoResolution);
@@ -46,6 +48,7 @@ namespace Deadlock.Core
             s.Version = SettingsVersion;
             if (!Enum.IsDefined(typeof(QualityTier), s.Quality)) s.Quality = d.Quality;
             if (!Enum.IsDefined(typeof(PerfMode), s.Mode)) s.Mode = d.Mode;
+            if (!Enum.IsDefined(typeof(DetailLevel), s.Detail)) s.Detail = d.Detail;
             if (!Enum.IsDefined(typeof(Language), s.Language)) s.Language = d.Language;
             s.FpsLimit = s.FpsLimit <= 0 ? 0 : Math.Max(MinFpsLimit, Math.Min(MaxFpsLimit, s.FpsLimit));
             s.Resolution = In(s.Resolution, MinResolution, MaxResolution, d.Resolution);
@@ -62,6 +65,7 @@ namespace Deadlock.Core
         {
             ["version"] = SettingsVersion, ["quality"] = Names.Of(s.Quality), ["mode"] = Names.Of(s.Mode), ["fpsLimit"] = s.FpsLimit, ["vSync"] = s.VSync,
             ["resolution"] = s.Resolution, ["autoResolution"] = s.AutoResolution, ["width"] = s.Width, ["height"] = s.Height, ["fullscreen"] = s.Fullscreen,
+            ["detail"] = Names.Of(s.Detail), ["shadows"] = s.Shadows, ["reflections"] = s.Reflections,
             ["reduceEffects"] = s.ReduceEffects, ["blood"] = s.Blood, ["fov"] = s.Fov, ["sensitivity"] = s.Sensitivity, ["invertY"] = s.InvertY,
             ["volMaster"] = s.VolMaster, ["volSfx"] = s.VolSfx, ["volAmbience"] = s.VolAmbience, ["volUi"] = s.VolUi, ["volMusic"] = s.VolMusic,
             ["subtitles"] = s.Subtitles, ["minimap"] = s.Minimap, ["showFps"] = s.ShowFps, ["language"] = Names.Of(s.Language), ["bindings"] = s.Bindings,

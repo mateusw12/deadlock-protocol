@@ -142,7 +142,7 @@ namespace Deadlock.Render
         private void LateUpdate()
         {
             float dt = Time.deltaTime; if (view == null) view = Camera.main; if (sky == null || air.Sun == null) return;
-            if (step < 1) { step = Mathf.Min(1, step + dt / span); now = Look.Lerp(from, to, Mathf.SmoothStep(0, 1, step)); mirrorAge += dt; if (step >= 1 || mirrorAge > 2.5f) Reflect(); }
+            if (step < 1) { step = Mathf.Min(1, step + dt / span); now = Look.Lerp(from, to, Mathf.SmoothStep(0, 1, step)); mirrorAge += dt; if (step >= 1 || mirrorAge > 2.5f && RenderQuality.Reflections) Reflect(); }
             else if (mirror.texture == null && (mirrorAge += dt) > 1) Reflect();
             // Molha em segundos, seca em minutos.
             Wet = Mathf.MoveTowards(Wet, now.Wet, dt * (now.Wet > Wet ? 0.015f + 0.07f * now.Rain : 0.008f));
@@ -188,7 +188,7 @@ namespace Deadlock.Render
             flash.enabled = z > 0.01f; flash.intensity = z * 1.6f;
             sky.SetFloat(ExposureId, air.SkyExposure * now.Sky); sky.SetFloat(CloudId, now.Cloud); sky.SetFloat(HazeId, now.Haze);
             float amb = now.Ambient + z * 0.6f; float tint = now.Cloud * 0.7f; Color up = Flat(air.Up, tint) * amb, side = Flat(air.Side, tint) * amb, down = Flat(air.Down, tint) * amb;
-            RenderSettings.ambientSkyColor = up.gamma; RenderSettings.ambientEquatorColor = side.gamma; RenderSettings.ambientGroundColor = down.gamma; RenderSettings.reflectionIntensity = 1;
+            RenderSettings.ambientSkyColor = up.gamma; RenderSettings.ambientEquatorColor = side.gamma; RenderSettings.ambientGroundColor = down.gamma; mirror.intensity = RenderSettings.reflectionIntensity = RenderQuality.Reflections ? 1 : 0.25f; // zerar deixaria os metais pretos
             // A cor da neblina acompanha a luz do nublado: a mesma do horizonte.
             float level = Mathf.Max(0.02f, Lum(air.Fog.linear)); RenderSettings.fogColor = (Color.Lerp(air.Fog.linear, Grey.linear * (level / Lum(Grey.linear)), now.Mix) * (now.Sky * (1 + z))).gamma;
             RenderSettings.fogStartDistance = air.FogNear * now.Near; RenderSettings.fogEndDistance = air.FogFar * now.Far;

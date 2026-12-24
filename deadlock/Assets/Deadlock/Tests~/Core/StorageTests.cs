@@ -30,7 +30,7 @@ namespace Deadlock.Core.Tests
         {
             var s = new GameSettings
             {
-                Quality = QualityTier.Ultra, Mode = PerfMode.Performance, FpsLimit = 144, VSync = true, Resolution = 0.85f, AutoResolution = false, Width = 1920, Height = 1080, Fullscreen = false, ReduceEffects = true, Blood = false,
+                Quality = QualityTier.Ultra, Mode = PerfMode.Performance, FpsLimit = 144, VSync = true, Resolution = 0.85f, AutoResolution = false, Width = 1920, Height = 1080, Fullscreen = false, Detail = DetailLevel.High, Shadows = false, Reflections = false, ReduceEffects = true, Blood = false,
                 Fov = 92.5f, Sensitivity = 1.37f, InvertY = true, VolMaster = 0.1f, VolSfx = 0.2f, VolAmbience = 0.3f, VolUi = 0.4f, VolMusic = 0.55f, Subtitles = true, Minimap = false, ShowFps = true, Language = Language.En, Bindings = "{\"bindings\":[]}",
             };
             var store = new Memory();

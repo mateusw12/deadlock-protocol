@@ -91,10 +91,10 @@ namespace Deadlock.Render
             if (live == null || liveTier != t.Id) Swap(t);
             QualitySettings.globalTextureMipmapLimit = t.MipLimit; QualitySettings.realtimeReflectionProbes = true; // o céu refletido do Weather
             QualitySettings.streamingMipmapsActive = true; QualitySettings.streamingMipmapsMemoryBudget = t.TextureMb;
-            QualitySettings.lodBias = t.LodBias; QualitySettings.skinWeights = t.BoneWeights == 2 ? SkinWeights.TwoBones : SkinWeights.FourBones;
+            QualitySettings.lodBias = t.LodBias * (s.Detail == DetailLevel.Low ? 0.6f : s.Detail == DetailLevel.High ? 1.5f : 1f); QualitySettings.skinWeights = t.BoneWeights == 2 ? SkinWeights.TwoBones : SkinWeights.FourBones;
             QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; Texture.SetGlobalAnisotropicFilteringLimits(t.Aniso, t.Aniso);
             Keyword("DL_MED", t.Id == QualityTier.Medium); Keyword("DL_HIGH", t.Id >= QualityTier.High);
-            RenderQuality.Set(t, s.ReduceEffects, s.Blood);
+            RenderQuality.Set(t, s.ReduceEffects, s.Blood, s.Reflections);
             foreach (var c in cameras) if (c != null) Dress(c);
             Pace(); Look();
             // Mexer no volume com o jogo pausado não refaz a busca pela resolução.
@@ -167,7 +167,7 @@ namespace Deadlock.Render
             offered.Clear();
             if (RenderQuality.Tier.Ao) offered.Add(Cut.Ao);
             if (RenderQuality.Tier.Bloom && !settings.ReduceEffects) offered.Add(Cut.Bloom);
-            offered.Add(Cut.Shadows);
+            if (settings.Shadows) offered.Add(Cut.Shadows);
             Governor.Reset(settings.AutoResolution, offered.ToArray(), keepScale, GoalOf(settings, Hz));
             Scale(); Cuts();
         }
@@ -191,7 +191,7 @@ namespace Deadlock.Render
             SetAo(!Governor.Has(Cut.Ao));
             if (bloom != null) bloom.active = RenderQuality.Tier.Bloom && !Governor.Has(Cut.Bloom);
             // Menos objetos na sombra; o mapa e as cascatas não mudam, para não refazer alvo nem trocar de variante.
-            if (live != null) live.shadowDistance = RenderQuality.Tier.ShadowDistance * (Governor.Has(Cut.Shadows) ? 0.55f : 1f);
+            if (live != null) live.shadowDistance = !settings.Shadows ? 0 : RenderQuality.Tier.ShadowDistance * (Governor.Has(Cut.Shadows) ? 0.55f : 1f);
         }
 
         private void SetAo(bool on)

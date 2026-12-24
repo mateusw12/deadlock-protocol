@@ -10,16 +10,18 @@ namespace Deadlock.Render
         public static TierDef Tier { get; private set; } = TierDef.Of(QualityTier.Medium);
         public static bool Reduce { get; private set; }
         public static bool Blood { get; private set; } = true;
+        /// <summary>Reflexo do céu em metal, vidro e água.</summary>
+        public static bool Reflections { get; private set; } = true;
         public static event Action Changed;
 
-        internal static void Set(TierDef tier, bool reduce, bool blood)
+        internal static void Set(TierDef tier, bool reduce, bool blood, bool reflections)
         {
-            bool same = Tier == tier && Reduce == reduce && Blood == blood;
-            Tier = tier; Reduce = reduce; Blood = blood;
+            bool same = Tier == tier && Reduce == reduce && Blood == blood && Reflections == reflections;
+            Tier = tier; Reduce = reduce; Blood = blood; Reflections = reflections;
             if (!same) Changed?.Invoke();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Clear() { Tier = TierDef.Of(QualityTier.Medium); Reduce = false; Blood = true; Changed = null; }
+        private static void Clear() { Tier = TierDef.Of(QualityTier.Medium); Reduce = false; Blood = true; Reflections = true; Changed = null; }
     }
 }

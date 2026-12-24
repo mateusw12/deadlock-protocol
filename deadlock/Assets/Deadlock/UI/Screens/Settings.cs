@@ -68,8 +68,9 @@ namespace Deadlock.UI
             Head("set.screen"); var sizes = new List<ScreenMode> { default }; sizes.AddRange(v.Modes); int at = Mathf.Max(0, sizes.FindIndex(m => m.Width == S.Width && m.Height == S.Height));
             Line("size", new Stepper(sizes.Select(m => m.Width == 0 ? Text.Get("set.size.native") : m.Width + " × " + m.Height).ToArray(), at, i => Ui.Change(s => { s.Width = sizes[i].Width; s.Height = sizes[i].Height; })));
             Toggle("fullscreen", s => s.Fullscreen, (s, b) => s.Fullscreen = b); Slide("scale", 0.5f, 1, 0.05f, S.Resolution, Num.Pct, (s, x) => s.Resolution = x, false); Toggle("auto", s => s.AutoResolution, (s, b) => s.AutoResolution = b);
-            Head("set.image"); Slide("fov", 60, 100, 1, S.Fov, x => Mathf.RoundToInt(x) + "°", (s, x) => s.Fov = x); Toggle("reduce", s => s.ReduceEffects, (s, b) => s.ReduceEffects = b); Toggle("blood", s => s.Blood, (s, b) => s.Blood = b); Toggle("fps", s => s.ShowFps, (s, b) => s.ShowFps = b);
+            Head("set.image"); Slide("fov", 60, 100, 1, S.Fov, x => Mathf.RoundToInt(x) + "°", (s, x) => s.Fov = x); Details(); Toggle("shadows", s => s.Shadows, (s, b) => s.Shadows = b); Toggle("reflections", s => s.Reflections, (s, b) => s.Reflections = b); Toggle("reduce", s => s.ReduceEffects, (s, b) => s.ReduceEffects = b); Toggle("blood", s => s.Blood, (s, b) => s.Blood = b); Toggle("fps", s => s.ShowFps, (s, b) => s.ShowFps = b);
         }
+        void Details() => Line("detail", new Stepper(new[] { "low", "normal", "high" }.Select(k => Text.Get("set.detail." + k)).ToArray(), (int)S.Detail, i => Ui.Change(s => s.Detail = (DetailLevel)i)));
         static string Gb(int tier) => Num.Dec(Memory[tier], tier == 0 ? 2 : 1);
         /// <summary>Quanto o nível usa da memória da placa; sem a placa conhecida, a barra vale 4 GB.</summary>
         void Fill(int tier)

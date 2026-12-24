@@ -4,6 +4,8 @@ namespace Deadlock.Core
     public enum QualityTier { Low, Medium, High, Ultra }
     /// <summary>Quality trava em 60 FPS e prioriza imagem estável. Performance solta o limite e deixa a resolução cair para manter a taxa.</summary>
     public enum PerfMode { Quality, Performance }
+    /// <summary>A que distância os objetos perdem detalhe, por cima do que o nível gráfico já define.</summary>
+    public enum DetailLevel { Low, Normal, High }
     public enum Language { Pt, En }
 
     /// <summary>Configurações do jogador. Só dados: gravar, ler e validar fica no Core; aplicar, em Render, Audio e Game.</summary>
@@ -19,6 +21,7 @@ namespace Deadlock.Core
         public float Resolution = 1f;
         public bool AutoResolution = true;
         public int Width, Height; public bool Fullscreen = true;
+        public DetailLevel Detail = DetailLevel.Normal; public bool Shadows = true, Reflections = true;
         /// <summary>Menos clarões, tremor e raios.</summary>
         public bool ReduceEffects; public bool Blood = true;
         public float Fov = 75f, Sensitivity = 1f; public bool InvertY;
