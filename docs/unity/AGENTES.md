@@ -31,7 +31,7 @@ Só entra conteúdo **CC0** ou próprio. CC-BY apenas sem alternativa, com créd
 |---|---|---|
 | `Contracts` | Deadlock.Contracts | Tipos compartilhados: ids, eventos, fase, física, configurações. Namespace `Deadlock.Core` |
 | `Characters` | Deadlock.Characters | Soldados, esqueleto e animação |
-| `Core~` | Deadlock.Core | Regras e simulação, **sem UnityEngine**. O `~` esconde do Editor até a integração |
+| `Core` | Deadlock.Core | Regras e simulação, **sem UnityEngine**. |
 | `Tests~/Core` | testes NUnit das regras | |
 | `Art` | Deadlock.Art | Modelos, texturas, materiais e `ArtLibrary` |
 | `Render` | Deadlock.Render | Qualidade gráfica, shaders, efeitos visuais |
@@ -48,7 +48,7 @@ O Core usa o sistema da web: metros, Y para cima, mão direita, yaw 0 olha para 
 
 As frentes portam arquivos que dependem uns dos outros **ao mesmo tempo**. Funciona porque a tradução é mecânica: você sabe o nome do que o outro vai escrever.
 
-1. `src/<pasta>/<arquivo>.ts` vira `Core~/<Pasta>/<Arquivo>.cs`, com a pasta e o arquivo em PascalCase. Namespace único: `Deadlock.Core`.
+1. `src/<pasta>/<arquivo>.ts` vira `Core/<Pasta>/<Arquivo>.cs`, com a pasta e o arquivo em PascalCase. Namespace único: `Deadlock.Core`.
 2. Classe exportada mantém o nome. Membro público vira PascalCase: `player.kickPitch` é `player.KickPitch`; campo mutável por fora é campo ou propriedade com `set`.
 3. Função e constante de módulo vão para `public static class <Arquivo>Rules` (`damage.ts` é `DamageRules.ApplyDamage`, `DamageRules.ArmorAbsorb`; `bomb/rules.ts` é `BombRules`, `bomb/config.ts` é `BombConfigRules`, `match/config.ts` é `MatchConfigRules`, `levels/index.ts` é `Levels`, `bomb/arenas.ts` é `ArenaRules`).
 4. Tabela exportada (`WEAPONS`, `ENEMIES`, `GEAR`, `GRENADES`, `UPGRADES`, `MATERIALS`) vira classe estática no plural (`Weapons`, `Enemies`, `Gears`, `Grenades`, `Upgrades`, `Materials`) com `Get(id)` e `All`, na ordem do original. Definição é `WeaponDef`, `EnemyDef`, `GearDef`, `GrenadeDef`, `UpgradeDef`, `MaterialDef`.
@@ -57,7 +57,7 @@ As frentes portam arquivos que dependem uns dos outros **ao mesmo tempo**. Funci
 7. `number` é `float`; contador e índice é `int`. `Rng.Next()` é `double` e tem a mesma sequência da web: **mantenha a ordem e a quantidade de sorteios**.
 8. Evento: `emit({ type: 'dry' })` é `emit(new DryFire())`, com `Action<SimEvent>`. Mapa completo em `Contracts/Events.cs`.
 9. Tipo que implementa `TargetView` implementa `ITargetView`. Física só por `IPhysicsWorld`; máscara é o conjunto de grupos (`G.Sight`), sem os bits de membro do Rapier.
-10. C# 9, netstandard2.1. Nada de `UnityEngine`, `System.IO` ou relógio real no Core; gravação é por `ISaveStore { string Read(string key); void Write(string key, string json); }` (frente Regras). JSON: leitor e escritor próprios e pequenos em `Core~/Persistence/Json.cs`.
+10. C# 9, netstandard2.1. Nada de `UnityEngine`, `System.IO` ou relógio real no Core; gravação é por `ISaveStore { string Read(string key); void Write(string key, string json); }` (frente Regras). JSON: leitor e escritor próprios e pequenos em `Core/Persistence/Json.cs`.
 11. Sem alocação por passo onde der para evitar: nada de LINQ em caminho quente.
 12. Porte o teste junto (`tests/x.test.ts` vira `Tests~/Core/XTests.cs`), com os **mesmos valores esperados**. Teste que falha por diferença de motor físico: explique e ajuste a tolerância, nunca o sentido.
 

@@ -6,8 +6,7 @@
     <Nullable>disable</Nullable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <CoreDir Condition="Exists('../../../unity/Assets/Deadlock/Core')">../../../unity/Assets/Deadlock/Core</CoreDir>
-    <CoreDir Condition="'$(CoreDir)' == ''">../../../unity/Assets/Deadlock/Core~</CoreDir>
+    <CoreDir>../../../unity/Assets/Deadlock/Core</CoreDir>
   </PropertyGroup>
   <ItemGroup><Compile Include="$(CoreDir)/**/*.cs" /><Compile Include="../../../unity/Assets/Deadlock/Contracts/**/*.cs" /></ItemGroup>
 </Project>

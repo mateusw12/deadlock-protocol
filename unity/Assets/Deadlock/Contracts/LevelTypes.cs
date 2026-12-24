@@ -18,6 +18,8 @@ namespace Deadlock.Core
         public string Mat; public int Tint = 0xffffff;
         public SolidCollider Collider = SolidCollider.World;
         public bool Visible = true, Unlit, CastShadow = true;
+        /// <summary>Posição em LevelDef.Models do modelo que aparece no lugar desta peça; -1 é nenhum. Ela continua colidindo.</summary>
+        public int Model = -1;
         public Solid Clone() => (Solid)MemberwiseClone();
     }
 
@@ -59,6 +61,8 @@ namespace Deadlock.Core
     {
         public int Index; public string Id, Name, Place, Briefing; public Vec3 BoundsMin, BoundsMax; public LevelEnv Env = new LevelEnv();
         public List<Solid> Solids = new List<Solid>(); public List<PropInstance> Props = new List<PropInstance>();
+        /// <summary>Modelos só de aparência, no lugar de peças de Solids.</summary>
+        public List<PropInstance> Models = new List<PropInstance>();
         public List<LevelLight> Lights = new List<LevelLight>(); public List<LightShaft> Shafts = new List<LightShaft>();
         public List<PickupDef> Pickups = new List<PickupDef>(); public FixtureDefs Fixtures = new FixtureDefs();
         public Vec3 StartP; public float StartYaw; public Difficulty Difficulty = new Difficulty();

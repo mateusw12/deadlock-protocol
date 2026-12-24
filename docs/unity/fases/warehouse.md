@@ -1,7 +1,7 @@
 # Galpão 12
 
 Planta: `warehouse.svg`, gerada da fase real com `ARENA_SVG=1 tools/unity/check.sh test ArenaLayout`.
-Código: `Core~/Levels/Arenas/Warehouse.cs`.
+Código: `Core/Levels/Arenas/Warehouse.cs`.
 
 ## Ideia
 
