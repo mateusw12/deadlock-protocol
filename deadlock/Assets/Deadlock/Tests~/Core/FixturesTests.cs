@@ -206,5 +206,27 @@ namespace Deadlock.Core.Tests
                 Assert.That(f.Doors.Count, Is.GreaterThan(0), $"portas {i}"); Assert.That(f.Panes.Count, Is.GreaterThan(0), $"vidros {i}");
             }
         }
+
+        [Test]
+        public void CaixaLeveSeDesfazComTirosETamborNao()
+        {
+            foreach (var (id, breaks) in new[] { ("cardboard_box_01", true), ("wooden_crate_01", true), ("old_tyre", false) })
+            {
+                var a = new TestArena(build: Box(id)); var f = a.Sim.Fixtures; int prop = f.Loose[0].Prop, shots = 0;
+                while (shots < 12 && f.LooseOf(prop) != null) { shots++; var p = a.Sim.Phys.GetPose(f.LooseOf(prop).Body).Pos; f.Shot(p + new Vec3(0, 0, 2), new Vec3(0, 0, -1), 10, G.PlayerShot, out _, 30, default); a.Run(0.05); }
+                Assert.That(f.LooseOf(prop) == null, Is.EqualTo(breaks), id);
+                Assert.That(a.Of<PropBreak>().Count, Is.EqualTo(breaks ? 1 : 0), id);
+                if (breaks) Assert.That(shots, Is.InRange(2, 5), id);
+            }
+        }
+
+        [Test]
+        public void ExplosaoDesfazOQueEstaPerto()
+        {
+            var a = new TestArena(build: b => { b.Prop("cardboard_box_01", 0, 0, -4); b.Prop("cardboard_box_01", 14, 0, -4); });
+            a.Sim.Fixtures.Blast(new Vec3(0.5f, 0.2f, -4), default); a.Run(0.1);
+            Assert.That(a.Of<PropBreak>().Select(e => e.Prop), Is.EqualTo(new[] { 0 }));
+            Assert.That(a.Sim.Fixtures.LooseOf(1), Is.Not.Null);
+        }
     }
 }

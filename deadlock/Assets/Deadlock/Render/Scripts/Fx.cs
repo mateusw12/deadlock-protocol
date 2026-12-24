@@ -305,7 +305,25 @@ namespace Deadlock.Render
                 float u = R(-0.5f, 0.5f), v = R(-0.5f, 0.5f), near = Mathf.Exp(-4 * (u * u + v * v)), z = Mathf.Lerp(0.02f, 0.13f, Random.value * Random.value);
                 shards.Emit(center + right * u + up * v, dir * R(0.4f, 4.5f) * near + Ball(0.8f), Vector3.one * z, tint * R(0.7f, 1.2f), R(3, 6), floor);
             }
+            // Placas finas caem quase no lugar, com atraso; pó de vidro sai junto da bala.
+            var face = Vector3.Cross(right, up).normalized; if (Vector3.Dot(face, dir) < 0) face = -face; var turn = face.sqrMagnitude > 0.1f ? Quaternion.LookRotation(face) : Quaternion.identity;
+            for (int i = Mathf.Min(26, N(9 * Mathf.Sqrt(Mathf.Max(0.2f, area)))); i > 0; i--)
+                shards.Emit(center + right * R(-0.45f, 0.45f) + up * R(-0.35f, 0.48f), face * R(0.1f, 0.7f) + Vector3.up * R(-0.2f, 0.5f), turn * new Vector3(R(0.07f, 0.2f), R(0.1f, 0.28f), 0.012f), tint * R(0.9f, 1.4f), R(4, 7), floor);
+            for (int i = N(30); i > 0; i--) shards.Emit(center + right * R(-0.15f, 0.15f) + up * R(-0.15f, 0.15f), dir * R(2, 7) + Ball(1.8f), Vector3.one * R(0.004f, 0.012f), tint * 1.6f, R(0.8f, 1.8f), floor);
             for (int i = N(8); i > 0; i--) Puff(puff, center + right * R(-0.4f, 0.4f) + up * R(-0.4f, 0.4f), dir * R(0.3f, 1.2f), R(0.6f, 1.1f), R(0.5f, 0.9f), new Color(0.82f, 0.87f, 0.9f), 0.07f);
+        }
+
+        /// <summary>Objeto solto que se desfez: ripas, cacos ou retalhos na cor dele, do tamanho dele.</summary>
+        public void Break(Vector3 p, Quaternion turn, Vector3 size, Vector3 dir, SurfaceKind of, Color tint)
+        {
+            float floor = FloorUnder(p), big = Mathf.Clamp(Mathf.Max(size.x, Mathf.Max(size.y, size.z)), 0.2f, 1.2f); var dye = tint.linear; var pool = of == SurfaceKind.Glass ? shards : chips;
+            for (int i = N(16 + 14 * big); i > 0; i--)
+            {
+                var at = p + turn * new Vector3(R(-0.5f, 0.5f) * size.x, R(-0.5f, 0.5f) * size.y, R(-0.5f, 0.5f) * size.z); float z = R(0.03f, 0.1f) * big;
+                var shape = of == SurfaceKind.Wood ? new Vector3(z * 0.5f, z * 0.3f, z * R(2.5f, 5)) : of == SurfaceKind.Glass ? new Vector3(z, z * R(0.6f, 1.1f), z * 0.25f) : new Vector3(z * 1.4f, z * 0.12f, z * 1.1f);
+                pool.Emit(at, dir * R(0.5f, 3) + (at - p) * R(1, 4) + Ball(0.8f) + Vector3.up * R(0.4f, 1.8f), shape, dye * R(0.6f, 1.15f), R(4, 7), floor);
+            }
+            for (int i = N(5); i > 0; i--) Puff(puff, p + Ball(0.2f * big), dir * R(0.2f, 0.9f) + Vector3.up * 0.3f, R(0.6f, 1.2f), R(0.6f, 1) * big, Color.Lerp(tint, new Color(0.7f, 0.68f, 0.64f), 0.6f), 0.28f);
         }
 
         // ---------------------------------------------------------------- corpo

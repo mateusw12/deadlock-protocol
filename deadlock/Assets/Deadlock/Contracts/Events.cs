@@ -53,6 +53,8 @@ namespace Deadlock.Core
     public sealed class LampHit : SimEvent { public int Prop; public Vec3 P, Dir; public bool Broke; }
     public sealed class PropLand : SimEvent { public Vec3 P; public float Speed; public bool Metal; }
     public sealed class PropGone : SimEvent { public int Prop; }
+    /// <summary>Objeto solto desfeito: P é o meio dele e Dir, o sentido do golpe.</summary>
+    public sealed class PropBreak : SimEvent { public int Prop; public Vec3 P, Dir; }
     public sealed class BeltToggle : SimEvent { public bool On; public Vec3 P; }
     public sealed class Jump : SimEvent { }
     public sealed class Land : SimEvent { public float Speed; }

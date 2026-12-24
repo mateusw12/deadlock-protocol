@@ -44,6 +44,8 @@ namespace Deadlock.Core
     public sealed class LooseItem
     {
         public BodyId Body; public int Prop; public float Mass, Vy; public bool Moving; public float Half, Quiet;
+        /// <summary>Quanto ainda aguenta; infinito não quebra.</summary>
+        public float Left = float.PositiveInfinity;
         internal bool Gone;
     }
     /// <summary>Tambor que estourou neste passo.</summary>
@@ -167,13 +169,15 @@ namespace Deadlock.Core
                 var body = phys.Loose(i);
                 if (!body.Valid) continue;
                 var info = Props.Get(p.Id);
-                Loose.Add(new LooseItem { Body = body, Prop = i, Mass = info.Mass, Half = info.Size.Y * p.Scale / 2 });
+                Loose.Add(new LooseItem { Body = body, Prop = i, Mass = info.Mass, Half = info.Size.Y * p.Scale / 2, Left = Breakable.Get(p.Id)?.Health ?? float.PositiveInfinity });
                 if (Props.Explosive.Contains(p.Id)) _charges.Add(new Charge { Prop = i, Left = 45, Fuse = -1 });
             }
         }
 
         public LooseItem LooseOf(int prop) { foreach (var o in Loose) if (o.Prop == prop && !o.Gone) return o; return null; }
         private Charge ChargeOf(int prop) { foreach (var b in _charges) if (b.Prop == prop && !b.Spent) return b; return null; }
+        /// <summary>Desgaste de uma explosão colada nos objetos que quebram.</summary>
+        private const float BlastWear = 220;
         private void Drop(LooseItem o) { o.Gone = true; _phys.Remove(o.Body); }
         private void Sweep() { for (int i = Loose.Count - 1; i >= 0; i--) if (Loose[i].Gone) Loose.RemoveAt(i); }
 
@@ -223,6 +227,7 @@ namespace Deadlock.Core
                         break;
                     }
                 case LampHit e: { foreach (var l in Lamps) if (l.Prop == e.Prop) l.Broken = true; _emit(e); break; }
+                case PropBreak e: { var o = LooseOf(e.Prop); if (o != null) { Drop(o); Sweep(); _emit(e); } break; }
                 case PropGone e: { var o = LooseOf(e.Prop); if (o != null) { Drop(o); Sweep(); _emit(e); } break; }
                 case BeltToggle e: { foreach (var b in Belts) if (Vec3.Flat(b.Def.Panel, e.P) < 0.1f) { b.On = e.On; break; } _emit(e); break; }
             }
@@ -259,10 +264,21 @@ namespace Deadlock.Core
             float k = MathF.Min(power * 0.3f, o.Mass * 4);
             _phys.Impulse(o.Body, new Vec3(d.X * k, d.Y * k + k * 0.25f, d.Z * k), at);
             o.Moving = true; o.Quiet = 0;
+            if (Wear(o, power, d)) { Sweep(); return; }
             var b = ChargeOf(prop);
             if (b == null || b.Fuse >= 0 || Mirror) return;
             b.Left -= power;
             if (b.Left <= 0) { b.Fuse = 0.04f; b.By = by; }
+        }
+
+        /// <summary>Tira resistência; verdadeiro se o objeto se desfez. Quem chama limpa a lista com Sweep.</summary>
+        private bool Wear(LooseItem o, float power, Vec3 dir)
+        {
+            if (Mirror || (o.Left -= power) > 0) return false;
+            Vec3 p = _phys.GetPose(o.Body).Pos;
+            Drop(o);
+            _emit(new PropBreak { Prop = o.Prop, P = p, Dir = dir });
+            return true;
         }
 
         private void Puncture(Vec3 at, float slack)
@@ -296,11 +312,13 @@ namespace Deadlock.Core
                 var b = ChargeOf(o.Prop);
                 if (b != null && b.Fuse < 0 && d < 4.2f && !Mirror && Reaches(at, p, d)) { b.Fuse = _rng.Range(0.12f, 0.38f); b.By = by; }
                 float k = o.Mass * 9 * MathF.Pow(1 - d / BlastReach, 1.5f) * MathF.Min(1, 14 / o.Mass);
+                if (Wear(o, BlastWear * (1 - d / BlastReach), v * (1 / (d > 0 ? d : 1)))) continue;
                 Vec3 push = v * (k / (d > 0 ? d : 1)); push.Y += k * 0.55f;
                 _phys.Impulse(o.Body, push, p);
                 Twist(o.Body, p, new Vec3(_rng.Range(-1, 1) * k * 0.06f, _rng.Range(-1, 1) * k * 0.06f, _rng.Range(-1, 1) * k * 0.06f));
                 o.Moving = true; o.Quiet = 0;
             }
+            Sweep();
             if (Mirror) return;
             for (int i = 0; i < Panes.Count; i++)
             {

@@ -66,7 +66,7 @@ namespace Deadlock.Game
         public void Begin()
         {
             Started = true;
-            var p = Sim.Player; Gun.SetWeapon(p.Weapon.Def.Id); Gun.SetShield(p.Shield); Input.Yaw = p.Yaw; _eye0 = _eye1 = Map.P(p.Eye); var a = S.Audio; a.EnemyWeapon = id => id >= 0 && id < Sim.Enemies.Count ? Sim.Enemies[id].Gun : WeaponId.Carbine; a.TeamMatch = Sim.IsTeams; a.LocalPlayerId = Teams.PlayerId; a.LocalTeam = Teams.Player;
+            var p = Sim.Player; Gun.SetWeapon(p.Weapon.Def.Id); Gun.SetShield(p.Shield); Input.Yaw = p.Yaw; _eye0 = _eye1 = Map.P(p.Eye); var a = S.Audio; a.BreakOf = i => Breakable.Get(Sim.Level.Props[i].Id)?.Of ?? SurfaceKind.Dirt; a.EnemyWeapon = id => id >= 0 && id < Sim.Enemies.Count ? Sim.Enemies[id].Gun : WeaponId.Carbine; a.TeamMatch = Sim.IsTeams; a.LocalPlayerId = Teams.PlayerId; a.LocalTeam = Teams.Player;
             Actors.Sync(); Stage.ShowPickups(Sim.PickupsTaken); foreach (var e in Sim.Drain()) { Map.Turn(e); On(e); } Feed.Begin();
         }
 

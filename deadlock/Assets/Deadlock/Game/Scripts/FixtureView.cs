@@ -130,6 +130,11 @@ namespace Deadlock.Game
                 case LampHit e:
                     foreach (var l in _lamps) if (l.Prop == e.Prop) { l.Vx += e.Dir.X * 3.4f; l.Vz += e.Dir.Z * 3.4f; l.Still = false; if (e.Broke) { l.Spark = 1.6f; _stage.Darken(e.Prop); } }
                     break;
+                case PropBreak e:
+                {
+                    var t = _stage.Props[e.Prop]; if (t != null) t.gameObject.SetActive(false); var def = _stage.Level.Props[e.Prop]; var of = Breakable.Get(def.Id); var s = Core.Props.Get(def.Id).Size * def.Scale;
+                    if (of != null) _fx.Break(Map.E(e.P), t != null ? t.rotation : Quaternion.identity, new Vector3(s.X, s.Y, s.Z), Map.E(e.Dir), of.Of, Map.Rgb(of.Tint)); break;
+                }
                 case PropGone e: if (_stage.Props[e.Prop] != null) _stage.Props[e.Prop].gameObject.SetActive(false); break;
             }
         }

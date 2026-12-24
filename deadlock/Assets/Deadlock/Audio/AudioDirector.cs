@@ -29,6 +29,8 @@ namespace Deadlock.Audio
         public bool TeamMatch;
         /// <summary>Arma do inimigo pelo id; sem isto todos soam como carabina.</summary>
         public Func<int, WeaponId> EnemyWeapon;
+        /// <summary>De que é feito o objeto da fase, pelo índice; sem isto, soa macio.</summary>
+        public Func<int, SurfaceKind> BreakOf;
 
         private AudioLibrary _lib;
         private VoicePool _pool;

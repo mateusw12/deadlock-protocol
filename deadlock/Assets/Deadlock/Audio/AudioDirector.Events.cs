@@ -243,6 +243,13 @@ namespace Deadlock.Audio
                 case LampHit l:
                     Emit(l.Broke ? _lampBreak : _lampHit, Cat.World, Play.World(V(l.P), l.Broke ? 1f : 0.7f, Vary(0.08f), 3f, 50f));
                     break;
+                case PropBreak b:
+                    // Madeira estala e cai; louça e tela tilintam; o resto só amassa. O material vem do objeto da fase.
+                    var kind = BreakOf?.Invoke(b.Prop) ?? SurfaceKind.Dirt; var spot = V(b.P);
+                    if (kind == SurfaceKind.Glass) Emit(_glassBreak, Cat.World, Play.World(spot, 0.6f, Vary(0.1f) * 1.25f, 3f, 45f));
+                    else Emit(_impact[(int)kind], Cat.World, Play.World(spot, 1f, Vary(0.1f) * 0.75f, 4f, 50f));
+                    if (kind == SurfaceKind.Wood) Later(0.12f, _dropWood, Cat.World, Play.World(spot, 0.8f, Vary(0.12f), 3f, 35f));
+                    break;
                 case PropLand p:
                     Emit(p.Metal ? _dropMetal : _dropWood, Cat.World, Play.World(V(p.P), Mathf.Min(0.9f, p.Speed / 6f), Vary(0.15f), 3f, 26f));
                     break;

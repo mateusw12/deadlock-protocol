@@ -48,6 +48,7 @@ namespace Deadlock.Game
                 case TyreBurst x: x.P = M(x.P); x.Out = M(x.Out); break;
                 case LampHit x: x.P = M(x.P); x.Dir = M(x.Dir); break;
                 case PropLand x: x.P = M(x.P); break;
+                case PropBreak x: x.P = M(x.P); x.Dir = M(x.Dir); break;
                 case BeltToggle x: x.P = M(x.P); break;
                 case BombDropped x: x.At = M(x.At); break;
                 case BombPlanted x: x.At = M(x.At); break;
