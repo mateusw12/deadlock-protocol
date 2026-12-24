@@ -35,4 +35,5 @@ MonoBehaviour:
   Splash: {fileID: 2100000, guid: aadc4bdb6728266408421fb07f5dd9c1, type: 2}
   Mote: {fileID: 2100000, guid: 5e5731336b4cc3b45be523dd26360d80, type: 2}
   Ash: {fileID: 2100000, guid: d135440fdaf5df640aa0e66c7d431f6f, type: 2}
+  Snow: {fileID: 2100000, guid: 0a4583a06a08bd543973d36c8ff688d0, type: 2}
   Sky: {fileID: 2100000, guid: 81b000a655ddc0d4bb73312b40eb080f, type: 2}
