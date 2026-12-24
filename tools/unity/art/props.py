@@ -45,6 +45,10 @@ def tangents(p, idx, tan):
     return p.pos[o], p.nor[o], p.uv[o], tan[first], inv.reshape(-1, 3).astype(np.uint32)
 
 
+# Atlas com fundo preto e sem canal alfa na fonte: o recorte sai do próprio preto.
+KEYED = {'flower_gazania'}
+
+
 def safe(s): return re.sub(r'[^A-Za-z0-9_]', '_', s)
 
 
@@ -57,6 +61,7 @@ def image_out(g, i, kind, slug, cap=None):
         p = TEX/f'{base}_a_c.png'
         if not p.exists():
             q = pic.convert('RGBA'); a = np.asarray(q).copy()
+            if slug in KEYED: a[..., 3] = np.where(a[..., :3].max(-1) > 28, 255, 0)
             if a[..., 3].min() < 250: a[..., :3] = bleed(a)
             Image.fromarray(a).save(p)
     else:
@@ -98,7 +103,8 @@ def material(g, m, slug, spec):
     kind = 'opaque' if mode == 'OPAQUE' or spec.get('opaque') else 'glass' if mode == 'BLEND' and GLASS.search(m['name']) and 'paper' not in m['name'] else 'clip'
     if 'KHR_materials_transmission' in ext and kind == 'opaque' and 'wine' not in m['name']: kind = 'glass'
     if spec.get('dark_glass') and kind == 'glass': kind = 'darkglass'
-    e = {'name': safe(f'{slug}__{m["name"]}' if slug.lower() not in m['name'].lower() else m['name']).lower(), 'kind': kind, 'color': [round(srgb(x), 4) for x in f[:3]]+[round(f[3], 4)], 'metal': P.get('metallicFactor', 1), 'rough': P.get('roughnessFactor', 1), 'cutoff': m.get('alphaCutoff', .4) if kind == 'clip' else 0, 'twoSided': bool(m.get('doubleSided')) and kind == 'clip', 'leaf': bool(spec.get('leaf')) and kind == 'clip', 'bump': m.get('normalTexture', {}).get('scale', 1)}
+    if slug in KEYED: kind = 'clip'
+    e = {'name': safe(f'{slug}__{m["name"]}' if slug.lower() not in m['name'].lower() else m['name']).lower(), 'kind': kind, 'color': [round(srgb(x), 4) for x in f[:3]]+[round(f[3], 4)], 'metal': P.get('metallicFactor', 1), 'rough': P.get('roughnessFactor', 1), 'cutoff': m.get('alphaCutoff', .4) if kind == 'clip' else 0, 'twoSided': (bool(m.get('doubleSided')) or slug in KEYED) and kind == 'clip', 'leaf': bool(spec.get('leaf')) and kind == 'clip', 'bump': m.get('normalTexture', {}).get('scale', 1)}
     if 'baseColorTexture' in P and kind != 'darkglass': e['c'] = image_out(g, g.tex_image(P['baseColorTexture']), 'a' if kind in ('clip', 'glass') else 'c', slug)
     if 'normalTexture' in m and kind not in ('glass', 'darkglass'): e['n'] = image_out(g, g.tex_image(m['normalTexture']), 'n', slug)
     if 'metallicRoughnessTexture' in P and kind not in ('glass', 'darkglass'): e['m'] = mask_out(g, m, slug)

@@ -1,0 +1,400 @@
+{
+"items": [
+{
+"id": "wagon_hopper_080_9c4a2f",
+"model": "Models/Built/wagon_hopper_080_9c4a2f.glb",
+"tris": [
+3284,
+836,
+368
+],
+"materials": [
+"gravel#9a8f84",
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"paintedSteel#34393b",
+"rustSteel#9c4a2f"
+],
+"levels": 3
+},
+{
+"id": "wagon_box_100_9c4a2f",
+"model": "Models/Built/wagon_box_100_9c4a2f.glb",
+"tris": [
+3212,
+652,
+320
+],
+"materials": [
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"metalFlat#b9b6a8",
+"paintedSteel#34393b",
+"paintedSteel#9c4a2f",
+"sheet#9c4a2f"
+],
+"levels": 3
+},
+{
+"id": "wagon_box_130_7d7f55",
+"model": "Models/Built/wagon_box_130_7d7f55.glb",
+"tris": [
+3308,
+652,
+320
+],
+"materials": [
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"metalFlat#b9b6a8",
+"paintedSteel#34393b",
+"paintedSteel#7d7f55",
+"sheet#7d7f55"
+],
+"levels": 3
+},
+{
+"id": "wagon_tank_096_b9bdb6",
+"model": "Models/Built/wagon_tank_096_b9bdb6.glb",
+"tris": [
+3416,
+768,
+432
+],
+"materials": [
+"grate#ffffff",
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#4a4f51",
+"metalFlat#5b5048",
+"paintedSteel#34393b",
+"paintedSteel#b9bdb6"
+],
+"levels": 3
+},
+{
+"id": "wagon_box_120_4c6b4a",
+"model": "Models/Built/wagon_box_120_4c6b4a.glb",
+"tris": [
+3260,
+652,
+320
+],
+"materials": [
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"metalFlat#b9b6a8",
+"paintedSteel#34393b",
+"paintedSteel#4c6b4a",
+"sheet#4c6b4a"
+],
+"levels": 3
+},
+{
+"id": "wagon_hopper_090_b58a3a",
+"model": "Models/Built/wagon_hopper_090_b58a3a.glb",
+"tris": [
+3284,
+836,
+368
+],
+"materials": [
+"gravel#9a8f84",
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"paintedSteel#34393b",
+"rustSteel#b58a3a"
+],
+"levels": 3
+},
+{
+"id": "wagon_box_110_35586b",
+"model": "Models/Built/wagon_box_110_35586b.glb",
+"tris": [
+3260,
+652,
+320
+],
+"materials": [
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"metalFlat#b9b6a8",
+"paintedSteel#34393b",
+"paintedSteel#35586b",
+"sheet#35586b"
+],
+"levels": 3
+},
+{
+"id": "wagon_tank_090_8f9a8c",
+"model": "Models/Built/wagon_tank_090_8f9a8c.glb",
+"tris": [
+3416,
+768,
+432
+],
+"materials": [
+"grate#ffffff",
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#4a4f51",
+"metalFlat#5b5048",
+"paintedSteel#34393b",
+"paintedSteel#8f9a8c"
+],
+"levels": 3
+},
+{
+"id": "wagon_flat_100_ffffff",
+"model": "Models/Built/wagon_flat_100_ffffff.glb",
+"tris": [
+2680,
+544,
+344
+],
+"materials": [
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"paintedSteel#34393b",
+"wood#ffffff"
+],
+"levels": 3
+},
+{
+"id": "wagon_hopper_120_9c4a2f",
+"model": "Models/Built/wagon_hopper_120_9c4a2f.glb",
+"tris": [
+3500,
+924,
+368
+],
+"materials": [
+"gravel#9a8f84",
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"paintedSteel#34393b",
+"rustSteel#9c4a2f"
+],
+"levels": 3
+},
+{
+"id": "wagon_box_090_9c4a2f",
+"model": "Models/Built/wagon_box_090_9c4a2f.glb",
+"tris": [
+3212,
+652,
+320
+],
+"materials": [
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"metalFlat#b9b6a8",
+"paintedSteel#34393b",
+"paintedSteel#9c4a2f",
+"sheet#9c4a2f"
+],
+"levels": 3
+},
+{
+"id": "wagon_flat_090_ffffff",
+"model": "Models/Built/wagon_flat_090_ffffff.glb",
+"tris": [
+2656,
+544,
+344
+],
+"materials": [
+"metalFlat#2b2e30",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"paintedSteel#34393b",
+"wood#ffffff"
+],
+"levels": 3
+},
+{
+"id": "rail_track_165",
+"model": "Models/Built/rail_track_165.glb",
+"tris": [
+1564,
+276,
+36
+],
+"materials": [
+"metalFlat#5b5048",
+"metalFlat#8a7f75",
+"wood#7d6a58"
+],
+"levels": 3
+},
+{
+"id": "rail_track_166",
+"model": "Models/Built/rail_track_166.glb",
+"tris": [
+1564,
+276,
+36
+],
+"materials": [
+"metalFlat#5b5048",
+"metalFlat#8a7f75",
+"wood#7d6a58"
+],
+"levels": 3
+},
+{
+"id": "rail_track_172",
+"model": "Models/Built/rail_track_172.glb",
+"tris": [
+1564,
+276,
+36
+],
+"materials": [
+"metalFlat#5b5048",
+"metalFlat#8a7f75",
+"wood#7d6a58"
+],
+"levels": 3
+},
+{
+"id": "rail_track_571",
+"model": "Models/Built/rail_track_571.glb",
+"tris": [
+4964,
+876,
+36
+],
+"materials": [
+"metalFlat#5b5048",
+"metalFlat#8a7f75",
+"wood#7d6a58"
+],
+"levels": 3
+},
+{
+"id": "rail_track_581",
+"model": "Models/Built/rail_track_581.glb",
+"tris": [
+5100,
+900,
+36
+],
+"materials": [
+"metalFlat#5b5048",
+"metalFlat#8a7f75",
+"wood#7d6a58"
+],
+"levels": 3
+},
+{
+"id": "gantry",
+"model": "Models/Built/gantry.glb",
+"tris": [
+1992,
+780,
+180
+],
+"materials": [
+"metalFlat#22262a",
+"metalFlat#3a3f41",
+"metalFlat#5b5048",
+"paintedSteel#3a3f41",
+"paintedSteel#3a4246",
+"paintedSteel#c8741e",
+"paintedSteel#d9a520"
+],
+"levels": 3
+},
+{
+"id": "water_tower",
+"model": "Models/Built/water_tower.glb",
+"tris": [
+1662,
+474,
+152
+],
+"materials": [
+"concrete#d9d9d6",
+"grate#ffffff",
+"metalFlat#3a3f41",
+"metalFlat#6d777c",
+"paintedSteel#4a5054",
+"paintedSteel#59626a",
+"paintedSteel#b8432a",
+"sheet#8aa0a8"
+],
+"levels": 3
+},
+{
+"id": "signal_cabin",
+"model": "Models/Built/signal_cabin.glb",
+"tris": [
+1040,
+324,
+216
+],
+"materials": [
+"brick#f4ece6",
+"concrete#d9d9d6",
+"metalFlat#3a3f41",
+"paintedSteel#2e5254",
+"paintedSteel#3d6f73",
+"sheet#3d6f73",
+"wood#c9d2c4",
+"wood#ffffff"
+],
+"levels": 3
+},
+{
+"id": "bomb",
+"model": "Models/Built/bomb.glb",
+"tris": [
+604,
+176
+],
+"materials": [
+"flat#1c241d",
+"flat#23282a",
+"flat#2a3327",
+"flat#5b1712",
+"flat#7c2c18",
+"flat#8a6818",
+"flat#b5432a",
+"flat#c9cfc0",
+"flat#e6b93c",
+"glowRed#ffffff",
+"metalFlat#1b2022",
+"metalFlat#9aa0a2"
+],
+"levels": 2
+},
+{
+"id": "kit",
+"model": "Models/Built/kit.glb",
+"tris": [
+296,
+80
+],
+"materials": [
+"flat#2e3226",
+"flat#565d40",
+"flat#6b7350",
+"flat#b5432a",
+"flat#e6b93c",
+"metalFlat#9aa0a2",
+"metalFlat#b9b6a8"
+],
+"levels": 2
+}
+]
+}

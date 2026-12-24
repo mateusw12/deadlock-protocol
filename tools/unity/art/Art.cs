@@ -1,0 +1,18 @@
+using UnityEditor; using Deadlock.Editor.Art;
+/// <summary>Porta de entrada para u.sh script run: --entry Art.Run --args '["textures", 0, 12]'.</summary>
+public static class Art
+{
+    public static string Run(string step, int from, int count)
+    {
+        switch (step)
+        {
+            case "refresh": AssetDatabase.Refresh(); return "ok";
+            case "textures": return ArtTextures.Batch(from, count);
+            case "surfaces": return ArtBuilder.Surfaces();
+            case "props": return ArtBuilder.Props();
+            case "built": return ArtBuilder.Built();
+            case "weapons": return ArtBuilder.Weapons();
+            default: return "passo desconhecido";
+        }
+    }
+}

@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline'; import { readFileSync, writeFil
 const { MeshoptSimplifier: S, MeshoptTangents: T, MeshoptEncoder: E } = await import(pathToFileURL(process.argv[2]).href);
 await Promise.all([S.ready, T.ready, E.ready]);
 for await (const line of createInterface({ input: process.stdin })) {
-  const q = JSON.parse(line), b = readFileSync(q.file), f = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + q.nv * 32)), idx = new Uint32Array(b.buffer.slice(b.byteOffset + q.nv * 32));
+  const q = JSON.parse(line), b = readFileSync(q.file), f = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + q.nv * 32)), idx = new Uint32Array(b.buffer.slice(b.byteOffset + q.nv * 32, b.byteOffset + b.byteLength));
   const pos = f.subarray(0, q.nv * 3), nor = f.subarray(q.nv * 3, q.nv * 6), uv = f.subarray(q.nv * 6), at = new Float32Array(q.nv * 5);
   for (let i = 0; i < q.nv; i++) { at.set(nor.subarray(i * 3, i * 3 + 3), i * 5); at.set(uv.subarray(i * 2, i * 2 + 2), i * 5 + 3); }
   const scale = S.getScale(pos, 3), out = [], w = q.w ?? [0.5, 0.5, 0.5, 0.6, 0.6]; let cur = idx, err = 0;
