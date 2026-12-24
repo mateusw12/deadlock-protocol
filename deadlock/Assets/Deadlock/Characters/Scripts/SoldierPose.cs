@@ -105,8 +105,8 @@ namespace Deadlock.Characters
             if (_butt < 0) return;
             _butt += dt / _buttLen; if (_butt >= 1) { _butt = -1; return; }
             float back = Smooth(0, 0.18f, _butt) * (1 - Smooth(0.2f, 0.34f, _butt)), hit = Smooth(0.2f, 0.36f, _butt) * (1 - Smooth(0.5f, 1, _butt)); bool small = Hold == HoldKind.Pistol;
-            WeaponAt += chest * (new Vector3(0.05f, small ? 0.12f : 0, -0.14f) * back + (small ? new Vector3(-0.04f, 0.02f, 0.16f) : new Vector3(-0.08f, 0.06f, 0.2f)) * hit);
-            WeaponTurn = WeaponTurn * (small ? Euler(-50 * back + 25 * hit, 0, 0) : Euler(-20 * back - 45 * hit, 15 * back - 70 * hit, 0));
+            WeaponAt += chest * (new Vector3(0.05f, small ? 0.2f : -0.04f, -0.14f) * back + (small ? new Vector3(-0.02f, -0.02f, 0.01f) : new Vector3(-0.04f, 0.08f, 0.1f)) * hit);
+            WeaponTurn = WeaponTurn * (small ? Euler(-50 * back + 25 * hit, 0, 0) : Euler(15 * back - 62 * hit, 18 * back - 105 * hit, 0));
         }
         /// <summary>release é o instante, em segundos, em que a granada sai da mão.</summary>
         public void Throw(ThrowKind how, float seconds, float release) { Play(_set[how == ThrowKind.Long ? "throw" : "throw_low"], seconds, 0.95f); _releaseAt = release; }
@@ -120,7 +120,8 @@ namespace Deadlock.Characters
         {
             if (Dead) return;
             Dead = true; _butt = -1; _deadT = 0; _action = null; _reload = -1;
-            string n = blast ? "death_spin" : head ? "death_d" : dir.z < -0.3f ? ((seed & 1) == 0 ? "death_b" : "death_c") : "death_a"; _death = _set[n];
+            // Os tombos b e c saem do chão: só explosão joga o corpo para o alto.
+            string n = blast ? (dir.z < -0.3f ? "death_c" : (seed & 1) == 0 ? "death_b" : "death_spin") : head || dir.z < -0.3f && (seed & 1) == 0 ? "death_d" : "death_a"; _death = _set[n];
         }
         public void Revive() { Dead = false; _first = true; _kick = _kickV = _flinchP = _flinchY = _flinchPV = _flinchYV = 0; _reload = -1; _action = null; _work = 0; }
         private float _cut;
@@ -381,7 +382,7 @@ namespace Deadlock.Characters
             switch (Hold)
             {
                 case HoldKind.Pistol: at = eye + _aim * new Vector3(0.015f, -0.115f, 0.43f); turn = _aim; rest = neck + chest * new Vector3(0.05f, -0.30f, 0.30f); down = chest * Euler(38, -12, 0); break;
-                case HoldKind.Hip: at = neck + chest * new Vector3(0.19f, -0.40f, 0.16f); turn = _aim * Euler(0, 0, 0); rest = at + chest * new Vector3(-0.02f, -0.05f, 0); down = chest * Euler(20, -16, 0); break;
+                case HoldKind.Hip: at = neck + chest * new Vector3(0.16f, -0.38f, 0.12f); turn = _aim * Euler(0, 0, 0); rest = at + chest * new Vector3(-0.02f, -0.05f, 0); down = chest * Euler(20, -16, 0); break;
                 case HoldKind.Knife: at = neck + chest * new Vector3(0.17f, -0.24f, 0.33f); turn = _aim * Euler(-18, -24, 8); rest = neck + chest * new Vector3(0.24f, -0.42f, 0.22f); down = chest * Euler(10, -20, 10); break;
                 case HoldKind.Grenade: at = neck + chest * new Vector3(0.15f, -0.20f, 0.26f); turn = _aim * Euler(-8, -14, 0); rest = neck + chest * new Vector3(0.20f, -0.40f, 0.20f); down = chest * Euler(8, -10, 0); break;
                 default: at = eye + _aim * new Vector3(0.066f, -0.182f, 0.130f); turn = _aim; rest = neck + chest * new Vector3(0.085f, -0.33f, 0.20f); down = chest * Euler(34, -34, -10); break;

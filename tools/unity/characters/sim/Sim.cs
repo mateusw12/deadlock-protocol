@@ -22,6 +22,7 @@ static class Sim
         foreach (var (n, ang) in new[] { ("f", 0f), ("fr", 45f), ("r", 90f), ("br", 135f), ("b", 180f), ("l", -90f) }) { Walk("run_" + n, 4.4f, ang, false); Walk("walk_" + n, 1.5f, ang, false); Walk("crouch_" + n, 2.2f, ang, true); }
         Walk("sprint", 6.5f, 0, false, aim: false);
         Act("recarga", R, p => p.Reload(2.2f), 2.2f, 8); Act("faca_corte", WeaponId.Knife, p => p.Swing(MeleeKind.Slash, 0.5f), 0.5f, 6); Act("faca_estocada", WeaponId.Knife, p => p.Swing(MeleeKind.Stab, 0.7f), 0.7f, 6);
+        foreach (var g in new[] { R, WeaponId.Pistol, WeaponId.Shotgun }) { Act("coronha_" + g.ToString().ToLowerInvariant(), g, p => p.Swing(MeleeKind.Butt, 0.7f), 0.7f, 8); Butt(g); }
         Act("granada", R, p => { p.HoldGrenade(GrenadeId.Frag); p.Throw(ThrowKind.Long, 1.0f, 0.5f); }, 1.0f, 8); Act("tiro_levado", R, p => p.Hit(new Vector3(0.4f, 0, -1), 1), 0.4f, 5);
         Act("morte_tras", R, p => p.Die(new Vector3(0, 0, -1), false, false, 0), 2.4f, 8); Act("morte_frente", R, p => p.Die(new Vector3(0, 0, 1), false, false, 0), 3.4f, 8); Act("morte_cabeca", R, p => p.Die(new Vector3(0, 0, -1), true, false, 0), 2.4f, 8);
         Work(); Jump();
@@ -68,6 +69,13 @@ static class Sim
     {
         var p = New(w); var m = At(); for (int i = 0; i < 60; i++) p.Update(Dt, m); go(p); int k = 0, total = (int)(len / Dt);
         for (int i = 0; i <= total; i++) { p.Update(Dt, m); if (i >= k * total / (shots - 1)) Keep($"{n}/{k++}", p); }
+    }
+    /// <summary>Quanto o punho dobra em relação ao antebraço e quanto as mãos se afastam da arma durante a coronhada.</summary>
+    static void Butt(WeaponId w)
+    {
+        var p = New(w); var m = At(); for (int i = 0; i < 60; i++) p.Update(Dt, m); p.Swing(MeleeKind.Butt, 0.7f); var b = p.Bones; string id = w.ToString().ToLowerInvariant(); var s = "coronha " + id + ":";
+        for (int i = 0; i < 42; i++) { p.Update(Dt, m); if (i % 5 != 0) continue; s += $" {i * Dt / 0.7f:0.00}"; for (int h = 1; h >= 0; h--) { var g = _grips.Get(id + (h == 1 ? ".r" : ".l")); float far = (p.WeaponAt + p.WeaponTurn * g.At - b.P[b.Hand[h]]).magnitude * 100; int k = Array.IndexOf(_set.Bones, h == 1 ? "middle_01_r" : "middle_01_l"), e = Array.IndexOf(_set.Bones, h == 1 ? "lowerarm_r" : "lowerarm_l"); var x = (b.P[k] - b.P[b.Hand[h]]).normalized; var y = (b.P[b.Hand[h]] - b.P[e]).normalized; s += $" {(h == 1 ? 'd' : 'e')}{MathF.Acos(Vector3.Dot(x, y)) * 57.3f:0}g/{far:0}cm"; } s += ";"; }
+        Console.WriteLine(s);
     }
     static void Work() { var p = New(WeaponId.Carbine); var m = At(); for (int i = 0; i < 30; i++) p.Update(Dt, m); m.Working = true; for (int i = 0; i < 300; i++) { p.Update(Dt, m); if (i % 60 == 20) Keep($"bomba/{i / 60}", p); } }
     static void Jump()
