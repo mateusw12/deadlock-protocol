@@ -56,6 +56,23 @@ public static class Perf
         }
         catch (Exception e) { Say(file, "ERRO " + e); }
     }
+    /// <summary>Cada clima forçado só no visual (WeatherKind): foto em dois pontos, medida em três vistas e `play` segundos de robô, com os erros do Console.</summary>
+    public static string Skies(string folder, string tier, string kinds, float play) { File.WriteAllText(folder + "/climas.txt", ""); Sky(folder, folder + "/climas.txt", tier, kinds.Split(','), play); return "medindo"; }
+    static async void Sky(string folder, string file, string tier, string[] kinds, float play)
+    {
+        int bad = 0; string first = ""; void Hear(string m, string st, LogType t) { if (t != LogType.Log && t != LogType.Warning) { if (bad++ == 0) first = m.Split('\n')[0]; } } Application.logMessageReceived += Hear;
+        try
+        {
+            foreach (var kind in kinds)
+            {
+                bad = 0; first = ""; GameHost.Climate = (Deadlock.Render.WeatherKind)Enum.Parse(typeof(Deadlock.Render.WeatherKind), kind); await Start(tier); foreach (var e in R.Sim.Enemies) e.Frozen = true; var bot = R.Driver; R.Driver = null; Still(); var all = new Tally();
+                foreach (int k in new[] { 0, 3, 5 }) { var (name, at, yaw, pitch) = Views()[k]; R.Free = (at, yaw, pitch, 75); for (int i = 0; i < 90; i++) await Awaitable.NextFrameAsync(); var t = new Tally(); for (int i = 0; i < 200; i++) { await Awaitable.NextFrameAsync(); t.Take(); } all.Merge(t); t.End(); if (k != 0) { ScreenCapture.CaptureScreenshot($"{folder}/{kind}_{k}.png"); for (int i = 0; i < 3; i++) await Awaitable.NextFrameAsync(); } }
+                Say(file, all.Line($"{tier} {kind} vistas")); all.End(); R.Free = null; foreach (var e in R.Sim.Enemies) e.Frozen = false; R.Driver = bot; var g = new Tally(); float end = Time.unscaledTime + play; while (Time.unscaledTime < end && R != null && !R.Over) { await Awaitable.NextFrameAsync(); g.Take(); } Say(file, g.Line($"{tier} {kind} JOGO")); g.End(); Say(file, $"{kind}: erros no Console {bad} {first}");
+            }
+            Say(file, "FIM");
+        }
+        catch (Exception e) { Say(file, "ERRO " + e); } finally { GameHost.Climate = null; Application.logMessageReceived -= Hear; }
+    }
     static void Still() { var s = R.Input; s.Forward = s.Right = 0; s.Fire = s.Aim = s.Jump = s.Sprint = s.Crouch = s.Interact = false; }
 
     /// <summary>Galpão 12, Bomba, 8 contra 8, semente 7, tempo limpo, até 6 s depois do início da rodada.</summary>
@@ -64,6 +81,63 @@ public static class Perf
         GameHost.Seed = 7; GameHost.Speed = 1; GameHost.Player = () => new Robot(); H.S.Graphics.Apply(Fixed(tier)); var s = H.LastOf(PlayMode.Bomb).Clone(); s.Mode = PlayMode.Bomb; s.Level = Setups.Level("warehouse").Index; s.PerTeam = s.Rivals = 8; s.Players = 16; s.Weather = Deadlock.UI.MatchWeather.Clear; H.StartMatch(s);
         while (!H.Ready) await Awaitable.NextFrameAsync(); H.S.Ui.ShowGame(); H.Resume(); Time.timeScale = 3; while (R.Sim.Bomb.Rules.Phase == Phase.Buy) await Awaitable.NextFrameAsync(); float at = R.Sim.Time + 6; while (R.Sim.Time < at) await Awaitable.NextFrameAsync(); Time.timeScale = 1;
     }
+    /// <summary>Abertura (a cena é recarregada dentro do Play Mode, sem nada na memória), memória do menu e da partida por nível, e três partidas em modos diferentes com o tempo de carregar cada uma.</summary>
+    public static string Boot(string folder) { File.WriteAllText(folder + "/abertura.txt", ""); Open(folder, folder + "/abertura.txt"); return "abrindo"; }
+    static async void Open(string folder, string file)
+    {
+        int bad = 0; string first = ""; void Hear(string m, string st, LogType t) { if (t != LogType.Log && t != LogType.Warning) { if (bad++ == 0) first = m.Split('\n')[0]; } } Application.logMessageReceived += Hear;
+        try
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew(); while (!H.S.Common.Done) await Awaitable.NextFrameAsync(); Say(file, $"abertura do Play Mode pronta em até {Time.realtimeSinceStartup:0.0} s (script chegou {watch.Elapsed.TotalSeconds:0.0} s antes do fim)");
+            for (int turn = 0; turn < 2; turn++)
+            {
+                await UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(Mathf.Max(0, UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex)); watch.Restart(); await Awaitable.NextFrameAsync(); await Awaitable.NextFrameAsync(); bool shot = false; float worst = 0; int n = 0;
+                while (H == null || !H.S.Common.Done) { if (n++ > 0) worst = Mathf.Max(worst, Time.unscaledDeltaTime); if (!shot && watch.Elapsed.TotalSeconds > 0.5) { shot = true; ScreenCapture.CaptureScreenshot(folder + "/abertura_carregando.png"); } await Awaitable.NextFrameAsync(); }
+                Say(file, $"abertura {turn + 1} (cena recarregada): {watch.Elapsed.TotalSeconds:0.0} s, {n} quadros, pior quadro {worst * 1000:0} ms"); await Awaitable.WaitForSecondsAsync(1.5f); ScreenCapture.CaptureScreenshot(folder + "/abertura_pronta.png"); await Awaitable.WaitForSecondsAsync(0.5f);
+            }
+            H.S.Ui.ShowMenu(); foreach (var q in new[] { "Low", "Medium", "High", "Ultra" }) { H.S.Graphics.Apply(Fixed(q)); await Awaitable.WaitForSecondsAsync(3); Say(file, $"menu {q}: {Short()}"); }
+            string[] modes = { "Bomb", "Teams", "FreeForAll", "Elimination" }, tiers = { "Low", "Medium", "High", "Ultra" };
+            for (int i = 0; i < modes.Length; i++)
+            {
+                H.S.Graphics.Apply(Fixed(tiers[i])); GameHost.Seed = 7; GameHost.Player = () => new Robot(); var m = (PlayMode)Enum.Parse(typeof(PlayMode), modes[i]); var s = H.LastOf(m).Clone(); s.Mode = m; s.Level = Setups.Level("warehouse").Index; s.PerTeam = s.Rivals = 8; s.Players = 16; s.Weather = Deadlock.UI.MatchWeather.Clear; watch.Restart(); H.StartMatch(s); await Awaitable.NextFrameAsync(); while (!H.Ready) await Awaitable.NextFrameAsync(); double load = watch.Elapsed.TotalSeconds;
+                H.S.Ui.ShowGame(); H.Resume(); await Awaitable.WaitForSecondsAsync(15); string mem = Short(); int inUse = Bodies(true); H.LeaveGame(); H.S.Ui.ShowMenu(); await Awaitable.WaitForSecondsAsync(1); Say(file, $"partida {i + 1} {modes[i]} {tiers[i]}: carregou em {load:0.0} s; {mem}; corpos em uso {inUse}, depois de sair {Bodies(true)} em uso e {Bodies(false)} ao todo; erros {bad} {first}");
+            }
+            Say(file, "FIM");
+        }
+        catch (Exception e) { Say(file, "ERRO " + e); } finally { Application.logMessageReceived -= Hear; }
+    }
+    static int Bodies(bool live) => UnityEngine.Object.FindObjectsByType<Deadlock.Characters.CharacterRig>(live ? FindObjectsInactive.Exclude : FindObjectsInactive.Include).Length;
+    static string Short() { var l = Memory(0).Split('\n').Where(x => x.StartsWith("texturas") || x.StartsWith("malhas") || x.StartsWith("alvos") || x.StartsWith("driver")); return string.Join("; ", l); }
+
+    /// <summary>Nuvens baixas, clarão do sol, sombras, reflexos, detalhe e pedaços: fotos e custo de cada um no nível Baixo e no Ultra.</summary>
+    public static string Air(string folder) { File.WriteAllText(folder + "/ceu.txt", ""); Look(folder, folder + "/ceu.txt"); return "olhando"; }
+    static bool _noClouds; static void Hide(UnityEngine.Rendering.ScriptableRenderContext c, List<Camera> l) { if (_noClouds) { var v = Shader.GetGlobalVector("_DL_Clouds"); v.z = 0; Shader.SetGlobalVector("_DL_Clouds", v); } }
+    static async void Look(string folder, string file)
+    {
+        int bad = 0; string first = ""; void Hear(string m, string st, LogType t) { if (t != LogType.Log && t != LogType.Warning) { if (bad++ == 0) first = m.Split('\n')[0]; } } Application.logMessageReceived += Hear; UnityEngine.Rendering.RenderPipelineManager.beginContextRendering += Hide;
+        try
+        {
+            async Awaitable Wait(int n) { for (int i = 0; i < n; i++) await Awaitable.NextFrameAsync(); }
+            async Awaitable Snap(string n, int wait = 90) { await Wait(wait); ScreenCapture.CaptureScreenshot($"{folder}/{n}.png"); await Wait(3); }
+            foreach (var sh in new[] { "Surface", "Foliage", "Glass", "Water", "Decal", "FxSolid", "Sky", "Emissive" }) { var f = Shader.Find("Deadlock/" + sh); if (f != null) Say(file, $"shader {sh}: {(ShaderUtil.ShaderHasError(f) ? "ERRO " + string.Join(" | ", ShaderUtil.GetShaderMessages(f).Take(3).Select(m => m.message)) : "sem erro")}"); }
+            await Start("Ultra"); foreach (var e in R.Sim.Enemies) e.Frozen = true; R.Driver = null; Still(); var sun = H.GetComponentsInChildren<Light>().First(l => l.type == LightType.Directional); var to = -sun.transform.forward; float az = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, up = Mathf.Asin(to.y) * Mathf.Rad2Deg; var v = Views(); var open = v[3].Item2; var high = v[5].Item2; float yaw = v[5].Item3;
+            for (int i = 0; i < 400; i++) { var q = new Vector3(UnityEngine.Random.Range(-40f, 40f), 1.65f, UnityEngine.Random.Range(-30f, 30f)); if (!Physics.CheckSphere(q, 0.6f, Stage.Solid) && Physics.Raycast(q, Vector3.down, 2, Stage.Solid) && !Physics.Raycast(q, to, 200, Stage.Solid)) { open = q; break; } }
+            Say(file, $"sol a {up:0} graus de altura, rumo {az:0}; nuvem _DL_Clouds {Shader.GetGlobalVector("_DL_Clouds")}; ponto aberto {open}");
+            R.Free = (open, az + 150, -22, 75); await Snap("ceu"); R.Free = (high + Vector3.up * 14, yaw, 32, 75); await Snap("sombra_nuvem_1"); await Awaitable.WaitForSecondsAsync(12); await Snap("sombra_nuvem_2"); _noClouds = true; await Snap("sombra_nuvem_sem"); _noClouds = false;
+            R.Free = (open, az, -up + 8, 75); await Snap("sol"); var hid = open; for (int i = 0; i < 4000; i++) { var q = new Vector3(UnityEngine.Random.Range(-40f, 40f), 1.65f, UnityEngine.Random.Range(-30f, 30f)); if (!Physics.CheckSphere(q, 0.6f, Stage.Solid) && Physics.Raycast(q, to, out var hit, 200, Stage.Solid) && hit.distance > 3 && hit.distance < 14 && !Physics.Raycast(q, Vector3.up, 30, Stage.Solid)) { hid = q; break; } }
+            R.Free = (hid, az, -up + 8, 75); await Snap("sol_tapado"); GameSettings Opt(string tier, Action<GameSettings> set) { var s = Fixed(tier); set(s); return s; }
+            R.Free = (open, az + 60, 8, 75); await Snap("opcoes_tudo"); H.S.Graphics.Apply(Opt("Ultra", s => s.Shadows = false)); await Snap("sem_sombras"); H.S.Graphics.Apply(Opt("Ultra", s => s.Reflections = false)); await Snap("sem_reflexos"); H.S.Graphics.Apply(Fixed("Ultra"));
+            var tries = new (string, Action<GameSettings>, bool)[] { ("tudo", s => { }, false), ("sem nuvem", s => { }, true), ("sem sombras", s => s.Shadows = false, false), ("sem reflexos", s => s.Reflections = false, false), ("detalhe baixo", s => s.Detail = DetailLevel.Low, false), ("detalhe alto", s => s.Detail = DetailLevel.High, false), ("tudo de novo", s => { }, false) };
+            foreach (var tier in new[] { "Low", "Ultra" }) foreach (int k in new[] { 3, 5 }) { R.Free = (v[k].Item2, v[k].Item3, v[k].Item4, 75); foreach (var (name, set, off) in tries) { _noClouds = off; H.S.Graphics.Apply(Opt(tier, set)); await Wait(60); var t = new Tally(); for (int i = 0; i < 150; i++) { await Awaitable.NextFrameAsync(); t.Take(); } Say(file, $"{tier}, {v[k].Item1}, {name} | {t.Brief()}"); t.End(); } _noClouds = false; }
+            H.S.Graphics.Apply(Fixed("Ultra")); var fix = R.Sim.Fixtures; Vec3 dir = new Vec3(1, 0, 0); (Vector3, float, float, float) From(Vector3 at) { for (int i = 0; i < 24; i++) { var d = Quaternion.Euler(0, i * 15, 0) * Vector3.forward; var eye = at + d * 2.2f + Vector3.up * 0.9f; if (!Physics.CheckSphere(eye, 0.25f, Stage.Solid) && !Physics.Raycast(eye, (at - eye).normalized, (at - eye).magnitude - 0.6f, Stage.Solid)) { var a2 = Quaternion.LookRotation(at - eye).eulerAngles; return (eye, a2.y, a2.x > 180 ? a2.x - 360 : a2.x, 65); } } return (at + new Vector3(0, 1.2f, 2), 180, 20, 65); }
+            var box = fix.Loose.Where(o => !float.IsPositiveInfinity(o.Left)).OrderBy(o => o.Left).FirstOrDefault(); Say(file, $"objetos que quebram {fix.Loose.Count(o => !float.IsPositiveInfinity(o.Left))}, vidros {fix.Panes.Count}");
+            if (box != null) { var p = R.Sim.Phys.GetPose(box.Body).Pos; var at = new Vector3(-p.X, p.Y, p.Z); R.Free = From(at); await Snap("caixa_0"); int prop = box.Prop; bool gone = false; R.Happened += e => { if (e is PropBreak b && b.Prop == prop) gone = true; }; for (int i = 0; i < 40 && !gone; i++) { fix.Stab(p, dir, new ColliderTag { Pane = -1, Prop = prop }, default); await Awaitable.NextFrameAsync(); } Say(file, $"caixa {prop}: quebrou {gone}"); await Snap("caixa_1", 6); await Snap("caixa_2", 90); }
+            if (fix.Panes.Count > 0) { int n = 0; for (int i = 0; i < fix.Panes.Count; i++) if (!fix.Panes[i].Broken && fix.Panes[i].Def.P.Y < 2.5f) { n = i; break; } var d = fix.Panes[n].Def; R.Free = From(new Vector3(-d.P.X, d.P.Y, d.P.Z)); await Snap("vidro_0"); fix.Stab(d.P, dir, new ColliderTag { Pane = n, Prop = -1 }, default); await Snap("vidro_1", 6); await Snap("vidro_2", 90); Say(file, $"vidro {n}: quebrado {fix.Panes[n].Broken}"); }
+            R.Free = null; Say(file, $"erros no Console {bad} {first}"); Say(file, "FIM");
+        }
+        catch (Exception e) { Say(file, "ERRO " + e); } finally { _noClouds = false; UnityEngine.Rendering.RenderPipelineManager.beginContextRendering -= Hide; Application.logMessageReceived -= Hear; }
+    }
+
     /// <summary>Contadores do Profiler cujo nome contém o texto.</summary>
     public static string Counters(string part) { var l = new List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle>(); Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(l); return string.Join("\n", l.Select(Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription).Where(d => part.Split(',').Any(x => d.Name.Contains(x))).Select(d => $"{d.Category} / {d.Name}").Distinct().Take(70)); }
 
