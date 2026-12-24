@@ -102,12 +102,59 @@
 "red/R16-34"
 ]
 },
+"Ambience/rain_heavy_outdoor": {
+"loop": true,
+"lufs": -26,
+"n": 1,
+"note": "aguaceiro contínuo",
+"src": [
+"red/R22-21",
+"red/R23-32",
+"red/R30-25a"
+]
+},
+"Ambience/rain_heavy_roof": {
+"loop": true,
+"lufs": -26,
+"n": 1,
+"note": "aguaceiro ressoando na chapa",
+"src": [
+"red/R30-24"
+]
+},
 "Ambience/rain_indoor": {
 "loop": true,
 "lufs": -32,
 "n": 1,
 "note": "",
 "src": [
+"red/R22-17"
+]
+},
+"Ambience/rain_light_outdoor": {
+"loop": true,
+"lufs": -36,
+"n": 1,
+"note": "gotas separadas sobre chiado baixo",
+"src": [
+"lav/30-cc0-sfx-loops_rain",
+"red/R22-16"
+]
+},
+"Ambience/rain_light_roof": {
+"loop": true,
+"lufs": -35,
+"n": 1,
+"note": "pingos na chapa",
+"src": [
+"kenney/impactTin_medium_000",
+"kenney/impactTin_medium_001",
+"kenney/impactTin_medium_002",
+"kenney/impactTin_medium_003",
+"kenney/impactTin_medium_004",
+"lav/metal_sheet_02",
+"lav/metal_sheet_05",
+"lav/metal_sheet_06",
 "red/R22-17"
 ]
 },
@@ -208,86 +255,136 @@
 },
 "Footsteps/land_concrete": {
 "loop": false,
-"lufs": -20,
+"lufs": -20.0,
 "n": 3,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"red/R27-45"
+]
 },
 "Footsteps/land_dirt": {
 "loop": false,
-"lufs": -20,
+"lufs": -20.0,
 "n": 3,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"red/R11-03",
+"red/R11-11",
+"red/R19-19"
+]
 },
 "Footsteps/land_glass": {
 "loop": false,
-"lufs": -20,
+"lufs": -20.0,
 "n": 3,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"lav/bfh1_glass_breaking_01",
+"lav/bfh1_glass_breaking_02",
+"lav/bfh1_glass_breaking_03",
+"lav/bfh1_glass_breaking_04",
+"lav/bfh1_glass_breaking_05",
+"lav/bfh1_glass_breaking_06",
+"lav/bfh1_glass_falling_01",
+"lav/bfh1_glass_falling_02",
+"lav/bfh1_glass_falling_03",
+"lav/bfh1_glass_falling_04",
+"lav/sfx100v2_glass_01",
+"lav/sfx100v2_glass_02",
+"lav/sfx100v2_glass_03",
+"red/R27-45"
+]
 },
 "Footsteps/land_metal": {
 "loop": false,
-"lufs": -20,
+"lufs": -20.0,
 "n": 3,
-"note": "síntese própria",
-"src": []
-},
-"Footsteps/land_wood": {
-"loop": false,
-"lufs": -20,
-"n": 3,
-"note": "síntese própria",
-"src": []
-},
-"Footsteps/step_concrete_crouch": {
-"loop": false,
-"lufs": -33.5,
-"n": 6,
-"note": "síntese própria",
-"src": []
-},
-"Footsteps/step_concrete_run": {
-"loop": false,
-"lufs": -23.5,
-"n": 8,
-"note": "síntese própria",
-"src": []
-},
-"Footsteps/step_concrete_walk": {
-"loop": false,
-"lufs": -27.5,
-"n": 8,
-"note": "",
+"note": "gravação própria do piso",
 "src": [
-"kenney/cloth1",
-"kenney/cloth2",
-"kenney/cloth3",
-"kenney/cloth4",
-"kenney/footstep_concrete_000",
-"kenney/footstep_concrete_001",
-"kenney/footstep_concrete_002",
-"kenney/footstep_concrete_003",
-"kenney/footstep_concrete_004",
-"kenney/footstep_grass_000",
-"kenney/footstep_grass_001",
-"kenney/footstep_grass_002",
-"kenney/footstep_grass_003",
-"kenney/footstep_grass_004",
+"kenney/impactPlate_medium_000",
+"kenney/impactPlate_medium_001",
+"kenney/impactPlate_medium_002",
+"kenney/impactPlate_medium_003",
+"kenney/impactPlate_medium_004",
+"red/R11-41"
+]
+},
+"Footsteps/land_snow": {
+"loop": false,
+"lufs": -20.0,
+"n": 3,
+"note": "gravação própria do piso",
+"src": [
 "kenney/footstep_snow_000",
 "kenney/footstep_snow_001",
 "kenney/footstep_snow_002",
 "kenney/footstep_snow_003",
 "kenney/footstep_snow_004",
-"kenney/footstep_wood_000",
-"kenney/footstep_wood_001",
-"kenney/footstep_wood_002",
-"kenney/footstep_wood_003",
-"kenney/footstep_wood_004",
+"red/R10-35"
+]
+},
+"Footsteps/land_wood": {
+"loop": false,
+"lufs": -20.0,
+"n": 3,
+"note": "gravação própria do piso",
+"src": [
+"red/R10-09",
+"red/R10-21"
+]
+},
+"Footsteps/step_concrete_crouch": {
+"loop": false,
+"lufs": -33.5,
+"n": 6,
+"note": "gravação própria do piso",
+"src": [
+"red/R27-45"
+]
+},
+"Footsteps/step_concrete_run": {
+"loop": false,
+"lufs": -23.5,
+"n": 8,
+"note": "gravação própria do piso",
+"src": [
+"red/R27-45"
+]
+},
+"Footsteps/step_concrete_walk": {
+"loop": false,
+"lufs": -27.5,
+"n": 8,
+"note": "gravação própria do piso",
+"src": [
+"kenney/footstep_snow_000",
+"kenney/footstep_snow_001",
+"kenney/footstep_snow_002",
+"kenney/footstep_snow_003",
+"kenney/footstep_snow_004",
+"kenney/impactPlate_medium_000",
+"kenney/impactPlate_medium_001",
+"kenney/impactPlate_medium_002",
+"kenney/impactPlate_medium_003",
+"kenney/impactPlate_medium_004",
+"lav/bfh1_glass_breaking_01",
+"lav/bfh1_glass_breaking_02",
+"lav/bfh1_glass_breaking_03",
+"lav/bfh1_glass_breaking_04",
+"lav/bfh1_glass_breaking_05",
+"lav/bfh1_glass_breaking_06",
+"lav/bfh1_glass_falling_01",
+"lav/bfh1_glass_falling_02",
+"lav/bfh1_glass_falling_03",
+"lav/bfh1_glass_falling_04",
+"lav/sfx100v2_glass_01",
+"lav/sfx100v2_glass_02",
+"lav/sfx100v2_glass_03",
 "red/R10-09",
 "red/R10-21",
-"red/R10-56",
+"red/R10-35",
+"red/R11-03",
+"red/R11-11",
 "red/R11-41",
 "red/R19-19",
 "red/R27-45"
@@ -297,85 +394,214 @@
 "loop": false,
 "lufs": -33.5,
 "n": 6,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"red/R11-03",
+"red/R11-11",
+"red/R19-19"
+]
 },
 "Footsteps/step_dirt_run": {
 "loop": false,
 "lufs": -23.5,
 "n": 8,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"red/R11-03",
+"red/R11-11",
+"red/R19-19"
+]
 },
 "Footsteps/step_dirt_walk": {
 "loop": false,
 "lufs": -27.5,
 "n": 8,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"red/R11-03",
+"red/R11-11",
+"red/R19-19"
+]
 },
 "Footsteps/step_glass_crouch": {
 "loop": false,
 "lufs": -33.5,
 "n": 6,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"lav/bfh1_glass_breaking_01",
+"lav/bfh1_glass_breaking_02",
+"lav/bfh1_glass_breaking_03",
+"lav/bfh1_glass_breaking_04",
+"lav/bfh1_glass_breaking_05",
+"lav/bfh1_glass_breaking_06",
+"lav/bfh1_glass_falling_01",
+"lav/bfh1_glass_falling_02",
+"lav/bfh1_glass_falling_03",
+"lav/bfh1_glass_falling_04",
+"lav/sfx100v2_glass_01",
+"lav/sfx100v2_glass_02",
+"lav/sfx100v2_glass_03",
+"red/R27-45"
+]
 },
 "Footsteps/step_glass_run": {
 "loop": false,
 "lufs": -23.5,
 "n": 8,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"lav/bfh1_glass_breaking_01",
+"lav/bfh1_glass_breaking_02",
+"lav/bfh1_glass_breaking_03",
+"lav/bfh1_glass_breaking_04",
+"lav/bfh1_glass_breaking_05",
+"lav/bfh1_glass_breaking_06",
+"lav/bfh1_glass_falling_01",
+"lav/bfh1_glass_falling_02",
+"lav/bfh1_glass_falling_03",
+"lav/bfh1_glass_falling_04",
+"lav/sfx100v2_glass_01",
+"lav/sfx100v2_glass_02",
+"lav/sfx100v2_glass_03",
+"red/R27-45"
+]
 },
 "Footsteps/step_glass_walk": {
 "loop": false,
 "lufs": -27.5,
 "n": 8,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"lav/bfh1_glass_breaking_01",
+"lav/bfh1_glass_breaking_02",
+"lav/bfh1_glass_breaking_03",
+"lav/bfh1_glass_breaking_04",
+"lav/bfh1_glass_breaking_05",
+"lav/bfh1_glass_breaking_06",
+"lav/bfh1_glass_falling_01",
+"lav/bfh1_glass_falling_02",
+"lav/bfh1_glass_falling_03",
+"lav/bfh1_glass_falling_04",
+"lav/sfx100v2_glass_01",
+"lav/sfx100v2_glass_02",
+"lav/sfx100v2_glass_03",
+"red/R27-45"
+]
 },
 "Footsteps/step_metal_crouch": {
 "loop": false,
 "lufs": -33.5,
 "n": 6,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"kenney/impactPlate_medium_000",
+"kenney/impactPlate_medium_001",
+"kenney/impactPlate_medium_002",
+"kenney/impactPlate_medium_003",
+"kenney/impactPlate_medium_004",
+"red/R11-41"
+]
 },
 "Footsteps/step_metal_run": {
 "loop": false,
 "lufs": -23.5,
 "n": 8,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"kenney/impactPlate_medium_000",
+"kenney/impactPlate_medium_001",
+"kenney/impactPlate_medium_002",
+"kenney/impactPlate_medium_003",
+"kenney/impactPlate_medium_004",
+"red/R11-41"
+]
 },
 "Footsteps/step_metal_walk": {
 "loop": false,
 "lufs": -27.5,
 "n": 8,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"kenney/impactPlate_medium_000",
+"kenney/impactPlate_medium_001",
+"kenney/impactPlate_medium_002",
+"kenney/impactPlate_medium_003",
+"kenney/impactPlate_medium_004",
+"red/R11-41"
+]
+},
+"Footsteps/step_snow_crouch": {
+"loop": false,
+"lufs": -33.5,
+"n": 6,
+"note": "gravação própria do piso",
+"src": [
+"kenney/footstep_snow_000",
+"kenney/footstep_snow_001",
+"kenney/footstep_snow_002",
+"kenney/footstep_snow_003",
+"kenney/footstep_snow_004",
+"red/R10-35"
+]
+},
+"Footsteps/step_snow_run": {
+"loop": false,
+"lufs": -23.5,
+"n": 8,
+"note": "gravação própria do piso",
+"src": [
+"kenney/footstep_snow_000",
+"kenney/footstep_snow_001",
+"kenney/footstep_snow_002",
+"kenney/footstep_snow_003",
+"kenney/footstep_snow_004",
+"red/R10-35"
+]
+},
+"Footsteps/step_snow_walk": {
+"loop": false,
+"lufs": -27.5,
+"n": 8,
+"note": "gravação própria do piso",
+"src": [
+"kenney/footstep_snow_000",
+"kenney/footstep_snow_001",
+"kenney/footstep_snow_002",
+"kenney/footstep_snow_003",
+"kenney/footstep_snow_004",
+"red/R10-35"
+]
 },
 "Footsteps/step_wood_crouch": {
 "loop": false,
 "lufs": -33.5,
 "n": 6,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"red/R10-09",
+"red/R10-21"
+]
 },
 "Footsteps/step_wood_run": {
 "loop": false,
 "lufs": -23.5,
 "n": 8,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"red/R10-09",
+"red/R10-21"
+]
 },
 "Footsteps/step_wood_walk": {
 "loop": false,
 "lufs": -27.5,
 "n": 8,
-"note": "síntese própria",
-"src": []
+"note": "gravação própria do piso",
+"src": [
+"red/R10-09",
+"red/R10-21"
+]
 },
 "Grenades/bounce_hard": {
 "loop": false,
@@ -404,23 +630,22 @@
 },
 "Grenades/flash": {
 "loop": false,
-"lufs": -9,
+"lufs": -15.1,
 "n": 2,
-"note": "camadas: gravação, estalo e soco próprios",
+"note": "estouro seco gravado",
 "src": [
-"red/R09-53",
-"red/R11-51"
+"lav/bang_04",
+"lav/bang_07",
+"lav/fw_01",
+"lav/fw_02"
 ]
 },
 "Grenades/flash_far": {
 "loop": false,
-"lufs": -18,
+"lufs": -18.0,
 "n": 2,
 "note": "versão distante",
-"src": [
-"red/R09-53",
-"red/R11-51"
-]
+"src": []
 },
 "Grenades/pin": {
 "loop": false,
@@ -470,10 +695,14 @@
 },
 "Impacts/imp_body": {
 "loop": false,
-"lufs": -20,
+"lufs": -20.0,
 "n": 5,
-"note": "",
+"note": "soco e barro gravados",
 "src": [
+"kenney/cloth1",
+"kenney/cloth2",
+"kenney/cloth3",
+"kenney/cloth4",
 "kenney/impactPunch_heavy_000",
 "kenney/impactPunch_heavy_001",
 "kenney/impactPunch_heavy_002",
@@ -483,97 +712,107 @@
 "kenney/impactPunch_medium_001",
 "kenney/impactPunch_medium_002",
 "kenney/impactPunch_medium_003",
-"kenney/impactPunch_medium_004"
+"kenney/impactPunch_medium_004",
+"lav/mud_08",
+"lav/mud_10",
+"lav/mud_11",
+"lav/mud_13",
+"lav/mud_25"
 ]
 },
 "Impacts/imp_concrete": {
 "loop": false,
-"lufs": -20,
+"lufs": -20.6,
 "n": 6,
-"note": "",
+"note": "pedra gravada",
 "src": [
-"kenney/impactGeneric_light_000",
-"kenney/impactGeneric_light_001",
-"kenney/impactGeneric_light_002",
-"kenney/impactGeneric_light_003",
-"kenney/impactGeneric_light_004",
-"kenney/impactMining_000",
-"kenney/impactMining_001",
-"kenney/impactMining_002",
-"kenney/impactMining_003",
-"kenney/impactMining_004"
+"lav/bfh1_rock_breaking_02",
+"lav/bfh1_rock_breaking_03",
+"lav/bfh1_rock_falling_04",
+"lav/bfh1_rock_falling_05",
+"lav/bfh1_rock_falling_06",
+"lav/bfh1_rock_falling_08",
+"lav/bfh1_rock_falling_09",
+"lav/bfh1_rock_hit_01",
+"lav/sfx100v2_stones_01",
+"lav/sfx100v2_stones_02",
+"lav/sfx100v2_stones_03"
 ]
 },
 "Impacts/imp_dirt": {
 "loop": false,
 "lufs": -21.5,
 "n": 5,
-"note": "",
+"note": "barro gravado",
 "src": [
-"kenney/impactSoft_heavy_000",
-"kenney/impactSoft_heavy_001",
-"kenney/impactSoft_heavy_002",
-"kenney/impactSoft_heavy_003",
-"kenney/impactSoft_heavy_004",
-"kenney/impactSoft_medium_000",
-"kenney/impactSoft_medium_001",
-"kenney/impactSoft_medium_002",
-"kenney/impactSoft_medium_003",
-"kenney/impactSoft_medium_004"
+"lav/mud_03",
+"lav/mud_04",
+"lav/mud_05",
+"lav/mud_08",
+"lav/mud_12",
+"lav/mud_13",
+"lav/mud_18",
+"lav/mud_19",
+"lav/mud_20",
+"lav/mud_25"
 ]
 },
 "Impacts/imp_glass": {
 "loop": false,
-"lufs": -21,
+"lufs": -21.2,
 "n": 5,
-"note": "",
+"note": "vidro gravado",
 "src": [
-"kenney/impactGlass_light_000",
-"kenney/impactGlass_light_001",
-"kenney/impactGlass_light_002",
-"kenney/impactGlass_light_003",
-"kenney/impactGlass_light_004",
-"kenney/impactGlass_medium_000",
-"kenney/impactGlass_medium_001",
-"kenney/impactGlass_medium_002",
-"kenney/impactGlass_medium_003",
-"kenney/impactGlass_medium_004"
+"lav/bfh1_glass_breaking_01",
+"lav/bfh1_glass_breaking_03",
+"lav/bfh1_glass_breaking_04",
+"lav/bfh1_glass_breaking_06",
+"lav/bfh1_glass_falling_01",
+"lav/bfh1_glass_falling_02",
+"lav/bfh1_glass_falling_03",
+"lav/bfh1_glass_falling_04",
+"lav/bfh1_glass_hit_01"
 ]
 },
 "Impacts/imp_helmet": {
 "loop": false,
-"lufs": -18.5,
+"lufs": -18.9,
 "n": 4,
-"note": "",
+"note": "sino e metal gravados",
 "src": [
 "kenney/impactBell_heavy_000",
 "kenney/impactBell_heavy_001",
 "kenney/impactBell_heavy_002",
 "kenney/impactBell_heavy_003",
-"kenney/impactBell_heavy_004",
-"kenney/impactPlate_light_000",
-"kenney/impactPlate_light_001",
-"kenney/impactPlate_light_002",
-"kenney/impactPlate_light_003",
-"kenney/impactPlate_light_004"
+"kenney/impactBell_heavy_004"
 ]
 },
 "Impacts/imp_metal": {
 "loop": false,
 "lufs": -20.5,
 "n": 6,
-"note": "",
+"note": "chapa gravada",
 "src": [
-"kenney/impactMetal_light_000",
-"kenney/impactMetal_light_001",
-"kenney/impactMetal_light_002",
-"kenney/impactMetal_light_003",
-"kenney/impactMetal_light_004",
-"kenney/impactMetal_medium_000",
-"kenney/impactMetal_medium_001",
-"kenney/impactMetal_medium_002",
-"kenney/impactMetal_medium_003",
-"kenney/impactMetal_medium_004",
+"kenney/impactPlate_light_000",
+"kenney/impactPlate_light_001",
+"kenney/impactPlate_light_002",
+"kenney/impactPlate_light_003",
+"kenney/impactPlate_light_004",
+"kenney/impactPlate_medium_000",
+"lav/bfh1_metal_hit_03",
+"lav/bfh1_metal_hit_04",
+"lav/bfh1_metal_hit_06",
+"lav/metal_hit_01",
+"lav/metal_hit_04",
+"lav/metal_hit_05"
+]
+},
+"Impacts/imp_shield": {
+"loop": false,
+"lufs": -18.4,
+"n": 4,
+"note": "chapa grossa gravada",
+"src": [
 "kenney/impactPlate_heavy_000",
 "kenney/impactPlate_heavy_001",
 "kenney/impactPlate_heavy_002",
@@ -581,36 +820,53 @@
 "kenney/impactPlate_heavy_004"
 ]
 },
-"Impacts/imp_shield": {
+"Impacts/imp_snow": {
 "loop": false,
-"lufs": -18,
-"n": 4,
-"note": "síntese própria",
-"src": []
+"lufs": -23,
+"n": 5,
+"note": "neve gravada",
+"src": [
+"kenney/footstep_snow_000",
+"kenney/footstep_snow_001",
+"kenney/footstep_snow_002",
+"kenney/footstep_snow_003",
+"kenney/footstep_snow_004",
+"kenney/impactSoft_medium_000",
+"kenney/impactSoft_medium_001",
+"kenney/impactSoft_medium_002",
+"kenney/impactSoft_medium_003",
+"kenney/impactSoft_medium_004"
+]
 },
 "Impacts/imp_vest": {
 "loop": false,
 "lufs": -19.5,
 "n": 5,
-"note": "síntese própria",
-"src": []
+"note": "placa, soco e tecido gravados",
+"src": [
+"lav/bfh1_hit_01",
+"lav/bfh1_hit_03",
+"lav/bfh1_hit_04",
+"lav/bfh1_hit_12",
+"lav/bfh1_misc_02"
+]
 },
 "Impacts/imp_wood": {
 "loop": false,
-"lufs": -20.5,
+"lufs": -22.8,
 "n": 5,
-"note": "",
+"note": "madeira gravada",
 "src": [
-"kenney/impactPlank_medium_000",
-"kenney/impactPlank_medium_001",
-"kenney/impactPlank_medium_002",
-"kenney/impactPlank_medium_003",
-"kenney/impactPlank_medium_004",
-"kenney/impactWood_medium_000",
-"kenney/impactWood_medium_001",
-"kenney/impactWood_medium_002",
-"kenney/impactWood_medium_003",
-"kenney/impactWood_medium_004"
+"lav/bfh1_wood_breaking_01",
+"lav/bfh1_wood_breaking_02",
+"lav/bfh1_wood_breaking_03",
+"lav/bfh1_wood_breaking_04",
+"lav/wood_breaking_01",
+"lav/wood_hit_01",
+"lav/wood_hit_03",
+"lav/wood_hit_04",
+"lav/wood_hit_05",
+"lav/wood_hit_07"
 ]
 },
 "Impacts/ricochet": {
@@ -772,30 +1028,29 @@
 },
 "Weapons/bolt_heavy": {
 "loop": false,
-"lufs": -23,
+"lufs": -23.2,
 "n": 4,
-"note": "",
+"note": "uma arma por família",
 "src": [
-"fire/C_12",
+"fire/C_1",
 "fire/C_14"
 ]
 },
 "Weapons/bolt_pistol": {
 "loop": false,
-"lufs": -23,
+"lufs": -25.3,
 "n": 3,
-"note": "",
+"note": "uma arma por família",
 "src": [
-"fire/A_17",
 "fire/X_11",
 "fire/X_16"
 ]
 },
 "Weapons/bolt_rifle": {
 "loop": false,
-"lufs": -23,
+"lufs": -25.7,
 "n": 3,
-"note": "",
+"note": "uma arma por família",
 "src": [
 "fire/D_13",
 "fire/D_14"
@@ -803,9 +1058,9 @@
 },
 "Weapons/bolt_smg": {
 "loop": false,
-"lufs": -23,
+"lufs": -25.0,
 "n": 4,
-"note": "",
+"note": "uma arma por família",
 "src": [
 "fire/G_10",
 "fire/G_2"
@@ -813,10 +1068,11 @@
 },
 "Weapons/bolt_sniper": {
 "loop": false,
-"lufs": -23,
+"lufs": -23.6,
 "n": 4,
-"note": "",
+"note": "uma arma por família",
 "src": [
+"fire/B_6",
 "fire/W_12",
 "fire/W_9"
 ]
@@ -962,121 +1218,119 @@
 },
 "Weapons/magin_heavy": {
 "loop": false,
-"lufs": -23.5,
+"lufs": -27.8,
 "n": 3,
-"note": "",
+"note": "uma arma por família",
 "src": [
-"fire/C_10",
-"fire/G_8"
+"fire/C_1",
+"fire/C_10"
 ]
 },
 "Weapons/magin_pistol": {
 "loop": false,
-"lufs": -23.5,
+"lufs": -24.6,
 "n": 5,
-"note": "",
+"note": "uma arma por família",
 "src": [
-"fire/A_4",
 "fire/X_2",
 "fire/X_4"
 ]
 },
 "Weapons/magin_rifle": {
 "loop": false,
-"lufs": -23.5,
+"lufs": -25.4,
 "n": 3,
-"note": "",
+"note": "uma arma por família",
 "src": [
-"fire/C_10",
+"fire/D_16",
 "fire/D_4"
 ]
 },
 "Weapons/magin_smg": {
 "loop": false,
-"lufs": -23.5,
+"lufs": -28.1,
 "n": 3,
-"note": "",
+"note": "uma arma por família",
 "src": [
 "fire/G_8"
 ]
 },
 "Weapons/magin_sniper": {
 "loop": false,
-"lufs": -23.5,
+"lufs": -25.9,
 "n": 3,
-"note": "",
+"note": "uma arma por família",
 "src": [
-"fire/W_4"
+"fire/W_4",
+"fire/W_5"
 ]
 },
 "Weapons/magout_heavy": {
 "loop": false,
-"lufs": -25,
+"lufs": -28.2,
 "n": 3,
-"note": "",
+"note": "uma arma por família",
 "src": [
 "fire/C_11",
-"fire/D_5"
+"fire/C_3",
+"fire/C_7"
 ]
 },
 "Weapons/magout_pistol": {
 "loop": false,
-"lufs": -25,
+"lufs": -28.8,
 "n": 3,
-"note": "",
+"note": "uma arma por família",
 "src": [
-"fire/A_5",
 "fire/X_3"
 ]
 },
 "Weapons/magout_rifle": {
 "loop": false,
-"lufs": -25,
+"lufs": -25.0,
 "n": 4,
-"note": "",
+"note": "uma arma por família",
 "src": [
-"fire/D_3",
-"fire/D_5"
+"fire/D_16",
+"fire/D_3"
 ]
 },
 "Weapons/magout_smg": {
 "loop": false,
-"lufs": -25,
+"lufs": -30.1,
 "n": 3,
-"note": "",
+"note": "uma arma por família",
 "src": [
-"fire/C_11",
+"fire/G_3",
 "fire/G_9"
 ]
 },
 "Weapons/magout_sniper": {
 "loop": false,
-"lufs": -25,
+"lufs": -25.0,
 "n": 3,
-"note": "",
+"note": "uma arma por família",
 "src": [
+"fire/W_4",
 "fire/W_5"
 ]
 },
 "Weapons/mech_bolt": {
 "loop": false,
-"lufs": -31,
+"lufs": -31.0,
 "n": 3,
-"note": "",
+"note": "ferrolho da própria família",
 "src": [
-"fire/C_13",
 "fire/D_13",
-"fire/D_16",
 "fire/D_9"
 ]
 },
 "Weapons/mech_heavy": {
 "loop": false,
-"lufs": -29,
+"lufs": -29.0,
 "n": 3,
-"note": "",
+"note": "ferrolho da própria família",
 "src": [
-"fire/C_0",
 "fire/C_1",
 "fire/C_13",
 "fire/U_6"
@@ -1084,27 +1338,21 @@
 },
 "Weapons/mech_open": {
 "loop": false,
-"lufs": -30,
+"lufs": -30.0,
 "n": 3,
-"note": "",
+"note": "ferrolho da própria família",
 "src": [
-"fire/D_16",
-"fire/G_10",
 "fire/G_3"
 ]
 },
 "Weapons/mech_slide": {
 "loop": false,
-"lufs": -31,
+"lufs": -31.0,
 "n": 3,
-"note": "",
+"note": "ferrolho da própria família",
 "src": [
-"fire/A_17",
-"fire/A_8",
 "fire/X_11",
-"fire/X_16",
-"fire/X_18",
-"fire/X_8"
+"fire/X_16"
 ]
 },
 "Weapons/pumpcycle": {
@@ -1142,649 +1390,782 @@
 },
 "Weapons/shot_antimat_close": {
 "loop": false,
-"lufs": -10.2,
+"lufs": -14.2,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/B_24P",
-"fire/M_21P"
+"M",
+"fire/M_21P",
+"fire2/M_near"
 ]
 },
 "Weapons/shot_antimat_far": {
 "loop": false,
-"lufs": -15.2,
+"lufs": -16.8,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/M_26P",
+"fire2/M_far"
+]
 },
 "Weapons/shot_antimat_tailin": {
 "loop": false,
-"lufs": -15.2,
+"lufs": -14.6,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_antimat_tailout": {
 "loop": false,
-"lufs": -16.2,
+"lufs": -13.6,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
-"fire/M_26P"
+"M",
+"fire/M_26P",
+"fire2/M_far"
 ]
 },
 "Weapons/shot_autopistol_close": {
 "loop": false,
-"lufs": -15.5,
+"lufs": -20.8,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/F_47P"
+"F",
+"fire/A_8",
+"fire/F_47P",
+"fire2/F_near"
 ]
 },
 "Weapons/shot_autopistol_far": {
 "loop": false,
-"lufs": -20.5,
+"lufs": -21.2,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/F_41P",
+"fire2/F_far"
+]
 },
 "Weapons/shot_autopistol_tailin": {
 "loop": false,
-"lufs": -20.5,
+"lufs": -21.2,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_autopistol_tailout": {
 "loop": false,
-"lufs": -21.5,
+"lufs": -28.2,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"F",
 "fire/F_41P"
 ]
 },
 "Weapons/shot_battle_close": {
 "loop": false,
-"lufs": -12.4,
+"lufs": -17.4,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/C_28P"
+"C",
+"fire/C_1",
+"fire/C_28P",
+"fire2/C_near"
 ]
 },
 "Weapons/shot_battle_far": {
 "loop": false,
-"lufs": -17.4,
+"lufs": -18.7,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/C_31P",
+"fire2/C_far"
+]
 },
 "Weapons/shot_battle_tailin": {
 "loop": false,
-"lufs": -17.4,
+"lufs": -17.6,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_battle_tailout": {
 "loop": false,
-"lufs": -18.4,
+"lufs": -19.6,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"C",
 "fire/C_31P"
 ]
 },
 "Weapons/shot_bullpup_close": {
 "loop": false,
-"lufs": -13.8,
+"lufs": -19.4,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/D_32P",
-"fire/G_31P"
+"T",
+"fire/D_16",
+"fire/T_27P",
+"fire2/T_near"
 ]
 },
 "Weapons/shot_bullpup_far": {
 "loop": false,
-"lufs": -18.8,
+"lufs": -20.1,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/T_17P",
+"fire2/T_far"
+]
 },
 "Weapons/shot_bullpup_tailin": {
 "loop": false,
-"lufs": -18.8,
+"lufs": -19.0,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_bullpup_tailout": {
 "loop": false,
-"lufs": -19.8,
+"lufs": -23.0,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"T",
 "fire/T_17P"
 ]
 },
 "Weapons/shot_carbine_close": {
 "loop": false,
-"lufs": -13.2,
+"lufs": -18.8,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/D_32P"
+"D",
+"fire/D_13",
+"fire/D_32P",
+"fire2/D_near"
 ]
 },
 "Weapons/shot_carbine_far": {
 "loop": false,
-"lufs": -18.2,
+"lufs": -18.7,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/D_24P",
+"fire2/D_far"
+]
 },
 "Weapons/shot_carbine_tailin": {
 "loop": false,
-"lufs": -18.2,
+"lufs": -18.4,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_carbine_tailout": {
 "loop": false,
-"lufs": -19.2,
+"lufs": -21.4,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"D",
 "fire/D_24P"
 ]
 },
 "Weapons/shot_dmr_close": {
 "loop": false,
-"lufs": -12.4,
+"lufs": -17.6,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/U_14P"
+"U",
+"fire/U_14P",
+"fire/U_6",
+"fire2/U_near"
 ]
 },
 "Weapons/shot_dmr_far": {
 "loop": false,
-"lufs": -17.4,
+"lufs": -18.1,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/U_19P",
+"fire2/U_far"
+]
 },
 "Weapons/shot_dmr_tailin": {
 "loop": false,
-"lufs": -17.4,
+"lufs": -17.6,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_dmr_tailout": {
 "loop": false,
-"lufs": -18.4,
+"lufs": -20.6,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"U",
 "fire/U_19P"
 ]
 },
 "Weapons/shot_drum_close": {
 "loop": false,
-"lufs": -12.6,
+"lufs": -17.4,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/H_21P"
+"H",
+"fire/C_1",
+"fire/H_21P",
+"fire/H_5",
+"fire2/H_near"
 ]
 },
 "Weapons/shot_drum_far": {
 "loop": false,
-"lufs": -17.6,
+"lufs": -18.8,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/H_16P",
+"fire2/H_far"
+]
 },
 "Weapons/shot_drum_tailin": {
 "loop": false,
-"lufs": -17.6,
+"lufs": -17.9,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_drum_tailout": {
 "loop": false,
-"lufs": -18.6,
+"lufs": -21.9,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"H",
 "fire/H_16P"
 ]
 },
 "Weapons/shot_lever_close": {
 "loop": false,
-"lufs": -12.2,
+"lufs": -17.9,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
+"I",
 "fire/I_22P",
-"fire/L_23P"
+"fire2/I_near"
 ]
 },
 "Weapons/shot_lever_far": {
 "loop": false,
-"lufs": -17.2,
+"lufs": -18.3,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/I_17P",
+"fire2/I_far"
+]
 },
 "Weapons/shot_lever_tailin": {
 "loop": false,
-"lufs": -17.2,
+"lufs": -17.4,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_lever_tailout": {
 "loop": false,
-"lufs": -18.2,
+"lufs": -19.4,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"I",
 "fire/I_17P"
 ]
 },
 "Weapons/shot_lmg_close": {
 "loop": false,
-"lufs": -12.8,
+"lufs": -17.8,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/C_28P",
-"fire/U_14P"
+"B",
+"fire/B_24P",
+"fire/C_0",
+"fire/C_13",
+"fire/D_9",
+"fire2/B_near"
 ]
 },
 "Weapons/shot_lmg_far": {
 "loop": false,
-"lufs": -17.8,
+"lufs": -18.8,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/B_16P",
+"fire2/B_far"
+]
 },
 "Weapons/shot_lmg_tailin": {
 "loop": false,
-"lufs": -17.8,
+"lufs": -17.9,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_lmg_tailout": {
 "loop": false,
-"lufs": -18.8,
+"lufs": -20.9,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
-"fire/U_19P"
+"B",
+"fire/B_16P"
 ]
 },
 "Weapons/shot_marksman_close": {
 "loop": false,
-"lufs": -11.4,
+"lufs": -16.4,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/W_29P"
+"W",
+"fire/W_29P",
+"fire2/W_near"
 ]
 },
 "Weapons/shot_marksman_far": {
 "loop": false,
-"lufs": -16.4,
+"lufs": -17.2,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/W_24P",
+"fire2/W_far"
+]
 },
 "Weapons/shot_marksman_tailin": {
 "loop": false,
-"lufs": -16.4,
+"lufs": -16.2,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_marksman_tailout": {
 "loop": false,
-"lufs": -17.4,
+"lufs": -17.2,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
-"fire/W_24P"
+"W",
+"fire/W_24P",
+"fire2/W_far"
 ]
 },
 "Weapons/shot_minigun_close": {
 "loop": false,
-"lufs": -14,
+"lufs": -19,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/B_24P",
-"fire/C_28P"
+"N",
+"fire/N_30P",
+"fire/U_6",
+"fire2/N_near"
 ]
 },
 "Weapons/shot_minigun_far": {
 "loop": false,
-"lufs": -19,
+"lufs": -20.1,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/N_26P",
+"fire2/N_far"
+]
 },
 "Weapons/shot_minigun_tailin": {
 "loop": false,
-"lufs": -19,
+"lufs": -18.6,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_minigun_tailout": {
 "loop": false,
-"lufs": -20,
+"lufs": -21.6,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"N",
 "fire/N_26P"
 ]
 },
 "Weapons/shot_pdw_close": {
 "loop": false,
-"lufs": -15.2,
+"lufs": -21,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/P_30P"
+"P",
+"fire/D_13",
+"fire/P_30P",
+"fire2/P_near"
 ]
 },
 "Weapons/shot_pdw_far": {
 "loop": false,
 "lufs": -20.2,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/P_16P",
+"fire2/P_far"
+]
 },
 "Weapons/shot_pdw_tailin": {
 "loop": false,
-"lufs": -20.2,
+"lufs": -20.8,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_pdw_tailout": {
 "loop": false,
-"lufs": -21.2,
+"lufs": -27.8,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"P",
 "fire/P_16P"
 ]
 },
 "Weapons/shot_pistol_close": {
 "loop": false,
-"lufs": -14.5,
+"lufs": -20,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/X_39P"
+"X",
+"fire/X_16",
+"fire/X_39P",
+"fire2/X_near"
 ]
 },
 "Weapons/shot_pistol_far": {
 "loop": false,
-"lufs": -19.5,
+"lufs": -20.2,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/X_31P",
+"fire2/X_far"
+]
 },
 "Weapons/shot_pistol_tailin": {
 "loop": false,
-"lufs": -19.5,
+"lufs": -20.2,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_pistol_tailout": {
 "loop": false,
-"lufs": -20.5,
+"lufs": -25.2,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"X",
 "fire/X_31P"
 ]
 },
 "Weapons/shot_precision_close": {
 "loop": false,
-"lufs": -12,
+"lufs": -17,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/E_25P"
+"E",
+"fire/C_13",
+"fire/E_25P",
+"fire2/E_near"
 ]
 },
 "Weapons/shot_precision_far": {
 "loop": false,
-"lufs": -17,
+"lufs": -17.9,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/E_18P",
+"fire2/E_far"
+]
 },
 "Weapons/shot_precision_tailin": {
 "loop": false,
-"lufs": -17,
+"lufs": -17.1,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_precision_tailout": {
 "loop": false,
-"lufs": -18,
+"lufs": -19.1,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
-"fire/E_18P"
+"E",
+"fire/E_18P",
+"fire2/E_far"
 ]
 },
 "Weapons/shot_pump_close": {
 "loop": false,
-"lufs": -11.4,
+"lufs": -15.8,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
+"K",
 "fire/K_22P",
-"fire/N_30P"
+"fire2/K_near"
 ]
 },
 "Weapons/shot_pump_far": {
 "loop": false,
-"lufs": -16.4,
+"lufs": -18.1,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/K_17P",
+"fire2/K_far"
+]
 },
 "Weapons/shot_pump_tailin": {
 "loop": false,
-"lufs": -16.4,
+"lufs": -16.3,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_pump_tailout": {
 "loop": false,
-"lufs": -17.4,
+"lufs": -17.3,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"K",
 "fire/K_17P"
 ]
 },
 "Weapons/shot_revolver_close": {
 "loop": false,
-"lufs": -12.5,
+"lufs": -17.6,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/A_42P",
-"fire/V_27P"
+"V",
+"fire/V_27P",
+"fire2/V_near"
 ]
 },
 "Weapons/shot_revolver_far": {
 "loop": false,
-"lufs": -17.5,
+"lufs": -17.7,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/V_22P",
+"fire2/V_far"
+]
 },
 "Weapons/shot_revolver_tailin": {
 "loop": false,
-"lufs": -17.5,
+"lufs": -17.8,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_revolver_tailout": {
 "loop": false,
-"lufs": -18.5,
+"lufs": -18.8,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"V",
 "fire/V_22P"
 ]
 },
 "Weapons/shot_rotary_close": {
 "loop": false,
-"lufs": -15,
+"lufs": -20.4,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/D_32P",
-"fire/P_30P"
+"A",
+"fire/A_42P",
+"fire/C_13",
+"fire2/A_near"
 ]
 },
 "Weapons/shot_rotary_far": {
 "loop": false,
-"lufs": -20,
+"lufs": -20.3,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/A_34P",
+"fire2/A_far"
+]
 },
 "Weapons/shot_rotary_tailin": {
 "loop": false,
-"lufs": -20,
+"lufs": -20.2,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_rotary_tailout": {
 "loop": false,
-"lufs": -21,
+"lufs": -24.2,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
-"fire/D_24P"
+"A",
+"fire/A_34P"
 ]
 },
 "Weapons/shot_scout_close": {
 "loop": false,
-"lufs": -13.4,
+"lufs": -18.9,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/T_27P"
+"L",
+"fire/L_23P"
 ]
 },
 "Weapons/shot_scout_far": {
 "loop": false,
-"lufs": -18.4,
+"lufs": -19.8,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/L_17P",
+"fire2/L_far"
+]
 },
 "Weapons/shot_scout_tailin": {
 "loop": false,
-"lufs": -18.4,
+"lufs": -18.6,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_scout_tailout": {
 "loop": false,
-"lufs": -19.4,
+"lufs": -21.6,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
-"fire/T_17P"
+"L",
+"fire/L_17P",
+"fire2/L_far"
 ]
 },
 "Weapons/shot_shotgun_close": {
 "loop": false,
-"lufs": -11.8,
+"lufs": -16.5,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/O_21P"
+"O",
+"fire/O_21P",
+"fire/O_5",
+"fire2/O_near"
 ]
 },
 "Weapons/shot_shotgun_far": {
 "loop": false,
-"lufs": -16.8,
+"lufs": -18.3,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/O_17P",
+"fire2/O_far"
+]
 },
 "Weapons/shot_shotgun_tailin": {
 "loop": false,
-"lufs": -16.8,
+"lufs": -16.9,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_shotgun_tailout": {
 "loop": false,
-"lufs": -17.8,
+"lufs": -18.9,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"O",
 "fire/O_17P"
 ]
 },
 "Weapons/shot_smg_close": {
 "loop": false,
-"lufs": -15,
+"lufs": -20.2,
 "n": 4,
-"note": "camadas: corpo gravado, soco grave e estalo próprios",
+"note": "gravação própria da arma, corpo e mecânica da classe",
 "src": [
-"fire/G_31P"
+"G",
+"fire/G_10",
+"fire/G_3",
+"fire/G_31P",
+"fire2/G_near"
 ]
 },
 "Weapons/shot_smg_far": {
 "loop": false,
-"lufs": -20,
+"lufs": -21.8,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
-"src": []
+"note": "gravação real de longe",
+"src": [
+"fire/G_20P",
+"fire2/G_far"
+]
 },
 "Weapons/shot_smg_tailin": {
 "loop": false,
-"lufs": -20,
+"lufs": -20.4,
 "n": 2,
-"note": "cauda interna por convolução",
+"note": "cauda interna por convolução, sala por classe",
 "src": []
 },
 "Weapons/shot_smg_tailout": {
 "loop": false,
-"lufs": -21,
+"lufs": -25.4,
 "n": 2,
-"note": "cauda externa",
+"note": "cauda real gravada a meia distância e de longe",
 "src": [
+"G",
 "fire/G_20P"
 ]
 },
@@ -1811,27 +2192,41 @@
 },
 "World/blast_debris": {
 "loop": false,
-"lufs": -22,
+"lufs": -22.0,
 "n": 3,
-"note": "síntese própria",
+"note": "pedra e metal gravados",
 "src": []
 },
 "World/blast_far": {
 "loop": false,
-"lufs": -16,
+"lufs": -16.0,
 "n": 3,
-"note": "versão distante: abafada e espalhada",
+"note": "gravação distante",
 "src": []
 },
 "World/blast_near": {
 "loop": false,
-"lufs": -9,
+"lufs": -9.1,
 "n": 4,
-"note": "camadas: gravação, soco grave e estalo próprios",
+"note": "estouro, corpo e pedra gravados",
 "src": [
-"red/R09-49",
-"red/R09-50",
-"red/R09-53",
+"lav/bang_01",
+"lav/bang_05",
+"lav/bang_06",
+"lav/bang_09",
+"lav/bfh1_metal_falling_01",
+"lav/bfh1_metal_falling_02",
+"lav/bfh1_metal_falling_03",
+"lav/bfh1_metal_falling_04",
+"lav/bfh1_rock_breaking_02",
+"lav/bfh1_rock_falling_01",
+"lav/bfh1_rock_falling_02",
+"lav/bfh1_rock_falling_03",
+"lav/bfh1_rock_falling_05",
+"lav/metal_falling_02",
+"lav/sfx100v2_stones_02",
+"lav/sfx100v2_stones_03",
+"red/R28-38",
 "red/R30-06"
 ]
 },
@@ -1846,12 +2241,16 @@
 },
 "World/bomb_blast": {
 "loop": false,
-"lufs": -8,
+"lufs": -8.0,
 "n": 2,
-"note": "camadas: gravação e soco grave próprio",
+"note": "gravações de grande explosão e desabamento",
 "src": [
+"lav/cannon_01",
+"lav/cannon_04",
+"red/R09-48",
 "red/R09-52",
-"red/R29-33"
+"red/R29-33",
+"red/R30-01"
 ]
 },
 "World/door_lab_close": {

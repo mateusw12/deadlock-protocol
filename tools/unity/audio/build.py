@@ -7,10 +7,12 @@ from dsp import *
 MAN = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manifest.json')
 man = json.load(open(MAN, encoding='utf-8')) if os.path.exists(MAN) else {}
 
+REBUILT = json.load(open(os.path.join(os.path.dirname(MAN), 'manifest2.json'), encoding='utf-8'))
 
 def emit(cid, xs, lufs, note='', loop=False, ceil=0.89):
     """Grava as variações de um som já niveladas. A id é o nome do arquivo sem o número."""
     src = sorted(dsp.USED); dsp.USED.clear()
+    if cid in REBUILT: return  # refeito por build2.py
     for old in glob.glob(os.path.join(OUT, cid + '_[0-9][0-9].wav')): os.remove(old)
     for i, x in enumerate(xs):
         x = np.asarray(x, float); x = x - (x.mean(axis=0) if loop else 0)
