@@ -9,7 +9,6 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Modo Desempenho sem limite | FPS livre; a resolução automática mira a taxa do monitor, entre 60 e 120 | - |
 | Nível sugerido na primeira abertura | Placa de 4 GB começa no Alto; Ultra a partir de 5,5 GB | - |
 | Rede local | Desativada, "em breve" | - |
-| Sons | Prontos, mas ninguém ouviu | Ouvir tiros, passos e explosões |
 | Nome | Deadlock Protocol | Conferir a marca *Deadlock*, da Valve, antes de publicar |
 | Recuperação de cena da Unity (`deadlock/Assets/_Recovery`) | Fica no disco, fora do git | Pode apagar? |
 
@@ -27,6 +26,7 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Telas | **Reprovadas; refazer.** Problemas: cores, cara de site e menus. Referência: partida limpa como no CS2, menus com imagem como no Call of Duty, mapa e Conquista como no Battlefield. Pesquisar na internet está autorizado. Inspirar-se no estilo, sem copiar logotipo, ícone ou arte |
 | Clima | Neve, chuva leve e chuva pesada, com efeito na partida; dinâmico ou fixo, escolhido na montagem; neve só em mapas próprios. Força **moderada** |
 | Mapas | Pequenos mais complexos (corredores, armazéns); grandes e detalhados para até 32 pessoas; bastante variedade. Máximo de 32 no total, 16 por time |
+| Sons | **Reprovados; refazer.** O dono ouviu e achou genéricos e muito parecidos entre si. Causa nos tiros: `guns.py` corta a gravação cedo e soma o mesmo grave, estalo e saturação a todas; `D_32` serve a três armas e `C_28` a duas. Refazer com uma gravação própria por arma (há 21 pares para 20 armas), pouco tratamento e a cauda real; depois buscar mais fontes CC0 para passos, recarga, impactos e explosões. Conferir com página de escuta antes de trocar |
 | Memória de vídeo | Mínimo 1 GB de placa; o jogo pode usar até 4 GB no Ultra (era 3,5) |
 | Mapas novos grandes | Vila na montanha com neve, Cidade destruída, Campo e trincheiras, Porto industrial |
 | Mapas novos pequenos | Base na neve, Fábrica abandonada, Mercado e becos, Hospital ou presídio |
