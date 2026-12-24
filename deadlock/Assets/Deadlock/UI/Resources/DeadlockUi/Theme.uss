@@ -295,6 +295,8 @@
 .deadlock .set-info .h2 { white-space: normal; margin-bottom: 10px; }
 .set-scroll { flex-grow: 1; min-height: 0; }
 .outfit-photo { height: 520px; margin-bottom: 22px; -unity-background-scale-mode: scale-to-fit; }
+.deadlock .card.later .card-tag { color: var(--soft); }
+.deadlock .card.later .card-name { opacity: 0.6; }
 .deadlock .outfit-name { font-size: 28px; white-space: normal; }
 .deadlock .end-coins { color: var(--money); }
 .set-scroll .unity-scroll-view__content-container { padding-right: 24px; }

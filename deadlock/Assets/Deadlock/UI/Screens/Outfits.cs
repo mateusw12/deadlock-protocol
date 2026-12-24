@@ -26,7 +26,7 @@ namespace Deadlock.UI
             }
             _coins = Kit.Txt("", "money-n"); _photo = Kit.Picture(null, "outfit-photo"); _name = Kit.Txt("", "h2"); _how = Kit.Txt("", "body");
             var top = Kit.Top(Text.Get("menu.outfits"), Ui.Pop, Kit.Box("grow").Ghost(), Kit.Box("money big", new Icon("money"), _coins).Ghost());
-            El = Kit.Box("settings", Kit.Wall(Look.Art("menu")), Kit.Box("setup-frame", top, Kit.Box("set-body", Kit.Box("set-page", page), Kit.Box("set-info", _photo, _name, _how).Ghost()), new Hints(("Enter", "A", "hint.select"), ("Esc", "B", "hint.back"))));
+            El = Kit.Box("settings", Kit.Wall(Look.Art("yard")), Kit.Box("setup-frame", top, Kit.Box("set-body", Kit.Box("set-page", page), Kit.Box("set-info", _photo, _name, _how).Ghost()), new Hints(("Enter", "A", "hint.select"), ("Esc", "B", "hint.back"))));
             First = _cards[Host.Outfits[0].Id].Card; Refresh(); Tell(Host.Outfits[0].Id);
         }
 
@@ -38,7 +38,7 @@ namespace Deadlock.UI
             _coins.text = Num.Fmt(Host.Coins);
             foreach (var o in Host.Outfits)
             {
-                var (card, tag) = _cards[o.Id]; card.EnableInClassList("on", o.Worn); card.EnableInClassList("over", !o.Owned && o.Lock == OutfitLock.Money);
+                var (card, tag) = _cards[o.Id]; card.EnableInClassList("on", o.Worn); card.EnableInClassList("later", !o.Owned && o.Lock == OutfitLock.Money);
                 tag.text = o.Worn ? Text.Get("outfits.worn") : o.Owned ? Text.Get("outfits.owned") : o.Lock switch { OutfitLock.Coins => Text.Get("outfits.price", Num.Fmt(o.Price)), OutfitLock.Goal => Num.Int(o.Have) + " / " + Num.Int(o.Need), _ => Text.Get("outfits.soon") };
             }
         }
