@@ -11,7 +11,7 @@ Pedido do dono em 23/12/2026:
 | Nome | **Deadlock Protocol** (era Linha Morta) |
 | Memória de vídeo | Mínimo 1 GB, recomendado 2 GB, e o jogo usa até 4 GB no gráfico máximo |
 | Taxa de quadros | 30 FPS no mínimo exigido, 60 ou mais no recomendado |
-| Modo de vídeo | **Qualidade:** trava em 60 FPS (72 em monitor de 144 Hz com sincronia). **Desempenho:** sem trava, ou no limite que o jogador escolher |
+| Modo de vídeo | **Qualidade:** trava em 60 FPS (72 em monitor de 144 Hz com sincronia). **Desempenho:** sem trava. Nos dois, o jogador pode escolher outro limite de FPS |
 | Modos | **Só Partida Livre, sem campanha.** O jogador configura modo, cenário, quantidade de jogadores (com bots nas vagas) e condição de vitória. Cinco modos: Equipes, Bomba, Eliminação, Cada um por si e Conquista (seção 4.4) |
 | Regras | Portadas da versão web com os mesmos valores e testes |
 | Telas | Refeitas, com distribuição melhor e paleta nova |
@@ -230,7 +230,7 @@ Pedida pelo dono em 23/12/2026. Roda no primeiro jogável e de novo ao fim de ca
 | Teste | Passa quando |
 |---|---|
 | Níveis Baixo, Médio, Alto e Ultra, em cada cenário, percurso fixo de câmera de 60 s em build | VRAM dentro do teto; média e 1% pior dentro da meta de FPS |
-| Qualidade e Desempenho | Qualidade não passa de 60 FPS (72 em 144 Hz com sincronia); Desempenho passa ou respeita o limite escolhido |
+| Qualidade e Desempenho | Sem limite escolhido, Qualidade não passa de 60 FPS (72 em 144 Hz com sincronia) e Desempenho passa; com limite, os dois o respeitam |
 | Resolução de 1280x720 a 3440x1440, escala de renderização, tela cheia e janela | Nada cortado nem esticado; HUD legível |
 | Cada opção isolada (sombra, textura, fumaça, clima, reduzir efeitos) | Muda na hora, sem reiniciar, sem erro no console e volta ao valor salvo ao reabrir |
 | Pior caso: 16 personagens, três fumaças, explosões e chuva | Não cai abaixo do mínimo do nível |

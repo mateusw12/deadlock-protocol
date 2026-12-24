@@ -12,7 +12,7 @@ namespace Deadlock.UI
     sealed class SettingsScreen : Screen
     {
         static readonly string[] Names = { "video", "sound", "controls", "keys", "game" };
-        static readonly int[] Limits = { 0, 75, 90, 120, 144, 165, 240 }; static readonly float[] Memory = { 0.85f, 1.7f, 2.6f, 4f };
+        static readonly int[] Limits = { 0, 30, 45, 60, 75, 90, 120, 144, 165, 240 }; static readonly float[] Memory = { 0.85f, 1.7f, 2.6f, 4f };
         static int _last;
         readonly List<Button> _tabs = new List<Button>(); readonly VisualElement _side = Kit.Box("mode-row"), _page = Kit.Box("set-page"), _info = Kit.Box("set-info").Ghost(), _mem = Kit.Box("mem"), _memFill = Kit.Box("mem-fill"); readonly Label _infoName = Kit.Txt("", "h2"), _infoText = Kit.Txt("", "body lead"), _memText = Kit.Txt("", "body"); bool _told; ScrollView _body; int _tab; Label _say; readonly List<(KeyRow row, int slot, Button b)> _caps = new List<(KeyRow, int, Button)>();
         GameSettings S => Host.Settings; UiKeys Keys => Ui.Keys;
@@ -46,11 +46,11 @@ namespace Deadlock.UI
         // ---- vídeo
         void Video()
         {
-            var v = Host.Video; float gb = v.VramMb / 1024f; Head("set.mode"); var modes = Kit.Box("cards two"); VisualElement limit = null;
+            var v = Host.Video; float gb = v.VramMb / 1024f; Head("set.mode"); var modes = Kit.Box("cards two");
             foreach (PerfMode m in new[] { PerfMode.Quality, PerfMode.Performance })
             {
                 var q = m; string k = m == PerfMode.Quality ? "set.mode.quality" : "set.mode.performance"; var card = Kit.Press(null, "card mode", Kit.Txt(Kit.Caps(Text.Get(k)), "card-name")); Tell(card, Text.Get(k), Text.Get(k + ".text"));
-                card.clicked += () => { Ui.Change(s => s.Mode = q); Mark(modes, card); limit.SetEnabled(q == PerfMode.Performance); }; card.EnableInClassList("on", S.Mode == m); modes.Add(card);
+                card.clicked += () => { Ui.Change(s => s.Mode = q); Mark(modes, card); }; card.EnableInClassList("on", S.Mode == m); modes.Add(card);
             }
             _body.Add(modes);
 
@@ -62,7 +62,7 @@ namespace Deadlock.UI
                 card.clicked += () => { Ui.Change(s => s.Quality = t); Mark(tiers, card); Fill((int)t); }; card.EnableInClassList("on", S.Quality == t); tiers.Add(card);
             }
             _body.Add(tiers); Fill((int)S.Quality);
-            limit = Line("limit", new Stepper(Limits.Select(n => n == 0 ? Text.Get("set.limit.none") : n + " FPS").ToArray(), Mathf.Max(0, Array.IndexOf(Limits, S.FpsLimit)), i => Ui.Change(s => s.FpsLimit = Limits[i]))); limit.SetEnabled(S.Mode == PerfMode.Performance);
+            Line("limit", new Stepper(Limits.Select(n => n == 0 ? Text.Get("set.limit.none") : n + " FPS").ToArray(), Mathf.Max(0, Array.IndexOf(Limits, S.FpsLimit)), i => Ui.Change(s => s.FpsLimit = Limits[i])));
             Toggle("vsync", s => s.VSync, (s, b) => s.VSync = b);
 
             Head("set.screen"); var sizes = new List<ScreenMode> { default }; sizes.AddRange(v.Modes); int at = Mathf.Max(0, sizes.FindIndex(m => m.Width == S.Width && m.Height == S.Height));

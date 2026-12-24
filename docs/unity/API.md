@@ -112,7 +112,7 @@ Volumetrics.SetSmoke(id, piso, raio, densidade, idade, celula, grade); // cada n
 | `LampHit`, `TyreBurst`, `Footstep` | `fx.Spark(p)`, `fx.Blow(p, dir, forca)`, `fx.Step(p, superficie, loud)` |
 
 - `Apply` só refaz o que mudou e não reinicia nada. No Editor não mexe na janela. Ao destruir o `GraphicsDirector`, o motor volta ao que era.
-- `PerfMode.Quality` trava em 60. Com VSync, divide a taxa do monitor quando ela é múltipla do teto (120 e 240 Hz); em 144 Hz o teto passa a 72, metade exata. Nas outras taxas a sincronia sai e fica só o limite.
+- `FpsLimit` vale nos dois modos. Com 0, `PerfMode.Quality` trava em 60 e `Performance` fica livre. Com VSync, divide a taxa do monitor quando ela é múltipla do teto (120 e 240 Hz); em 144 Hz o teto passa a 72, metade exata. Nas outras taxas a sincronia sai e fica só o limite.
 - `Governor` persegue 60, o `FpsLimit`, ou a taxa do monitor (60 a 120) sem limite. Baixa a resolução até 0,6; depois corta SSAO, bloom e distância de sombra, nessa ordem.
 - `sky.Set(clima, segundos)` muda durante a partida; `sky.Rain`, `sky.Wind` e o evento `sky.Thunder(ponto, atraso)` servem ao som. `Weather.Exposed(p)` diz se chove no ponto.
 - `Air.Dust` é o sol na poeira: 0,0012 já dá feixe; 0,01 vira nevoeiro.

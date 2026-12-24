@@ -128,8 +128,9 @@ namespace Deadlock.Render
 
         // ---------------------------------------------------------------- quadros
 
-        /// <summary>Teto de quadros: 60 no modo Quality, ou 72 com sincronia em monitor de 144 Hz, que não divide por 60; no Performance, o limite do jogador ou nenhum (0).</summary>
-        public static int CapOf(GameSettings s, double hz) => s.Mode == PerfMode.Quality ? s.VSync && System.Math.Abs(hz - 144) < 2 ? 72 : 60 : Mathf.Max(0, s.FpsLimit);
+        /// <summary>Teto de quadros: o limite do jogador, em qualquer modo. Sem escolha, Performance não tem teto (0) e Quality usa 60, ou 72 com sincronia em monitor de 144 Hz, que não divide por 60.</summary>
+        public static int CapOf(GameSettings s, double hz) => s.FpsLimit > 0 ? s.FpsLimit : s.Mode == PerfMode.Quality ? Steady(s, hz) : 0;
+        private static int Steady(GameSettings s, double hz) => s.VSync && System.Math.Abs(hz - 144) < 2 ? 72 : 60;
 
         /// <summary>
         /// Sincronia com o monitor ignora o teto de quadros do motor. Se a taxa do monitor é múltipla do teto, divide; se não, o teto vale e a sincronia sai.
@@ -151,11 +152,12 @@ namespace Deadlock.Render
 
         private static double Hz { get { double h = Screen.currentResolution.refreshRateRatio.value; return h > 1 ? h : 60; } }
 
-        /// <summary>Taxa que o ajuste automático persegue. Sem limite, a do monitor, entre 60 e 120.</summary>
+        /// <summary>Taxa que o ajuste automático persegue. Sem limite, a do monitor, entre 60 e 120. Quality não perde nitidez para passar de 60.</summary>
         public static double GoalOf(GameSettings s, double hz)
         {
             int cap = CapOf(s, hz);
             double goal = cap > 0 ? cap : System.Math.Min(120, System.Math.Max(60, hz));
+            if (s.Mode == PerfMode.Quality) goal = System.Math.Min(goal, Steady(s, hz));
             return s.VSync ? System.Math.Min(goal, System.Math.Max(30, hz)) : goal;
         }
 
@@ -180,6 +182,8 @@ namespace Deadlock.Render
         {
             RenderScale = Mathf.Clamp(settings.Resolution, 0.5f, 1f) * (float)Governor.Scale;
             if (live != null && Mathf.Abs(live.renderScale - RenderScale) > 1e-3f) live.renderScale = RenderScale;
+            // Na resolução cheia o FSR só gastaria duas passadas para afiar.
+            if (live != null && !RenderQuality.Tier.Stp) { var f = RenderScale > 0.999f ? UpscalingFilterSelection.Linear : UpscalingFilterSelection.FSR; if (live.upscalingFilter != f) live.upscalingFilter = f; }
         }
 
         private void Cuts()
