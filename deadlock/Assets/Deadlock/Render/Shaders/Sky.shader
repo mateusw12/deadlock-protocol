@@ -39,6 +39,13 @@ Shader "Deadlock/Sky"
                 float n = SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, q * 0.05 + _Time.y * 0.0012, 0).r * 0.6 + SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, q * 0.13 + _Time.y * 0.002, 0).g * 0.4;
                 half3 cloud = _CloudColor.rgb * _Exposure * (0.55 + 0.9 * n) * lerp(0.8, 1.15, saturate(d.y));
                 c = lerp(c, cloud, _Cloud * saturate(0.55 + n));
+                // Nuvens baixas, por cima da foto do céu: claras na borda virada para o sol, cinza no miolo.
+                if (_DL_Clouds.z > 0.01 && d.y > 0.03)
+                {
+                    float2 at = _WorldSpaceCameraPos.xz + d.xz / d.y * _DL_Clouds.w; float low = DLCloud(at) * smoothstep(0.05, 0.22, d.y);
+                    float back = DLCloud(at + _MainLightPosition.xz * 60.0); half3 lit = half3(0.97, 0.99, 1.03) * max(DLLum(c), DLLum(unity_FogColor.rgb)) * lerp(1.35, 0.95, saturate(back * 0.7 + low * 0.3));
+                    c = lerp(c, lit, low * 0.6 * (1 - _Cloud));
+                }
                 c += _DL_Weather.z * half3(0.75, 0.85, 1.0) * (0.4 + 2.2 * n * n) * 1.6;
                 float haze = _HazeAmount * smoothstep(_Haze, -0.02, d.y);
                 c = lerp(c, unity_FogColor.rgb * (1 + _DL_Weather.z), haze);

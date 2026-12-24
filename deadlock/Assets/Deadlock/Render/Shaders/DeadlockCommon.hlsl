@@ -12,6 +12,7 @@ float4 _DL_ShelterMin;
 float4 _DL_ShelterScale;
 float4 _DL_Wind;            // xyz direção no mundo, w fase
 float _DL_Frame;            // quadro do ruído; 0 parado, sem acumulação temporal
+float4 _DL_Clouds;          // xy deriva das nuvens baixas (m), z quanto aparecem, w altura (m)
 float _DL_SpecOcc;          // 1 / brilho do ambiente aberto
 #define DL_MAX_BURNS 12
 float4 _DL_Burns[DL_MAX_BURNS];     // xyz centro, w raio
@@ -20,6 +21,19 @@ int _DL_BurnCount;
 
 float DLHash(float n) { return frac(sin(n) * 43758.5453); }
 float3 DLHash3(float n) { return frac(sin(float3(n, n + 1.7, n + 3.1)) * float3(43758.5453, 22578.1459, 19642.3490)); }
+/// Nuvens baixas vistas de cima, 0 a 1. O céu e a sombra no chão leem o mesmo desenho, então a sombra é da nuvem que passa.
+float DLCloud(float2 xz)
+{
+    float2 uv = (xz + _DL_Clouds.xy) / 420.0;
+    float n = SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, uv, 0).r * 0.7 + SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, uv * 3.0, 0).g * 0.3;
+    return smoothstep(0.6, 0.8, n) * _DL_Clouds.z;
+}
+/// Quanto do sol chega ao ponto por baixo das nuvens baixas.
+float DLCloudSun(float3 p, float3 toSun)
+{
+    if (_DL_Clouds.z < 0.01) return 1;
+    return 1.0 - 0.6 * DLCloud(p.xz + toSun.xz / max(toSun.y, 0.25) * (_DL_Clouds.w - p.y));
+}
 float DLLum(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }
 
 /// Altura do teto mais alto sobre o ponto; muito baixa onde não há mapa.

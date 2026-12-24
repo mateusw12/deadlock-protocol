@@ -50,11 +50,11 @@ namespace Deadlock.Render
         private static readonly Look[] Looks =
         {
             new Look { Cloud = 0, Rain = 0, Wet = 0, Wind = 0.25f, Sun = 1, Sky = 1, Haze = 0.35f, Near = 1, Far = 1, Mix = 0, Ambient = 1, Dust = 1 },
-            new Look { Cloud = 0.8f, Rain = 0, Wet = 0, Wind = 0.45f, Sun = 0.36f, Sky = 1.35f, Haze = 0.6f, Near = 0.8f, Far = 0.85f, Mix = 0.7f, Ambient = 1.9f, Dust = 0.5f },
-            new Look { Cloud = 0.92f, Rain = 0.35f, Wet = 0.75f, Wind = 0.5f, Sun = 0.2f, Sky = 1.15f, Haze = 0.8f, Near = 0.5f, Far = 0.62f, Mix = 0.85f, Ambient = 1.8f, Dust = 0.2f },
-            new Look { Cloud = 1, Rain = 1, Wet = 1, Wind = 1, Sun = 0.08f, Sky = 0.75f, Haze = 0.9f, Near = 0.3f, Far = 0.45f, Mix = 1, Ambient = 1.55f, Dust = 0, Bolts = 5 },
+            new Look { Cloud = 0.8f, Rain = 0, Wet = 0, Wind = 0.45f, Sun = 0.36f, Sky = 1.35f, Haze = 0.6f, Near = 0.8f, Far = 0.85f, Mix = 0.7f, Ambient = 2.2f, Dust = 0.5f },
+            new Look { Cloud = 0.92f, Rain = 0.35f, Wet = 0.75f, Wind = 0.5f, Sun = 0.2f, Sky = 1.15f, Haze = 0.8f, Near = 0.5f, Far = 0.62f, Mix = 0.85f, Ambient = 2.2f, Dust = 0.2f },
+            new Look { Cloud = 1, Rain = 1, Wet = 1, Wind = 1, Sun = 0.08f, Sky = 0.95f, Haze = 0.9f, Near = 0.3f, Far = 0.45f, Mix = 1, Ambient = 2.1f, Dust = 0, Bolts = 5 },
             new Look { Cloud = 0.85f, Rain = 0, Wet = 0.3f, Wind = 0.12f, Sun = 0.2f, Sky = 1.35f, Haze = 1, Near = 0.02f, Far = 0.2f, Mix = 0.9f, Ambient = 2, Dust = 0.6f },
-            new Look { Cloud = 0.9f, Snow = 1, Wind = 0.4f, Sun = 0.28f, Sky = 1.3f, Haze = 0.85f, Near = 0.3f, Far = 0.45f, Mix = 0.75f, Ambient = 1.9f, Dust = 0 },
+            new Look { Cloud = 0.9f, Snow = 1, Wind = 0.4f, Sun = 0.32f, Sky = 1.75f, Haze = 0.85f, Near = 0.3f, Far = 0.45f, Mix = 0.75f, Ambient = 2.8f, Dust = 0 },
         };
         private static readonly Color Grey = new Color(0.46f, 0.5f, 0.54f);
 
@@ -63,6 +63,8 @@ namespace Deadlock.Render
         private System.Random dice = new System.Random(1); private float nextBolt = 9, bolt = 9, boltPeak; private Light flash; private ReflectionProbe mirror; private float mirrorAge; private Vector2 heading = new Vector2(0.8f, 0.6f);
         private static float[] roofs; private static int roofW, roofH; private static Vector3 roofMin; private static float roofCell = 1; private Texture2D roofMap;
 
+        private const float CloudHeight = 280; private Vector2 drift; private LensFlareComponentSRP flare; private LensFlareDataSRP flareData;
+        private static readonly int CloudsId = Shader.PropertyToID("_DL_Clouds");
         private static readonly int WeatherId = Shader.PropertyToID("_DL_Weather"), WindId = Shader.PropertyToID("_DL_Wind"), AmountId = Shader.PropertyToID("_DL_WeatherAmount"), CamVelId = Shader.PropertyToID("_DL_CamVel"), SpecId = Shader.PropertyToID("_DL_SpecOcc"),
             ShelterId = Shader.PropertyToID("_DL_Shelter"), ShelterMinId = Shader.PropertyToID("_DL_ShelterMin"), ShelterScaleId = Shader.PropertyToID("_DL_ShelterScale"),
             TexId = Shader.PropertyToID("_Tex"), ExposureId = Shader.PropertyToID("_Exposure"), RotationId = Shader.PropertyToID("_Rotation"), CloudId = Shader.PropertyToID("_Cloud"), HazeId = Shader.PropertyToID("_HazeAmount");
@@ -91,7 +93,7 @@ namespace Deadlock.Render
 
         private void OnDestroy()
         {
-            Destroy(sky); if (roofMap != null) Destroy(roofMap); roofs = null; Wet = 0; Breeze = Vector3.zero;
+            Destroy(sky); if (flare != null) Destroy(flare); if (flareData != null) Destroy(flareData); Shader.SetGlobalVector(CloudsId, Vector4.zero); if (roofMap != null) Destroy(roofMap); roofs = null; Wet = 0; Breeze = Vector3.zero;
             Shader.SetGlobalVector(WeatherId, Vector4.zero); Shader.SetGlobalVector(ShelterMinId, Vector4.zero);
         }
 
@@ -100,8 +102,31 @@ namespace Deadlock.Render
         {
             air = stage; dice = new System.Random(seed); float a = (float)dice.NextDouble() * Mathf.PI * 2; heading = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
             sky.SetTexture(TexId, air.Sky); sky.SetFloat(RotationId, air.SkyRotation); RenderSettings.skybox = sky; RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.sun = air.Sun;
+            drift = new Vector2((float)dice.NextDouble(), (float)dice.NextDouble()) * 420; Dazzle();
             bolt = 9; nextBolt = 4 + 8 * (float)dice.NextDouble(); Set(kind, 0);
         }
+
+        // Olhar para o sol ofusca: halo e reflexos da lente, tapados por parede e teto (usa a profundidade da cena).
+        private void Dazzle()
+        {
+            if (air.Sun == null) return;
+            if (flareData == null)
+            {
+                flareData = ScriptableObject.CreateInstance<LensFlareDataSRP>(); flareData.hideFlags = HideFlags.DontSave;
+                flareData.elements = new[] { Ghost(0, 5, 0.5f, 1), Ghost(0.55f, 0.5f, 0.05f, 0.5f), Ghost(1.25f, 0.9f, 0.035f, 0.4f), Ghost(1.7f, 0.35f, 0.06f, 0.3f), Ghost(2.2f, 1.6f, 0.025f, 0.5f) };
+            }
+            if (flare == null || flare.gameObject != air.Sun.gameObject)
+            {
+                if (flare != null) Destroy(flare);
+                flare = air.Sun.gameObject.AddComponent<LensFlareComponentSRP>(); flare.useOcclusion = true; flare.occlusionRadius = 0.6f; flare.sampleCount = 16; flare.attenuationByLightShape = false; flare.lensFlareData = flareData;
+            }
+        }
+
+        private static LensFlareDataElementSRP Ghost(float at, float size, float power, float fall) => new LensFlareDataElementSRP
+        {
+            visible = true, flareType = at > 0 ? SRPLensFlareType.Polygon : SRPLensFlareType.Circle, position = at, uniformScale = size, localIntensity = power, fallOff = fall, edgeOffset = at > 0 ? 0.35f : 1, sideCount = 7,
+            blendMode = SRPLensFlareBlendMode.Additive, modulateByLightColor = true, tint = at > 0 ? new Color(0.75f, 0.9f, 1) : Color.white,
+        };
 
         /// <summary>Muda o clima em `seconds`; 0 troca na hora, já molhado ou seco.</summary>
         public void Set(WeatherKind kind, float seconds = 25)
@@ -185,6 +210,9 @@ namespace Deadlock.Render
             float z = Glare(); phase += Time.deltaTime * (0.5f + 1.8f * now.Wind); wind = now.Wind * (0.8f + 0.2f * Mathf.Sin(phase * 0.7f)); Breeze = new Vector3(heading.x, 0, heading.y) * (wind * 1.6f);
             Shader.SetGlobalVector(WeatherId, new Vector4(Wet, now.Rain, z, wind)); Shader.SetGlobalVector(WindId, new Vector4(heading.x, 0, heading.y, phase));
             air.Sun.color = Color.Lerp(air.SunColor, new Color(0.8f, 0.87f, 0.95f), now.Cloud * 0.8f); air.Sun.intensity = air.SunIntensity * now.Sun; air.Sun.shadowStrength = Mathf.Lerp(1, 0.75f, now.Cloud);
+            // Só há sombra de nuvem com sol: no nublado a luz já vem espalhada.
+            drift -= heading * (Time.deltaTime * (3 + 9 * now.Wind)); Shader.SetGlobalVector(CloudsId, new Vector4(drift.x, drift.y, 1 - now.Cloud, CloudHeight));
+            if (flare != null) { flare.intensity = (1 - now.Cloud) * Mathf.Clamp01(air.Sun.intensity); flare.enabled = flare.intensity > 0.02f && !RenderQuality.Reduce; }
             flash.enabled = z > 0.01f; flash.intensity = z * 1.6f;
             sky.SetFloat(ExposureId, air.SkyExposure * now.Sky); sky.SetFloat(CloudId, now.Cloud); sky.SetFloat(HazeId, now.Haze);
             float amb = now.Ambient + z * 0.6f; float tint = now.Cloud * 0.7f; Color up = Flat(air.Up, tint) * amb, side = Flat(air.Side, tint) * amb, down = Flat(air.Down, tint) * amb;

@@ -92,7 +92,7 @@ Shader "Deadlock/Decal"
                 float3 v = normalize(_WorldSpaceCameraPos - p);
                 half3 col = albedo * AmbientAt(p, n);
                 BRDFData brdf; half alpha1 = 1; InitializeBRDFData(albedo, 0, half3(0, 0, 0), 1.0 - rough, alpha1, brdf);
-                Light sun = GetMainLight(TransformWorldToShadowCoord(p));
+                Light sun = GetMainLight(TransformWorldToShadowCoord(p)); sun.color *= DLCloudSun(p, sun.direction);
                 col += LightingPhysicallyBased(brdf, sun, n, v);
             #if defined(_ADDITIONAL_LIGHTS)
                 InputData inputData = (InputData)0; inputData.positionWS = p; inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs);

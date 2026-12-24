@@ -125,6 +125,10 @@ namespace Deadlock.Game
 
         private void Fail(Exception e, MatchSetup s) { Debug.LogException(e); _loading = null; LeaveGame(); S.Ui.ShowMenu(); S.Ui.LoadFailed(() => StartMatch(s)); }
 
+        /// <summary>Rumo do sol na foto do céu (sky_day.hdr), em graus. O céu gira até esse sol ficar onde está a luz da fase: sombra, clarão e sol visível têm de concordar.</summary>
+        private const float SkySun = 218;
+        private static float SkyTurn(LevelEnv env) { if (!env.HasSun) return 6; var to = -Map.P(env.SunDir); return Mathf.Repeat(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg - SkySun, 360); }
+
         /// <summary>Luz, ar e som da fase.</summary>
         private void Begin(LevelEnv env, Sky now, int seed)
         {
@@ -132,10 +136,10 @@ namespace Deadlock.Game
             S.Weather.Begin(new Air
             {
                 // Intensidade da web dividida por pi, como nas lâmpadas: o URP não divide a reflexão difusa.
-                Sun = _sun, SunColor = Map.Rgb(env.SunColor), SunIntensity = env.SunIntensity / Mathf.PI, Sky = Sky, SkyExposure = 1, SkyRotation = 6, Up = new Color(0.62f, 0.74f, 0.95f) * 0.62f, Side = new Color(0.72f, 0.72f, 0.7f) * 0.46f, Down = new Color(0.4f, 0.36f, 0.32f) * 0.3f,
+                Sun = _sun, SunColor = Map.Rgb(env.SunColor), SunIntensity = env.SunIntensity / Mathf.PI, Sky = Sky, SkyExposure = 1, SkyRotation = SkyTurn(env), Up = new Color(0.62f, 0.74f, 0.95f) * 0.62f, Side = new Color(0.72f, 0.72f, 0.7f) * 0.46f, Down = new Color(0.4f, 0.36f, 0.32f) * 0.3f,
                 Fog = Map.Rgb(env.FogColor), FogNear = env.FogNear, FogFar = env.FogFar, Dust = 0.0012f,
             }, Climate ?? (WeatherKind)now, seed); S.Weather.Scripted = true;
-            S.Weather.BuildShelter(_stage.Bounds, Stage.Solid); S.Fx.Clear(); S.Audio.StartLevel(env);
+            LightShafts.Create(_stage.transform, _stage.Level.Shafts, Map.P, Map.Rgb, env.HasSun ? _sun : null, env.SunIntensity / Mathf.PI); S.Weather.BuildShelter(_stage.Bounds, Stage.Solid); S.Fx.Clear(); S.Audio.StartLevel(env);
         }
 
         public void Resume()

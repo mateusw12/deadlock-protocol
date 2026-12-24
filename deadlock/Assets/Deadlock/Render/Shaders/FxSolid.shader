@@ -55,7 +55,7 @@ Shader "Deadlock/FxSolid"
                 half3 refl = GlossyEnvironmentReflection(reflect(-v, n), b.perceptualRoughness, 1.0h) * open;
                 half fr = Pow4(1.0 - saturate(dot(n, v)));
                 half3 c = EnvironmentBRDF(b, amb, refl, fr);
-                Light sun = GetMainLight(TransformWorldToShadowCoord(i.p));
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.p)); sun.color *= DLCloudSun(i.p, sun.direction);
                 c += LightingPhysicallyBased(b, sun, n, v);
             #if defined(_ADDITIONAL_LIGHTS)
                 InputData inputData = (InputData)0; inputData.positionWS = i.p; inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.cs);

@@ -75,7 +75,7 @@ Shader "Deadlock/Water"
                 float op = 1 - exp(-path * 2.3 / max(_Clear, 0.05));
                 half fr = 0.02 + 0.98 * pow(1 - saturate(dot(n, v)), 5);
                 half3 amb = AmbientAt(i.p, float3(0, 1, 0));
-                Light sun = GetMainLight(TransformWorldToShadowCoord(i.p));
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.p)); sun.color *= DLCloudSun(i.p, sun.direction);
                 half3 body = lerp(_Shallow.rgb, _BaseColor.rgb, saturate(op * 1.1)) * (amb + sun.color * sun.shadowAttenuation * 0.45 * saturate(sun.direction.y));
                 float3 r = reflect(-v, n); r.y = abs(r.y);
                 half3 refl = GlossyEnvironmentReflection(r, i.p, 0.06, 1.0h, uv);

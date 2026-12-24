@@ -80,7 +80,7 @@ Shader "Deadlock/Glass"
                 half3 dust = half3(0.42, 0.39, 0.34);
                 float al = saturate(tint.a + dirt * 0.35);
                 half3 body = lerp(tint.rgb * 0.35, dust, dirt);
-                Light sun = GetMainLight(TransformWorldToShadowCoord(i.p));
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.p)); sun.color *= DLCloudSun(i.p, sun.direction);
                 half through = abs(dot(n, sun.direction));
                 half3 col = body * (amb + sun.color * sun.shadowAttenuation * through * 0.6) * al;
                 float3 hv = normalize(sun.direction + v); float sp = pow(saturate(dot(m, hv)), exp2(10 * (1 - rough) + 1)) * (1 - rough) * 6;

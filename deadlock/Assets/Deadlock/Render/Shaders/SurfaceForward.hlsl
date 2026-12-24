@@ -338,6 +338,7 @@ half3 Lit(InputData d, Look s)
     uint layers = GetMeshRenderingLayer();
     Light sun = GetMainLight(d, mask, ao);
     MixRealtimeAndBakedGI(sun, d.normalWS, d.bakedGI);
+    sun.color *= DLCloudSun(d.positionWS, sun.direction);
 
     half NoV = saturate(dot(d.normalWS, d.viewDirectionWS)), fres = Pow4(1.0 - NoV);
     half open = saturate(DLLum(d.bakedGI) * _DL_SpecOcc);
