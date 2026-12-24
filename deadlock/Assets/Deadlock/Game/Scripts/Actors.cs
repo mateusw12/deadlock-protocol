@@ -96,9 +96,9 @@ namespace Deadlock.Game
         }
 
         /// <summary>Corpo do jogador, visto por quem assiste.</summary>
-        public void Fall(Player p, SquadId squad)
+        public void Fall(Player p, SquadId squad, string outfit = null)
         {
-            Stand(); var k = (squad, EnemyKind.Scout); var rig = Take(k); if (rig == null) return; rig.transform.SetPositionAndRotation(Map.P(p.Pos), Quaternion.Euler(0, Map.Yaw(p.Yaw), 0)); rig.Drive(new MoveState { Yaw = Map.Yaw(p.Yaw), Grounded = true, Crouched = p.Crouched }); rig.Equip(p.Weapon.Def.Id); rig.Tick(0.02f);
+            Stand(); var k = (squad, EnemyKind.Scout); var rig = Take(k); if (rig == null) return; rig.Wear(outfit, k.Item2); rig.transform.SetPositionAndRotation(Map.P(p.Pos), Quaternion.Euler(0, Map.Yaw(p.Yaw), 0)); rig.Drive(new MoveState { Yaw = Map.Yaw(p.Yaw), Grounded = true, Crouched = p.Crouched }); rig.Equip(p.Weapon.Def.Id); rig.Tick(0.02f);
             rig.Die(_hitDir.sqrMagnitude > 0.01f ? _hitDir : -rig.transform.forward); _me = new Actor { Rig = rig, Kind = k, DeadFor = 0 };
         }
         /// <summary>O próprio corpo some enquanto a câmera está caindo dentro dele.</summary>

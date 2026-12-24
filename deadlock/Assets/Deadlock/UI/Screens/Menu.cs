@@ -7,17 +7,32 @@ using UnityEngine.UIElements;
 
 namespace Deadlock.UI
 {
+    /// <summary>Imagens de tela cheia que se revezam, cada uma se aproximando devagar.</summary>
+    sealed class Slides
+    {
+        const float Each = 5, Drift = 0.05f; readonly VisualElement[] _shots; float _t; int _at;
+        public readonly VisualElement El = Kit.Box("splash-show").Ghost();
+        public Slides(System.Collections.Generic.IReadOnlyList<Texture> art)
+        {
+            _shots = new VisualElement[art.Count]; for (int i = 0; i < _shots.Length; i++) El.Add(_shots[i] = Kit.Picture(art[i], "splash-shot")); _shots[0].AddToClassList("in");
+        }
+        public void Tick(float dt, bool still)
+        {
+            _t += dt; int at = (int)(_t / Each) % _shots.Length; if (at != _at) { _shots[_at].RemoveFromClassList("in"); _shots[at].AddToClassList("in"); _at = at; }
+            if (!still) _shots[_at].style.scale = new Scale(Vector3.one * (1 + Drift * (_t % Each) / Each));
+        }
+    }
+
     /// <summary>Abertura: as artes do jogo se revezam ao fundo enquanto a barra mostra a leitura do que é comum a todas as partidas. Pronto, qualquer tecla passa.</summary>
     sealed class SplashScreen : Screen
     {
-        const float Each = 5, Drift = 0.05f; static readonly string[] Art = { "menu", "mode_teams", "mode_conquest", "mode_bomb", "mode_elimination", "mode_freeforall" };
-        readonly Rail _rail = new Rail("splash-rail") { Smooth = true }; readonly VisualElement _words; readonly Label _what = Kit.Txt("", "splash-what"); readonly VisualElement[] _shots = new VisualElement[Art.Length]; float _t; int _at; bool _gone, _ready;
+        static readonly string[] Art = { "menu", "mode_teams", "mode_conquest", "mode_bomb", "mode_elimination", "mode_freeforall" };
+        readonly Rail _rail = new Rail("splash-rail") { Smooth = true }; readonly VisualElement _words; readonly Label _what = Kit.Txt("", "splash-what"); readonly Slides _show = new Slides(Array.ConvertAll(Art, Look.Art)); float _t; bool _gone, _ready;
         public SplashScreen(bool loading)
         {
             var go = Kit.Press(Go, "splash-go", Kit.Txt(Text.Get("splash.press"), "splash-press"));
             _words = Kit.Box("splash-words", Kit.Wordmark(), Kit.Txt(Text.Get("splash.line"), "splash-line")).Ghost();
-            var show = Kit.Box("splash-show").Ghost(); for (int i = 0; i < Art.Length; i++) show.Add(_shots[i] = Kit.Picture(Look.Art(Art[i]), "splash-shot")); _shots[0].AddToClassList("in");
-            El = Kit.Box("splash", show, new Veil("menu-left-veil", false, 0.82f, 0.42f), new Veil("menu-bottom-veil", true, 0.92f, 0.5f), _words, _what, _rail, go); First = go; El.RegisterCallback<PointerDownEvent>(e => Go()); if (!loading) Ready();
+            El = Kit.Box("splash", _show.El, new Veil("menu-left-veil", false, 0.82f, 0.42f), new Veil("menu-bottom-veil", true, 0.92f, 0.5f), _words, _what, _rail, go); First = go; El.RegisterCallback<PointerDownEvent>(e => Go()); if (!loading) Ready();
         }
         public void Progress(float k, string what) { _rail.Value = k; _what.text = what; }
         public void Ready() { _ready = true; Progress(1, ""); }
@@ -25,9 +40,7 @@ namespace Deadlock.UI
         public override void Tick(float dt)
         {
             bool still = Host.Settings.ReduceEffects; _t += dt; _words.EnableInClassList("in", still || _t > 0.35f); First.EnableInClassList("in", _ready && (still || _t > 0.8f));
-            int at = (int)(_t / Each) % _shots.Length; if (at != _at) { _shots[_at].RemoveFromClassList("in"); _shots[at].AddToClassList("in"); _at = at; }
-            // Aproxima devagar a arte da vez.
-            if (!still) _shots[_at].style.scale = new Scale(Vector3.one * (1 + Drift * (_t % Each) / Each));
+            _show.Tick(dt, still);
             if (_t > 0.3f && Application.isPlaying && !_gone && ((Keyboard.current?.anyKey.wasPressedThisFrame ?? false) || (Gamepad.current?.startButton.wasPressedThisFrame ?? false) || (Gamepad.current?.buttonSouth.wasPressedThisFrame ?? false))) Go();
         }
     }
@@ -40,7 +53,7 @@ namespace Deadlock.UI
             var setup = Host.Setup; var last = Host.LastMatch; var level = setup.Levels[Mathf.Clamp(last.Level, 0, setup.Levels.Count - 1)];
             Button Item(string key, Action run) => Kit.Item(Text.Get(key), run);
             First = Item("menu.play", () => Ui.ShowSetup()); var lan = Item("menu.lan", Ui.OpenLan); if (!setup.Lan) { lan.Add(Kit.Txt(Text.Get("mode.soon"), "item-soon")); lan.AddToClassList("soon"); lan.SetEnabled(false); }
-            var list = Kit.Box("menu-list", First, lan, Item("menu.settings", () => Ui.OpenSettings()), Item("menu.credits", Ui.OpenCredits),
+            var list = Kit.Box("menu-list", First, lan, Item("menu.outfits", Ui.OpenOutfits), Item("menu.settings", () => Ui.OpenSettings()), Item("menu.credits", Ui.OpenCredits),
                 Item("menu.quit", () => Ui.Confirm(Text.Get("menu.quit.title"), Text.Get("menu.quit.text"), Text.Get("menu.quit.yes"), Host.QuitGame)));
 
             var row = Kit.Box("tiles"); row.Add(Tile(last.Mode, true, Text.LevelName(level) + ", " + Text.Sizes(last).ToLowerInvariant()));

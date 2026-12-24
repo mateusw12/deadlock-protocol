@@ -52,7 +52,7 @@ namespace Deadlock.Game
 
         public void Give(CharacterRig r, (SquadId, EnemyKind) k)
         {
-            if (r == null) return; r.gameObject.SetActive(false); if (!_spare.TryGetValue(k, out var s)) _spare[k] = s = new Stack<CharacterRig>(); s.Push(r);
+            if (r == null) return; r.Wear(null, k.Item2); r.gameObject.SetActive(false); if (!_spare.TryGetValue(k, out var s)) _spare[k] = s = new Stack<CharacterRig>(); s.Push(r);
         }
     }
 }

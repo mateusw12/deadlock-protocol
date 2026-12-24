@@ -64,6 +64,14 @@ namespace Deadlock.Characters
         private Transform Holder(string n) { var t = new GameObject(n).transform; t.SetParent(transform, false); return t; }
 
         // ---------------------------------------------------------------- comandos
+        /// <summary>Troca a textura de cor pela da farda, em Resources/Characters/Outfits/&lt;farda&gt;_&lt;função&gt;_color; nulo ou sem arquivo, a do modelo.</summary>
+        public void Wear(string outfit, EnemyKind role)
+        {
+            if (outfit == _outfit) return; _outfit = outfit; var t = outfit == null ? null : Resources.Load<Texture2D>("Characters/Outfits/" + outfit + "_" + role.ToString().ToLowerInvariant() + "_color");
+            MaterialPropertyBlock block = null; if (t != null) { block = new MaterialPropertyBlock(); block.SetTexture("_BaseMap", t); }
+            foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.SetPropertyBlock(block);
+        }
+        private string _outfit;
         public void Drive(in MoveState s) => State = s;
 
         public void Equip(WeaponId id) { Build(); Pose.Equip(id, false); Show(id == WeaponId.None ? null : ArtLibrary.WeaponWorld(id.ToString().ToLowerInvariant())); }

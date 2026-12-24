@@ -61,6 +61,9 @@ namespace Deadlock.Game
             var r = Play.Rules; string what = !r.HasBomb ? "Elimine o outro time" : !Attacking ? "Defenda os pontos A e B" : r.Bomb.State == BombState.Carried && r.Bomb.By == Human ? "Você leva a bomba até A ou B" : "Leve a bomba até A ou B"; _hud.Banner("Rodada " + r.Round, what);
         }
 
+        /// <summary>Abates da pessoa na partida, sem contar aliados.</summary>
+        public int Kills { get; private set; }
+        public int Heads { get; private set; }
         private void Killed(Kill e)
         {
             var n = new KillNote { Head = e.Head, Cause = e.Weapon };
@@ -70,6 +73,7 @@ namespace Deadlock.Game
                 var b = Sim.Match.Board; Member v = b.Members.First(x => x.Id == e.Victim), by = e.By.HasValue ? b.Members.First(x => x.Id == e.By.Value) : null; bool solo = b.Solo; n.Victim = v.Name; n.VictimMe = v.Human; n.VictimOurs = solo ? v.Human : v.Team == 0; n.VictimSquad = b.SideOf(v).Id;
                 if (by != null) { n.By = by.Name; n.ByMe = by.Human; n.ByOurs = solo ? by.Human : by.Team == 0; n.BySquad = b.SideOf(by).Id; }
             }
+            if (n.ByMe && !n.VictimOurs) { Kills++; if (n.Head) Heads++; }
             _hud.Kill(in n);
         }
 

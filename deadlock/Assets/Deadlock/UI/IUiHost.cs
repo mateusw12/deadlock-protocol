@@ -18,15 +18,24 @@ namespace Deadlock.UI
         MatchSetup LastOf(PlayMode mode);
         IReadOnlyList<CreditGroup> Credits { get; }
         string PlayerName { get; }
+        /// <summary>Moedas guardadas entre partidas.</summary>
+        int Coins { get; }
+        IReadOnlyList<OutfitVm> Outfits { get; }
 
         // ---- imagens (nulo é aceito em todas)
         /// <summary>Foto da fase, 16:9.</summary>
         Texture Photo(string levelId);
+        /// <summary>Álbum da fase, 16:9, na ordem em que passa no carregamento.</summary>
+        IReadOnlyList<Texture> Photos(string levelId);
         PlanVm Plan(string levelId);
         /// <summary>Time de corpo inteiro, com fundo transparente.</summary>
         Texture TeamPhoto(SquadId squad);
 
+        Texture OutfitPhoto(string id);
+
         // ---- ações
+        bool BuyOutfit(string id);
+        bool WearOutfit(string id);
         /// <summary>Grava e aplica. A cópia recebida é nova a cada chamada.</summary>
         void ApplySettings(GameSettings s);
         void StartMatch(MatchSetup s);

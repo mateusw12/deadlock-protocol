@@ -23,7 +23,7 @@ namespace Deadlock.UI
 
         public static readonly string[] Scenes =
         {
-            "splash", "menu", "setup-teams", "setup-bomb", "setup-elim", "setup-ffa", "setup-large", "setup-snow", "lan", "room", "credits", "dialog", "settings-video", "settings-video-screen", "settings-game",
+            "splash", "menu", "setup-teams", "setup-bomb", "setup-elim", "setup-ffa", "setup-large", "setup-snow", "lan", "room", "credits", "outfits", "dialog", "settings-video", "settings-video-screen", "settings-game",
             "loading", "pause-teams", "pause-ffa", "hud-teams", "hud-bomb", "hud-elim", "hud-ffa", "scores-teams", "scores-ffa", "buy", "round-end", "round-draw", "swap",
             "end-teams", "end-ffa", "end-ffa-draw", "end-bomb", "end-elim-draw", "en-menu", "en-setup-bomb", "en-settings-video",
             "setup-conquest", "settings-keys", "settings-sound", "hud-down", "hud-low", "hud-conquest", "map-conquest", "deploy", "scores-conquest", "end-lose", "en-setup-teams", "en-deploy", "en-buy", "en-end-bomb",
@@ -75,7 +75,17 @@ namespace Deadlock.UI
 
         /// <summary>O Galpão 12 e os times vêm nulos, como pode acontecer no jogo: aparece a arte do pacote.</summary>
         public Texture Photo(string levelId) => Sample<Texture2D>(levelId + ".jpg");
+        public IReadOnlyList<Texture> Photos(string levelId) => null;
         public Texture TeamPhoto(SquadId squad) => null;
+        public Texture OutfitPhoto(string id) => null;
+        public int Coins { get; private set; } = 2140;
+        public IReadOnlyList<OutfitVm> Outfits { get; } = new[]
+        {
+            new OutfitVm { Id = "police_standard", Owned = true, Worn = true }, new OutfitVm { Id = "police_night", Lock = OutfitLock.Coins, Price = 1500 }, new OutfitVm { Id = "police_winter", Lock = OutfitLock.Coins, Price = 5000 }, new OutfitVm { Id = "police_veteran", Lock = OutfitLock.Goal, Goal = "wins", Have = 9, Need = 25 }, new OutfitVm { Id = "police_blackgold", Lock = OutfitLock.Money },
+            new OutfitVm { Id = "rust_standard", Squad = SquadId.Rust, Owned = true, Worn = true }, new OutfitVm { Id = "rust_mechanic", Squad = SquadId.Rust, Owned = true }, new OutfitVm { Id = "rust_warlord", Squad = SquadId.Rust, Lock = OutfitLock.Money },
+        };
+        public bool BuyOutfit(string id) { var o = Outfits.First(x => x.Id == id); if (o.Price > Coins) return false; Coins -= o.Price; return o.Owned = true; }
+        public bool WearOutfit(string id) { var o = Outfits.First(x => x.Id == id); foreach (var x in Outfits) if (x.Squad == o.Squad) x.Worn = x == o; return true; }
         public PlanVm Plan(string levelId)
         {
             var l = _data.levels.First(x => x.id == levelId);
@@ -146,6 +156,7 @@ namespace Deadlock.UI
                 case "setup-ffa": _ui.ShowSetup(PlayMode.FreeForAll); break;
                 case "lan": _ui.OpenLan(); break;
                 case "room": ShowRoom(true); break;
+                case "outfits": _ui.ShowMenu(); _ui.OpenOutfits(); break;
                 case "credits": _ui.ShowMenu(); _ui.OpenCredits(); break;
                 case "dialog": _ui.ShowMenu(); _ui.Confirm(Text.Get("menu.quit.title"), Text.Get("menu.quit.text"), Text.Get("menu.quit.yes"), null); break;
                 case "settings-video": case "settings-video-screen": _ui.ShowMenu(); _ui.OpenSettings("video"); break;

@@ -63,10 +63,10 @@ namespace Deadlock.UI
         public static VisualElement Score(ScoresVm s, string cls = null) => Kit.Box("big-score " + cls, Kit.Txt(Num.Int(s.Ours), Cls(s.Squad)), Kit.Box("big-score-bar"), Kit.Txt(Num.Int(s.Theirs), Cls(Look.Other(s.Squad)))).Ghost();
     }
 
-    /// <summary>Carregamento: a foto do mapa cheia, o nome e a missão embaixo, a planta à direita e a barra na borda da tela.</summary>
+    /// <summary>Carregamento: fotos do mapa se revezam em tela cheia, o nome e a missão embaixo e a barra na borda da tela.</summary>
     sealed class LoadingScreen : Screen
     {
-        readonly Rail _rail = new Rail("load-rail") { Smooth = true }; readonly Label _what = Kit.Txt(Text.Get("load.map"), "load-what"), _pct = Kit.Txt("0%", "load-pct"); readonly Button _go; readonly bool _auto; bool _ready;
+        readonly Slides _show; readonly Rail _rail = new Rail("load-rail") { Smooth = true }; readonly Label _what = Kit.Txt(Text.Get("load.map"), "load-what"), _pct = Kit.Txt("0%", "load-pct"); readonly Button _go; readonly bool _auto; bool _ready;
         public LoadingScreen(LoadingVm v)
         {
             var l = v.Level; var m = v.Match; _auto = v.AutoStart; var k = Ui.Keys; bool rounds = m.Mode == PlayMode.Bomb || m.Mode == PlayMode.Elimination, solo = m.Mode == PlayMode.FreeForAll;
@@ -77,9 +77,11 @@ namespace Deadlock.UI
             var keys = Kit.Box("load-keys", Kit.KeyCap(k.MoveName(), Text.Get("do.move")), Kit.KeyCap(k.Name("Sprint"), Text.Get("do.sprint")), Kit.KeyCap(k.Name(k.UsingPad ? "CrouchToggle" : "Crouch"), Text.Get("do.crouch")), Kit.KeyCap(k.Name("Jump"), Text.Get("do.jump")), Kit.KeyCap(k.Name("Reload"), Text.Get("do.reload")), Kit.KeyCap(k.Name("Grenade"), Text.Get("do.grenade")), Kit.KeyCap(k.Name("Quick"), Text.Get("do.quick")), Kit.KeyCap(k.Name("Last"), Text.Get("do.last")),
                 m.Mode == PlayMode.Bomb ? Kit.KeyCap(k.Name("Interact"), Text.Get("do.plant")) : null, Kit.KeyCap(k.Name("Buy"), Text.Get("do.buy")), Kit.KeyCap(k.Name("Scores"), Text.Get("do.scores")), Kit.KeyCap(k.Name("Pause"), Text.Get("do.pause"))).Ghost();
             _go = Kit.Btn(Kit.Caps(Text.Get("load.start")), Go, "go"); _go.SetEnabled(false); First = _go;
-            El = Kit.Box("loading", Kit.Picture(Look.Shot(Host, l.Id), "setup-photo"), new Veil("setup-left-veil", false, 0.86f, 0.5f), new Veil("setup-bottom-veil", true, 0.95f, 0.66f), Kit.Box("load-map", new Shade("plan-shade", 0.5f, 0.5f, 0.85f), new PlanView("load-plan").Set(Host.Plan(l.Id), m.Mode == PlayMode.Bomb)).Ghost(),
+            _show = new Slides(Look.Shots(Host, l.Id));
+            El = Kit.Box("loading", _show.El, new Veil("setup-left-veil", false, 0.86f, 0.5f), new Veil("setup-bottom-veil", true, 0.95f, 0.66f),
                 Kit.Box("load-body", Kit.Box("load-words", Kit.Txt(Kit.Caps(Text.Name(m.Mode)), "load-mode"), Kit.Txt(Kit.Caps(Text.LevelName(l)), "load-name"), Kit.Txt(Text.LevelPlace(l) + ".  " + Text.Sizes(m) + ", " + Text.Condition(m), "body lead"), teams, brief).Ghost(), keys, Kit.Box("load-line", _pct, _what, Kit.Box("grow"), _go)), _rail);
         }
+        public override void Tick(float dt) => _show.Tick(dt, Host.Settings.ReduceEffects);
         void Go() { Ui.ShowGame(); Host.Resume(); }
         public void Progress(float k, string what) { _rail.Value = k; _pct.Set(Num.Pct(k)); if (what != null) _what.text = what; }
         public void Ready() { if (_ready) return; _ready = true; Progress(1, Text.Get("load.ready")); if (_auto) { Go(); return; } _go.SetEnabled(true); El.AddToClassList("ready"); Focusing.First(El, _go); }
@@ -111,11 +113,11 @@ namespace Deadlock.UI
     /// <summary>Fim de partida: resultado e ações na coluna da esquerda, placar à direita, sobre a foto do mapa.</summary>
     abstract class ResultScreen : Screen
     {
-        protected void Lay(LevelVm level, ScoresVm s, int outcome, string who, string line, VisualElement facts)
+        protected void Lay(LevelVm level, ScoresVm s, int outcome, string who, string line, int coins, VisualElement facts)
         {
             bool solo = s.Mode == PlayMode.FreeForAll; First = Kit.Item(Text.Get("end.again"), Host.Restart);
             El = Kit.Box("end " + (outcome > 0 ? "win" : outcome < 0 ? "lose" : "draw"), Kit.Wall(Look.Shot(Host, level.Id)), new Veil("pause-veil", false, 0.9f, 0.6f),
-                Kit.Box("end-words", Kit.Txt(Kit.Caps(Text.Get(outcome > 0 ? "end.victory" : outcome < 0 ? "end.defeat" : "end.draw")), "end-verdict"), who == null ? null : Kit.Txt(who, "end-who"), Kit.Txt(Text.Name(s.Mode) + ", " + Text.LevelName(level) + ".", "body"), Kit.Txt(line, "body"), facts).Ghost(),
+                Kit.Box("end-words", Kit.Txt(Kit.Caps(Text.Get(outcome > 0 ? "end.victory" : outcome < 0 ? "end.defeat" : "end.draw")), "end-verdict"), who == null ? null : Kit.Txt(who, "end-who"), Kit.Txt(Text.Name(s.Mode) + ", " + Text.LevelName(level) + ".", "body"), Kit.Txt(line, "body"), coins > 0 ? Kit.Txt(Text.Get("end.coins", Num.Fmt(coins)), "body end-coins") : null, facts).Ghost(),
                 Kit.Box("menu-list", First, Kit.Item(Text.Get("end.change"), () => { Host.LeaveGame(); Ui.ShowSetup(s.Mode); }), Kit.Item(Text.Get("end.menu"), () => Back())),
                 Kit.Box("end-main", Board.Table(s), s.Rounds == null ? null : Board.Trail(s, true)).Ghost(), new Hints(("Enter", "A", "hint.select")));
         }
@@ -127,7 +129,7 @@ namespace Deadlock.UI
         {
             var s = v.Scores; bool solo = s.Mode == PlayMode.FreeForAll; var w = v.Outcome > 0 ? s.Squad : Look.Other(s.Squad);
             string who = v.Outcome == 0 ? null : !solo ? Text.Get(w == SquadId.Police ? "squad.police.win" : "squad.rust.win") : v.Outcome > 0 ? null : Text.Get("end.ffa.lose", s.OursRows.Count > 0 ? s.OursRows[0].Name : "");
-            Lay(v.Level, s, v.Outcome, who, Text.Get("end.place", v.Place, v.People, Num.Pct(v.Accuracy)), null);
+            Lay(v.Level, s, v.Outcome, who, Text.Get("end.place", v.Place, v.People, Num.Pct(v.Accuracy)), v.Coins, null);
         }
     }
     sealed class RoundsEndScreen : ResultScreen
@@ -135,7 +137,7 @@ namespace Deadlock.UI
         public RoundsEndScreen(RoundsEndVm v)
         {
             var s = v.Scores; bool bomb = s.Mode == PlayMode.Bomb;
-            Lay(v.Level, s, v.Outcome, v.Outcome == 0 ? null : Text.Get(v.Outcome > 0 ? "end.win" : "end.lose"), Text.Get("end.rounds", s.Rounds?.Count ?? 0, Mathf.Max(1, Mathf.RoundToInt(v.Time / 60))) + ".",
+            Lay(v.Level, s, v.Outcome, v.Outcome == 0 ? null : Text.Get(v.Outcome > 0 ? "end.win" : "end.lose"), Text.Get("end.rounds", s.Rounds?.Count ?? 0, Mathf.Max(1, Mathf.RoundToInt(v.Time / 60))) + ".", v.Coins,
                 Kit.Box("facts", bomb ? Kit.Fact(Text.Get("end.plants"), Num.Int(v.Plants)) : null, bomb ? Kit.Fact(Text.Get("end.defuses"), Num.Int(v.Defuses)) : null, Kit.Fact(Text.Get("end.heads"), Num.Int(v.Heads)), Kit.Fact(Text.Get("end.survived"), Num.Int(v.Survived))));
         }
     }

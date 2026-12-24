@@ -124,6 +124,7 @@ namespace Deadlock.UI
         public void LoadFailed(Action retry) => Problem(Text.Get("problem.level"), Text.Get("problem.level.text"), Text.Get("problem.retry"), retry);
         internal void OpenLan() => Open(new LanScreen());
         internal void OpenSettings(string tab = null) => Push(new SettingsScreen(tab));
+        internal void OpenOutfits() => Push(new OutfitsScreen());
         internal void OpenCredits() => Push(new CreditsScreen());
 
         public void Problem(string title, string text, string yes, Action retry) => Push(new DialogScreen(title, text, yes, retry, false));

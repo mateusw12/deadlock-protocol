@@ -110,10 +110,16 @@ namespace Deadlock.UI
     public sealed class PauseVm { public PlayMode Mode; public LevelVm Level; public int Round, WinRounds = 7, Ours, Theirs; public SquadId Squad; public float SecondsLeft; public bool Timed = true; /// <summary>Só no Cada um por si.</summary>
         public int Place, People; /// <summary>Partida em rede: o jogo não para.</summary>
         public bool Net; }
+    /// <summary>Por que a farda ainda não é da pessoa. Money é dinheiro de verdade, sem venda por enquanto.</summary>
+    public enum OutfitLock { None, Coins, Goal, Money }
+    public sealed class OutfitVm { public string Id; public SquadId Squad; public bool Owned, Worn; public OutfitLock Lock; public int Price; /// <summary>Objetivo: matches, wins, kills ou heads.</summary>
+        public string Goal; public int Have, Need; }
+
     /// <summary>Fim de Equipes e de Cada um por si. Outcome: 1 vitória, 0 empate (Winner -1), -1 derrota.</summary>
-    public sealed class MatchEndVm { public LevelVm Level; public ScoresVm Scores; public int Outcome; public int Place, People; public float Accuracy; }
+    public sealed class MatchEndVm { public LevelVm Level; public ScoresVm Scores; public int Outcome; public int Place, People; public float Accuracy; /// <summary>Moedas ganhas na partida.</summary>
+        public int Coins; }
     /// <summary>Fim de Bomba e de Eliminação.</summary>
-    public sealed class RoundsEndVm { public LevelVm Level; public ScoresVm Scores; public int Outcome; public float Time; public int Plants, Defuses, Heads, Survived; }
+    public sealed class RoundsEndVm { public LevelVm Level; public ScoresVm Scores; public int Outcome; public float Time; public int Plants, Defuses, Heads, Survived, Coins; }
 
     // ---- rede local
     public sealed class RoomGuest { public string Name; public bool Host, You, Rival; }

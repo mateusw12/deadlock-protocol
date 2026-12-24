@@ -40,14 +40,14 @@ namespace Deadlock.Game
         private void Awake()
         {
             if (I != null) { Destroy(gameObject); return; }
-            I = this; _store = new DiskStore(Application.persistentDataPath); Settings = SettingsStore.Load(_store, out bool first); if (first) Settings.Quality = GraphicsDirector.Suggest();
+            I = this; _store = new DiskStore(Application.persistentDataPath); Settings = SettingsStore.Load(_store, out bool first); Profile = ProfileRules.Load(_store); if (first) Settings.Quality = GraphicsDirector.Suggest();
             Setup = Setups.Options(); Credits = Setups.Credits(); Items = Weapons.All.Select(w => new ItemVm { Id = Names.Of(w.Id), Name = w.Name }).Concat(Grenades.All.Select(g => new ItemVm { Id = Names.Of(g.Id), Name = g.Name })).Concat(Gears.All.Select(g => new ItemVm { Id = Names.Of(g.Id), Name = g.Name })).ToList();
             foreach (var m in Setup.Modes) if (m.Available) _last[m.Mode] = Setups.Load(_store, m.Mode); _lastMode = Setups.LastMode(_store);
             Video = new VideoVm { Gpu = SystemInfo.graphicsDeviceName, VramMb = SystemInfo.graphicsMemorySize, Suggested = GraphicsDirector.Suggest(), Modes = UnityEngine.Screen.resolutions.Select(r => (r.width, r.height)).Distinct().Select(r => new ScreenMode { Width = r.width, Height = r.height }).ToList() };
 
             var eye = new GameObject("Câmera") { tag = "MainCamera" }; eye.transform.SetParent(transform, false); var cam = eye.AddComponent<Camera>(); cam.nearClipPlane = 0.012f; cam.farClipPlane = 700; cam.allowHDR = true; cam.fieldOfView = Settings.Fov; eye.AddComponent<AudioListener>();
             var sun = new GameObject("Sol"); sun.transform.SetParent(transform, false); _sun = sun.AddComponent<Light>(); _sun.type = LightType.Directional; _sun.shadows = LightShadows.Soft; _sun.enabled = false;
-            S = new Services { Camera = cam, Settings = () => Settings, Graphics = GraphicsDirector.Create(transform), Fx = Fx.Create(transform), Weather = Weather.Create(transform), Audio = AudioDirector.Create(transform), Common = Common.Create(transform) };
+            S = new Services { Camera = cam, Settings = () => Settings, Outfit = q => ProfileRules.Worn(Profile, q).Id, Graphics = GraphicsDirector.Create(transform), Fx = Fx.Create(transform), Weather = Weather.Create(transform), Audio = AudioDirector.Create(transform), Common = Common.Create(transform) };
             S.Fx.World = Stage.Solid; S.Fx.SetView(cam); S.Weather.SetView(cam); S.Weather.Thunder += (at, delay) => S.Audio.Thunder(delay, 1 - at.magnitude / 2100); S.Graphics.Attach(cam); S.Audio.OcclusionMask = Stage.Solid; S.Audio.SetListener(eye.transform);
             S.Graphics.Apply(Settings); S.Audio.Apply(Settings); UiRoot.Cue = Cue; S.Ui = UiRoot.Create(this); _controls = new Controls(S.Ui, () => Settings); S.Ui.ShowSplash(true); StartCoroutine(Boot());
         }
@@ -76,8 +76,25 @@ namespace Deadlock.Game
         public MatchSetup LastOf(PlayMode mode) => _last.TryGetValue(mode, out var s) ? s : LastMatch;
         public IReadOnlyList<UI.CreditGroup> Credits { get; private set; }
         public string PlayerName => "Jogador";
-        public Texture Photo(string levelId) => Resources.Load<Texture2D>("Game/Photos/" + levelId);
+        public Texture Photo(string levelId) => Resources.Load<Texture2D>("Game/Photos/" + levelId + "_1");
+        public IReadOnlyList<Texture> Photos(string levelId) => Enumerable.Range(1, 6).Select(i => (Texture)Resources.Load<Texture2D>("Game/Photos/" + levelId + "_" + i)).Where(t => t != null).ToList();
         public Texture TeamPhoto(SquadId squad) => null;
+        public Texture OutfitPhoto(string id) => Resources.Load<Texture2D>("Game/Outfits/" + id);
+        public Profile Profile { get; private set; }
+        public int Coins => Profile.Coins;
+        public IReadOnlyList<OutfitVm> Outfits => Core.Outfits.All.Select(o => new OutfitVm
+        {
+            Id = o.Id, Squad = o.Squad, Owned = ProfileRules.Has(Profile, o), Worn = ProfileRules.Worn(Profile, o.Squad) == o, Price = o.Price, Goal = Names.Of(o.Goal), Have = ProfileRules.Progress(Profile, o.Goal), Need = o.Amount,
+            Lock = o.Source switch { OutfitSource.Coins => OutfitLock.Coins, OutfitSource.Goal => OutfitLock.Goal, OutfitSource.Money => OutfitLock.Money, _ => OutfitLock.None },
+        }).ToList();
+        public bool BuyOutfit(string id) { bool ok = ProfileRules.Buy(Profile, id); if (ok) ProfileRules.Store(_store, Profile); return ok; }
+        public bool WearOutfit(string id) { bool ok = ProfileRules.Wear(Profile, id); if (ok) ProfileRules.Store(_store, Profile); return ok; }
+
+        /// <summary>Soma a partida ao perfil. Só partida jogada por gente paga; robô de teste não.</summary>
+        private int Earn(int outcome)
+        {
+            if (Player != null) return 0; int n = ProfileRules.Finish(Profile, new MatchDone { Outcome = outcome, Kills = Run.Feed.Kills, Heads = Run.Feed.Heads, Skill = Run.Setup.Skill, Seconds = Run.Sim.Time }); if (n > 0) ProfileRules.Store(_store, Profile); return n;
+        }
         public PlanVm Plan(string levelId) => PlanPainter.Of(Setups.Level(levelId));
 
         public void ApplySettings(GameSettings s) { Settings = SettingsStore.Validate(s); SettingsStore.Store(_store, Settings); S.Graphics.Apply(Settings); S.Audio.Apply(Settings); }
@@ -156,8 +173,8 @@ namespace Deadlock.Game
         private void End()
         {
             var sim = Run.Sim; var level = Setup.Levels[Run.Setup.Level]; var scores = Run.Feed.Scores(false); S.Audio.Hold(false);
-            if (sim.Bomb != null) { int w = sim.Bomb.Rules.Winner ?? -1; var m = sim.Bomb.Tally.Marks[BombPlayRules.Human]; S.Ui.ShowEnd(new RoundsEndVm { Level = level, Scores = scores, Outcome = w < 0 ? 0 : w == 0 ? 1 : -1, Time = sim.Time, Plants = m.Plants, Defuses = m.Defuses, Heads = m.Heads, Survived = m.Survived }); return; }
-            int win = sim.Match.Board.Winner ?? -1; var (place, people) = Run.Feed.Standing(); bool mine = sim.Match.Board.Solo ? place == 1 : win == 0; S.Ui.ShowEnd(new MatchEndVm { Level = level, Scores = scores, Outcome = win < 0 ? 0 : mine ? 1 : -1, Place = place, People = people, Accuracy = sim.Accuracy });
+            if (sim.Bomb != null) { int w = sim.Bomb.Rules.Winner ?? -1; var m = sim.Bomb.Tally.Marks[BombPlayRules.Human]; S.Ui.ShowEnd(new RoundsEndVm { Level = level, Scores = scores, Outcome = w < 0 ? 0 : w == 0 ? 1 : -1, Time = sim.Time, Plants = m.Plants, Defuses = m.Defuses, Heads = m.Heads, Survived = m.Survived, Coins = Earn(w < 0 ? 0 : w == 0 ? 1 : -1) }); return; }
+            int win = sim.Match.Board.Winner ?? -1; var (place, people) = Run.Feed.Standing(); bool mine = sim.Match.Board.Solo ? place == 1 : win == 0; S.Ui.ShowEnd(new MatchEndVm { Level = level, Scores = scores, Outcome = win < 0 ? 0 : mine ? 1 : -1, Place = place, People = people, Accuracy = sim.Accuracy, Coins = Earn(win < 0 ? 0 : mine ? 1 : -1) });
         }
 
         /// <summary>Só a pessoa pausa; a tela de pausa volta por Resume.</summary>

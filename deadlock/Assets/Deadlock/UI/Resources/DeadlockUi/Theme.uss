@@ -294,6 +294,9 @@
 .set-info { width: 440px; flex-shrink: 0; margin-left: 72px; padding: 40px 0 8px 0; }
 .deadlock .set-info .h2 { white-space: normal; margin-bottom: 10px; }
 .set-scroll { flex-grow: 1; min-height: 0; }
+.outfit-photo { height: 520px; margin-bottom: 22px; -unity-background-scale-mode: scale-to-fit; }
+.deadlock .outfit-name { font-size: 28px; white-space: normal; }
+.deadlock .end-coins { color: var(--money); }
 .set-scroll .unity-scroll-view__content-container { padding-right: 24px; }
 .deadlock .part.group { margin: 22px 0 6px 0; font-size: 20px; }
 .set-page .opt { min-height: 54px; padding: 2px 0 2px 14px; background-color: rgba(12,14,16,0.4); margin-bottom: 2px; border-bottom-width: 0; }
@@ -333,10 +336,9 @@
 .deadlock .cap.blank-cap .cap-text { color: var(--soft); }
 
 /* ---- carregamento */
-.load-map { position: absolute; right: 72px; top: 60px; width: 620px; height: 600px; }
-.load-plan, .pause-plan { flex-grow: 1; }
+.pause-plan { flex-grow: 1; }
 .pause-plan .plan-img { opacity: 0.6; }
-.load-map .plan-shade, .pause-map .plan-shade { left: -80px; right: -80px; top: -60px; bottom: -60px; height: auto; }
+.pause-map .plan-shade { left: -80px; right: -80px; top: -60px; bottom: -60px; height: auto; }
 .load-body { position: absolute; left: 72px; right: 72px; bottom: 36px; }
 .deadlock .load-mode { font-size: 34px; color: var(--soft); }
 .deadlock .load-name { font-size: 168px; margin: -18px 0 -16px 0; }

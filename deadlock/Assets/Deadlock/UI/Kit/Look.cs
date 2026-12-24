@@ -28,6 +28,9 @@ namespace Deadlock.UI
         /// <summary>Foto da fase: a do host ou, sem ela, o pátio de trens do pacote.</summary>
         public static Texture Shot(IUiHost h, string level) { var t = h.Photo(level); return t != null ? t : Art("yard"); }
 
+        /// <summary>Fotos da fase para o carregamento; sem álbum, a única que houver.</summary>
+        public static IReadOnlyList<Texture> Shots(IUiHost h, string level) { var a = h.Photos(level); return a != null && a.Count > 0 ? a : new[] { Shot(h, level) }; }
+
         /// <summary>Silhueta branca com alfa para o HUD e as listas. Troque para usar captura dos modelos; nulo volta à do pacote.</summary>
         public static Func<string, Texture2D> Silhouette;
 
