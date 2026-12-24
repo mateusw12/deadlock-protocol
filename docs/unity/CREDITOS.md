@@ -61,7 +61,7 @@ Só entra conteúdo CC0 ou próprio. Uma linha por item: item, autor, link, lice
 |---|---|---|---|
 | Big Shoulders Display (Black, ExtraBold) | The Big Shoulders Project Authors | https://github.com/xotypeco/big_shoulders | OFL 1.1 |
 | Barlow Semi Condensed (Medium, SemiBold) | The Barlow Project Authors | https://github.com/jpt/barlow | OFL 1.1 |
-| Arte dos menus e dos modos (`UI/Resources/DeadlockUi/Art`), fundo e times de demonstração | Próprio (`tools/unity/ui/KeyArt.cs` e `keyart.py`), com a arte já creditada acima | - | Próprio |
+| Arte dos menus, dos modos e dos times (`UI/Resources/DeadlockUi/Art`) e fundo de demonstração | Próprio (`tools/unity/ui/KeyArt.cs` e `keyart.py`), com a arte já creditada acima | - | Próprio |
 
 ## Efeitos e céus
 
