@@ -14,7 +14,7 @@ Pausado a pedido do dono, para trocar de conta. Tudo commitado em `feat/unity-mi
 
 ## Depois
 
-Regras do clima (neve, chuva leve e pesada), com os sons de neve e chuva; Conquista; Vila na montanha e Base na neve, e os outros 6 mapas; táticas dos bots; carregamento inicial; céu, reflexos, destruição e opções gráficas. Os pedidos estão em [DECISOES.md](DECISOES.md).
+Feitos nas regras, faltando conferir em jogo: clima, Conquista, táticas e jeitos dos bots, carregamento inicial. A fazer: Vila na montanha (em andamento) e Base na neve, e os outros 6 mapas; céu, reflexos, destruição e opções gráficas. Os pedidos estão em [DECISOES.md](DECISOES.md).
 
 ## Regras de trabalho
 

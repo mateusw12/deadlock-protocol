@@ -36,4 +36,4 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Mapas novos grandes | Vila na montanha com neve, Cidade destruída, Campo e trincheiras, Porto industrial |
 | Mapas novos pequenos | Base na neve, Fábrica abandonada, Mercado e becos, Hospital ou presídio |
 | Pasta do projeto Unity | `unity/` virou `deadlock/` |
-| Carregamento (a fazer, por um agente) | Ao abrir o jogo: tela inicial com imagens bonitas, já carregando o que é comum a todas as partidas (armas, personagens, sons, efeitos). No carregamento de cada partida, só o mapa, para entrar mais rápido. Medir o tempo antes e depois e respeitar o limite de memória de cada qualidade |
+| Carregamento (feito, falta medir) | Ao abrir o jogo: tela inicial com imagens bonitas, já carregando o que é comum a todas as partidas (armas, personagens, sons, efeitos). No carregamento de cada partida, só o mapa, para entrar mais rápido. Medir o tempo antes e depois e respeitar o limite de memória de cada qualidade |
