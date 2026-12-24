@@ -1,0 +1,6 @@
+{
+    "name": "Deadlock.Game",
+    "rootNamespace": "Deadlock.Game",
+    "references": ["Deadlock.Contracts", "Deadlock.Core", "Deadlock.Art", "Deadlock.Render", "Deadlock.Audio", "Deadlock.Characters", "Deadlock.UI", "Unity.InputSystem"],
+    "autoReferenced": true
+}

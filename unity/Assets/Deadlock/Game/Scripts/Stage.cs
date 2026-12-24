@@ -1,0 +1,145 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Deadlock.Art;
+using Deadlock.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Deadlock.Game
+{
+    /// <summary>
+    /// Monta um LevelDef: sólidos em malhas por região, material e tinta; objetos, luzes e colisores que só servem a efeito, som e pé de personagem.
+    /// Quem decide tiro e passo é a física do Core.
+    /// </summary>
+    public sealed class Stage : MonoBehaviour
+    {
+        private const float Region = 24;
+        /// <summary>Camadas do cenário. Só ele tem colisor.</summary>
+        public static readonly LayerMask Solid = 1;
+
+        public LevelDef Level { get; private set; }
+        /// <summary>Objeto de cena de cada item de Level.Props; nulo se não existe.</summary>
+        public Transform[] Props { get; private set; }
+        public Bounds Bounds { get; private set; }
+        /// <summary>Luzes de cada item de Level.Lights.</summary>
+        public Light[] Lamps { get; private set; }
+        public int Missing { get; private set; }
+
+        private readonly List<Mesh> _meshes = new List<Mesh>(); private Transform[] _models; private GameObject[] _pickups; private readonly HashSet<string> _warned = new HashSet<string>();
+
+        public static Stage Create(Transform parent, LevelDef level)
+        {
+            var go = new GameObject("Cenário " + level.Id); go.transform.SetParent(parent, false); var s = go.AddComponent<Stage>(); s.Level = level;
+            Vector3 a = Map.P(level.BoundsMin), b = Map.P(level.BoundsMax); s.Bounds = new Bounds((a + b) / 2, new Vector3(Mathf.Abs(a.x - b.x), b.y - a.y, Mathf.Abs(b.z - a.z))); return s;
+        }
+
+        /// <summary>Uma etapa por quadro, para a tela de carregamento andar. Devolve o progresso, 0 a 1.</summary>
+        public IEnumerator<float> Build()
+        {
+            _models = new Transform[Level.Models.Count];
+            for (int i = 0; i < _models.Length; i++) { var m = Level.Models[i]; _models[i] = Place(m, "Modelo"); }
+            yield return 0.1f;
+            Solids(); yield return 0.3f;
+            Colliders(); yield return 0.35f;
+            Props = new Transform[Level.Props.Count];
+            for (int i = 0; i < Props.Length; i++) { Props[i] = Place(Level.Props[i], "Objeto", true); if (i % 24 == 23) yield return 0.35f + 0.45f * i / Props.Length; }
+            Lights(); Pickups(); yield return 0.85f;
+            Backdrop.Build(this, _meshes); yield return 0.95f;
+            Physics.SyncTransforms();
+        }
+
+        private void OnDestroy() { foreach (var m in _meshes) if (m != null) Destroy(m); }
+
+        // ---------------------------------------------------------------- sólidos
+
+        private void Solids()
+        {
+            var floors = MeshKit.Floors(Level); var bags = new Dictionary<(int, int, string, int, bool), MeshKit>(); var root = new GameObject("Sólidos").transform; root.SetParent(transform, false);
+            for (int i = 0; i < Level.Solids.Count; i++)
+            {
+                var s = Level.Solids[i]; if (!s.Visible || (s.Model >= 0 && _models[s.Model] != null)) continue;
+                var key = (Mathf.FloorToInt(s.P.X / Region), Mathf.FloorToInt(s.P.Z / Region), s.Mat, s.Tint, s.CastShadow);
+                if (!bags.TryGetValue(key, out var kit)) bags[key] = kit = new MeshKit();
+                kit.Add(s, i, floors);
+            }
+            foreach (var kv in bags)
+            {
+                var (x, z, mat, tint, shadow) = kv.Key; var mesh = kv.Value.Bake(mat); _meshes.Add(mesh); bool glow = (Materials.Get(mat).Emissive ?? 0) > 0;
+                MeshKit.Show($"{mat} {tint:x6} {x} {z}", root, mesh, Paint.Of(mat, tint), shadow && !glow);
+            }
+        }
+
+        private void Colliders()
+        {
+            var root = new GameObject("Colisores"); root.transform.SetParent(transform, false); var plain = new GameObject("Retos"); plain.transform.SetParent(root.transform, false);
+            void Add(Vector3 at, Vector3 size, Quaternion turn)
+            {
+                if (turn == Quaternion.identity) { var b = plain.AddComponent<BoxCollider>(); b.center = at; b.size = size; return; }
+                var go = new GameObject("c"); go.transform.SetParent(root.transform, false); go.transform.SetPositionAndRotation(at, turn); go.AddComponent<BoxCollider>().size = size;
+            }
+            foreach (var s in Level.Solids)
+            {
+                if (s.Collider != SolidCollider.World) continue; var size = new Vector3(s.S.X, s.S.Y, s.S.Z); if (s.Shape == SolidShape.Cyl) size = new Vector3(s.S.X * 0.88f, s.S.Y, s.S.X * 0.88f);
+                Add(Map.P(s.P), size, Map.Euler(s.Rx, s.Ry, s.Rz));
+            }
+            foreach (var p in Level.Props)
+            {
+                var info = Core.Props.Get(p.Id); if (info.Collider == SolidCollider.None || info.Mass > 0) continue; float k = info.Shrink * p.Scale; var size = new Vector3(info.Size.X * k, info.Size.Y * p.Scale, info.Size.Z * k);
+                Add(Map.P(p.P) + Vector3.up * size.y / 2, size, Map.Turn(p.Ry));
+            }
+        }
+
+        // ---------------------------------------------------------------- objetos
+
+        /// <summary>Instancia um objeto; sem arte, uma caixa neutra do tamanho dele (`box`) ou nada.</summary>
+        private Transform Place(PropInstance p, string kind, bool box = false)
+        {
+            var prefab = ArtLibrary.Prop(p.Id); GameObject go;
+            if (prefab != null) go = Instantiate(prefab, transform);
+            else
+            {
+                if (_warned.Add(p.Id)) { Missing++; Debug.LogWarning($"{kind} sem modelo: {p.Id}"); }
+                if (!box || !Core.Props.Has(p.Id)) return null;
+                var size = Core.Props.Get(p.Id).Size; var mesh = new MeshKit().Box(size.X, size.Y, size.Z, 0, size.Y / 2, 0).Bake(p.Id); _meshes.Add(mesh); go = MeshKit.Show(p.Id, transform, mesh, Paint.Neutral).gameObject;
+            }
+            go.name = p.Id; go.transform.SetPositionAndRotation(Map.P(p.P), Map.Turn(p.Ry)); go.transform.localScale = Vector3.one * p.Scale;
+            if (Core.Props.Has(p.Id) && !Core.Props.Get(p.Id).CastShadow) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            return go.transform;
+        }
+
+        private void Pickups()
+        {
+            // Sem modelo próprio: caixas do acervo, até a arte de cada um.
+            _pickups = new GameObject[Level.Pickups.Count];
+            for (int i = 0; i < _pickups.Length; i++)
+            {
+                var d = Level.Pickups[i]; var prefab = d.Kind == PickupKind.Armor ? ArtLibrary.Item("gear/shield") : ArtLibrary.Prop(d.Kind == PickupKind.Health ? "medical_box" : "ammo_crate"); if (prefab == null) continue;
+                var go = Instantiate(prefab, transform); go.name = "Item " + d.Kind; go.transform.position = Map.P(d.P) + (d.Kind == PickupKind.Armor ? new Vector3(0, 0.06f, 0) : Vector3.zero); go.transform.rotation = d.Kind == PickupKind.Armor ? Quaternion.Euler(-90, i * 37, 0) : Quaternion.Euler(0, i * 37, 0);
+                go.transform.localScale = Vector3.one * (d.Kind == PickupKind.Ammo ? 0.62f : d.Kind == PickupKind.Armor ? 0.6f : 0.8f); _pickups[i] = go;
+            }
+        }
+        public void ShowPickups(bool[] taken) { for (int i = 0; i < _pickups.Length; i++) if (_pickups[i] != null && _pickups[i].activeSelf == taken[i]) _pickups[i].SetActive(!taken[i]); }
+        public void HidePickups() { foreach (var p in _pickups) if (p != null) p.SetActive(false); }
+
+        // ---------------------------------------------------------------- luzes
+
+        private void Lights()
+        {
+            var root = new GameObject("Luzes").transform; root.SetParent(transform, false); Lamps = new Light[Level.Lights.Count];
+            for (int i = 0; i < Lamps.Length; i++)
+            {
+                var d = Level.Lights[i]; var go = new GameObject("Luz"); go.transform.SetParent(root, false); go.transform.position = Map.P(d.P); var l = go.AddComponent<Light>();
+                l.type = d.Spot ? LightType.Spot : LightType.Point; if (d.Spot) { var dir = Map.P(d.Dir); go.transform.rotation = Quaternion.LookRotation(dir, Mathf.Abs(dir.normalized.y) > 0.99f ? Vector3.forward : Vector3.up); l.spotAngle = Mathf.Min(170, d.Angle * 2); l.innerSpotAngle = l.spotAngle * 0.45f; }
+                // Candela da web dividida por pi: o URP não divide a reflexão difusa.
+                l.color = Map.Rgb(d.Color); l.intensity = d.Intensity / Mathf.PI; l.range = d.Range; l.shadows = LightShadows.None; Lamps[i] = l;
+            }
+        }
+
+        /// <summary>Apaga as luzes de uma luminária quebrada.</summary>
+        public void Darken(int prop)
+        {
+            var at = Map.P(Level.Props[prop].P); foreach (var l in Lamps) { var d = l.transform.position - at; if (d.x * d.x + d.z * d.z < 0.5f && Mathf.Abs(d.y) < 1.8f) l.enabled = false; }
+        }
+    }
+}
