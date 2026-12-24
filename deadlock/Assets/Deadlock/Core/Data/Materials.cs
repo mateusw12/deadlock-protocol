@@ -89,6 +89,21 @@ namespace Deadlock.Core
             new MaterialDef { Id = "glowRed", Tile = 1, Tint = 0xff3420, Emissive = 5 },
             new MaterialDef { Id = "glowCyan", Tile = 1, Tint = 0x5fd8ff, Emissive = 3 },
             new MaterialDef { Id = "glowAmber", Tile = 1, Tint = 0xff9a2e, Emissive = 4 },
+            // Vila na montanha.
+            new MaterialDef { Id = "snow", Tex = "snow_02", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "snowRoad", Tex = "asphalt_snow", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "ice", Tile = 1, Tint = 0x8fb4c4, Rough = 0.08f, Metal = 0.05f, Wear = new float[] { 0.15f, 0, 0 } },
+            new MaterialDef { Id = "stoneRustic", Tex = "rustic_stone_wall", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "stoneStacked", Tex = "stacked_stone_wall", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "stoneBlocks", Tex = "medieval_blocks_02", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "stoneFloor", Tex = "monastery_stone_floor", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "cobble", Tex = "cobblestone_floor_08", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "cobbleLarge", Tex = "cobblestone_large_01", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "plasterWhitewash", Tex = "whitewashed_brick", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "woodFloor", Tex = "wood_floor_worn", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "woodDark", Tex = "dark_wooden_planks", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "woodSiding", Tex = "weathered_plank_siding", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "canvas", Tex = "rough_linen", Gray = true, Tile = 1, Tint = 0xffffff },
         };
 
         private static readonly Dictionary<string, MaterialDef> ById = Index();

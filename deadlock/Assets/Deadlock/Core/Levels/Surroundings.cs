@@ -139,12 +139,44 @@ namespace Deadlock.Core
             return y;
         }
 
+        /// <summary>Vila na montanha: encosta nevada com pinhais, chalés soltos e a cordilheira em volta.</summary>
+        private static Yard VillageYard()
+        {
+            var y = new Yard(4402, 0xb8bcc4, -1.2, 0.35, 240d, new Hills { Tint = 0xc4ccd8, H = 74d }, new[] { new Rect { X0 = -82d, Z0 = -62d, X1 = 82d, Z1 = 62d } }) { Soil = "snow", Slope = "snow", Gain = 0.9 };
+            void Fir(double x, double z, double h)
+            {
+                y.Add("cyl", "plain", x, 0d, z, 0.4, h * 0.3, 0.4, 0x4a3a2c);
+                for (int i = 0; i < 4; i++)
+                {
+                    double w = h * (0.42 - i * 0.08), at = h * (0.2 + i * 0.19);
+                    y.Add("box", "leaf", x, at, z, w, h * 0.16, w, 0x2c4434, x + i);
+                    y.Add("box", "plain", x, at + h * 0.16, z, w * 0.7, h * 0.025, w * 0.7, 0xd8dee8, x + i);
+                }
+            }
+            // Pinhal em manchas, mais ralo quanto mais longe.
+            for (int i = 0; i < 520; i++)
+            {
+                double x = y.Rnd(-230d, 230d), z = y.Rnd(-210d, 210d);
+                if (y.Free(x, z, 12d)) Fir(x, z, y.Rnd(6d, 12d));
+            }
+            foreach (var (x, z, w, d, f) in new[] { (-108d, -30d, 9d, 7d, 2d), (-112d, 38d, 8d, 8d, 1d), (106d, -44d, 10d, 7d, 2d), (114d, 22d, 8d, 7d, 1d), (-40d, 86d, 9d, 8d, 2d), (34d, 92d, 11d, 8d, 1d), (-26d, -90d, 8d, 8d, 1d), (52d, -84d, 9d, 7d, 2d) })
+            {
+                y.House(new Rect { X0 = x - w / 2, Z0 = z - d / 2, X1 = x + w / 2, Z1 = z + d / 2 }, f);
+                y.Add("gable", "plain", x, f * 2.9 + 0.55, z, (w >= d ? w : d) + 1d, JsMath.Min(w, d) * 0.27, (w >= d ? d : w) + 1d, 0xdde3ec, w >= d ? 0d : Math.PI / 2d);
+            }
+            // Estrada que sai das duas bases.
+            y.Paint.Add(new Paint { X0 = -300d, Z0 = 11.5, X1 = -82d, Z1 = 16.5, Color = 0x6d6c6a });
+            y.Paint.Add(new Paint { X0 = 82d, Z0 = 11.5, X1 = 300d, Z1 = 16.5, Color = 0x6d6c6a });
+            return y;
+        }
+
         /// <summary>Entorno da fase, ou nulo nas que são fechadas.</summary>
         public static Yard SurroundingsOf(string id)
         {
             switch (id)
             {
                 case "warehouse": return WarehouseYard();
+                case "village": return VillageYard();
                 case "city": return CityBlocks();
                 case "port": return PortLand();
                 default: return null;

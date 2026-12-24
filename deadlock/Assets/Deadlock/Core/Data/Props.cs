@@ -89,6 +89,23 @@ namespace Deadlock.Core
             I("wooden_crate_02", 0.529f, 0.464f, 1.166f),
             I("wooden_military_crate", 1.242f, 0.465f, 0.52f),
             I("worn_metal_rack", 0.915f, 1.9f, 0.6f),
+            // Vila na montanha.
+            I("boulder_a", 1.272f, 1.004f, 1.83f),
+            I("boulder_d", 2.532f, 0.883f, 1.234f),
+            I("rock_d", 1.206f, 0.529f, 0.984f, SolidCollider.None),
+            I("rock_e", 1.58f, 0.736f, 1.443f, SolidCollider.None),
+            I("cliff_a", 8.279f, 4.961f, 4.39f, SolidCollider.None),
+            I("cliff_b", 4.954f, 3.564f, 3.827f, SolidCollider.None),
+            I("cliff_c", 10.209f, 10.522f, 5.247f, SolidCollider.None),
+            I("tree_stump", 1.426f, 0.573f, 1.59f),
+            I("fallen_trunk", 4.051f, 1.055f, 1.056f),
+            I("barrel_wood", 0.743f, 0.917f, 0.743f, mass: 30),
+            I("barrel_wood_small", 0.743f, 0.92f, 0.743f, mass: 18),
+            I("bench_wood", 1.165f, 0.889f, 0.497f, SolidCollider.Clip, mass: 14),
+            I("bucket_wood", 0.367f, 0.55f, 0.342f, SolidCollider.Clip, mass: 4),
+            I("ladder_wood", 0.959f, 1.335f, 0.5f, SolidCollider.Clip, mass: 8),
+            I("table_round", 1.399f, 1.005f, 1.399f),
+            I("barrel_stove", 0.593f, 0.856f, 0.593f),
         };
 
         private static readonly Dictionary<string, PropInfo> ById = Index();

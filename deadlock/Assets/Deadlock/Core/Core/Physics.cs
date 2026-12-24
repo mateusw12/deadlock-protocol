@@ -13,7 +13,7 @@ namespace Deadlock.Core
         public const float StepHeight = 0.36f, SnapDown = 0.32f;
 
         private static readonly HashSet<string> Metal = new HashSet<string> { "corrugated", "corrugatedTint", "container", "sheet", "paintedSteel", "rustSteel", "rust", "grate", "shutter", "metalFlat", "factory" };
-        private static readonly HashSet<string> Wood = new HashSet<string> { "wood", "crateWood", "crateFrame" };
+        private static readonly HashSet<string> Wood = new HashSet<string> { "wood", "crateWood", "crateFrame", "woodFloor", "woodDark", "woodSiding" };
         private static readonly HashSet<string> Dirt = new HashSet<string> { "grass", "gravel" };
 
         public static SurfaceKind SurfaceOf(string mat)

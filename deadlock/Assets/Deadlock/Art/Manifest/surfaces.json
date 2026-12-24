@@ -1414,6 +1414,55 @@
 "c": "rough_linen_gray_c.jpg",
 "n": "rough_linen_n.jpg",
 "m": "rough_linen_r100_k100_m.png"
+},
+{
+"id": "snow",
+"tile": 2.0,
+"tint": 16777215,
+"bump": 1,
+"alpha": 0,
+"emissive": 0,
+"wear": [],
+"slug": "snow_02",
+"metal": 1,
+"rough": 1,
+"hasWear": false,
+"c": "snow_02_c.jpg",
+"n": "snow_02_n.jpg",
+"m": "snow_02_r100_k100_m.png"
+},
+{
+"id": "snowRoad",
+"tile": 2.0,
+"tint": 16777215,
+"bump": 1,
+"alpha": 0,
+"emissive": 0,
+"wear": [],
+"slug": "asphalt_snow",
+"metal": 1,
+"rough": 1,
+"hasWear": false,
+"c": "asphalt_snow_c.jpg",
+"n": "asphalt_snow_n.jpg",
+"m": "asphalt_snow_r100_k100_m.png"
+},
+{
+"id": "ice",
+"tile": 1,
+"tint": 9417924,
+"bump": 1,
+"alpha": 0,
+"emissive": 0,
+"wear": [
+0.15,
+0,
+0
+],
+"slug": "",
+"metal": 0.05,
+"rough": 0.08,
+"hasWear": true
 }
 ]
 }

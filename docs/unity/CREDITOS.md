@@ -13,6 +13,8 @@ Só entra conteúdo CC0 ou próprio. Uma linha por item: item, autor, link, lice
 | Braços em primeira pessoa: rough_linen, denim_fabric_04, fabric_leather_02 só como relevo assado | Poly Haven (geometria própria) | https://polyhaven.com | CC0 1.0 |
 | Grão de madeira de battle, lever e precision: fine_grained_wood, natural_walnut_veneer | Poly Haven | https://polyhaven.com | CC0 1.0 |
 | Vagões, trilhos, pórtico de carga, caixa-d'água, cabine de sinalização, bomba e kit (tools/unity/art/rail.py) | Próprio | - | Próprio |
+| Vila na Montanha, superfícies: snow_02, asphalt_snow, cobblestone_floor_08, cobblestone_large_01, medieval_blocks_02, monastery_stone_floor, rustic_stone_wall, stacked_stone_wall, whitewashed_brick, dark_wooden_planks, wood_floor_worn, weathered_plank_siding, rough_linen | Poly Haven | https://polyhaven.com/textures | CC0 1.0 |
+| Vila na Montanha, objetos: barrel_stove, wooden_barrels_01, painted_wooden_bench, namaqualand_boulder_04, namaqualand_cliff_01, rock_face_01, mountainside, dead_tree_trunk_02, wooden_ladder, rock_moss_set_02, round_wooden_table_01, tree_stump_01, wooden_bucket_01, wooden_crate_01, wooden_crate_02 | Poly Haven | https://polyhaven.com/models | CC0 1.0 |
 
 ## Personagens e animações
 

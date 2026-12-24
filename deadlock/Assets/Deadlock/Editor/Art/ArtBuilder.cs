@@ -163,9 +163,11 @@ namespace Deadlock.Editor.Art
         private static System.Func<string, Material> ByName(string owner, Dictionary<string, Material> map) => n =>
             map.TryGetValue(n, out var m) ? m : throw new System.InvalidOperationException($"{owner}: material sem manifesto: {n}");
 
-        public static string Props()
+        public static string Props() => Props(ArtManifest.ReadArena().props.Select(p => p.id).ToArray());
+
+        /// <summary>Só os objetos pedidos, para um mapa novo não regravar os dos outros.</summary>
+        public static string Props(string[] ids)
         {
-            var ids = ArtManifest.ReadArena().props.Select(p => p.id).ToArray();
             var made = new Dictionary<string, Material>();
             foreach (var id in ids)
             {

@@ -33,6 +33,8 @@ namespace Deadlock.Core
         public readonly double Lit, Haze; public readonly Hills Hills;
         /// <summary>X a partir do qual o chão existe; antes dele é água. Nulo: tudo é terra.</summary>
         public double? Shore;
+        /// <summary>Superfícies do terreno e dos morros do fundo.</summary>
+        public string Soil = "asphalt", Slope = "grass";
         /// <summary>Brilho do conjunto, para casar com o contraste da fase.</summary>
         public double Gain = 0.8;
         private readonly Rng _rng; private readonly Rect[] _keep; private int _n;

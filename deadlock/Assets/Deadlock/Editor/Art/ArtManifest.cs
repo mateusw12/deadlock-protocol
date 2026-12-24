@@ -27,7 +27,12 @@ namespace Deadlock.Editor.Art
         public static Prop ReadProp(string id) => Read<Prop>($"props/{id}.json");
         public static Weapon[] ReadWeapons() => Read<Weapons>("weapons.json").items;
         public static Built[] ReadBuilt() => Read<Builts>("built.json").items;
-        public static Arena ReadArena() => Read<Arena>("arena_warehouse.json");
+        public static Arena ReadArena()
+        {
+            // Um arquivo por mapa (arena_*.json): monta-se a soma, sem repetir objeto.
+            var all = Directory.GetFiles($"{Root}/Manifest", "arena_*.json").OrderBy(f => f).Select(f => Read<Arena>(Path.GetFileName(f))).ToArray();
+            return new Arena { level = "todas", props = all.SelectMany(a => a.props).GroupBy(p => p.id).Select(g => g.First()).ToArray(), surfaces = all.SelectMany(a => a.surfaces).Distinct().ToArray() };
+        }
 
         /// <summary>Superfícies que o mapa e os modelos construídos pedem.</summary>
         public static string[] UsedSurfaces() => ReadArena().surfaces.Concat(ReadBuilt().SelectMany(b => b.materials.Select(m => m.Split('#')[0]))).Distinct().OrderBy(s => s).ToArray();

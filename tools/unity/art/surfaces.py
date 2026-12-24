@@ -19,6 +19,7 @@ NEW = {
     'terrazzo': ('terrazzo_tiles', None, {}), 'tilesSquare': ('square_tiled_wall', None, {}), 'linoleum': ('old_linoleum_flooring_01', None, {}), 'ceilingPanels': ('ceiling_interior', None, {}),
     'rock': ('rock_wall_10', None, {}), 'soilDry': ('dry_ground_rocks', None, {}), 'forestFloor': ('forest_leaves_02', None, {}), 'grassLush': ('leafy_grass', None, {}),
     'rustPainted': ('rusty_painted_metal', None, {'metal': .6}), 'metalPlate': ('metal_plate', None, {'metal': .8}), 'shutterPainted': ('painted_metal_shutter', None, {'metal': .6}), 'canvas': ('rough_linen', None, {'gray': True}),
+    'snow': ('snow_02', None, {}), 'snowRoad': ('asphalt_snow', None, {}), 'ice': (None, 1, {'tint': 0x8fb4c4, 'rough': .08, 'metal': .05, 'wear': [.15, 0, 0]}),
 }
 
 

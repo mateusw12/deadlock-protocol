@@ -25,7 +25,8 @@ namespace Deadlock.Game
             // Do mais baixo ao mais alto; o que começa acima da cabeça é cobertura e esconderia o interior.
             foreach (var s in level.Solids.Where(s => s.Collider == SolidCollider.World && s.P.Y - s.S.Y / 2 < Ceiling).OrderBy(s => s.P.Y + s.S.Y / 2))
             {
-                float top = s.P.Y + s.S.Y / 2; var tone = top < Low ? Ground : top < Cover ? CoverTone : Wall;
+                // Nos mapas de setores os planaltos são chão, não parede.
+                float top = s.P.Y + s.S.Y / 2; var tone = top < Low || level.Sectors.Count > 0 && s.S.X * s.S.Z > 60 ? Ground : top < Cover ? CoverTone : Wall;
                 float c = Mathf.Cos(s.Ry), n = Mathf.Sin(s.Ry), hx = s.S.X / 2, hz = s.S.Z / 2, rx = Mathf.Abs(c) * hx + Mathf.Abs(n) * hz, rz = Mathf.Abs(n) * hx + Mathf.Abs(c) * hz;
                 int x0 = Mathf.Max(0, Mathf.FloorToInt((b.X - s.P.X - rx) * PerMetre)), x1 = Mathf.Min(w - 1, Mathf.CeilToInt((b.X - s.P.X + rx) * PerMetre));
                 int z0 = Mathf.Max(0, Mathf.FloorToInt((s.P.Z - rz - a.Z) * PerMetre)), z1 = Mathf.Min(h - 1, Mathf.CeilToInt((s.P.Z + rz - a.Z) * PerMetre));
