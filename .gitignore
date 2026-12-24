@@ -11,6 +11,8 @@ deadlock/[Ll]ibrary/
 deadlock/[Tt]emp/
 deadlock/[Ll]ogs/
 deadlock/[Uu]ser[Ss]ettings/
+deadlock/Assets/_Recovery/
+deadlock/Assets/_Recovery.meta
 
 # Jogo compilado e saída do instalador (o script do instalador vai para o git)
 /[Bb]uilds/

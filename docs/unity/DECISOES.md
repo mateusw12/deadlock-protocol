@@ -12,7 +12,6 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Origem de 80 gravações | Coletânea lavender-cc0-sounds: declarada CC0, mas pacotes sem autor nem aviso próprios (impactos, passo no vidro, explosões, granada de luz, chuva) | Confirmar a origem ou trocar antes de publicar |
 | Rede local | Desativada, "em breve" | - |
 | Nome | Deadlock Protocol | Conferir a marca *Deadlock*, da Valve, antes de publicar |
-| Recuperação de cena da Unity (`deadlock/Assets/_Recovery`) | Fica no disco, fora do git | Pode apagar? |
 
 ## Decidido em 24/12/2026
 
