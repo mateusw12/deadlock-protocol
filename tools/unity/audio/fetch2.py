@@ -1,6 +1,6 @@
 """Baixa as fontes CC0 da segunda versão dos sons para tools/_cache/audio/src. Uso: python -I fetch2.py [--list]
 fire2: só o começo das faixas originais da Free Firearm Sound Library (outras tomadas de perto e a gravação de longe); o arquivo fica cortado de propósito.
-red: Red Library (USC) no Internet Archive. lav: pacotes de rubberduck (CC0) no espelho Robj1925/free-sfx-library."""
+red: Red Library (USC) no Internet Archive. lav: pacotes numerados da coletânea lavender-cc0-sounds (CC0) no espelho Robj1925/free-sfx-library."""
 import json, os, re, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../_cache/audio')); SRC = os.path.join(ROOT, 'src'); UA = 'fps-asset-fetch/1.0'

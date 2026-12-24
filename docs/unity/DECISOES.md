@@ -8,6 +8,8 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Cada um por si | 8 participantes por padrão, 10 min ou 30 abates | - |
 | Modo Desempenho sem limite | FPS livre; a resolução automática mira a taxa do monitor, entre 60 e 120 | - |
 | Nível sugerido na primeira abertura | Placa de 4 GB começa no Alto; Ultra a partir de 5,5 GB | - |
+| Sons novos | Prontos fora do jogo (143 grupos), esperando a comparação | Trocar os antigos pelos novos? |
+| Origem de 80 gravações | Coletânea lavender-cc0-sounds: declarada CC0, mas pacotes sem autor nem aviso próprios (impactos, passo no vidro, explosões, granada de luz, chuva) | Confirmar a origem ou trocar antes de publicar |
 | Rede local | Desativada, "em breve" | - |
 | Nome | Deadlock Protocol | Conferir a marca *Deadlock*, da Valve, antes de publicar |
 | Recuperação de cena da Unity (`deadlock/Assets/_Recovery`) | Fica no disco, fora do git | Pode apagar? |
