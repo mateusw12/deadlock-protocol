@@ -132,7 +132,7 @@ def decimate(src, name, target):
     ob.data.name = name; return ob
 
 
-def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055), dirt=1., total=24000, preview=None, skin=None):
+def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055), dirt=1., total=24000, preview=None, skin=None, shell=None, far=None):
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     kt = total / sum(p.tris for p in parts); log('escala do orçamento %.2f' % kt)
     data = []
@@ -174,7 +174,10 @@ def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055),
         highs.append(hi); lows.append(lo); log('leve', p.name, len(lo.data.polygons))
     if preview: return
     log('leves', sum(len(o.data.polygons) for o in lows))
-    pack(lows); log('atlas'); TL = [o.data.polygons[:] and range(len(o.data.polygons)) for o in lows]
+    pack(lows); log('atlas')
+    if shell:            # faixa à direita do atlas para a malha distante
+        for o in lows: uv = np.empty(len(o.data.loops) * 2, F); l_ = o.data.uv_layers[0].data; l_.foreach_get('uv', uv); uv[::2] *= 1 - STRIP; l_.foreach_set('uv', uv)
+    TL = [o.data.polygons[:] and range(len(o.data.polygons)) for o in lows]
     m, mode = uber(texdir, skin)
     for h in highs: h.data.materials.clear(); h.data.materials.append(m)
     cage = np.concatenate([np.full(len(w), p.cage, F) for w, p in zip(W0, parts)])
@@ -185,16 +188,21 @@ def build(cid, H, near, parts, out, texdir, res=2048, lods=(1., .45, .18, .055),
     imgs = bake(HI, LO, cage, mode, res); imgs['detail'] = detail_map(LO, np.concatenate([np.full(len(o), p.detail, F) for o, p in zip(TL, parts)]), res); bpy.data.objects.remove(HI); log('bake')
     V, T = arrays(LO); V[:, 0] -= np.concatenate([np.full(len(w), i * EXP, F) for i, w in enumerate(W0)])
     LO.data.vertices.foreach_set('co', V.ravel()); LO.data.update()
-    finish(cid, H, LO, np.concatenate(W0), imgs, out, lods)
+    W0 = np.concatenate(W0); sh = distant(LO, V, T, W0, shell, imgs, res) if shell else None
+    finish(cid, H, LO, W0, imgs, out, lods, sh, (TL, [p.name for p in parts], far or {}))
 
 
 class Occ:
-    def __init__(self, V, T, vox=.009):
+    @staticmethod
+    def raw(V, T, vox):
+        o = Occ(V, T, vox, False); return o.a
+
+    def __init__(self, V, T, vox=.009, ground=True):
         import openvdb as vdb
         self.v = vox; lo = np.floor(V.min(0) / vox).astype(int) - 22; hi = np.ceil(V.max(0) / vox).astype(int) + 22
         g = vdb.FloatGrid.createLevelSetFromPolygons(V.astype(np.float64), triangles=T.astype(np.uint32), transform=vdb.createLinearTransform(voxelSize=vox), halfWidth=20.)
         a = np.zeros(hi - lo + 1, F); g.copyToArray(a, ijk=tuple(int(x) for x in lo)); self.a, self.lo = a, (lo * vox).astype(F)
-        z = (self.lo[2] + np.arange(a.shape[2]) * vox).astype(F); self.a = np.minimum(a, z[None, None] + .012)
+        z = (self.lo[2] + np.arange(a.shape[2]) * vox).astype(F); self.a = np.minimum(a, z[None, None] + .012) if ground else a
 
     __call__ = Vol.__call__
 
@@ -217,6 +225,46 @@ def weigh(p, H, near, V, T):
 def detail_map(lo, d, res):
     me = lo.data; uv = np.empty(len(me.loops) * 2, F); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2) * res; i = d > 0
     return face.raster(uv[i], np.repeat(d[i], 3).reshape(-1, 3, 1), (res, res))[0][..., 0]
+
+
+STRIP = 1 / 16
+
+
+def distant(LO, V, T, W, shell, imgs, res):
+    """Malha de longe: uma casca fechada em volta de tudo, com UV próprio na faixa do atlas e cor assada da versão de perto."""
+    tris, chart = shell; vox = .010; o = Occ(V, T, vox); import openvdb as vdb
+    g = vdb.FloatGrid(1.); g.copyFromArray(np.abs(Occ.raw(V, T, vox)).astype(F)); P, Q = g.convertToQuads(isovalue=.011); P = (np.asarray(P, F) * vox + o.lo); Q = np.asarray(Q)
+    lab = np.arange(len(P))
+    while True:
+        m = lab.copy(); np.minimum.at(m, Q.ravel(), np.repeat(lab[Q].min(1), 4)); m = m[m]
+        if (m == lab).all(): break
+        lab = m
+    k, n = np.unique(lab[Q[:, 0]], return_counts=True); big = [i for i in k[np.argsort(-n)][:6]]; best = max(big, key=lambda i: np.ptp(P[lab == i], 0).sum()); Q = Q[lab[Q[:, 0]] == best]; ix, inv = np.unique(Q, return_inverse=True); P, Tq = P[ix], tri(inv.reshape(-1, 4))
+    if np.einsum('ij,ij->i', P[Tq[:, 0]], np.cross(P[Tq[:, 1]], P[Tq[:, 2]])).sum() < 0: Tq = Tq[:, ::-1]
+    e = np.concatenate([Tq[:, [0, 1]], Tq[:, [1, 2]], Tq[:, [2, 0]]])
+    P = P - vnormals(P, Tq) * .0095; cnt = np.bincount(e[:, 0], minlength=len(P))[:, None] + 1e-6
+    for _ in range(2): P = .5 * P + .5 * np.stack([np.bincount(e[:, 0], P[e[:, 1], c], len(P)) for c in range(3)], 1) / cnt
+    src = new_mesh('casca', P.astype(F), Tq); s = decimate(src, 'far', tris); bpy.data.objects.remove(src); s.data.polygons.foreach_set('use_smooth', np.ones(len(s.data.polygons), bool)); unwrap(s, Part('far', chart=chart), 1.); pack([s]); uv = np.empty(len(s.data.loops) * 2, F); l = s.data.uv_layers[0].data; l.foreach_get('uv', uv); uv = uv.reshape(-1, 2); uv = np.stack([1 - STRIP * (.98 - .96 * uv[:, 0]), .002 + uv[:, 1] * STRIP * 4], 1); l.foreach_set('uv', uv.astype(F).ravel())
+    Vs, _ = arrays(s); Ws = Near(V, W)(Vs, 10)
+    # assa da versão de perto, já texturizada, e copia só a faixa
+    m = bpy.data.materials.new('perto'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); ou, em, df, nm, t = (N.new('ShaderNode' + k) for k in ('OutputMaterial', 'Emission', 'BsdfDiffuse', 'NormalMap', 'TexImage')); L.new(t.outputs[0], em.inputs[0]); L.new(nm.outputs[0], df.inputs['Normal']); L.new(t.outputs[0], nm.inputs['Color'])
+    old = LO.data.materials[0]; LO.data.materials.clear(); LO.data.materials.append(m); tm = bpy.data.materials.new('longe'); tm.use_nodes = True; nd = tm.node_tree.nodes.new('ShaderNodeTexImage'); tm.node_tree.nodes.active = nd; s.data.materials.append(tm)
+    for k in ('color', 'orm', 'normal'):
+        t.image = imgs[k]; L.new((df if k == 'normal' else em).outputs[0], ou.inputs[0]); im = bpy.data.images.new('far_' + k, res, res, alpha=False); im.colorspace_settings.name = imgs[k].colorspace_settings.name; nd.image = im; select([LO, s], s)
+        bpy.ops.object.bake(type='NORMAL' if k == 'normal' else 'EMIT', use_selected_to_active=True, cage_extrusion=.03, max_ray_distance=.08, margin=4, margin_type='EXTEND', use_clear=True, target='IMAGE_TEXTURES'); a, b = pixels(imgs[k]), pixels(im); c = int(res * (1 - STRIP)) + 1; h = int(res * STRIP * 4) + 8; a[:h, c:] = b[:h, c:]; imgs[k].pixels.foreach_set(a.ravel()); imgs[k].update()
+    LO.data.materials.clear(); LO.data.materials.append(old); s.data.materials.clear(); s.data.materials.append(old); log('casca', len(s.data.polygons)); return s, Ws
+
+
+def split_decimate(L0, name, target, info):
+    """Reduz peça por peça: letras e rosto guardam mais, miudezas somem."""
+    TL, names, far = info; n = np.array([len(t) for t in TL], float); w = np.array([far.get(x, 1.) for x in names]); lim = n * np.minimum(1, w); q = n * w; f = target / q.sum()
+    for _ in range(6): q2 = np.minimum(q * f, n); f *= target / q2.sum()
+    obs, s0 = [], 0
+    for t, k in zip(TL, np.minimum(q * f, n)):
+        a, s0 = s0, s0 + len(t)
+        if k < 6: continue
+        ob = L0.copy(); ob.data = L0.data.copy(); bpy.context.scene.collection.objects.link(ob); bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[p for p in bm.faces if not a <= p.index < s0], context='FACES'); bm.to_mesh(ob.data); bm.free(); obs.append(decimate(ob, 'p', int(k))); bpy.data.objects.remove(ob)
+    select(obs); bpy.ops.object.join(); ob = obs[0]; ob.name = ob.data.name = name; return ob
 
 
 def gpu():
@@ -262,7 +310,13 @@ def armature(H, name='rig'):
     bpy.ops.object.mode_set(mode='OBJECT'); return arm
 
 
-def finish(cid, H, L0, W, imgs, out, lods):
+def skin_groups(ob, H, W):
+    for i, bn in enumerate(H.bones):
+        g = ob.vertex_groups.new(name=bn); idx = np.nonzero(W[:, i] > 0)[0]; q = np.round(W[idx, i], 3)
+        for v in np.unique(q): g.add(idx[q == v].tolist(), float(v), 'REPLACE')
+
+
+def finish(cid, H, L0, W, imgs, out, lods, shell=None, info=None):
     os.makedirs(out, exist_ok=True)
     c, o, n = pixels(imgs['color']), pixels(imgs['orm']), pixels(imgs['normal'])
     mask = np.stack([o[..., 2], o[..., 0], np.zeros_like(o[..., 0]), 1 - o[..., 1]], -1)
@@ -273,11 +327,12 @@ def finish(cid, H, L0, W, imgs, out, lods):
     L.new(tex('color').outputs[0], b.inputs['Base Color']); t = tex('mask'); s = N.new('ShaderNodeSeparateColor'); L.new(t.outputs[0], s.inputs[0]); L.new(s.outputs[0], b.inputs['Metallic'])
     iv = N.new('ShaderNodeMath'); iv.operation = 'SUBTRACT'; iv.inputs[0].default_value = 1; L.new(t.outputs[1], iv.inputs[1]); L.new(iv.outputs[0], b.inputs['Roughness'])
     nm = N.new('ShaderNodeNormalMap'); L.new(tex('normal').outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
-    for i, bn in enumerate(H.bones):
-        g = L0.vertex_groups.new(name=bn); idx = np.nonzero(W[:, i] > 0)[0]; q = np.round(W[idx, i], 3)
-        for v in np.unique(q): g.add(idx[q == v].tolist(), float(v), 'REPLACE')
+    skin_groups(L0, H, W)
     L0.name = L0.data.name = cid + '_LOD0'; base = len(L0.data.polygons); obs = [L0]
-    for i, r in enumerate(lods[1:], 1): obs.append(decimate(L0, f'{cid}_LOD{i}', int(base * r)))
+    for i, r in enumerate(lods[1:], 1):
+        if i == len(lods) - 1 and shell:
+            s, Ws = shell; o_ = np.argsort(-Ws, 1); np.put_along_axis(Ws, o_[:, 4:], 0, 1); Ws[Ws < .02] = 0; Ws /= Ws.sum(1, keepdims=True); skin_groups(s, H, Ws); s.name = s.data.name = f'{cid}_LOD{i}'; obs.append(s)
+        else: obs.append(split_decimate(L0, f'{cid}_LOD{i}', int(base * r), info if i > 1 else (info[0], info[1], {a: b for a, b in info[2].items() if b > 1})) if info else decimate(L0, f'{cid}_LOD{i}', int(base * r)))
     arm = armature(H, cid)
     for ob in obs: ob.parent = arm; ob.modifiers.new('arm', 'ARMATURE').object = arm; log(ob.name, len(ob.data.polygons))
     bpy.ops.wm.save_as_mainfile(filepath=f'{out}/{cid}.blend', compress=True)

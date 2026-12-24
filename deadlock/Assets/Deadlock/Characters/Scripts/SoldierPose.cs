@@ -280,12 +280,12 @@ namespace Deadlock.Characters
             // Para onde o peito aponta: base da postura, mais a mira, a corrida, o passo e o tranco.
             float bladed = Hold == HoldKind.Rifle ? 24 : Hold == HoldKind.Hip ? 14 : 8; if (Shield) bladed = -14;
             float swing = MathF.Sin(_phase * 2 * MathF.PI) * _move * (3 + 5 * _sprintK), breath = MathF.Sin(_time * 1.7f) * 0.7f * (1 - _move);
-            float bend = (Hold == HoldKind.Rifle ? 9 : 5) + _lean + 13 * _crouchK + 9 * _sprintK - _dip * 60 + breath + 22 * _daze + 6 * _air, pitch = _pitch * 0.55f;
+            float bend = (Hold == HoldKind.Rifle ? 9 + 5 * _ready : 5) + _lean + 13 * _crouchK + 9 * _sprintK - _dip * 60 + breath + 22 * _daze + 6 * _air, pitch = _pitch * 0.55f;
             var chest = Yaw(bladed * _ready + swing + _flinchY) * Pitch(bend * (1 - 0.25f * _ready) + pitch + _flinchP - _kick * 1.6f) * Axis(Fwd, -_side + MathF.Sin(_time * 2.1f) * 9 * _daze);
             var hip = b.G[b.Pelvis]; var free = Mix(One, hip, 0.35f);
             b.Set1(b.Spine1, Mix(hip, chest, 0.34f)); b.Follow(b.Spine2); b.Set1(b.Spine2, Mix(hip, chest, 0.68f)); b.Follow(b.Spine3); b.Set1(b.Spine3, chest);
-            b.Follow(b.Neck); var look = Pitch(_pitch * 0.92f + 22 * _daze + _flinchP * 0.7f + 4 * _ready) * Axis(Fwd, (Hold == HoldKind.Rifle ? -9 : 0) * _ready * (Shield ? 0 : 1) + MathF.Sin(_time * 1.6f) * 12 * _daze);
-            look = Yaw(_flinchY * 0.5f) * look; b.Set1(b.Neck, Mix(chest, look, 0.5f)); b.Follow(b.Head); b.Set1(b.Head, look);
+            b.Follow(b.Neck); var look = Pitch(_pitch * 0.92f + 22 * _daze + _flinchP * 0.7f + 4 * _ready) * Axis(Fwd, (Hold == HoldKind.Rifle ? -14 : 0) * _ready * (Shield ? 0 : 1) + MathF.Sin(_time * 1.6f) * 12 * _daze);
+            look = Yaw(_flinchY * 0.5f) * look; b.Set1(b.Neck, Mix(chest, look, 0.5f) * Pitch(Hold == HoldKind.Rifle && !Shield ? 16 * _ready : 0)); b.Follow(b.Head); b.Set1(b.Head, look);
             for (int s = 0; s < 2; s++) { b.Follow(b.Clav[s]); b.Follow(b.Upper[s]); b.Follow(b.Lower[s]); b.Follow(b.Hand[s]); for (int i = 0; i < 15; i++) b.Follow(b.Fingers[s][i]); }
         }
 
@@ -373,7 +373,7 @@ namespace Deadlock.Characters
                 case HoldKind.Hip: at = neck + chest * new Vector3(0.19f, -0.40f, 0.16f); turn = _aim * Euler(0, 0, 0); rest = at + chest * new Vector3(-0.02f, -0.05f, 0); down = chest * Euler(20, -16, 0); break;
                 case HoldKind.Knife: at = neck + chest * new Vector3(0.17f, -0.24f, 0.33f); turn = _aim * Euler(-18, -24, 8); rest = neck + chest * new Vector3(0.24f, -0.42f, 0.22f); down = chest * Euler(10, -20, 10); break;
                 case HoldKind.Grenade: at = neck + chest * new Vector3(0.15f, -0.20f, 0.26f); turn = _aim * Euler(-8, -14, 0); rest = neck + chest * new Vector3(0.20f, -0.40f, 0.20f); down = chest * Euler(8, -10, 0); break;
-                default: at = eye + _aim * new Vector3(0.035f, -0.120f, 0.175f); turn = _aim; rest = neck + chest * new Vector3(0.085f, -0.33f, 0.20f); down = chest * Euler(34, -34, -10); break;
+                default: at = eye + _aim * new Vector3(0.066f, -0.182f, 0.130f); turn = _aim; rest = neck + chest * new Vector3(0.085f, -0.33f, 0.20f); down = chest * Euler(34, -34, -10); break;
             }
             if (Shield) { at = neck + _aim * new Vector3(0.20f, -0.10f, 0.42f); turn = _aim; }
             // Correndo a arma atravessa o peito e acompanha o passo.

@@ -34,7 +34,25 @@ if POLICE:
         Q = q.copy(); Q[:, 0] = np.abs(Q[:, 0])
         return np.minimum(cylinder(Q, (.094, -.004, -.008), (1, 0, .05), .035, .016, .008), np.minimum(cylinder(Q, (.110, -.004, -.008), (1, 0, .05), .022, .006, .003), capsule(Q, (.104, -.010, .02), (.104, -.014, .052), .005)))
     chin = lambda q: smax(smax(smax(ellipsoid(q, (0, .012, -.055), (.079, .098, .092)), -ellipsoid(q, (0, .012, -.055), (.071, .090, .083)), .002), np.abs(q[:, 1] * .838 + (q[:, 2] + .004) * .546) - .008, .002), q[:, 2] - .012, .002)
-    if HEAVY: shell_mat = SHELL
+    KIT = kit.helmet_parts(skull, brow)
+    def helmet_new():
+        """capacete realista, com os óculos levantados"""
+        dm, vel, rl, cp, mic = KIT
+        add('helmet', [(h(dm), SHELL), (h(vel), Mat('#121418', .95, denim=.3)), (h(rl), HARD)], *Hbox((-.14, -.17, -.07), (.14, .15, .16)), 1700, vox=.0015, weight='head', uv=1.25, cage=.005, cull=[h(lambda q: skull(q, -.0115))], margin=.0)
+        add('headset', [(h(cp), HARD), (h(mic), RUB)], *Hbox((-.13, -.06, -.10), (.13, .13, .08)), 640, vox=.0013, weight='head', uv=1.2, cage=.0035)
+        # tira do queixo: assenta na pele, da presilha até a queixeira
+        def snap(p, g):
+            p = p[None].astype(F)
+            for _ in range(6): p = p - grad(B.vol, p, .004) * (B.vol(p) - g)
+            return p[0]
+        way = [snap(B.hw(c), .0035) for c in ((.074, -.020, -.070), (.069, .000, -.082), (.062, .024, -.095), (.049, .048, -.108), (.032, .068, -.119), (.015, .080, -.123), (0, .083, -.124))]
+        legs = [list(zip(way, way[1:]))] + [list(zip(w_, w_[1:])) for w_ in ([snap(B.hw(c), .0045) for c in l_] for l_ in (((.082, .046, .036), (.080, .030, -.005), (.077, .005, -.045), (.074, -.018, -.068)), ((.078, -.066, .010), (.070, -.052, -.030), (.072, -.026, -.066))))]
+        lace = lambda P: (lambda Q: union([capsule(Q, a, b, .0045) for l_ in legs for a, b in l_]))(np.abs(P) * A(1, 0, 0) + P * A(0, 1, 1))
+        pad_ = lambda P: smax(np.abs(B.vol(P) - .0040) - .0030, np.linalg.norm((P - way[-1]) * A(.55, 1, 1), axis=1) - .0170, .002)
+        add('lace', [(lace, VEST), (pad_, RUB), (lambda P: box(np.abs(P) * A(1, 0, 0) + P * A(0, 1, 1), way[0] + A(.0015, 0, 0), (.0042, .0100, .0085), .002), HARD)], way[-1] - A(.11, .18, .03), way[-1] + A(.11, .04, .19), 620, vox=.0013, weight=B.only('head'), uv=1.2, cage=.003)
+        fr, le, st = kit.goggles_up(None)
+        add('goggles', [(h(fr), RUB), (h(le), LENS), (h(st), VEST)], *Hbox((-.14, -.17, -.03), (.14, .18, .19)), 1150, vox=.0014, weight='head', uv=1.25, cage=.004)
+        hcull.append(h(lambda q: np.maximum(skull(q, -.012), .058 - q[:, 2])))
     subs = [(h(dome), SHELL), (h(rail), HARD), (h(cups), HARD)]
     if HEAVY:
         sh = lambda q, g: np.abs(ellipsoid(q, (0, .004, -.018), (.112, .148, .175))) - g
@@ -55,8 +73,9 @@ if POLICE:
         for lo, hi, m in ((.060, .075, MARK), (.053, .060, MARK2)):
             b = s & (z > lo) & (z < hi); at['col'][b] = m['col']; at['rough'][b] = .45
         at['dirt'][at['sub'] == 3] *= .3 if HEAVY else 1
-    add('helmet', subs, *Hbox((-.17, -.17, -.19), (.17, .20, .19)), 2600, vox=.0017, weight='head', uv=1.35, paint=helmp, lines=[lambda P, v=v: (lambda q: q[:, 2] - .10 * q[:, 1] - v)(B.hd(P)) * kh for v in (.053, .060, .075)], cage=.006, cull=[h(lambda q: skull(q, -.012))], margin=.0)
-    hcull.append(h(lambda q: np.maximum(skull(q, -.008), .050 - q[:, 2])))
+    if SCOUT: helmet_new()
+    else: add('helmet', subs, *Hbox((-.17, -.17, -.19), (.17, .20, .19)), 2600, vox=.0017, weight='head', uv=1.35, paint=helmp, lines=[lambda P, v=v: (lambda q: q[:, 2] - .10 * q[:, 1] - v)(B.hd(P)) * kh for v in (.053, .060, .075)], cage=.006, cull=[h(lambda q: skull(q, -.012))], margin=.0)
+    if not SCOUT: hcull.append(h(lambda q: np.maximum(skull(q, -.008), .050 - q[:, 2])))
     if HEAVY:
         hcull.append(h(lambda q: np.maximum(ellipsoid(q, (0, .004, -.018), (.105, .140, .165)), np.maximum(-.085 - q[:, 2], -.01 - q[:, 1]))))
         for sd, sg in (('l', -1), ('r', 1)):
@@ -77,7 +96,6 @@ if POLICE:
             q = P - A(0, ny, 0); ang = np.arctan2(q[:, 0], q[:, 1]); r = np.hypot(q[:, 0] / 1.08, q[:, 1]) - .108 * k + .15 * (P[:, 2] - nz_)
             return smax(smax(np.abs(r) - .009, P[:, 2] - nz_ - .062 + .040 * np.exp(-(ang / .75) ** 2), .008), nz_ - .055 - P[:, 2], .006)
         add('guard', [(guard_, VEST2)], (-.18, ny - .18, nz_ - .08), (.18, ny + .18, nz_ + .09), 560, vox=.0024, weight=CH, cage=.006)
-    if SCOUT: goggles(LENS)
     if MARKS:
         pk = lambda P: smax(smax(torso(P, .092), rrect(P[:, 0], P[:, 2], 0, ZB + .125 * k, .105, .092, .030), .022), P[:, 1], .01) + stitch(P, ZB + .15 * k, .004) - .002 * fbm(P, .04, 5)
         add('pack', [(pk, VEST2)], (-.2, -.34, ZB - .03), (.2, .02, ZT + .02), 560, vox=.0024, weight=TW, cage=.006, cull=[lambda P: torso(P, .036)], margin=0.)

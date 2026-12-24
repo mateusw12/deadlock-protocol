@@ -74,12 +74,57 @@ def goggles_up(H_, tilt=36.):
         x, f, v = loc(q); nose = np.hypot(x / .8, v + .044) - .021; o = smax(smax(rrect(x, v, 0, 0, hu, hv, r), -nose, .008), .03 - f, .01); return smax(smax(sh(q, g1), -sh(q, g0), .002), o, .004), o
 
     def frame_(q):
-        b, _ = ring(q, .008, .036, .080, .037, .026); x, f, v = loc(q); nose = np.hypot(x / .8, v + .044) - .021; hole = smax(rrect(x, v, 0, .001, .069, .0265, .019), -nose + .008, .008); b = smax(b, -smax(hole, .022 - sh(q, 0.), .002), .002)
+        b, _ = ring(q, .0015, .034, .080, .037, .026); x, f, v = loc(q); nose = np.hypot(x / .8, v + .044) - .021; hole = smax(rrect(x, v, 0, .001, .069, .0265, .019), -nose + .008, .008); b = smax(b, -smax(hole, .022 - sh(q, 0.), .002), .002)
         vent = step2(np.abs(((x + .5) % .014) - .007), .0, .0042) * step2(np.abs(v), .031, .034) * DET[0] * .0018; return b + vent + DET[0] * .0010 * gs(sh(q, .020), .0011)
 
     def lens(q):
-        x, f, v = loc(q); nose = np.hypot(x / .8, v + .044) - .021; return smax(smax(np.abs(sh(q, .0275)) - .0022, smax(rrect(x, v, 0, .001, .0705, .028, .020), -nose + .0065, .008), .002), .03 - f, .01)
+        x, f, v = loc(q); nose = np.hypot(x / .8, v + .044) - .021; return smax(smax(np.abs(sh(q, .0265)) - .0022, smax(rrect(x, v, 0, .001, .0705, .028, .020), -nose + .0065, .008), .002), .03 - f, .01)
 
     def strap(q):
-        x, f, v = loc(q); lean_ = q[:, 2] - .058 + .30 * (q[:, 1] - .05); rib = DET[0] * .0007 * (np.abs(((lean_ + 1) % .005) - .0025) < .0010); return smax(smax(smax(sh(q, .0185), -sh(q, .0115), .001), np.abs(lean_) - .0135, .0015), q[:, 1] - .080, .003) + rib
+        x, f, v = loc(q); lean_ = q[:, 2] - .068 - .06 * (q[:, 1] - .05); rib = DET[0] * .0007 * (np.abs(((lean_ + 1) % .005) - .0025) < .0010); return smax(smax(smax(sh(q, .0070), -sh(q, -.004), .001), np.abs(lean_) - .0135, .0015), q[:, 1] - .080, .003) + rib
     return frame_, lens, strap
+
+
+def helmet_parts(skull, brow):
+    """capacete de corte alto: casco fosco, trilhos com encaixes, velcro, fone, microfone e jugular fina"""
+    ax = lambda q: np.abs(q) * A(1, 0, 0) + q * A(0, 1, 1)
+
+    def dome(q):
+        d = smax(smax(skull(q), brow(q) - q[:, 2], .003), -skull(q, -.010), .002); e = q[:, 2] - brow(q); return d - DET[0] * (.0016 * step2(e, .0, .0055) - .0008 * gs(e - .0070, .0009)) + .00022 * DET[0] * fbm(q, .004, 8)
+
+    def velcro(q):
+        x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; o = np.minimum(smax(rrect(q[:, 0], y, 0, -.045, .024, .036, .008), .06 - z, .01), rrect(y, z, -.030, .078, .034, .015, .006) + 9 * (x < .03)); return smax(smax(skull(q, .0014), -skull(q, -.004), .001), o, .0008) + DET[0] * .0005 * noise(q, .0022, 4)
+
+    def rail(q):
+        a = q[:, 1]; v = q[:, 2] - .046 - .10 * a; o = rrect(a, v, -.006, 0, .050, .0088, .003); b = smax(skull(q, .0075), o, .0018); slot = np.abs(((a + .5) % .0135) - .00675) - .0030; g = smax(slot, np.abs(v) - .0048, .0006)
+        b = smax(b, -np.maximum(g, .0035 - skull(q, 0.)), .0008); return smax(b, .05 - np.abs(q[:, 0]), .003)
+
+    def cups(q):
+        Q = ax(q); u, v = Q[:, 1] + .004, Q[:, 2] + .010; o = rrect(u, v, 0, 0, .0285, .0345, .016); body = smax(o, np.abs(Q[:, 0] - .0945) - .0135, .006); foam = smax(o + .001, np.abs(Q[:, 0] - .078) - .008, .005); lid = smax(rrect(u, v, 0, 0, .0195, .0250, .010), np.abs(Q[:, 0] - .1085) - .0022, .0015)
+        arm = np.minimum(capsule(Q, (.1055, -.004, .020), (.1045, -.006, .050), .0036), box(Q, (.1035, -.006, .050), (.0045, .0085, .0060), .002)); return np.minimum(union([body, lid, arm]) + DET[0] * .0011 * gs(Q[:, 0] - .0975, .0009), foam)
+    mic = lambda q: union([capsule(q, (-.106, .010, -.034), (-.088, .062, -.062), .0021), capsule(q, (-.088, .062, -.062), (-.044, .100, -.074), .0021), ellipsoid(q, (-.037, .103, -.0745), (.0105, .0068, .0072)) - DET[0] * .0006 * noise(q, .003, 2)])
+    return dome, velcro, rail, cups, mic
+
+
+def boot_parts(upper, laces, sg, shaft=.235):
+    """bota tática por cima do cano antigo: solado fino com cravos miúdos, biqueira, painéis e ilhoses; coordenadas da bota antiga"""
+    c, T = A(0, -.012, 0), rot((0, 0, 1), -9 * sg); loc = lambda P: (P - c) @ T
+
+    def outline(q, g):
+        y = q[:, 1]; r = np.interp(y, [-.045, .02, .070, .115, .172], [.041, .038, .047, .052, .043]).astype(F); return np.hypot(q[:, 0], y - np.clip(y, -.045, .172)) - r - g
+
+    def sole(P):
+        q = loc(P); y, z = q[:, 1], P[:, 2]; o = outline(q, .0015) - DET[0] * .0010 * step2(z, .0145, .0185); zt = .021 + .013 * smoothstep(.17, .215, y) + .005 * smoothstep(-.03, -.08, y); d = smax(smax(o, z - zt, .003), .007 * smoothstep(.13, .21, y) + .0035 * step2(y, -.004, .045, .006) - z, .002)
+        lug = np.minimum(np.abs(((y + .3 + .25 * np.abs(q[:, 0])) % .0125) - .00625) - .0017, np.abs(np.abs(q[:, 0]) - .018) - .0014); return smax(d, -smax(smax(lug, z - .0065, .001), -(o + .030) + .0, .001) if DET[0] else np.full(len(P), -1., F), .0008)
+
+    def body(P):
+        q = loc(P); y, z = q[:, 1], P[:, 2]; ax = np.abs(q[:, 0]); d = upper(P); toe = y - .118 + .55 * ax; heel = -y - .030 + .35 * (z - .05); coll = z - shaft + .034; side = np.abs(z - .088 + .28 * (y - .02)) - .0012
+        k = .0014 * smoothstep(-.001, .001, toe) * (z < .075) + .0014 * smoothstep(-.001, .001, heel) * (z < .125) + .0010 * (coll > 0); g = gs(toe - .003, .0009) * (z < .075) + gs(heel - .003, .0009) * (z < .125) + gs(coll - .003, .0010) + (side < 0) * (ax > .02) * (y < .08) * 1.
+        return d - DET[0] * (k - .0009 * g + .0010 * fbm(P, .018, 4) + .0014 * np.maximum(noise(P * A(.5, 1.6, 1.2), .012, 6), 0) * gs(y - .085, .030) * (z < .10))
+
+    def lace(P):
+        q = loc(P); r_ = [laces(P)]
+        for i in range(6):
+            z = .118 + i * (shaft - .155) / 5; y = .047 + .012 * max(0, 1 - i / 1.6); r_ += [ellipsoid(np.abs(q) * A(1, 0, 0) + q * A(0, 1, 1), (.0195, y - .006, z), (.0042, .0050, .0042))]
+        return union(r_)
+    return body, sole, lace

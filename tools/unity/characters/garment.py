@@ -69,8 +69,8 @@ pt = (V[:, 2] < hipz + .06) & (V[:, 2] > boot - .03) & (arm < .3) & (np.abs(V[:,
 pin_p = lambda P: np.clip(smooth(hipz + .0, hipz + .035, P[:, 2]) + ringed(P[:, 2], boot, boot + .035), 0, 1)
 FR = int(os.environ.get('FRAMES', 34))
 B = BUILDS[role]
-J = cloth('jacket', jk, pin_j, .010, .075, FR)
-P = cloth('pants', pt, pin_p, .012, .085, FR)
+J = cloth('jacket', jk, pin_j, .010, .110 if role == 'scout' else .075, FR, bend=.25 if role == 'scout' else .4)
+P = cloth('pants', pt, pin_p, .012, .110 if role == 'scout' else .085, FR, bend=.25 if role == 'scout' else .4)
 r = {}
 for n, o in (('jacket', J), ('pants', P)):
     v, t = arrays(o); q = np.array([p.vertices[:] for p in o.data.polygons]); r[n + '_v'], r[n + '_q'] = v, q

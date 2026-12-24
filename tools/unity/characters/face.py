@@ -9,7 +9,7 @@ BOX, NECK = (1290, 270, 2048, 1700), (480, 1660, 1130, 2048)     # cabeça e pes
 SHAPE = ((BOX[3] - BOX[1] + NECK[3] - NECK[1]) * K, (BOX[2] - BOX[0]) * K)
 # rosto de cada soldado: alvos do MakeHuman (l- e r- entram aos pares), sobrancelha, barba (0 a 1), tom da pele
 FACES = {
-    ('police', 'scout'): dict(skin='young_caucasian_male2/young_lightskinned_male_diffuse2.png', brow=9, beard=.55, tone=(.88, .77, .69), iris='#4a2f1a',
+    ('police', 'scout'): dict(skin='young_caucasian_male2/young_lightskinned_male_diffuse2.png', brow=9, beard=.55, tone=(.86, .78, .72), iris='#4a2f1a',
                               extra=(('nose/nose-hump-incr', .35), ('nose/nose-scale-horiz-incr', .25), ('nose/nose-point-down', .2), ('chin/chin-width-incr', .35), ('chin/chin-prominent-incr', .25), ('chin/chin-jaw-drop-decr', .1), ('head/head-rectangular', .35), ('head/head-age-incr', .25), ('eyebrows/eyebrows-trans-down', .45),
                                      ('*cheek/cheek-bones-incr', .3), ('*cheek/cheek-volume-decr', .3), ('*eyes/eye-bag-incr', .25), ('*eyes/eye-height2-decr', .30), ('mouth/mouth-scale-vert-decr', .25), ('mouth/mouth-laugh-lines-in', .35), ('expression/units/caucasian/mouth-compression', .20), ('expression/units/caucasian/eyebrows-left-down', .35), ('expression/units/caucasian/eyebrows-right-down', .45))),
 }
@@ -91,9 +91,9 @@ def paint(H, hd, team, role, eyes):
     # o mapa separa rosto e pescoço: dali para baixo a cor é uma só, pelo espaço, sem emenda
     sk = hit & (z < -.02) & (z > -.05) & (y > .03) & (x < .06); w = np.maximum(smoothstep(.0, .028, -(z + .042) - .78 * np.maximum(y, 0)), n)[..., None]; c = c * (1 - w) + np.median(c[sk], 0) * A(.97, .96, .95) * w
     # manchas de cor grandes e pequenas, poros
-    nz = lambda s, sd: noise(q, s, sd).reshape(shape); m1, m2 = nz(.020, 3), nz(.005, 9); g1, g2 = grain(shape, 5, 1), grain(shape, 8, 3)
+    nz = lambda s, sd: (.5 + .5 * noise(q, s, sd)).reshape(shape); m1, m2 = nz(.020, 3), nz(.005, 9); g1, g2 = grain(shape, 5, 1), grain(shape, 8, 3)
     c = c * (1 + .05 * (m1 - .5) + .05 * (m2 - .5) + .022 * g1 + .02 * g2)[..., None]
-    red = np.exp(-((x / .016) ** 2 + ((z + .035) / .016) ** 2)) * (y > .08) * .5 + .45 * np.exp(-(((x - .042) / .018) ** 2 + ((z + .030) / .018) ** 2)); c = c * (1 + red[..., None] * A(.05, -.05, -.06)); h = -.35 * np.clip(g1, 0, 3) - .25 * g2
+    red = np.exp(-((x / .016) ** 2 + ((z + .035) / .016) ** 2)) * (y > .08) * .3 + .3 * np.exp(-(((x - .042) / .018) ** 2 + ((z + .030) / .018) ** 2)); c = c * (1 + red[..., None] * A(.05, -.05, -.06)); h = -.35 * np.clip(g1, 0, 3) - .25 * g2
     # cabelo raspado
     hl = np.interp(y, (-.1, -.05, -.03, -.012, -.004, .018, .034, .050, .10), (-.062, -.050, -.010, .030, -.010, -.004, .040, .074, .088)); d = smoothstep(-.006, .008, z - hl + .006 * (m1 - .5) + .002 * g1); k = d * (.55 + .30 * smoothstep(-.6, 1.4, g1 + .4 * g2)); c = c * (1 - k[..., None]) + A(.115, .088, .072) * k[..., None]; h += d * 1.2 * np.clip(g1, -1, 2)
     # sobrancelha e barba por fazer

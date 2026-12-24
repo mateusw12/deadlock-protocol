@@ -54,7 +54,7 @@ def uber(texdir, skin=None):
         col = mix(face, col, ti[0].outputs[0])
     clothy = sub(1., face)
     val = add(1., mul(clothy, add(add(mul(sub(big, .5), .34), mul(sub(mid, .5), .18)), add(mul(sub(fine, .5), .16), mul(tint, .34)))))
-    val = add(val, mul(sub(cav, .5), add(.20, mul(clothy, .40)))); val = mul(val, add(.62, mul(ao, .38)))
+    val = add(val, mul(sub(cav, .5), add(.20, mul(clothy, .75)))); val = mul(val, add(.62, mul(ao, .38)))
     vv = n('ShaderNodeCombineColor')
     for i in range(3): L.new(val, vv.inputs[i])
     c = mix(1., col, vv.outputs[0], 'MULTIPLY')
