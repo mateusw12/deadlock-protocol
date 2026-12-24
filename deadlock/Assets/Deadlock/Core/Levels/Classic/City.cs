@@ -31,8 +31,8 @@ namespace Deadlock.Core
             walk(10d, 4d, 40d, 7d);
             walk(-40d, -9d, -10d, -6d);
             walk(10d, -9d, 40d, -6d);
-            for (double z = -46d; z < 48d; z += 5d) if (Math.Abs(z + 1d) > 8d) b.Deco(V(0d, 0.012, z), V(0.16, 0.02, 2.2), "flat", new SolidOpts { Tint = 0xd9d4c4 });
-            foreach (var z in new[] { 6.2, -8.2 }) for (double x = -5d; x <= 5d; x += 1.25) b.Deco(V(x, 0.012, z), V(0.6, 0.02, 2.4), "flat", new SolidOpts { Tint = 0xcfcabb });
+            for (double z = -46d; z < 48d; z += 5d) if (Math.Abs(z + 1d) > 8d) CityStreets.Stripe(b, 0d, z, 0.16, 2.2);
+            foreach (var z in new[] { 6.2, -8.2 }) for (double x = -5d; x <= 5d; x += 1.25) CityStreets.Stripe(b, x, z, 0.6, 2.4);
             // Quarteirões.
             Building(b, -24d, 34d, -10d, 50d, 4d, new FacadeStyle { Mat = "plasterOchre", Trim = 0xe6dcc6, Shops = true }, "nse");
             Building(b, -22d, 20d, -10d, 31d, 3d, new FacadeStyle { Mat = "brick", Trim = 0xd8d2c4, Shops = false }, "nse");
@@ -118,8 +118,6 @@ namespace Deadlock.Core
             b.Wall(16.5, -29.8, 16.5, -21d, 3.85, 3.4, "plasterClean", new SolidOpts { T = 0.15, Gaps = new[] { new Gap { A = 5.5, B = 7d, Y1 = 2.3 } } });
             b.Box(V(14.5, 0.7, -13d), V(4d, 1.1, 0.7), "crateWood", new SolidOpts { Tint = 0x8f6a48 });
             b.Box(V(12.6, 0.7, -15.2), V(0.7, 1.1, 3.6), "crateWood", new SolidOpts { Tint = 0x8f6a48 });
-            b.Prop("steel_frame_shelves_03", 20d, 0.14, -29.3, 0d).Prop("metal_office_desk", 13d, 0.14, -26d, 0d).Prop("drawer_cabinet", 11d, 0.14, -29.4, 0d).Prop("metal_office_desk", 19d, 3.85, -27d, 0d).Prop("classic_laptop", 19.2, 4.64, -27d, 0d);
-            b.Prop("steel_frame_shelves_01", 24.8, 3.85, -29.4, 0d).Prop("worn_metal_rack", 12d, 3.85, -29.3, 0d).Crate(12d, 3.85, -12d, 1.1, 0.2).Crate(19d, 3.85, -16d, 1.1, 0.1).Crate(13.8, 3.85, -21d, 1d, 0.3);
             b.Tube(15d, 3.58, -14.5, true, 0xfff0d8, 30d);
             b.Tube(14d, 3.58, -25d, true, 0xfff0d8, 26d);
             b.Tube(15d, 7.24, -15d, true, 0xfff0d8, 30d);
@@ -135,9 +133,7 @@ namespace Deadlock.Core
             Sandbags(b, 12.5, 1.6, 3.1, false);
             foreach (var (x, z, r) in new[] { (4.6, 40d, 178d), (-4.4, 31d, 4d), (4.4, 21.5, 183d), (-3.8, 14d, 24d), (1.6, -4d, 72d), (-16d, -2.6, 88d), (17d, -3d, 95d), (-4.4, -20d, 2d), (4.3, -30d, 181d), (-3.4, -39d, -30d), (-26d, 0.6, 92d), (27d, 1.2, 86d) }) b.Prop("covered_car", x, 0d, z, r, 1.03);
             // Ônibus atravessado como cobertura central.
-            b.Box(V(-0.8, 1.75, -25.4), V(9.5, 2.7, 2.5), "paintedSteel", new SolidOpts { Ry = 0.32, Tint = 0x9a6a2a });
-            b.Deco(V(-0.8, 2.25, -25.4), V(9.0, 0.95, 2.54), "windowDark", new SolidOpts { Ry = 0.32, Unlit = true });
-            b.Deco(V(-0.8, 0.45, -25.4), V(8d, 0.8, 2.3), "rubber", new SolidOpts { Ry = 0.32 });
+            CityStreets.Bus(b, -0.8, -25.4, 0.32);
             // Mobiliário urbano.
             foreach (var z in new[] { 44d, 28d, 12d, -14d, -28d, -44d }) foreach (var s in new[] { -1d, 1d }) b.Prop("street_lamp_01", s * 6.7, 0.14, z + s * 2d, s > 0d ? 90d : -90d, 1.25);
             foreach (var (x, z) in new[] { (-8.4, 40d), (8.2, 30d), (-8.4, 24d), (-8.2, -16d), (-8.4, -36d), (8.6, -46d) }) BareTree(b, x, z, Rnd(5.5, 7.5), 0.14);
@@ -163,6 +159,8 @@ namespace Deadlock.Core
             b.Pickup(PickupKind.Ammo, 24d, 0.14, -27.5).Pickup(PickupKind.Armor, 13.5, 3.85, -27.5).Pickup(PickupKind.Health, -23d, 0.03, 25d).Pickup(PickupKind.Ammo, -22d, 0d, -4.6).Pickup(PickupKind.Health, 23.6, 3.85, -28d).Pickup(PickupKind.Ammo, 7.9, 0.14, -41d);
             ClockSquare(b);
             BuildingLot(b);
+            CityRooms.Furnish(b);
+            CityStreets.Dress(b);
             return b.Build(new LevelDef { Index = 2,
                 Id = "city",
                 Name = "Avenida do Relógio",

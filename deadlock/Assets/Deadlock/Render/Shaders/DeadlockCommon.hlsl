@@ -50,7 +50,7 @@ half3 DLAmbient(float3 p, float3 n, half3 open)
     float3 sun = SAMPLE_TEXTURE3D_LOD(_DL_GiSun, sampler_DL_GiLamp, at, 0).rgb, flow = SAMPLE_TEXTURE3D_LOD(_DL_GiFlow, sampler_DL_GiLamp, at, 0).xyz; float k = 1.0 / max(lamp.a, 1e-4);
     lamp.rgb *= k; sky *= k; sun *= k; flow *= k;
     float mean = max(dot(lamp.rgb, 1.0 / 3.0), 1e-4), side = clamp(1.0 + 2.0 * dot(flow, n) / mean, 0.25, 2.0);
-    return open * (0.18 + 0.92 * pow(saturate(sky.w + 2.0 * dot(sky.xyz, n)), 0.65)) + lamp.rgb * side * 2.4 + sun * _MainLightColor.rgb * 1.3;
+    return open * (0.2 + 1.15 * pow(saturate(sky.w + 2.0 * dot(sky.xyz, n)), 0.65)) + lamp.rgb * side * 2.4 + sun * _MainLightColor.rgb * 1.3;
 }
 
 /// Altura do teto mais alto sobre o ponto; muito baixa onde não há mapa.
