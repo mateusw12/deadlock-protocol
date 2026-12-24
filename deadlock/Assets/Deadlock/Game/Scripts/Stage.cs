@@ -119,8 +119,8 @@ namespace Deadlock.Game
                 go.transform.localScale = Vector3.one * (d.Kind == PickupKind.Ammo ? 0.62f : d.Kind == PickupKind.Armor ? 0.6f : 0.8f); _pickups[i] = go;
             }
         }
-        public void ShowPickups(bool[] taken) { for (int i = 0; i < _pickups.Length; i++) if (_pickups[i] != null && _pickups[i].activeSelf == taken[i]) _pickups[i].SetActive(!taken[i]); }
-        public void HidePickups() { foreach (var p in _pickups) if (p != null) p.SetActive(false); }
+        /// <summary>Lista vazia, nos modos em que tudo se compra: nenhum item no chão.</summary>
+        public void ShowPickups(bool[] taken) { for (int i = 0; i < _pickups.Length; i++) { bool on = i < taken.Length && !taken[i]; if (_pickups[i] != null && _pickups[i].activeSelf != on) _pickups[i].SetActive(on); } }
 
         // ---------------------------------------------------------------- luzes
 

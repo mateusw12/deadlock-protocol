@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Deadlock.Core;
 using Deadlock.UI;
@@ -10,14 +11,11 @@ namespace Deadlock.Game
     {
         private const int PerMetre = 6; private const float Ceiling = 2.6f, Low = 0.3f, Cover = 1.5f;
         private static readonly Color32 Ground = Map.Rgb(0x334063), CoverTone = Map.Rgb(0x5E6E96), Wall = Map.Rgb(0xB3BFD9), Void = new Color32(0, 0, 0, 0);
-        private static LevelDef _of; private static PlanVm _plan;
+        private static readonly Dictionary<string, PlanVm> _plans = new Dictionary<string, PlanVm>();
 
-        public static PlanVm Of(LevelDef level)
-        {
-            if (_of == level && _plan?.Image != null) return _plan;
-            if (_plan?.Image != null) Object.Destroy(_plan.Image);
-            _of = level; return _plan = Paint(level);
-        }
+        /// <summary>Uma por fase: a tela de pausa e o minimapa usam a mesma imagem.</summary>
+        public static PlanVm Of(LevelDef level) => _plans.TryGetValue(level.Id, out var p) && p.Image != null ? p : _plans[level.Id] = Paint(level);
+        public static void Clear() { foreach (var p in _plans.Values) if (p.Image != null) Object.Destroy(p.Image); _plans.Clear(); }
 
         private static PlanVm Paint(LevelDef level)
         {
@@ -41,7 +39,9 @@ namespace Deadlock.Game
 
             var image = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "Planta " + level.Id, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
             image.SetPixels32(px); image.Apply(false, true);
-            return new PlanVm { Image = image, Min = new Vector2(-b.X, a.Z), Size = new Vector2(w / (float)PerMetre, h / (float)PerMetre) };
+            var plan = new PlanVm { Image = image, Min = new Vector2(-b.X, a.Z), Size = new Vector2(w / (float)PerMetre, h / (float)PerMetre) }; var arena = ArenaRules.Get(level.Id);
+            if (arena != null) { plan.SiteA = Map.P(arena.Sites.A.Center); plan.SiteB = Map.P(arena.Sites.B.Center); }
+            return plan;
         }
     }
 }

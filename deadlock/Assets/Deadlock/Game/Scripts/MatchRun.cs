@@ -51,8 +51,19 @@ namespace Deadlock.Game
             m._fixtures = FixtureView.Create(stage, sim, s.Fx); m._loose = LooseView.Create(go.transform, sim, s.Audio); m.Actors = Actors.Create(go.transform, sim); m.Gun = GunView.Create(s.Camera); m.Feed = new HudFeed(m); return m;
         }
 
+        public bool Started { get; private set; }
+
+        /// <summary>Durante o carregamento: monta os corpos e aponta a câmera, para nada disso pesar na partida.</summary>
+        public IEnumerable<float> Prepare()
+        {
+            var p = Sim.Player; _eye0 = _eye1 = Map.P(p.Eye); S.Camera.transform.SetPositionAndRotation(_eye0, Quaternion.Euler(0, Map.Yaw(p.Yaw), 0)); int each = (Sim.Enemies.Count + 1) / 2 + 1;
+            foreach (int n in Actors.WarmUp(each)) yield return n / (each * 2f);
+            Actors.Sync(); Gun.SetWeapon(p.Weapon.Def.Id); Gun.Show(false);
+        }
+
         public void Begin()
         {
+            Started = true;
             var p = Sim.Player; Gun.SetWeapon(p.Weapon.Def.Id); Gun.SetShield(p.Shield); Input.Yaw = p.Yaw; _eye0 = _eye1 = Map.P(p.Eye); var a = S.Audio; a.EnemyWeapon = id => id >= 0 && id < Sim.Enemies.Count ? Sim.Enemies[id].Gun : WeaponId.Carbine; a.TeamMatch = Sim.IsTeams; a.LocalPlayerId = Teams.PlayerId; a.LocalTeam = Teams.Player;
             Actors.Sync(); Stage.ShowPickups(Sim.PickupsTaken); foreach (var e in Sim.Drain()) { Map.Turn(e); On(e); } Feed.Begin();
         }

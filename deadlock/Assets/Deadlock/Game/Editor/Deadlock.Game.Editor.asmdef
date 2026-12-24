@@ -1,0 +1,7 @@
+{
+    "name": "Deadlock.Game.Editor",
+    "rootNamespace": "Deadlock.Game.Editing",
+    "references": ["Deadlock.Game", "Deadlock.Contracts", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

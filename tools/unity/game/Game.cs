@@ -18,4 +18,7 @@ public static class Game
         }
         Walk(go.transform, 0); return b.ToString();
     }
+
+    /// <summary>Cena Main, lista do build e Quality Settings.</summary>
+    public static string Setup() { var t = System.Type.GetType("Deadlock.Game.Editing.GameSetup, Deadlock.Game.Editor"); return t == null ? "Deadlock.Game.Editor não compilou" : (string)t.GetMethod("Build").Invoke(null, null); }
 }
