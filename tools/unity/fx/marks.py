@@ -92,11 +92,11 @@ def metal(n):
 def wood(n):
     x, y, r, a = polar(n); f, g = fbm(n, 7), fbm(n, 28, 3)
     grain = nd.zoom(rng.random((n, 9)), (1, n / 9), order=1)[:, :n]; grain = nd.gaussian_filter1d(grain, .8, axis=0)
-    ell = np.hypot(x * .42, y * 1.15); R = rng.uniform(.17, .21); spl = nd.gaussian_filter1d(rng.random((n, n)), 1.1, axis=0)[:, :1] * np.ones((1, n))
+    side = (f[0, 0] - .5) * 1.2; ell = np.hypot((x - side) * .42, y * 1.15); R = rng.uniform(.17, .21); spl = nd.gaussian_filter1d(rng.random((n, n)), 1.1, axis=0)[:, :1] * np.ones((1, n))
     spl = (spl - .5) * 5; q = ell / R + (f - .5) * .6 + spl * .32 * sm(.1, .5, np.abs(x)); hole = 1 - sm(.62, .8, r / R + (g - .5) * .3)
     torn = sm(1.15, .85, q); h = -torn * .35 * (.6 + grain) - hole * .9 + sm(1.6, 1.1, q) * sm(.8, 1.1, q) * .16 * (.5 + grain)
     al = np.maximum(torn, sm(2.0, 1.0, q) * .35)
-    raw = C3(.66, .48, .29) * (.62 + .62 * grain)[..., None] * (.8 + .4 * g)[..., None]
+    raw = C3(.42, .30, .18) * (.62 + .62 * grain)[..., None] * (.8 + .4 * g)[..., None]
     col = np.where((torn > .3)[..., None], raw, C3(.16, .11, .07)); col = col * (1 - .95 * hole)[..., None] * (1 - .4 * sm(1.3, .7, r / R))[..., None]
     return pack(col, al, h, .12, k=7)
 
@@ -149,7 +149,9 @@ def blood(n, kind):
             an = rng.random() * 6.28; rr = abs(rng.normal(0, .40)); 
             if rr < .95: drop(np.cos(an) * rr, np.sin(an) * rr, abs(rng.normal(0, .010)) + .003, 1 + rr * rng.random() * 2, an)
     else:          # poça
-        R = .72 * ring(a, 6, .22); h = np.clip((1 - (r / R + (f - .5) * .25)) * 4, 0, 1) ** .5
+        d = np.full((n, n), 9.0)
+        for cx, cy, R in ((0, 0, .46), (.26, .14, .34), (-.24, .2, .30), (-.12, -.3, .32), (.3, -.22, .22), (-.5, -.02, .16)): d = -np.logaddexp(-d * 9, -np.hypot(x - cx, y - cy) / R * 9) / 9
+        h = np.clip((1.05 - (d + (f - .5) * .55 + (g - .5) * .12)) * 4, 0, 1) ** .5
     al = sm(.03, .30, h); thick = sm(.2, .9, h)
     col = (C3(.30, .018, .014) * (1 - thick)[..., None] + C3(.115, .006, .006) * thick[..., None]) * (.85 + .3 * g)[..., None]
     return pack(col, al * (.72 + .28 * thick), h * .35, .55 + .3 * thick, k=5)

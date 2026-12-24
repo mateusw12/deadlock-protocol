@@ -13,8 +13,10 @@ int _DL_FxLightCount;
 /// Luz que chega pelas seis direções do quadro da partícula: direita, cima, frente, esquerda, baixo, trás.
 struct SixLight { half3 r, u, f, l, d, b; };
 
+/// Luz encostada na fumaça não pode virar branco: o brilho para em 5.
 void AddDir(inout SixLight s, float3 toLight, half3 c, float3 X, float3 Y, float3 Z)
 {
+    c /= max(1.0, DLLum(c) * 0.2);
     float3 k = float3(dot(toLight, X), dot(toLight, Y), dot(toLight, Z)); float3 k2 = k * k;
     s.r += c * (k.x > 0 ? k2.x : 0); s.l += c * (k.x > 0 ? 0 : k2.x);
     s.u += c * (k.y > 0 ? k2.y : 0); s.d += c * (k.y > 0 ? 0 : k2.y);

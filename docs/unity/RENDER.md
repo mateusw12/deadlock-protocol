@@ -27,3 +27,41 @@ Nomes iguais aos do URP Lit: trocar `material.shader` conserva texturas e valore
 UV3 do modo 1 (mesma convenção da web): `x, y` posição na face a partir do centro, em metros; `z` meia largura; `w` meia altura, positiva se a base da face encosta no piso, negativa se não.
 
 O nível Low usa sozinho a versão barata (sem normal, desgaste só de cor). Não crie material por nível.
+
+## Níveis de qualidade
+
+A tabela é `Render/Scripts/TierDef.cs`. O menu **Deadlock/Render/Montar recursos** (`GraphicsSetup`) grava os valores em `Assets/Settings/Deadlock_<Nível>_RPAsset` e `_Renderer`, no `Deadlock_Volume`, nos materiais de `Render/Materials` e na `GraphicsLibrary` (Resources). Edite `TierDef` e rode o menu; não ajuste os assets à mão.
+
+| | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| Sombra do sol | 1024, 1 cascata, 24 m | 2048, 2, 40 m | 4096, 3, 60 m | 4096, 4, 90 m |
+| Sombra de lâmpada | não | 1024 | 2048 | 4096 |
+| Textura | um mipmap a menos, 350 MB | 900 MB | 1500 MB | 2200 MB |
+| Anisotropia | 2 | 4 | 8 | 16 |
+| SSAO | não | meia resolução | cheia | cheia, mais amostras |
+| Fumaça volumosa | 1/3 da resolução | 1/2, com sol na poeira | 1/2 | cheia |
+| Marcas no cenário | 48 | 128 | 256 | 440 |
+| Partículas | 0,35 | 0,65 | 1 | 1,3 |
+| Suavização | FXAA e FSR | STP | STP | STP |
+
+Em jogo, `GraphicsDirector` usa uma cópia do asset do nível: mudar escala e sombra não toca no arquivo.
+
+**Build:** os quatro `Deadlock_*_RPAsset` precisam constar nos níveis do Quality Settings. O URP só guarda as variantes de shader dos assets que encontra lá.
+
+## Efeitos
+
+- Folhas de fumaça (`puff`, `jet`, `boom`) têm luz de seis direções; `_a` guarda direita, cima, frente e alfa, `_b` esquerda, baixo, trás e calor. São dados lineares. Geradas por `tools/unity/fx/sim.py`.
+- `marks_a/b` é a folha de marcas (`marks.py`), `muzzle` a chama de cano (`muzzle.py`), `glow` o halo (`glow.py`).
+- Fumaça e fogo são Shuriken com `FxSmoke`. Faísca, traçante, clarão, caco, cápsula e marca são lotes instanciados desenhados por `Fx`.
+- Regra de importação nova em `RenderImporter` só vale para o que entrar depois. Mude o `Stamp` e rode **Montar recursos**: ele reimporta o que ficou com a regra velha. Normal lida como cor vira parede sem sol.
+- O reflexo do céu vem de uma sonda própria do `Weather`, refeita a cada troca de clima. Sonda assada na fase tem prioridade e não muda com o clima.
+
+## Conferência
+
+| Comando (dentro de `unity/`) | O que faz |
+|---|---|
+| `../tools/unity/u.sh script run --file ../tools/unity/fx/CheckVariants.cs --entry CheckVariants.Run --args '["Surface"]' --timeout 280` | Compila as combinações usadas em cada nível de um shader |
+| `../tools/unity/u.sh script run --file ../tools/unity/fx/CheckLogic.cs --entry CheckLogic.Run` | Governador, sugestão de nível, ritmo de quadros e sorteio do clima |
+| `../tools/unity/lock.sh heavy ../tools/unity/fx/shoot.sh <pasta> tiers fx boom smoke weather measure alloc governor` | Abre `Render/Dev/RenderDemo`, entra em jogo, grava as capturas e mede |
+
+A cena é montada pelo menu **Deadlock/Render/Montar cena de demonstração**. As pastas `Render/Dev` só compilam no Editor.

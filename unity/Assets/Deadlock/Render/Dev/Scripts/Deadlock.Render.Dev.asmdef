@@ -1,0 +1,1 @@
+{ "name": "Deadlock.Render.Dev", "rootNamespace": "Deadlock.Render.Dev", "references": ["Deadlock.Contracts","Deadlock.Render","Deadlock.Characters","Unity.RenderPipelines.Core.Runtime","Unity.RenderPipelines.Universal.Runtime"], "includePlatforms": [], "defineConstraints": ["UNITY_EDITOR"], "autoReferenced": true, "noEngineReferences": false }

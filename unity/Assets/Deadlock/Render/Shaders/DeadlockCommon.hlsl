@@ -11,6 +11,7 @@ float4 _DL_ShelterMin;
 /// 1/tamanho em xz e escala da altura
 float4 _DL_ShelterScale;
 float4 _DL_Wind;            // xyz direção no mundo, w fase
+float _DL_Frame;            // quadro do ruído; 0 parado, sem acumulação temporal
 float _DL_SpecOcc;          // 1 / brilho do ambiente aberto
 #define DL_MAX_BURNS 12
 float4 _DL_Burns[DL_MAX_BURNS];     // xyz centro, w raio

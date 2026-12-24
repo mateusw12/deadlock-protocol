@@ -46,7 +46,7 @@ Shader "Deadlock/FxWeather"
                 float rate = 2.6 + h2.x, k = t * rate + h2.y * 37.0, cyc = floor(k), a = frac(k);
                 float3 r = DLHash3(id * 0.77 + cyc * 3.3); float2 xz = (r.xy - 0.5) * B.xz;
                 xz += cam.xz + normalize(float3(UNITY_MATRIX_V[2].x, 0, UNITY_MATRIX_V[2].z) + 1e-4).xz * -B.x * 0.32;
-                float y = DLRoofLod(xz); if (y < -900 || abs(y - cam.y) > 14) return o;
+                float y = DLRoofLod(xz); if (y < -900 || abs(y - cam.y) > 14 || abs(y - DLRoofLod(xz + 0.35)) > 0.3 || abs(y - DLRoofLod(xz - 0.35)) > 0.3) return o; // beira de telhado mistura alturas
                 w = float3(xz.x, y + 0.004, xz.y);
                 float s = _Size.x * (0.6 + 0.8 * r.z) * (0.35 + 0.9 * a);
                 float3 toCam = normalize(cam - w); X = normalize(cross(float3(0, 1, 0), toCam)); Y = float3(0, 1, 0);

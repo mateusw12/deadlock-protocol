@@ -1,0 +1,1 @@
+{ "name": "Deadlock.Render.Dev.Editor", "rootNamespace": "Deadlock.Render.Dev.Editing", "references": ["Deadlock.Render","Deadlock.Render.Dev","Unity.RenderPipelines.Core.Runtime","Unity.RenderPipelines.Universal.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true, "noEngineReferences": false }

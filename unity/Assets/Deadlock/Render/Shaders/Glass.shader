@@ -6,7 +6,7 @@ Shader "Deadlock/Glass"
         [MainColor] _BaseColor("Tinta (alfa: opacidade de frente)", Color) = (0.55,0.72,0.75,0.12)
         [MainTexture] _BaseMap("Cor", 2D) = "white" {}
         _Smoothness("Lisura", Range(0,1)) = 0.94
-        _Dirt("Sujeira", Range(0,1)) = 0.35
+        _Dirt("Sujeira", Range(0,1)) = 0.15
         _Rain("Gotas na chuva", Range(0,1)) = 1
         _Warp("Ondulação", Range(0,1)) = 0.15
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Face oculta", Float) = 0

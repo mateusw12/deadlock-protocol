@@ -13,7 +13,7 @@ namespace Deadlock.Render
         private const int W = 16, H = 10;
 
         /// <summary>Força do sol na poeira. A fase ajusta; 0 desliga.</summary>
-        public static float SunDust = 0.012f;
+        public static float SunDust = 0.0012f;
         /// <summary>Brilho das luzes de efeito no ar.</summary>
         public static float Glow = 0.02f;
         /// <summary>Até onde a poeira é marchada, em metros.</summary>

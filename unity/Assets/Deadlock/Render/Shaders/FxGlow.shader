@@ -3,7 +3,8 @@ Shader "Deadlock/FxGlow"
 {
     Properties
     {
-        _MainTex("Forma (R)", 2D) = "white" {}
+        _MainTex("Forma (R ou G)", 2D) = "white" {}
+        [ToggleUI] _Green("Usa o canal G", Float) = 0
         [HDR] _Tint("Cor", Color) = (1,1,1,1)
         _Gain("Força", Float) = 1
         [Toggle(_SPARK)] _Spark("Faísca sem textura", Float) = 0
@@ -32,7 +33,7 @@ Shader "Deadlock/FxGlow"
             #include "FxLight.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
-            float4 _MainTex_ST; half4 _Tint; float _Gain, _Soft;
+            float4 _MainTex_ST; half4 _Tint; float _Gain, _Soft, _Green;
             CBUFFER_END
             UNITY_INSTANCING_BUFFER_START(P)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Cell)   // recorte da folha
@@ -59,7 +60,7 @@ Shader "Deadlock/FxGlow"
                 // Gota comprida: cabeça clara, cauda fina.
                 float2 q = i.uv * 2.0 - 1.0; float w = saturate(1.0 - abs(q.y) / lerp(0.25, 1.0, i.uv.x)); float a = w * w * smoothstep(0.0, 0.9, i.uv.x) * smoothstep(1.0, 0.92, i.uv.x);
             #else
-                float a = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).r;
+                half2 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rg; float a = _Green > 0.5 ? t.g : t.r;
             #endif
             #if defined(_HEAT)
                 float h = a * i.c.a * _Gain; c *= HeatRamp(h) * h * i.c.rgb;

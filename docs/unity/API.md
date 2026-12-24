@@ -77,6 +77,49 @@ Sem evento na simulação, chamados à mão: `BombBeep(pos, near)` e `BombKey(po
 - A biblioteca (`Audio/Resources/Audio/AudioLibrary.asset`) é montada pelo Editor; à mão: menu Deadlock/Audio/Montar biblioteca.
 - Gerar e conferir clipes: `python -I tools/unity/audio/fetch.py`, `build.py`, `check.py` (mesma pasta).
 
+## Render (Deadlock.Render)
+
+Tudo em coordenadas do Unity. Monta-se uma vez por jogo; o clima começa a cada fase.
+
+```csharp
+var gfx = GraphicsDirector.Create(raiz); var fx = Fx.Create(raiz); var sky = Weather.Create(raiz);
+if (!haSaveDeOpcoes) settings.Quality = GraphicsDirector.Suggest();   // primeira abertura
+gfx.Attach(camera); gfx.Attach(cameraDaArma); gfx.Apply(settings);     // Apply de novo a cada opção mudada
+fx.SetView(camera); sky.SetView(camera); fx.World = camadasDoCenario;
+
+// Fase nova
+fx.Clear(); gfx.Exposure = ev; gfx.Restart();
+sky.Begin(new Air { Sun = sol, SunColor, SunIntensity, Sky = hdri, Up, Side, Down, Fog, FogNear, FogFar, Dust, SkyExposure, SkyRotation }, Weather.Pick(semente, climasDaFase), semente);
+sky.BuildShelter(limitesDaFase, camadasDoCenario);                     // depois de montar a física
+fx.WarmUp();
+
+// Por quadro
+camera.transform.localRotation *= Quaternion.Euler(fx.Shake);
+gfx.Grade(golpe, vidaBaixa, atordoado, turvo);                         // 0 a 1
+ScreenBlind.Set(cegueira, settings.ReduceEffects);
+Volumetrics.SetSmoke(id, piso, raio, densidade, idade, celula, grade); // cada nuvem viva; RemoveSmoke(id) ao sumir
+```
+
+| Evento da simulação | Chamada |
+|---|---|
+| `PlayerShot`, `EnemyShot` | `fx.Muzzle(boca, dir, arma)`, `fx.Tracer(boca, fim)`, `fx.Shell(janela, direita, arma)` |
+| `Impact` | `fx.Impact(p, n, superficie, sentidoDaBala, blade, mark)`; `mark` falso em porta, vidro e objeto solto |
+| `EnemyHit`, `PlayerHit` | `fx.Body(p, dir, dealt, head, killed, armored)`; corpo parado: `fx.Pool(tronco)` |
+| `GrenadeBurst` | frag e barril `fx.Explosion(p, n)`; clarão `fx.Flash(p)`; fumaça `fx.SmokePop(p)` |
+| `Flashed` | `ScreenBlind.Flash()` no estouro, depois `ScreenBlind.Set` por quadro |
+| `BombExploded` | `fx.Bomb(p)` |
+| `GlassBreak` | `fx.GlassBreak(centro, direita * largura, cima * altura, dir)` |
+| `LampHit`, `TyreBurst`, `Footstep` | `fx.Spark(p)`, `fx.Blow(p, dir, forca)`, `fx.Step(p, superficie, loud)` |
+
+- `Apply` só refaz o que mudou e não reinicia nada. No Editor não mexe na janela. Ao destruir o `GraphicsDirector`, o motor volta ao que era.
+- `PerfMode.Quality` trava em 60. Com VSync, divide a taxa do monitor quando ela é múltipla do teto (120 e 240 Hz); em 144 Hz a sincronia sai e fica só o limite.
+- `Governor` persegue 60, o `FpsLimit`, ou a taxa do monitor (60 a 120) sem limite. Baixa a resolução até 0,6; depois corta SSAO, bloom e distância de sombra, nessa ordem.
+- `sky.Set(clima, segundos)` muda durante a partida; `sky.Rain`, `sky.Wind` e o evento `sky.Thunder(ponto, atraso)` servem ao som. `Weather.Exposed(p)` diz se chove no ponto.
+- `Air.Dust` é o sol na poeira: 0,0012 já dá feixe; 0,01 vira nevoeiro.
+- Área interna é o que tem teto em `BuildShelter`. Refaça se um telhado mudar.
+- O limite de marcas é por nível; a mais antiga fora da visão some primeiro.
+- Os valores de cada nível ficam em `TierDef`. Mudou algo lá: menu Deadlock/Render/Montar recursos.
+
 ## Personagens (Deadlock.Characters)
 
 ```csharp
@@ -95,3 +138,52 @@ rig.Hit(sentidoDaBala, forca, cabeca); rig.Die(sentido, cabeca, explosao); rig.R
 - `Weapon`, `Muzzle`, `Head`, `Shield`, `Dead` para clarão, mira e acerto. Modelo de arma com filhos `muzzle` e `mag`: a boca e o carregador são usados sozinhos.
 - `Rate` limita atualizações por segundo de quem está longe (0 = todo quadro; com `Rate` maior que zero o pé não procura o chão).
 - Modelos: `Characters/Models/<time>_<funcao>.fbx`; prefab e material saem do menu Deadlock/Personagens/Montar prefabs. Regenerar: `tools/unity/characters` (`soldier.py`, depois `export.py`; poses em `anims.py` e `grips.py`; conferência em `sim/`).
+
+## Interface (Deadlock.UI)
+
+`UiRoot.Create(host)`; o jogo implementa `IUiHost` (`UI/Dev/DemoHost.cs` é o exemplo completo). A UI só vê `Contracts`: tudo o que é regra chega pelos modelos de `UI/Model`.
+
+- `Setup`: cenários (`LevelVm`, `Bomb` diz se aceita o modo) e um `ModeVm` por modo, com as listas copiadas das regras (`MatchConfigRules`, `RoundConfigRules`, `FreeForAllConfigRules`). Lista nula: o modo não tem a opção. Conquista vai com `Available = false`.
+- `LastMatch` e `LastOf(mode)` devolvem `MatchSetup` (chaves `match`, `bomb`, `elimination`, `ffa`). `StartMatch(MatchSetup)` serve a todos os modos: `PerTeam`, `Rivals`, `Players`, `Minutes`, `KillLimit`, `WinRounds`, `RoundTime`, `StartMoney`, `Skill`, `FriendlyFire`, `Squad` (Equipes), `Side` (rodadas).
+- `Items`: id da web e nome de armas, granadas e proteções (HUD e compra).
+- Telas: `ShowSetup(mode?)`, `ShowLoading`, `ShowPause`, `ShowEnd(MatchEndVm)` (Equipes e Cada um por si), `ShowEnd(RoundsEndVm)` (Bomba e Eliminação).
+- `HudState`: `Mode`, `Timed` (`Scoreboard.Timed`; falso esconde o relógio), `KillLimit`. No Cada um por si, `Ours`/`Theirs` são os meus abates e os do melhor dos outros, com `Place`, `People`, `LeaderName`, `LeaderSquad`; `Squad` é `Board.SideOf(eu)`; `MapBlip.Squad` e `KillNote.BySquad/VictimSquad` vêm de `Board.SideOf(m)`.
+- `ScoresVm.Mode`; no Cada um por si, `OursRows` é `Board.Ranking()` com `ScoreRow.Squad`.
+- Empate (`Winner` -1 ou nulo): `RoundEndVm.Draw`, `RoundMark.Draw`, `MatchEndVm.Outcome = 0`, `RoundsEndVm.Outcome = 0`.
+- `BuyVm.Bomb` falso fora da Bomba; na Eliminação não mande a oferta "kit". `Mates` nulo fora dos modos por rodadas.
+
+## Arte (Deadlock.Art)
+
+- Tudo por `ArtLibrary`: `Prop`, `Weapon`, `WeaponWorld`, `Item` (`bomb` com o filho `led`, `kit`, `arms`, `grenades/frag|smoke|flash`, `gear/shield`), `Surface`.
+- `Surface(id)` usa UV0 em metros. A tinta do `Solid` multiplica `_BaseColor` (em linear); quem monta a fase cria a variante. `glass` é `Deadlock/Glass`.
+- Objetos sem colisor. `Weapon` e `arms` sem LOD; `WeaponWorld`, granadas e escudo com LOD.
+- Gerar de novo: `python tools/unity/art/weapons.py`, `rail.py` (Blender), `arena.py <ids>`; no Editor, `u.sh script run --file ../tools/unity/art/Art.cs --entry Art.Run --args '["textures",0,40]'` e depois os passos `surfaces`, `props`, `built`, `weapons`. Conferência: `ArtCheck.cs`; fotos: `ArtShots.cs` e `sheets.py`.
+
+### Modelos que substituem caixas do Galpão 12
+
+Posições em coordenadas do Core (converter como qualquer `PropInstance`), `ry` 0, escala 1. Os sólidos correspondentes devem continuar colidindo e deixar de ser desenhados.
+
+| Sólidos do mapa | Id em `Prop` | x, y, z |
+|---|---|---|
+| `Freight` L3 sul (oficina) | `wagon_hopper_080_9c4a2f` | -47, 0, 40.2 |
+| `Freight` linha 1 | `wagon_box_100_9c4a2f` | -26, 0, 15.8 |
+| `Freight` linha 1 | `wagon_box_130_7d7f55` | -26, 0, -2.6 |
+| `Freight` linha 1 | `wagon_tank_096_b9bdb6` | -26, 0, -14.4 |
+| `Freight` linha 2 | `wagon_box_120_4c6b4a` | -40, 0, 17.5 |
+| `Freight` linha 2 | `wagon_hopper_090_b58a3a` | -40, 0, 5 |
+| `Freight` linha 2 | `wagon_box_110_35586b` | -40, 0, -9.4 |
+| `Freight` linha 2 | `wagon_tank_090_8f9a8c` | -40, 0, -24 |
+| `Freight` linha 3 | `wagon_flat_100_ffffff` | -47, 0, 13.5 |
+| `Freight` linha 3 | `wagon_hopper_120_9c4a2f` | -47, 0, -7.5 |
+| `Freight` anel oeste | `wagon_box_090_9c4a2f` | -60, 0, 38.4 |
+| `Freight` norte | `wagon_flat_090_ffffff` | -40, 0, -39.4 |
+| `Track` z 28.5 a 45 | `rail_track_165` | -47, 0, 36.75 |
+| `Track` z -29.6 a 27.5 | `rail_track_571` | -26, 0, -1.05 |
+| `Track` z -29.6 a 27.5 | `rail_track_571` | -40, 0, -1.05 |
+| `Track` z -29.6 a 28.5 | `rail_track_581` | -47, 0, -0.55 |
+| `Track` z 28.6 a 45.8 | `rail_track_172` | -60, 0, 37.2 |
+| `Track` z -47 a -30.4 | `rail_track_166` | -47, 0, -38.7 |
+| `Track` z -47 a -30.4 | `rail_track_166` | -40, 0, -38.7 |
+| `Gantry(-38.3, -27.7, -1.5, 7.2)` | `gantry` | -33, 0, -1.5 |
+| `WaterTower(50.6, 23.4, 9.5)` | `water_tower` | 50.6, 0, 23.4 |
+| Cabine: base, laje, sala e telhado (não inclui mesa, lâmpada nem o vidro) | `signal_cabin` | -36.2, 0, -18.8 |

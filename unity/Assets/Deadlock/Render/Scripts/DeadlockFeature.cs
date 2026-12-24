@@ -14,7 +14,7 @@ namespace Deadlock.Render
         [Tooltip("Sol na poeira do ar")] public bool Air = true;
         public Shader Shader;
         [Tooltip("Ruído 64³ da fumaça e da poeira: cloud3d")] public Texture3D Cloud;
-        private static readonly int CloudId = UnityEngine.Shader.PropertyToID("_DL_Cloud3D");
+        private static readonly int CloudId = UnityEngine.Shader.PropertyToID("_DL_Cloud3D"), FrameId = UnityEngine.Shader.PropertyToID("_DL_Frame");
         private Material mat;
         private MarchPass march;
         private BlindPass blind;
@@ -26,7 +26,8 @@ namespace Deadlock.Render
             mat = Shader != null ? CoreUtils.CreateEngineMaterial(Shader) : null;
             march = new MarchPass { renderPassEvent = RenderPassEvent.AfterRenderingTransparents };
             blind?.Dispose();
-            blind = new BlindPass { renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing };
+            // Depois da acumulação temporal: antes dela, o branco que some a cada quadro vira degrau.
+            blind = new BlindPass { renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing };
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
@@ -34,6 +35,7 @@ namespace Deadlock.Render
             var type = data.cameraData.cameraType;
             if (mat == null || (type != CameraType.Game && type != CameraType.SceneView) || data.cameraData.renderType == CameraRenderType.Overlay) return;
             FxLights.Upload();
+            UnityEngine.Shader.SetGlobalFloat(FrameId, Temporal(data.cameraData.antialiasing) ? 1 + (Time.frameCount & 31) : 0);
             if (Cloud != null && Volumetrics.Wanted(Air))
             {
                 Volumetrics.Upload(data.cameraData.camera.transform.position);
@@ -44,6 +46,8 @@ namespace Deadlock.Render
             }
             if (type == CameraType.Game && ScreenBlind.Active) { blind.Setup(mat); renderer.EnqueuePass(blind); }
         }
+
+        private static bool Temporal(AntialiasingMode aa) => aa == AntialiasingMode.TemporalAntiAliasing || (UniversalRenderPipeline.asset != null && UniversalRenderPipeline.asset.upscalingFilter == UpscalingFilterSelection.STP);
 
         protected override void Dispose(bool disposing) { blind?.Dispose(); CoreUtils.Destroy(mat); mat = null; }
 
@@ -61,7 +65,7 @@ namespace Deadlock.Render
                 int w = Mathf.Max(1, d.width / div), h = Mathf.Max(1, d.height / div);
                 var desc = new TextureDesc(w, h) { name = "_DeadlockVolume", format = UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat, clearBuffer = false, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
                 var vol = graph.CreateTexture(desc);
-                bool moving = cam.antialiasing == AntialiasingMode.TemporalAntiAliasing || (UniversalRenderPipeline.asset != null && UniversalRenderPipeline.asset.upscalingFilter == UpscalingFilterSelection.STP);
+                bool moving = Temporal(cam.antialiasing);
                 using (var b = graph.AddRasterRenderPass<Data>("Deadlock Volume", out var data))
                 {
                     data.Mat = mat; data.Air = Volumetrics.Air(air, moving);

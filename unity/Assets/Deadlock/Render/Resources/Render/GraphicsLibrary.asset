@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5869b721f9c9ed42afeb63d423312ea, type: 3}
+  m_Name: GraphicsLibrary
+  m_EditorClassIdentifier: Deadlock.Render::Deadlock.Render.GraphicsLibrary
+  Pipelines:
+  - {fileID: 11400000, guid: 32d24c1ce5a8bb3418f9e2ae2ec71ea1, type: 2}
+  - {fileID: 11400000, guid: b14fb068f5d6c4c48996e9ed946bf60b, type: 2}
+  - {fileID: 11400000, guid: 42c3721dec719a74f911409b7eedfe86, type: 2}
+  - {fileID: 11400000, guid: 233f8b4168d72294c80be741a374d26b, type: 2}
+  Profile: {fileID: 11400000, guid: 839ac93f03001fc4f8bbd0fc37e60728, type: 2}
+  Noise: {fileID: 2800000, guid: 872cc940759cc244da2fe8bf8d1c3f26, type: 3}
+  Puff: {fileID: 2100000, guid: 914764289cce7394d8c22cc62fbf6f40, type: 2}
+  Jet: {fileID: 2100000, guid: 3dbc3dad9067d1d459664e931f2b46e6, type: 2}
+  Boom: {fileID: 2100000, guid: 3708de5b59b2ec8429faa6b8ec687e6e, type: 2}
+  Spark: {fileID: 2100000, guid: 7eeac7c8fedc5ab478191efcebc834a4, type: 2}
+  Halo: {fileID: 2100000, guid: 5d3c1e3f0726d9542b6e2933c31bbd9b, type: 2}
+  MuzzleSide: {fileID: 2100000, guid: be07742def3e96f439b8cfb4ccd7b913, type: 2}
+  MuzzleFront: {fileID: 2100000, guid: f54ce95e125f3ce429619f5e94018751, type: 2}
+  Mark: {fileID: 2100000, guid: e8f878d88a26bcd4498299679d0c81ab, type: 2}
+  Blood: {fileID: 2100000, guid: b92644e1944f4a04ca966ac5ed7166fd, type: 2}
+  Chip: {fileID: 2100000, guid: 18aa746244c20454baacec626b6631eb, type: 2}
+  Metal: {fileID: 2100000, guid: b6faec512d84c57408ddc46937bd437f, type: 2}
+  Shard: {fileID: 2100000, guid: c996c99f38431f540ac4aceb330fc55f, type: 2}
+  Rain: {fileID: 2100000, guid: 46190cfa84d3a1047ab796bc84bdb17f, type: 2}
+  Splash: {fileID: 2100000, guid: aadc4bdb6728266408421fb07f5dd9c1, type: 2}
+  Mote: {fileID: 2100000, guid: 5e5731336b4cc3b45be523dd26360d80, type: 2}
+  Ash: {fileID: 2100000, guid: d135440fdaf5df640aa0e66c7d431f6f, type: 2}
+  Sky: {fileID: 2100000, guid: 81b000a655ddc0d4bb73312b40eb080f, type: 2}

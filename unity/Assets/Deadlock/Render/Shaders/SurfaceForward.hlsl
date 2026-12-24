@@ -251,7 +251,7 @@ Look Shade(Varyings i, bool front)
         s.albedo = lerp(s.albedo, s.albedo * 0.10 + half3(0.012, 0.011, 0.010) + ash * 0.6, k * 0.94);
         s.rough = lerp(s.rough, 0.92, k); s.metal *= 1.0 - 0.75 * k;
         float vein = smoothstep(0.62, 0.86, nB.b * 0.5 + nA.g * 0.3 + grain * 0.35);
-        s.glow += half3(1.0, 0.20, 0.025) * 6.0 * ember * vein * k;
+        s.glow += half3(1.0, 0.20, 0.025) * 3.5 * ember * vein * k;
     }
 
     // Molhado: escurece o que é poroso, alisa tudo e junta água nas partes baixas.
@@ -263,10 +263,10 @@ Look Shade(Varyings i, bool front)
     {
         wet *= DLOpenSky(p, ng) * lerp(1.0, 0.65 + 0.35 * nA.r, wall);
         half porous = saturate((s.rough - 0.25) * 1.6) * (1.0 - s.metal);
-        s.albedo *= lerp(1.0, 0.48, wet * porous);
+        s.albedo *= lerp(1.0, 0.6, wet * porous);
         s.rough = lerp(s.rough, min(s.rough, 0.28 + 0.22 * nB.g), wet);
         float flat = smoothstep(0.93, 0.985, ng.y);
-        float fill = flat * smoothstep(1.02 - _Puddles * wet * 0.85, 1.14 - _Puddles * wet * 0.85, nA.r * 0.62 + nB.g * 0.23 + (1.0 - h) * 0.30);
+        float fill = flat * smoothstep(1.02 - _Puddles * wet * 0.55, 1.12 - _Puddles * wet * 0.55, nA.r * 0.62 + nB.g * 0.23 + (1.0 - h) * 0.30);
         s.albedo *= lerp(1.0, 0.62, fill); s.rough = lerp(s.rough, 0.035, fill); s.metal *= 1.0 - fill; s.ao = lerp(s.ao, 1.0, fill);
         float3 calm = ng;
     #if defined(DL_DETAIL)

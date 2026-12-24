@@ -60,12 +60,12 @@ Shader "Deadlock/LightShaft"
             #else
                 const int N = 5;
             #endif
-                float jit = InterleavedGradientNoise(i.cs.xy, _FrameCount % 32), st = (t1 - t0) / N, sum = 0;
+                float jit = InterleavedGradientNoise(i.cs.xy, (int)_DL_Frame), st = (t1 - t0) / N, sum = 0;
                 [loop] for (int s = 0; s < N; s++)
                 {
                     float t = t0 + (s + jit) * st; float3 q = o + d * t, w = eye + dir * t;
                     float width = lerp(i.k, 1, q.y) * 0.5; float2 e = 1 - abs(q.xz) / max(width, 1e-3);
-                    float m = smoothstep(0, 0.45, e.x) * smoothstep(0, 0.45, e.y) * smoothstep(0, 0.06, q.y) * pow(1 - q.y, 0.8);
+                    float m = smoothstep(0, 0.45, e.x) * smoothstep(0, 0.45, e.y) * smoothstep(0, 0.06, q.y) * pow(saturate(1 - q.y), 0.8);
                     float n = SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, w.xy * 0.21 + w.z * 0.17 + _Time.y * float2(0.006, -0.004), 0).g * SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, w.zy * 0.33 + _Time.y * 0.007, 1).r * 3.2;
                     sum += m * lerp(1, n, _Dust) * smoothstep(0.1, 1.2, t);
                 }
