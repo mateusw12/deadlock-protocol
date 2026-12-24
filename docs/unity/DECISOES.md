@@ -23,7 +23,7 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Eliminação, bots | Tática própria de equipe: avançam juntos, cercam e se protegem |
 | Modo Qualidade em 144 Hz | 72 FPS com sincronia vertical; nos outros monitores, 60 |
 | Galpão 12 | Tarde clara |
-| Telas | **Reprovadas; refazer.** Problemas: cores, cara de site e menus. Referência: partida limpa como no CS2, menus com imagem como no Call of Duty, mapa e Conquista como no Battlefield. Pesquisar na internet está autorizado. Inspirar-se no estilo, sem copiar logotipo, ícone ou arte |
+| Telas | **Aprovadas** as novas ("ficaram ótimas"), em estilo FPS: partida limpa como no CS2, menus com imagem como no Call of Duty, mapa e Conquista como no Battlefield. Manter esse padrão em qualquer tela nova |
 | Clima | Neve, chuva leve e chuva pesada, com efeito na partida; dinâmico ou fixo, escolhido na montagem; neve só em mapas próprios. Força **moderada** |
 | Mapas | Pequenos mais complexos (corredores, armazéns); grandes e detalhados para até 32 pessoas; bastante variedade. Máximo de 32 no total, 16 por time |
 | Sons | **Reprovados; refazer.** O dono ouviu e achou genéricos e muito parecidos entre si. Causa nos tiros: `guns.py` corta a gravação cedo e soma o mesmo grave, estalo e saturação a todas; `D_32` serve a três armas e `C_28` a duas. Refazer com uma gravação própria por arma (há 21 pares para 20 armas), pouco tratamento e a cauda real; depois buscar mais fontes CC0 para passos, recarga, impactos e explosões. Conferir com página de escuta antes de trocar. Primeira versão dos tiros em teste (24/12/2026), fora do jogo: a diferença média até a arma mais parecida só subiu de 3,3 para 3,7 dB, então falta acentuar o caráter de cada classe |
