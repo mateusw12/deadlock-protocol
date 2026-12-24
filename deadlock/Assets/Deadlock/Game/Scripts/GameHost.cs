@@ -47,10 +47,13 @@ namespace Deadlock.Game
 
             var eye = new GameObject("Câmera") { tag = "MainCamera" }; eye.transform.SetParent(transform, false); var cam = eye.AddComponent<Camera>(); cam.nearClipPlane = 0.012f; cam.farClipPlane = 700; cam.allowHDR = true; cam.fieldOfView = Settings.Fov; eye.AddComponent<AudioListener>();
             var sun = new GameObject("Sol"); sun.transform.SetParent(transform, false); _sun = sun.AddComponent<Light>(); _sun.type = LightType.Directional; _sun.shadows = LightShadows.Soft; _sun.enabled = false;
-            S = new Services { Camera = cam, Settings = () => Settings, Graphics = GraphicsDirector.Create(transform), Fx = Fx.Create(transform), Weather = Weather.Create(transform), Audio = AudioDirector.Create(transform) };
+            S = new Services { Camera = cam, Settings = () => Settings, Graphics = GraphicsDirector.Create(transform), Fx = Fx.Create(transform), Weather = Weather.Create(transform), Audio = AudioDirector.Create(transform), Common = Common.Create(transform) };
             S.Fx.World = Stage.Solid; S.Fx.SetView(cam); S.Weather.SetView(cam); S.Weather.Thunder += (at, delay) => S.Audio.Thunder(delay, 1 - at.magnitude / 2100); S.Graphics.Attach(cam); S.Audio.OcclusionMask = Stage.Solid; S.Audio.SetListener(eye.transform);
-            S.Graphics.Apply(Settings); S.Audio.Apply(Settings); UiRoot.Cue = Cue; S.Ui = UiRoot.Create(this); _controls = new Controls(S.Ui, () => Settings); S.Ui.ShowSplash();
+            S.Graphics.Apply(Settings); S.Audio.Apply(Settings); UiRoot.Cue = Cue; S.Ui = UiRoot.Create(this); _controls = new Controls(S.Ui, () => Settings); S.Ui.ShowSplash(true); StartCoroutine(Boot());
         }
+
+        /// <summary>Lê o que é comum a todas as partidas enquanto a abertura passa.</summary>
+        private IEnumerator Boot() { yield return null; S.Fx.WarmUp(); foreach (var (k, what) in S.Common.Load()) { S.Ui.BootProgress(k, UI.Text.Get(what)); yield return null; } S.Ui.BootReady(); }
 
         private void OnDestroy() { if (I != this) return; I = null; if (UiRoot.Cue == Cue) UiRoot.Cue = null; Paint.Clear(); PlanPainter.Clear(); Time.timeScale = 1; Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
 
@@ -89,7 +92,7 @@ namespace Deadlock.Game
 
         private IEnumerator Load(MatchSetup s)
         {
-            yield return null; yield return Resources.UnloadUnusedAssets();
+            while (!S.Common.Done) yield return null; yield return Resources.UnloadUnusedAssets();
             int seed = Seed ?? Environment.TickCount & 0x7fffffff; var level = Setups.Level(s.Level); var rules = Task.Run(() => Setups.Begin(s, level, seed)); _stage = Stage.Create(transform, level); var steps = _stage.Build();
             while (true) { bool more; try { more = steps.MoveNext(); } catch (Exception e) { Fail(e, s); yield break; } if (!more) break; S.Ui.LoadProgress(steps.Current * 0.7f); yield return null; }
             while (!rules.IsCompleted) yield return null; if (rules.IsFaulted) { Fail(rules.Exception, s); yield break; }
@@ -130,7 +133,7 @@ namespace Deadlock.Game
             if (_loading != null) { StopCoroutine(_loading); _loading = null; }
             Ready = false; Time.timeScale = 1; S.Audio.Hold(false); S.Audio.StopAll(); S.Fx.Clear(); _sun.enabled = false;
             // Fora da hierarquia já: a próxima partida monta no mesmo quadro.
-            if (Run != null) { Run.gameObject.SetActive(false); Destroy(Run.gameObject); Run = null; }
+            if (Run != null) { Run.Actors.Release(); Run.gameObject.SetActive(false); Destroy(Run.gameObject); Run = null; }
             if (_stage != null) { _stage.gameObject.SetActive(false); Destroy(_stage.gameObject); _stage = null; }
         }
 

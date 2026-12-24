@@ -12,7 +12,7 @@ namespace Deadlock.Game
     /// <summary>Serviços que vivem de uma partida para outra.</summary>
     public sealed class Services
     {
-        public Camera Camera; public GraphicsDirector Graphics; public Fx Fx; public Weather Weather; public AudioDirector Audio; public UiRoot Ui; public Func<GameSettings> Settings;
+        public Common Common; public Camera Camera; public GraphicsDirector Graphics; public Fx Fx; public Weather Weather; public AudioDirector Audio; public UiRoot Ui; public Func<GameSettings> Settings;
     }
 
     /// <summary>Uma partida em andamento: passo fixo da simulação, câmera, eventos e fim. Espelha Game.ts.</summary>
@@ -50,7 +50,7 @@ namespace Deadlock.Game
         public static MatchRun Create(Transform parent, Services s, MatchSetup setup, Stage stage, Simulation sim)
         {
             var go = new GameObject("Partida"); go.transform.SetParent(parent, false); var m = go.AddComponent<MatchRun>(); m.S = s; m.Setup = setup; m.Stage = stage; m.Sim = sim; Current = m;
-            m._fixtures = FixtureView.Create(stage, sim, s.Fx); m._loose = LooseView.Create(go.transform, sim, s.Audio); m.Actors = Actors.Create(go.transform, sim); m.Gun = GunView.Create(s.Camera); m.Feed = new HudFeed(m); return m;
+            m._fixtures = FixtureView.Create(stage, sim, s.Fx); m._loose = LooseView.Create(go.transform, sim, s.Audio); m.Actors = Actors.Create(go.transform, sim, s.Common); m.Gun = GunView.Create(s.Camera); m.Feed = new HudFeed(m); return m;
         }
 
         public bool Started { get; private set; }
@@ -59,18 +59,8 @@ namespace Deadlock.Game
         public IEnumerable<float> Prepare()
         {
             var p = Sim.Player; _eye0 = _eye1 = Map.P(p.Eye); S.Camera.transform.SetPositionAndRotation(_eye0, Quaternion.Euler(0, Map.Yaw(p.Yaw), 0)); int each = (Sim.Enemies.Count + 1) / 2 + 1;
-            foreach (int n in Actors.WarmUp(each)) yield return n / (each * 4f);
-            foreach (float n in Armory()) yield return 0.5f + n / 2;
+            foreach (float n in S.Common.Fill(each)) yield return n;
             Actors.Sync(); Gun.SetWeapon(p.Weapon.Def.Id); Gun.Show(false);
-        }
-
-        private readonly List<ResourceRequest> _armory = new List<ResourceRequest>();
-        /// <summary>Lê do disco tudo que se compra: carregada só na hora, cada arma nova parava o quadro no começo da rodada. A lista segura os modelos até o fim da partida.</summary>
-        private IEnumerable<float> Armory()
-        {
-            void Ask(string path) => _armory.Add(Resources.LoadAsync<GameObject>("Art/" + path));
-            foreach (var w in Weapons.All) { Ask("WeaponsWorld/" + Names.Of(w.Id)); Ask("Weapons/" + Names.Of(w.Id)); } foreach (var g in Grenades.All) Ask("Items/grenades/" + Names.Of(g.Id)); Ask("Items/gear/shield");
-            for (int i = 0; i < _armory.Count; i++) while (!_armory[i].isDone) yield return (float)i / _armory.Count;
         }
 
         public void Begin()

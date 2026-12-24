@@ -133,6 +133,10 @@
 
 /* ---- abertura */
 .splash { background-color: var(--night); }
+.splash-show { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+.splash-shot { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition-property: opacity; transition-duration: 1200ms; }
+.splash-shot.in { opacity: 1; }
+.deadlock .splash-what { position: absolute; left: 76px; bottom: 40px; font-size: 24px; color: var(--soft); }
 .splash-words { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; translate: -16px 0; transition-property: opacity, translate; transition-duration: 500ms; }
 .splash-words.in { opacity: 1; translate: 0 0; }
 .splash .wordmark { top: auto; bottom: 230px; }

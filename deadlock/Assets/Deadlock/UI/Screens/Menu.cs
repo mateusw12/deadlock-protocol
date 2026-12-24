@@ -7,20 +7,27 @@ using UnityEngine.UIElements;
 
 namespace Deadlock.UI
 {
-    /// <summary>Abertura: a barra corre de ponta a ponta e a marca entra sobre a arte do menu. Qualquer tecla passa.</summary>
+    /// <summary>Abertura: as artes do jogo se revezam ao fundo enquanto a barra mostra a leitura do que é comum a todas as partidas. Pronto, qualquer tecla passa.</summary>
     sealed class SplashScreen : Screen
     {
-        readonly Rail _rail = new Rail("splash-rail"); readonly VisualElement _words; float _t; bool _gone;
-        public SplashScreen()
+        const float Each = 5, Drift = 0.05f; static readonly string[] Art = { "menu", "mode_teams", "mode_conquest", "mode_bomb", "mode_elimination", "mode_freeforall" };
+        readonly Rail _rail = new Rail("splash-rail") { Smooth = true }; readonly VisualElement _words; readonly Label _what = Kit.Txt("", "splash-what"); readonly VisualElement[] _shots = new VisualElement[Art.Length]; float _t; int _at; bool _gone, _ready;
+        public SplashScreen(bool loading)
         {
             var go = Kit.Press(Go, "splash-go", Kit.Txt(Text.Get("splash.press"), "splash-press"));
             _words = Kit.Box("splash-words", Kit.Wordmark(), Kit.Txt(Text.Get("splash.line"), "splash-line")).Ghost();
-            El = Kit.Box("splash", Kit.Picture(Look.Art("menu"), "menu-art"), new Veil("menu-left-veil", false, 0.82f, 0.42f), new Veil("menu-bottom-veil", true, 0.92f, 0.5f), _words, _rail, go); First = go; El.RegisterCallback<PointerDownEvent>(e => Go());
+            var show = Kit.Box("splash-show").Ghost(); for (int i = 0; i < Art.Length; i++) show.Add(_shots[i] = Kit.Picture(Look.Art(Art[i]), "splash-shot")); _shots[0].AddToClassList("in");
+            El = Kit.Box("splash", show, new Veil("menu-left-veil", false, 0.82f, 0.42f), new Veil("menu-bottom-veil", true, 0.92f, 0.5f), _words, _what, _rail, go); First = go; El.RegisterCallback<PointerDownEvent>(e => Go()); if (!loading) Ready();
         }
-        void Go() { if (_gone) return; _gone = true; Ui.ShowMenu(); }
+        public void Progress(float k, string what) { _rail.Value = k; _what.text = what; }
+        public void Ready() { _ready = true; Progress(1, ""); }
+        void Go() { if (_gone || !_ready) return; _gone = true; Ui.ShowMenu(); }
         public override void Tick(float dt)
         {
-            bool still = Host.Settings.ReduceEffects; _t += still ? 10 : dt; float k = Mathf.Clamp01(_t / 1.1f); _rail.Value = 1 - (1 - k) * (1 - k); _words.EnableInClassList("in", _t > 0.35f); First.EnableInClassList("in", _t > 1.2f);
+            bool still = Host.Settings.ReduceEffects; _t += dt; _words.EnableInClassList("in", still || _t > 0.35f); First.EnableInClassList("in", _ready && (still || _t > 0.8f));
+            int at = (int)(_t / Each) % _shots.Length; if (at != _at) { _shots[_at].RemoveFromClassList("in"); _shots[at].AddToClassList("in"); _at = at; }
+            // Aproxima devagar a arte da vez.
+            if (!still) _shots[_at].style.scale = new Scale(Vector3.one * (1 + Drift * (_t % Each) / Each));
             if (_t > 0.3f && Application.isPlaying && !_gone && ((Keyboard.current?.anyKey.wasPressedThisFrame ?? false) || (Gamepad.current?.startButton.wasPressedThisFrame ?? false) || (Gamepad.current?.buttonSouth.wasPressedThisFrame ?? false))) Go();
         }
     }

@@ -23,8 +23,8 @@ namespace Deadlock.Game
             foreach (var kv in bags) Put(root, owned, kv.Key.Item2, kv.Value.Bake("entorno"), kv.Key.Item3 < 0 && Paint.Shared(kv.Key.Item2, out var all) ? all : Core.Materials.Has(kv.Key.Item2) ? Paint.Of(kv.Key.Item2, kv.Key.Item3) : Paint.Neutral);
 
             var ground = new MeshKit(); float y = (float)yard.Y - 0.1f, r = (float)SurroundingsRules.REACH;
-            ground.Add(new Solid { P = new Vec3(-c.x, y - 0.5f, c.z), S = new Vec3(r * 2, 1, r * 2) }, 0, null); Put(root, owned, "chão", ground.Bake("chão do entorno"), Paint.Of("asphalt", Dim(yard.Ground, 1.5f)));
-            if (yard.Hills != null) Put(root, owned, "morros", Hills((float)yard.Hills.H, -c.x, c.z, owned), Paint.Of("grass", Dim(yard.Hills.Tint, 1), false));
+            ground.Add(new Solid { P = new Vec3(-c.x, y - 0.5f, c.z), S = new Vec3(r * 2, 1, r * 2) }, 0, null); Put(root, owned, "chão", ground.Bake("chão do entorno"), Paint.Of(yard.Soil, Dim(yard.Ground, 1.5f)));
+            if (yard.Hills != null) Put(root, owned, "morros", Hills((float)yard.Hills.H, -c.x, c.z, owned), Paint.Of(yard.Slope, Dim(yard.Hills.Tint, 1), false));
         }
 
         private static int Dim(int c, float k) { int F(int s) => Mathf.Clamp(Mathf.RoundToInt(((c >> s) & 255) * Mathf.Pow(k, 1 / 2.2f)), 0, 255); return (F(16) << 16) | (F(8) << 8) | F(0); }

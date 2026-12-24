@@ -104,7 +104,11 @@ namespace Deadlock.UI
         // ---- telas que o jogo abre
         /// <summary>Fecha tudo e mostra só o HUD.</summary>
         public void ShowGame() { while (_stack.Count > 0) Drop(); Hud.Covered(false); Hud.Show(true); Root.focusController?.focusedElement?.Blur(); }
-        public void ShowSplash() => Open(new SplashScreen());
+        /// <summary>Abertura. Com `loading`, só libera a entrada depois de BootReady; até lá, BootProgress.</summary>
+        public void ShowSplash(bool loading = false) { _splash = new SplashScreen(loading); Open(_splash); }
+        public void BootProgress(float k, string what) => _splash?.Progress(k, what);
+        public void BootReady() { _splash?.Ready(); _splash = null; }
+        SplashScreen _splash;
         public void ShowMenu() { Hud.Show(false); Open(new MenuScreen()); }
         /// <summary>Montar a partida. Sem modo, abre o da última jogada.</summary>
         public void ShowSetup(PlayMode? mode = null) { Hud.Show(false); Open(new SetupScreen((mode.HasValue ? Host.LastOf(mode.Value) : Host.LastMatch).Clone(), false)); }

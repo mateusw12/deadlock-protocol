@@ -16,10 +16,10 @@ namespace Deadlock.Game
             public CharacterRig Rig; public Enemy Who; public (SquadId, EnemyKind) Kind; public Vector3 From, To; public float DeadFor = -1, Daze; public Renderer[] Skins; public WeaponId Held = (WeaponId)(-1); public GrenadeId Nade; public bool Thrown, Shield;
         }
 
-        private Simulation _sim; private Transform _pool; private readonly Dictionary<int, Actor> _live = new Dictionary<int, Actor>(); private readonly List<Actor> _bodies = new List<Actor>(); private readonly Dictionary<(SquadId, EnemyKind), Stack<CharacterRig>> _spare = new Dictionary<(SquadId, EnemyKind), Stack<CharacterRig>>();
+        private Simulation _sim; private Common _common; private readonly Dictionary<int, Actor> _live = new Dictionary<int, Actor>(); private readonly List<Actor> _bodies = new List<Actor>();
         private static readonly Dictionary<(SquadId, EnemyKind), bool> Has = new Dictionary<(SquadId, EnemyKind), bool>(); private Actor _me; private Vector3 _hitDir = Vector3.forward;
 
-        public static Actors Create(Transform parent, Simulation sim) { var go = new GameObject("Personagens"); go.transform.SetParent(parent, false); var a = go.AddComponent<Actors>(); a._sim = sim; a._pool = go.transform; return a; }
+        public static Actors Create(Transform parent, Simulation sim, Common common) { var go = new GameObject("Personagens"); go.transform.SetParent(parent, false); var a = go.AddComponent<Actors>(); a._sim = sim; a._common = common; return a; }
 
         /// <summary>Função sem modelo próprio usa o batedor.</summary>
         private static EnemyKind Body(SquadId squad, EnemyKind kind)
@@ -27,20 +27,11 @@ namespace Deadlock.Game
             if (kind == EnemyKind.Scout) return kind; if (!Has.TryGetValue((squad, kind), out bool on)) Has[(squad, kind)] = on = Resources.Load<GameObject>("Characters/" + CharacterRig.IdOf(squad, kind)) != null; return on ? kind : EnemyKind.Scout;
         }
 
-        /// <summary>Deixa `n` corpos prontos por time, para nascer sem engasgo.</summary>
-        public IEnumerable<int> WarmUp(int n)
-        {
-            var list = new List<(CharacterRig, (SquadId, EnemyKind))>(); foreach (var squad in Squads.Ids) for (int i = 0; i < n; i++) { var k = (squad, EnemyKind.Scout); var r = Take(k); if (r == null) yield break; list.Add((r, k)); yield return list.Count; }
-            foreach (var (r, k) in list) Give(r, k);
-        }
+        private CharacterRig Take((SquadId, EnemyKind) k) => _common.Take(k);
+        private void Give(CharacterRig r, (SquadId, EnemyKind) k) => _common.Give(r, k);
 
-        private CharacterRig Take((SquadId Squad, EnemyKind Kind) k)
-        {
-            CharacterRig r; if (_spare.TryGetValue(k, out var s) && s.Count > 0) { r = s.Pop(); r.gameObject.SetActive(true); r.Revive(); }
-            else { r = CharacterRig.Create(k.Squad, k.Kind, _pool); if (r == null) return null; r.Ground = Stage.Solid; }
-            r.SetShield(false); return r;
-        }
-        private void Give(CharacterRig r, (SquadId, EnemyKind) k) { if (r == null) return; r.gameObject.SetActive(false); if (!_spare.TryGetValue(k, out var s)) _spare[k] = s = new Stack<CharacterRig>(); s.Push(r); }
+        /// <summary>Fim da partida: todos os corpos voltam para a reserva comum.</summary>
+        public void Release() { foreach (var a in _live.Values) Give(a.Rig, a.Kind); _live.Clear(); foreach (var a in _bodies) Give(a.Rig, a.Kind); _bodies.Clear(); Stand(); }
 
         public SquadId SquadOf(int body, int team)
         {
