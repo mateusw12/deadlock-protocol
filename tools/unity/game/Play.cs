@@ -18,6 +18,15 @@ public static class Play
         if (at < 0) return "sem tamanho " + w + "x" + h; var view = asm.GetType("UnityEditor.GameView"); var win = EditorWindow.GetWindow(view, false, null, false); view.GetProperty("selectedSizeIndex", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic).SetValue(win, at); return w + "x" + h;
     }
 
+    static bool _held;
+    /// <summary>Segura a recompilação enquanto o jogo roda: outro agente que grava um .cs derruba a partida e a medição. Solta sozinha ao sair do Play Mode.</summary>
+    public static string Hold()
+    {
+        if (!Application.isPlaying) return "FORA"; if (_held) return "já segura"; _held = true; EditorApplication.LockReloadAssemblies(); AssetDatabase.DisallowAutoRefresh();
+        void Free(PlayModeStateChange s) { if (s != PlayModeStateChange.EnteredEditMode) return; EditorApplication.playModeStateChanged -= Free; _held = false; AssetDatabase.AllowAutoRefresh(); EditorApplication.UnlockReloadAssemblies(); }
+        EditorApplication.playModeStateChanged += Free; return "segura";
+    }
+
     public static string Match(string mode, string level, int each)
     {
         var m = (PlayMode)Enum.Parse(typeof(PlayMode), mode); GameHost.Seed = 7; var s = H.LastOf(m).Clone(); s.Mode = m; s.Level = Setups.Level(level).Index; s.PerTeam = s.Rivals = each; s.Players = each * 2; s.Weather = MatchWeather.Clear; H.StartMatch(s); return State();
