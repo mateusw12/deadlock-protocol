@@ -28,8 +28,8 @@ namespace Deadlock.UI
         public PanelSettings Panel { get; private set; }
         /// <summary>Alguma tela aberta (menu, pausa...). O jogo não deve ler controles do jogador.</summary>
         public bool Blocking => _stack.Count > 0;
-        /// <summary>O cursor deve aparecer: há tela aberta ou a loja da partida.</summary>
-        public bool WantsCursor => _stack.Count > 0 || Hud.Buying;
+        /// <summary>O cursor deve aparecer: há tela aberta, a loja da partida ou a escolha de onde voltar.</summary>
+        public bool WantsCursor => _stack.Count > 0 || Hud.Buying || Hud.Deploying;
 
         readonly List<Screen> _stack = new List<Screen>();
         VisualElement _screens, _toasts; UIDocument _doc; float _toastLeft, _opened; LoadingScreen _loading;
@@ -65,7 +65,7 @@ namespace Deadlock.UI
 
         void OnMove(NavigationMoveEvent e)
         {
-            e.StopPropagation(); Root.focusController?.IgnoreEvent(e); if (_stack.Count == 0) { Hud.BuyMove(e.direction); return; }
+            e.StopPropagation(); Root.focusController?.IgnoreEvent(e); if (_stack.Count == 0) { Hud.BuyMove(e.direction); Hud.DeployMove(e.direction); return; }
             if (Keys.Listening) return;
             var top = _stack[_stack.Count - 1]; if (Root.focusController?.focusedElement is INavTarget t && t.Nav(e.direction)) return;
             switch (e.direction)
@@ -90,7 +90,7 @@ namespace Deadlock.UI
         internal void Push(Screen s)
         {
             if (_stack.Count > 0) { var b = _stack[_stack.Count - 1].El; b.SetEnabled(false); b.AddToClassList("under"); if (!s.Overlay) b.Show(false); }
-            _stack.Add(s); s.El.AddToClassList("screen"); _screens.Add(s.El); _opened = 0; Hud.Covered(!s.Overlay); Focusing.First(s.El, s.First);
+            _stack.Add(s); s.El.AddToClassList("screen"); _screens.Add(s.El); _opened = 0; Hud.Covered(!s.Overlay || _stack.Count > 1); Focusing.First(s.El, s.First);
             // Antes do primeiro cálculo de layout o foco pode não pegar.
             s.El.schedule.Execute(() => { if (_stack.Count > 0 && _stack[_stack.Count - 1] == s && !(Root.focusController?.focusedElement is VisualElement f && s.El.Contains(f))) Focusing.First(s.El, s.First); }).StartingIn(30);
         }

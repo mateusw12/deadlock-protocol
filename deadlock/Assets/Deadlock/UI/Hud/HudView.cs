@@ -17,7 +17,7 @@ namespace Deadlock.UI
         // corpo e arma
         readonly Label _hp = Kit.Txt("100", "hp-n"), _ar = Kit.Txt("0", "ar-n"), _ammo = Kit.Txt("0", "ammo-n"), _reserve = Kit.Txt("", "reserve-n"), _gun = Kit.Txt("", "gun-name"), _far = Kit.Txt("", "tip-far"), _near = Kit.Txt("", "tip-near");
         readonly Rail _hpRail = new Rail("hp-rail") { Smooth = true }, _arRail = new Rail("ar-rail") { Smooth = true }, _reload = new Rail("reload-rail") { Smooth = true };
-        readonly VisualElement _vitals, _weapon, _tips; readonly Slot[] _slots = new Slot[4]; readonly NadeCell[] _nades = new NadeCell[3];
+        readonly VisualElement _vitals, _weapon, _tips, _marks; readonly Slot[] _slots = new Slot[4]; readonly NadeCell[] _nades = new NadeCell[3];
         // mira
         readonly VisualElement _cross, _hit, _scope, _low, _blind, _shock; readonly VisualElement[] _arms = new VisualElement[4]; readonly VisualElement _dot = Kit.Box("cross-dot").Ghost(); readonly Hurt[] _hurt = new Hurt[4]; readonly HitMark _hitMark = new HitMark();
         // avisos
@@ -37,7 +37,7 @@ namespace Deadlock.UI
 
         internal HudView(UiRoot ui)
         {
-            _ui = ui; _low = Kit.Box("edge low").Ghost(); _shock = Kit.Box("edge shock").Ghost(); _blind = Kit.Box("blind").Ghost(); _scope = new ScopeView();
+            _ui = ui; _low = new Vignette("low", new Color(0.42f, 0.03f, 0.02f, 0.9f)); _shock = new Vignette("shock", new Color(0.93f, 0.95f, 0.98f, 0.6f)); _blind = Kit.Box("blind").Ghost(); _scope = new ScopeView();
             _cross = Kit.Box("cross", _dot).Ghost(); for (int i = 0; i < 4; i++) { _arms[i] = Kit.Box(i < 2 ? "arm h" : "arm v").Ghost(); _arms[i].usageHints = UsageHints.DynamicTransform; _cross.Add(_arms[i]); }
             var center = Kit.Box("center").Ghost(); for (int i = 0; i < _hurt.Length; i++) { var a = new HurtArc { usageHints = UsageHints.DynamicTransform }; a.Show(false); _hurt[i].El = a; center.Add(a); }
             _hit = Kit.Box("hitmark", _hitMark).Ghost(); _hit.Show(false); center.With(_cross, _hit);
@@ -52,9 +52,9 @@ namespace Deadlock.UI
             for (int i = 0; i < _kills.Length; i++) { var k = new KillLine { By = Kit.Txt("", "kill-name"), Victim = Kit.Txt("", "kill-name"), How = Kit.Txt("", "kill-how"), Art = Kit.Picture(null, "kill-art"), Head = new Icon("head", "kill-head") }; k.El = Kit.Box("kill", k.By, k.Art, k.How, k.Head, k.Victim).Ghost(); k.El.Show(false); _kills[i] = k; _feed.Add(k.El); }
             for (int i = 0; i < _noteLines.Length; i++) { var n = new NoteLine { Text = Kit.Txt("", "note-text") }; n.El = Kit.Box("note", n.Text).Ghost(); n.El.Show(false); _noteLines[i] = n; _notes.Add(n.El); }
 
-            var marks = BuildWorld(); BuildMatch();
-            _frame.With(Kit.Box("hud-tl", _mapBox).Ghost(), Kit.Box("hud-tc", _score).Ghost(), Kit.Box("hud-tr", _fpsText, _feed).Ghost(), Kit.Box("hud-bl", _purse, _vitals).Ghost(), Kit.Box("hud-br", _weapon).Ghost(), Kit.Box("hud-bc", _notes, _seen).Ghost());
-            El.With(marks, _scope, _low, _shock, center, _frame, _prompt, _act, _banner, _fell, _blind, _end, _swap, _table); BuildBuy(); El.Add(_buy);
+            _marks = BuildWorld(); BuildMatch();
+            _frame.With(Kit.Box("hud-tl", _mapBox).Ghost(), Kit.Box("hud-tc", _score, _hold).Ghost(), Kit.Box("hud-tr", _fpsText, _feed).Ghost(), Kit.Box("hud-bl", _purse, _vitals).Ghost(), Kit.Box("hud-br", _weapon).Ghost(), Kit.Box("hud-bc", _notes, _seen).Ghost());
+            El.With(_marks, _scope, _low, _shock, center, _frame, _prompt, _act, _banner, _fell, _war, _blind, _end, _swap, _table); BuildBuy(); El.Add(_buy);
             El.RegisterCallback<GeometryChangedEvent>(e => { _w = El.layout.width; _h = El.layout.height; }); ui.Keys.Changed += Labels; Labels();
         }
 
@@ -64,7 +64,7 @@ namespace Deadlock.UI
         internal void Covered(bool on) => El.style.visibility = on ? Visibility.Hidden : Visibility.Visible;
         internal void Options(GameSettings s) { _reduce = s.ReduceEffects; _map = s.Minimap; _fps = s.ShowFps; _mapBox.Show(_map); _fpsText.Show(_fps); _blind.EnableInClassList("soft", _reduce); }
         /// <summary>Idioma trocado no meio da partida.</summary>
-        internal void Relabel() { _vitals[1].Q<Label>(null, "vital-name").text = Text.Get("hud.health"); _vitals[2].Q<Label>(null, "vital-name").text = Text.Get("hud.armor"); _gunWas = (WeaponId)(-1); Labels(); RelabelMatch(); RebuildBuy(); }
+        internal void Relabel() { _vitals[1].Q<Label>(null, "vital-name").text = Text.Get("hud.health"); _vitals[2].Q<Label>(null, "vital-name").text = Text.Get("hud.armor"); _gunWas = (WeaponId)(-1); Labels(); RelabelMatch(); RelabelSectors(); RebuildBuy(); }
         void Labels()
         {
             var k = _ui.Keys; _slots[0].Key.text = k.Name("Primary"); _slots[1].Key.text = k.Name("Secondary"); _slots[2].Key.text = k.Name("Knife"); _slots[3].Key.text = k.Name("Grenade"); foreach (var s in _slots) s.Key.Show(!k.UsingPad || s == _slots[2] || s == _slots[3]);
@@ -99,7 +99,7 @@ namespace Deadlock.UI
             if (use) { if (_promptWas != s.Prompt || !ReferenceEquals(_promptLabel, s.PromptLabel)) { _promptWas = s.Prompt; _promptLabel = s.PromptLabel; _promptText.text = s.Prompt switch { PromptKind.Plant => Text.Get("hud.plant"), PromptKind.Defuse => Text.Get("hud.defuse"), _ => s.PromptLabel ?? "" }; } _fTap.Set(_prompt, "tap", s.Prompt == PromptKind.Tap); _promptRail.Value = s.PromptProgress; }
 
             for (int i = 0; i < _hurt.Length; i++) if (_hurt[i].On) { Vector3 d = _hurt[i].From - s.Pos; _hurt[i].El.style.rotate = new Rotate(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg - s.Yaw); }
-            _fDown.Set(_frame, "down", !s.Alive); World(in s); Match(in s); BuyFrame();
+            _fDown.Set(_frame, "down", !s.Alive); World(in s); Match(in s); Sectors(in s); BuyFrame();
         }
         bool _scopeOn = true, _useOn; PromptKind _promptWas; string _promptLabel; Flag _fBlade2;
 

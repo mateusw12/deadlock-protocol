@@ -15,4 +15,4 @@ for l in json.load(open(os.path.join(ROOT, 'tools/_cache/ui-plans.json'))):
             c, s = cos(ry), sin(ry)
             d.polygon([((b[0] - (x + u*c + v*s))*PX*SS, (b[2] - (z - u*s + v*c))*PX*SS) for u, v in ((-sx/2,-sz/2),(sx/2,-sz/2),(sx/2,sz/2),(-sx/2,sz/2))], fill=(46, 120, 255)[step])
     im = im.resize((W//SS, H//SS), Image.LANCZOS); o = Image.new('RGBA', im.size, (255,)*3 + (0,)); o.putalpha(im)
-    o.save(os.path.join(ROOT, 'deadlock/Assets/Deadlock/UI/Dev/Resources/DeadlockUiDemo', f"plan_{l['id']}.png"), optimize=True); print(l['id'], o.size)
+    o.save(os.path.join(ROOT, 'deadlock/Assets/Deadlock/UI/Dev/DeadlockUiDemo', f"plan_{l['id']}.png"), optimize=True); print(l['id'], o.size)

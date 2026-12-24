@@ -32,6 +32,7 @@ namespace Deadlock.UI
         public static string Condition(MatchSetup s)
         {
             if (s.Mode == PlayMode.Bomb || s.Mode == PlayMode.Elimination) return Get("cond.rounds", s.WinRounds);
+            if (s.Mode == PlayMode.Conquest) return Get("cond.points", Num.Fmt(s.Points));
             if (s.Minutes > 0 && s.KillLimit > 0) return Get("cond.both", s.Minutes, s.KillLimit);
             return s.KillLimit > 0 ? Get("cond.kills", s.KillLimit) : Get("cond.minutes", s.Minutes);
         }
@@ -64,6 +65,7 @@ namespace Deadlock.UI
         public static string Round(int n) => Keep(10, n, 0);
         public static string Dec(float v, int places) => v.ToString(places == 1 ? "0.0" : "0.00", Culture);
         public static string Missing(int n) => Keep(11, n, 0);
+        public static string Versus(int a, int b) => Keep(12, a, b);
         public static void Clear() => Cache.Clear();
 
         static string Keep(int kind, int a, int b)
@@ -83,6 +85,7 @@ namespace Deadlock.UI
                 case 8: s = (a / 10f).ToString("0.0", Culture) + " s"; break;
                 case 9: s = "/ " + a; break;
                 case 10: s = Text.Get("hud.round", a); break;
+                case 12: s = Text.Get("sector.count", a, b); break;
                 default: s = Text.Get("shop.missing", a.ToString("N0", Culture)); break;
             }
             return Cache[k] = s;

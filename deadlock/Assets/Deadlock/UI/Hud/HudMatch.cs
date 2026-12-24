@@ -19,7 +19,7 @@ namespace Deadlock.UI
         {
             VisualElement Pips(VisualElement[] to, string cls) { var b = Kit.Box("pips " + cls).Ghost(); for (int i = 0; i < to.Length; i++) { to[i] = Kit.Box("pip").Ghost(); b.Add(to[i]); } return b; }
             _pipBoxA = Pips(_pipsA, "left"); _pipBoxB = Pips(_pipsB, "right"); _timeIcon = new Icon("bomb", "vs-bomb"); _boxA = Kit.Box("vs-side left", Kit.Box("vs-words", _nameA, _pipBoxA), _nA).Ghost(); _boxB = Kit.Box("vs-side right", _nB, Kit.Box("vs-words", _nameB, _pipBoxB)).Ghost();
-            _score = Kit.Box("versus", new Shade("score-shade", 0.5f, 0, 0.85f), Kit.Box("vs-line", _boxA, Kit.Box("vs-mid", Kit.Box("vs-clock", _timeIcon, _time)), _boxB), _round, _risk).Ghost();
+            _score = Kit.Box("versus", new Shade("score-shade", 0.5f, 0, 0.85f), Kit.Box("vs-line", _boxA, Kit.Box("vs-mid", Kit.Box("vs-clock", _timeIcon, _time)), _boxB), _sectorBar, _round, _risk).Ghost();
             _carry = Kit.Box("chip hot", new Icon("bomb"), _carryText); _kit = Kit.Box("chip", new Icon("defuse"), _kitText); _shopKey = Kit.Box("keyhint", _purseKey, _shopText); _purseMoney = Kit.Box("money big", new Icon("money"), _cash, _earned); _purse = Kit.Box("purse", Kit.Box("chips", _carry, _kit), Kit.Box("purse-line", _purseMoney, _shopKey)).Ghost(); _earned.Show(false);
             _actFuse = Kit.Box("act-row", _fuseName, _fuseRail, _fuseTime); _act = Kit.Box("act", _actTitle, Kit.Box("act-row", _actName, _actRail, _actTime), _actFuse, _actLate).Ghost();
             _seenCarry = Kit.Box("chip hot", new Icon("bomb"), _seenCarryText); _seen = Kit.Box("seen", Kit.Box("seen-top", Kit.Box("seen-who", _seenWord, _seenName), Kit.Box("seen-stat", new Icon("health"), _seenHp), Kit.Box("seen-stat", new Icon("armor"), _seenAr), _seenGun, _seenCarry), Kit.Box("keyhint", _seenKey, _seenHint)).Ghost();
@@ -27,15 +27,15 @@ namespace Deadlock.UI
         }
         void RelabelMatch()
         {
-            _risk.text = Text.Get("hud.fire"); _carryText.text = Text.Get("hud.carry"); _kitText.text = Text.Get("hud.kit"); _seenCarryText.text = Text.Get("hud.carries"); _seenHint.text = Text.Get("hud.nextMate"); _seenWord.text = Text.Get("hud.watching"); _fellTitle.text = Text.Get("hud.fell"); _shopText.text = Text.Get("hud.shop"); _fuseName.text = Text.Get("hud.actFuse"); _actLate.text = Text.Get("hud.late");
+            _risk.text = Text.Get("hud.fire"); _carryText.text = Text.Get("hud.carry"); _kitText.text = Text.Get("hud.kit"); _seenCarryText.text = Text.Get("hud.carries"); _seenHint.text = Text.Get("hud.nextMate"); _seenWord.text = Text.Get("hud.watching"); _fellTitle.text = Kit.Caps(Text.Get("hud.fell")); _shopText.text = Text.Get("hud.shop"); _fuseName.text = Text.Get("hud.actFuse"); _actLate.text = Text.Get("hud.late");
             _squad = (SquadId)(-1); _actKind = PromptKind.None; _killerWas = null;
         }
         static void Colour(VisualElement e, SquadId q) { e.EnableInClassList("police", q == SquadId.Police); e.EnableInClassList("rust", q == SquadId.Rust); }
 
         void Match(in HudState s)
         {
-            bool bomb = s.Mode == PlayMode.Bomb, rounds = bomb || s.Mode == PlayMode.Elimination, solo = s.Mode == PlayMode.FreeForAll;
-            if (_modeWas != s.Mode) { _modeWas = s.Mode; _fBomb.Set(_score, "bomb", bomb); _fSolo.Set(_score, "solo", solo); _shopKey.Show(!rounds); _squad = (SquadId)(-1); _limit = -1; _placeWas = -1; _leaderWas = null; }
+            bool bomb = s.Mode == PlayMode.Bomb, rounds = bomb || s.Mode == PlayMode.Elimination, solo = s.Mode == PlayMode.FreeForAll, war = s.Mode == PlayMode.Conquest; int limit = war ? s.GoalPoints : s.KillLimit;
+            if (_modeWas != s.Mode) { _modeWas = s.Mode; _fBomb.Set(_score, "bomb", bomb); _fSolo.Set(_score, "solo", solo); _fWar.Set(_score, "conquest", war); _shopKey.Show(!rounds); _squad = (SquadId)(-1); _limit = -1; _placeWas = -1; _leaderWas = null; }
             if (_squad != s.Squad) { _squad = s.Squad; var o = Look.Other(s.Squad); if (!solo) { _nameA.text = Text.Name(s.Squad); _nameB.text = Text.Name(o); Colour(_boxA, s.Squad); Colour(_boxB, o); } Colour(_mapBox, s.Squad); foreach (var m in _mates) Colour(m.El, s.Squad); }
             if (solo)
             {
@@ -44,9 +44,9 @@ namespace Deadlock.UI
             }
             // Embaixo do relógio: a rodada, ou a colocação e o limite de abates.
             if (rounds) _round.Set(Num.Round(s.Round));
-            else if (_limit != s.KillLimit || _placeWas != s.Place)
+            else if (_limit != limit || _placeWas != s.Place)
             {
-                _limit = s.KillLimit; _placeWas = s.Place; string goal = s.KillLimit > 0 ? Text.Get("cond.kills", s.KillLimit) : null;
+                _limit = limit; _placeWas = s.Place; string goal = limit > 0 ? war ? Text.Get("cond.points", Num.Fmt(limit)) : Text.Get("cond.kills", limit) : null;
                 _round.text = !solo ? goal ?? "" : goal == null ? Text.Get("hud.place", s.Place, s.People) : Text.Get("hud.place", s.Place, s.People) + ", " + goal;
                 _round.Show(_round.text.Length > 0);
             }
@@ -82,19 +82,21 @@ namespace Deadlock.UI
             // quem assiste
             bool seen = s.WatchName != null && !_ending; if (_seenOn != seen) { _seenOn = seen; _seen.Show(seen); }
             if (seen) { _seenName.Set(s.WatchName); _seenHp.Set(Num.Int(Mathf.CeilToInt(s.WatchHealth))); _seenAr.Set(Num.Int(Mathf.CeilToInt(s.WatchArmor))); if (_seenGunWas != s.WatchWeapon) { _seenGunWas = s.WatchWeapon; _seenGun.text = Look.WeaponName(s.WatchWeapon); } _fSeenCarry.Set(_seenCarry, "gone", !s.WatchCarries); }
-            bool fell = !s.Alive && !_ending && !_tableOn && s.Phase != Phase.Over; if (_fellOn != fell) { _fellOn = fell; _fell.Show(fell); _killerWas = null; }
+            bool fell = !s.Alive && !war && !_ending && !_tableOn && s.Phase != Phase.Over; if (_fellOn != fell) { _fellOn = fell; _fell.Show(fell); _killerWas = null; }
             if (fell)
             {
                 if (rounds) { _fellBy.Set(Text.Get("hud.fell.round")); _fellIn.Set(""); }
                 else { string who = s.KillerName ?? ""; if (!ReferenceEquals(_killerWas, who)) { _killerWas = who; _fellBy.text = s.KillerName == null ? Text.Get("hud.fell.self") : Text.Get(s.KillerMate ? "hud.fell.mate" : "hud.fell.by", s.KillerName, Text.Name(s.KillerCause)); } int left = Mathf.Max(1, Mathf.CeilToInt(s.RespawnIn)); if (left != _backWas) { _backWas = left; _fellIn.text = Text.Get("hud.fell.in", Num.Secs(left)); } }
             }
-            if (_tableOn != s.ShowScores) { _tableOn = s.ShowScores; _table.Show(_tableOn && _table.childCount > 0); _cross.Show(!_tableOn); _fEnd.Set(_frame, "between", _tableOn || _ending); }
+            if (_tableOn != s.ShowScores) { _tableOn = s.ShowScores; _table.Show(_tableOn && _table.childCount > 0); _cross.Show(!_tableOn); Between(_tableOn || _ending); }
         }
-        int _backWas = -1, _waitWas = -1, _limit = -1, _placeWas = -1; bool _over, _timedOn = true; string _leaderWas; SquadId _leaderSquad; Flag _fSolo;
+        int _backWas = -1, _waitWas = -1, _limit = -1, _placeWas = -1; bool _over, _timedOn = true; string _leaderWas; SquadId _leaderSquad; Flag _fSolo, _fWar;
+        /// <summary>Placar, fim de rodada e troca de lado: o resto do HUD sai de trás.</summary>
+        void Between(bool on) { _fEnd.Set(_frame, "between", on); _marks.Show(!on); }
         string NextIn(int left) { _waitWas = left; return _over ? Text.Get("round.over") : Text.Get("round.next", Mathf.Max(1, left)); }
 
         /// <summary>Conteúdo do placar do Tab. Chame quando algum número mudar; HudState.ShowScores mostra e esconde.</summary>
-        public void SetScores(ScoresVm s) { _table.Clear(); _table.EnableInClassList("solo", s.Mode == PlayMode.FreeForAll); _table.Add(Kit.Box("scores-box", Board.Table(s), s.Rounds == null ? null : Board.Trail(s, true))); }
+        public void SetScores(ScoresVm s) { _table.Clear(); _table.EnableInClassList("solo", s.Mode == PlayMode.FreeForAll); _table.Add(Kit.Box("scores-box", Kit.Txt(Kit.Caps(Text.Name(s.Mode)), "load-mode"), Board.Table(s), s.Rounds == null ? null : Board.Trail(s, true))); }
         void ShowScores(bool on) { _tableOn = on; _table.Show(on && _table.childCount > 0); _cross.Show(!on); }
 
         /// <summary>Resultado da rodada. Some com HideRound ou na troca de lado.</summary>
@@ -102,18 +104,20 @@ namespace Deadlock.UI
         {
             bool elim = v.Mode == PlayMode.Elimination; string why = v.Draw ? Text.Get("round.draw") : elim && v.Reason == EndReason.Time ? Text.Get(v.Won ? "round.more" : "round.fewer") : v.Reason switch { EndReason.Defuse => Text.Get("round.defuse", v.Hero, v.Site), EndReason.Explosion => Text.Get("round.explosion", v.Site), EndReason.Time => Text.Get("round.time"), _ => Text.Get(v.Won ? "round.wiped" : "round.wipedOurs") }; _over = v.Over; _waitWas = -1; _endWait = Kit.Txt("", "round-wait");
             var gains = Kit.Box("gains"); foreach (var g in v.Gains) gains.Add(Kit.Box("fact", Kit.Txt(Text.Get("gain." + g.Key) + (g.Times > 1 ? " (" + g.Times + ")" : ""), "fact-name"), Kit.Txt(Num.Plus(g.Total), "fact-value cash"))); gains.Add(Kit.Box("fact sum", Kit.Txt(Text.Get(v.MoneyMax ? "buy.max" : "buy.money"), "fact-name"), Kit.Money(v.Money)));
-            _end.Clear(); _end.Add(Kit.Box("round-box " + (v.Draw ? "draw" : v.Won ? "win" : "lose"), Kit.Box("round-top", Kit.Box("round-words", Kit.Txt(Text.Get(v.Draw ? "round.tied" : v.Won ? "round.won" : "round.lost"), "verdict"), Kit.Txt(why, "body")), Kit.Box("grow"), Board.Score(v.Scores)), Kit.Box("round-mid", Kit.Box("round-trail", Board.Trail(v.Scores, true)), gains), _endWait)); _end.Show(true); _swap.Show(false); _ending = true; _fEnd.Set(_frame, "between", true); UiRoot.Play(v.Won && !v.Draw ? UiCue.RoundWon : UiCue.RoundLost);
+            _end.Clear(); var top = v.Won ? v.Scores.Squad : Look.Other(v.Scores.Squad);
+            _end.Add(Kit.Box("round-band " + (v.Draw ? "draw" : Board.Cls(top)), Kit.Box("round-top", v.Draw ? null : Kit.Box("round-face", Kit.Picture(Look.Team(_ui.Host, top), "round-art")), Kit.Box("round-words", Kit.Txt(Kit.Caps(Text.Get(v.Draw ? "round.tied" : v.Won ? "round.won" : "round.lost")), "round-title"), Kit.Txt(why, "body lead")), Kit.Box("grow"), Board.Score(v.Scores))));
+            _end.Add(Kit.Box("round-low", Kit.Box("round-trail", Board.Trail(v.Scores, true)), gains)); _end.Add(_endWait); _end.Show(true); _swap.Show(false); _ending = true; Between(true); UiRoot.Play(v.Won && !v.Draw ? UiCue.RoundWon : UiCue.RoundLost);
         }
         public void SideSwap(SideSwapVm v)
         {
             var s = v.Scores; var now = v.Attacking ? SquadId.Rust : SquadId.Police; VisualElement Line(string icon, string text) => Kit.Box("swap-line", new Icon(icon), Kit.Txt(text, "body")); var money = Line("money", Text.Get("swap.money", Num.Fmt(v.StartMoney))); _swap.Clear(); _end.Show(false); _endWait = null;
-            _swap.Add(v.Decisive ? Kit.Box("swap-box", new Icon("swap", "swap-icon"), Kit.Txt(Text.Get("swap.decisive"), "swap-title"), Kit.Txt(Text.Get("swap.decisive.sub"), "body lead"), Board.Score(s), Kit.Box("swap-lines", Line("time", Text.Get("swap.draw")), money))
-                : Kit.Box("swap-box " + (now == SquadId.Police ? "police" : "rust"), Kit.Picture(_ui.Host.TeamPhoto(now), "swap-team"), Kit.Txt(Text.Get(v.Attacking ? "swap.attack" : "swap.defend"), "swap-title"), Kit.Txt(Text.Get("swap.wear", Text.Name(now)), "body lead"), Board.Score(s), Kit.Txt(Text.Get("swap.keep", v.WinRounds - s.Ours), "body"),
+            _swap.Add(v.Decisive ? Kit.Box("swap-box", new Icon("swap", "swap-icon"), Kit.Txt(Kit.Caps(Text.Get("swap.decisive")), "swap-title"), Kit.Txt(Text.Get("swap.decisive.sub"), "body lead"), Board.Score(s), Kit.Box("swap-lines", Line("time", Text.Get("swap.draw")), money))
+                : Kit.Box("swap-box " + (now == SquadId.Police ? "police" : "rust"), Kit.Box("swap-frame", Kit.Picture(Look.Team(_ui.Host, now), "swap-team")), Kit.Txt(Kit.Caps(Text.Get(v.Attacking ? "swap.attack" : "swap.defend")), "swap-title"), Kit.Txt(Text.Get("swap.wear", Text.Name(now)), "body lead"), Board.Score(s), Kit.Txt(Text.Get("swap.keep", v.WinRounds - s.Ours), "body"),
                     v.Mode == PlayMode.Elimination ? Kit.Box("swap-lines", Line("elimination", Text.Get("swap.e1")), money)
                         : Kit.Box("swap-lines", v.Attacking ? Line("bomb", Text.Get("swap.a1")) : Line("elimination", Text.Get("swap.d1")), v.Attacking ? Line("time", Text.Get("swap.a2", v.FuseTime)) : Line("defuse", Text.Get("swap.d2", v.DefuseTime, v.KitTime)), money)));
-            _swap.Show(true); _ending = true; _fEnd.Set(_frame, "between", true);
+            _swap.Show(true); _ending = true; Between(true);
         }
         /// <summary>Rodada nova: tira o resultado e a troca de lado.</summary>
-        public void HideRound() { _end.Show(false); _swap.Show(false); _ending = false; _endWait = null; _fEnd.Set(_frame, "between", _tableOn); }
+        public void HideRound() { _end.Show(false); _swap.Show(false); _ending = false; _endWait = null; Between(_tableOn); }
     }
 }

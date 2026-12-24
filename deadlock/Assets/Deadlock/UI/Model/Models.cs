@@ -41,11 +41,14 @@ namespace Deadlock.UI
     {
         public PlayMode Mode; /// <summary>Falso aparece como "em breve".</summary>
         public bool Available = true;
-        public int[] PerTeam, Players, Minutes, KillLimits, WinRounds, RoundTimes, StartMoney;
+        public int[] PerTeam, Players, Minutes, KillLimits, WinRounds, RoundTimes, StartMoney, /// <summary>Conquista: pontos para vencer.</summary>
+            Points;
     }
     public sealed class SetupVm
     {
         public IReadOnlyList<ModeVm> Modes = Array.Empty<ModeVm>(); public IReadOnlyList<LevelVm> Levels = Array.Empty<LevelVm>();
+        /// <summary>Partida em rede pronta para uso. Falso: "Rede local" aparece no menu desativada, com "em breve".</summary>
+        public bool Lan;
         public ModeVm Of(PlayMode m) { foreach (var v in Modes) if (v.Mode == m) return v; return null; }
     }
     /// <summary>Uma partida montada. Cada modo usa só os campos das listas do seu ModeVm; Squad vale em Equipes e Side na Bomba e na Eliminação.</summary>
@@ -55,6 +58,8 @@ namespace Deadlock.UI
         public int PerTeam = 5, Rivals = 5, Players = 8, Minutes = 5, KillLimit, WinRounds = 7, RoundTime = 105, StartMoney = 800;
         /// <summary>Um dos LevelVm.Weathers do mapa, ou Dynamic.</summary>
         public MatchWeather Weather;
+        /// <summary>Conquista: pontos para vencer.</summary>
+        public int Points = 500;
         public MatchSetup Clone() => (MatchSetup)MemberwiseClone();
     }
 

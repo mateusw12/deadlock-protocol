@@ -9,13 +9,14 @@ namespace Deadlock.UI
     /// <summary>Placar (dois times ou classificação) e linha das rodadas. Usado no Tab, no fim de rodada e no resultado.</summary>
     static class Board
     {
-        static string Cls(SquadId q) => q == SquadId.Police ? "police" : "rust";
+        public static string Cls(SquadId q) => q == SquadId.Police ? "police" : "rust";
+        /// <summary>Time com retrato, nome e placar; embaixo, as pessoas.</summary>
         static VisualElement Side(ScoresVm s, bool ours)
         {
-            var squad = ours ? s.Squad : Look.Other(s.Squad); bool money = s.Live && ours && s.Rounds != null; string name = Text.Name(squad);
-            var t = Kit.Box("board " + Cls(squad), Kit.Box("board-head", Kit.Txt(ours ? Text.Get("score.yours", name) : name, "board-team"), Kit.Box("grow"), Kit.Txt(Num.Int(ours ? s.Ours : s.Theirs), "board-score")),
+            var squad = ours ? s.Squad : Look.Other(s.Squad); bool money = s.Live && ours && s.Rounds != null; var rows = ours ? s.OursRows : s.TheirsRows;
+            var t = Kit.Box("board " + Cls(squad) + (rows.Count > 10 ? " tight" : ""), Kit.Box("board-head", Kit.Box("board-frame", Kit.Picture(Look.Team(UiRoot.I.Host, squad), "board-art")), Kit.Box("board-names", Kit.Txt(Kit.Caps(Text.Name(squad)), "board-team"), Kit.Txt(Text.Get(ours ? "score.ours" : "score.theirs"), "board-own")), Kit.Box("grow"), Kit.Txt(Num.Int(ours ? s.Ours : s.Theirs), "board-score")),
                 Kit.Box("board-row board-cols", Kit.Txt(Text.Get("score.name"), "c-name"), money ? Kit.Txt(Text.Get("score.money"), "c-n wide") : null, Kit.Txt(Text.Get("score.kills"), "c-n"), Kit.Txt(Text.Get("score.deaths"), "c-n")));
-            foreach (var r in ours ? s.OursRows : s.TheirsRows)
+            foreach (var r in rows)
                 t.Add(Kit.Box("board-row" + (r.Me ? " me" : "") + (s.Live && !r.Alive ? " out" : ""), Kit.Box("c-name", Kit.Txt(r.Name), r.Bomb && ours && s.Mode == PlayMode.Bomb ? new Icon("bomb", "row-icon") : null, s.Live && !r.Alive ? Kit.Txt(Text.Get("score.down"), "row-out") : null), money ? Kit.Txt(Num.Fmt(r.Money), "c-n wide cash") : null, Kit.Txt(Num.Int(r.Kills), "c-n"), Kit.Txt(Num.Int(r.Deaths), "c-n")));
             return t;
         }
@@ -62,21 +63,22 @@ namespace Deadlock.UI
         public static VisualElement Score(ScoresVm s, string cls = null) => Kit.Box("big-score " + cls, Kit.Txt(Num.Int(s.Ours), Cls(s.Squad)), Kit.Box("big-score-bar"), Kit.Txt(Num.Int(s.Theirs), Cls(Look.Other(s.Squad)))).Ghost();
     }
 
+    /// <summary>Carregamento: a foto do mapa cheia, o nome e a missão embaixo, a planta à direita e a barra na borda da tela.</summary>
     sealed class LoadingScreen : Screen
     {
-        readonly Rail _rail = new Rail("load-rail"); readonly Label _what = Kit.Txt(Text.Get("load.map"), "load-what"), _pct = Kit.Txt("0%", "load-pct"); readonly Button _go; readonly bool _auto; bool _ready;
+        readonly Rail _rail = new Rail("load-rail") { Smooth = true }; readonly Label _what = Kit.Txt(Text.Get("load.map"), "load-what"), _pct = Kit.Txt("0%", "load-pct"); readonly Button _go; readonly bool _auto; bool _ready;
         public LoadingScreen(LoadingVm v)
         {
-            var l = v.Level; var m = v.Match; _auto = v.AutoStart; var k = Ui.Keys; var brief = Kit.Box("load-brief"); bool rounds = m.Mode == PlayMode.Bomb || m.Mode == PlayMode.Elimination, solo = m.Mode == PlayMode.FreeForAll;
+            var l = v.Level; var m = v.Match; _auto = v.AutoStart; var k = Ui.Keys; bool rounds = m.Mode == PlayMode.Bomb || m.Mode == PlayMode.Elimination, solo = m.Mode == PlayMode.FreeForAll;
             SquadId squad = rounds ? (m.Side == Side.Attack ? SquadId.Rust : SquadId.Police) : m.Squad;
-            brief.Add(Kit.Txt(Text.Name(m.Mode) + ", " + Text.Sizes(m).ToLowerInvariant() + ", " + Text.Condition(m), "h3"));
-            if (!solo) brief.Add(Kit.Box("versus-line", Kit.Txt(Text.Name(squad), "versus-name " + (squad == SquadId.Police ? "police" : "rust")), new Icon("elimination", "versus-icon"), Kit.Txt(Text.Name(Look.Other(squad)), "versus-name " + (squad == SquadId.Police ? "rust" : "police"))));
-            if (m.Mode == PlayMode.Bomb) { brief.Add(Kit.Txt(m.Side == Side.Attack ? Text.Get("load.bomb.attack") : Text.Get("load.bomb.defense", v.DefuseTime, v.KitTime), "body lead")); brief.Add(Kit.Txt(Text.Get("load.bomb.rule", m.WinRounds, v.SwapAfter), "body")); }
-            else brief.Add(Kit.Txt(Text.Get("setup.rule." + m.Mode), "body lead"));
+            VisualElement Team(SquadId q, string note) => Kit.Box("load-team " + Board.Cls(q), Kit.Box("board-frame", Kit.Picture(Look.Team(Host, q), "board-art")), Kit.Box("board-names", Kit.Txt(Kit.Caps(Text.Name(q)), "board-team"), Kit.Txt(note, "board-own")));
+            var teams = solo ? null : Kit.Box("load-teams", Team(squad, Text.Get("score.ours")), Team(Look.Other(squad), Text.Get("score.theirs"))).Ghost();
+            var brief = Kit.Box("load-brief", Kit.Txt(m.Mode == PlayMode.Bomb ? m.Side == Side.Attack ? Text.Get("load.bomb.attack") : Text.Get("load.bomb.defense", v.DefuseTime, v.KitTime) : Text.Get("setup.rule." + m.Mode), "body lead"), m.Mode == PlayMode.Bomb ? Kit.Txt(Text.Get("load.bomb.rule", m.WinRounds, v.SwapAfter), "body") : null).Ghost();
             var keys = Kit.Box("load-keys", Kit.KeyCap(k.MoveName(), Text.Get("do.move")), Kit.KeyCap(k.Name("Sprint"), Text.Get("do.sprint")), Kit.KeyCap(k.Name(k.UsingPad ? "CrouchToggle" : "Crouch"), Text.Get("do.crouch")), Kit.KeyCap(k.Name("Jump"), Text.Get("do.jump")), Kit.KeyCap(k.Name("Reload"), Text.Get("do.reload")), Kit.KeyCap(k.Name("Grenade"), Text.Get("do.grenade")), Kit.KeyCap(k.Name("Quick"), Text.Get("do.quick")), Kit.KeyCap(k.Name("Last"), Text.Get("do.last")),
-                m.Mode == PlayMode.Bomb ? Kit.KeyCap(k.Name("Interact"), Text.Get("do.plant")) : null, Kit.KeyCap(k.Name("Buy"), Text.Get("do.buy")), Kit.KeyCap(k.Name("Scores"), Text.Get("do.scores")), Kit.KeyCap(k.Name("Pause"), Text.Get("do.pause")));
-            _go = Kit.Btn(Text.Get("load.start"), Go, "primary"); _go.SetEnabled(false); First = _go;
-            El = Kit.Box("loading", Kit.Backdrop(Host.Photo(l.Id)), Kit.Box("load-body", Kit.Box("load-main", Kit.Box("grow"), Kit.Sign(l, "huge"), brief, keys), new PlanView("load-plan").Set(Host.Plan(l.Id), m.Mode == PlayMode.Bomb)), Kit.Box("load-foot", _rail, Kit.Box("load-line", _pct, _what, Kit.Box("grow"), _go)));
+                m.Mode == PlayMode.Bomb ? Kit.KeyCap(k.Name("Interact"), Text.Get("do.plant")) : null, Kit.KeyCap(k.Name("Buy"), Text.Get("do.buy")), Kit.KeyCap(k.Name("Scores"), Text.Get("do.scores")), Kit.KeyCap(k.Name("Pause"), Text.Get("do.pause"))).Ghost();
+            _go = Kit.Btn(Kit.Caps(Text.Get("load.start")), Go, "go"); _go.SetEnabled(false); First = _go;
+            El = Kit.Box("loading", Kit.Picture(Look.Shot(Host, l.Id), "setup-photo"), new Veil("setup-left-veil", false, 0.86f, 0.5f), new Veil("setup-bottom-veil", true, 0.95f, 0.66f), Kit.Box("load-map", new Shade("plan-shade", 0.5f, 0.5f, 0.85f), new PlanView("load-plan").Set(Host.Plan(l.Id), m.Mode == PlayMode.Bomb)).Ghost(),
+                Kit.Box("load-body", Kit.Box("load-words", Kit.Txt(Kit.Caps(Text.Name(m.Mode)), "load-mode"), Kit.Txt(Kit.Caps(Text.LevelName(l)), "load-name"), Kit.Txt(Text.LevelPlace(l) + ".  " + Text.Sizes(m) + ", " + Text.Condition(m), "body lead"), teams, brief).Ghost(), keys, Kit.Box("load-line", _pct, _what, Kit.Box("grow"), _go)), _rail);
         }
         void Go() { Ui.ShowGame(); Host.Resume(); }
         public void Progress(float k, string what) { _rail.Value = k; _pct.Set(Num.Pct(k)); if (what != null) _what.text = what; }
@@ -84,47 +86,57 @@ namespace Deadlock.UI
         public override bool Back() { if (!_ready) return false; Host.LeaveGame(); Ui.ShowMenu(); return true; }
     }
 
+    /// <summary>Pausa: a partida parada ao fundo, sem o HUD, lista na borda esquerda como no menu e a planta à direita.</summary>
     sealed class PauseScreen : Screen
     {
         public PauseScreen(PauseVm v)
         {
-            Overlay = true; bool rounds = v.Mode == PlayMode.Bomb || v.Mode == PlayMode.Elimination, solo = v.Mode == PlayMode.FreeForAll;
+            bool rounds = v.Mode == PlayMode.Bomb || v.Mode == PlayMode.Elimination, solo = v.Mode == PlayMode.FreeForAll;
             string line = v.Net ? Text.Get("pause.net") : rounds ? Text.Get("pause.round", v.Round, v.WinRounds) : solo ? Text.Get("pause.place", v.Place, v.People) : null;
             if (!v.Net && !rounds && v.Timed) line = (line == null ? "" : line + ". ") + Text.Get("pause.left", Num.Clock(v.SecondsLeft));
-            Button Item(string key, Action run) => Kit.Press(run, "item", Kit.Box("node"), Kit.Txt(Text.Get(key), "item-name")); First = Item("pause.resume", Resume);
+            First = Kit.Item(Text.Get("pause.resume"), Resume);
             VisualElement Side(string cls, string name, int n) => Kit.Box("pause-side " + cls, Kit.Txt(Num.Int(n), "pause-n"), Kit.Txt(name, "pause-team"));
-            string Cls(SquadId q) => q == SquadId.Police ? "police" : "rust";
-            var score = solo ? Kit.Box("pause-score", Side("mine", Text.Get("score.you"), v.Ours), Side("", Text.Get("score.leader"), v.Theirs)) : Kit.Box("pause-score", Side(Cls(v.Squad), Text.Name(v.Squad), v.Ours), Side(Cls(Look.Other(v.Squad)), Text.Name(Look.Other(v.Squad)), v.Theirs));
-            El = Kit.Box("pause", Kit.Box("pause-box", Kit.Sign(v.Level, "wide-sign"), line == null ? null : Kit.Txt(line, "body"), score, Kit.Box("menu-list", new Rail("menu-rail", 0, true), First, Item("menu.settings", () => Ui.OpenSettings()),
-                v.Net ? null : Item("pause.restart", () => Ui.Confirm(Text.Get("pause.restart.title"), Text.Get("pause.restart.text"), Text.Get("pause.restart"), Host.Restart)),
-                Item(v.Net ? "lan.leave" : "pause.menu", () => Ui.Confirm(Text.Get("pause.menu.title"), Text.Get("pause.menu.text"), Text.Get(v.Net ? "lan.leave" : "pause.menu"), () => { if (v.Net) Host.LeaveRoom(); Host.LeaveGame(); Ui.ShowMenu(); })))), new PlanView("pause-plan").Set(Host.Plan(v.Level.Id), v.Mode == PlayMode.Bomb));
+            var score = solo ? Kit.Box("pause-score", Side("mine", Text.Get("score.you"), v.Ours), Side("", Text.Get("score.leader"), v.Theirs)) : Kit.Box("pause-score", Side(Board.Cls(v.Squad), Text.Name(v.Squad), v.Ours), Side(Board.Cls(Look.Other(v.Squad)), Text.Name(Look.Other(v.Squad)), v.Theirs));
+            El = Kit.Box("pause", new Veil("pause-veil", false, 0.95f, 0.8f), Kit.Box("pause-map", new Shade("plan-shade", 0.5f, 0.5f, 0.9f), new PlanView("pause-plan").Set(Host.Plan(v.Level.Id), v.Mode == PlayMode.Bomb)).Ghost(),
+                Kit.Box("pause-words", Kit.Txt(Kit.Caps(Text.Name(v.Mode)), "load-mode"), Kit.Txt(Kit.Caps(Text.LevelName(v.Level)), "stage-name"), line == null ? null : Kit.Txt(line, "body lead"), score).Ghost(),
+                Kit.Box("menu-list", First, Kit.Item(Text.Get("menu.settings"), () => Ui.OpenSettings()),
+                    v.Net ? null : Kit.Item(Text.Get("pause.restart"), () => Ui.Confirm(Text.Get("pause.restart.title"), Text.Get("pause.restart.text"), Text.Get("pause.restart"), Host.Restart)),
+                    Kit.Item(Text.Get(v.Net ? "lan.leave" : "pause.menu"), () => Ui.Confirm(Text.Get("pause.menu.title"), Text.Get("pause.menu.text"), Text.Get(v.Net ? "lan.leave" : "pause.menu"), () => { if (v.Net) Host.LeaveRoom(); Host.LeaveGame(); Ui.ShowMenu(); }))),
+                new Hints(("Enter", "A", "hint.select"), ("Esc", "B", "pause.resume")));
         }
         void Resume() { Ui.ShowGame(); Host.Resume(); }
         public override bool Back() { Resume(); return true; }
     }
 
-    sealed class MatchEndScreen : Screen
+    /// <summary>Fim de partida: resultado e ações na coluna da esquerda, placar à direita, sobre a foto do mapa.</summary>
+    abstract class ResultScreen : Screen
     {
-        public MatchEndScreen(MatchEndVm v)
+        protected void Lay(LevelVm level, ScoresVm s, int outcome, string who, string line, VisualElement facts)
         {
-            var s = v.Scores; bool solo = s.Mode == PlayMode.FreeForAll; First = Kit.Btn(Text.Get("end.again"), Host.Restart, "primary");
-            var w = v.Outcome > 0 ? s.Squad : Look.Other(s.Squad);
-            string verdict = v.Outcome == 0 ? Text.Get("end.draw") : !solo ? Text.Get(w == SquadId.Police ? "squad.police.win" : "squad.rust.win") : v.Outcome > 0 ? Text.Get("end.ffa.win") : Text.Get("end.ffa.lose", s.OursRows.Count > 0 ? s.OursRows[0].Name : "");
-            El = Kit.Box("end", Kit.Backdrop(Host.Photo(v.Level.Id)), Kit.Box("sheet broad " + (v.Outcome >= 0 ? "win" : "lose"), Kit.Box("end-top", Kit.Box("end-words", Kit.Txt(verdict, "verdict"), Kit.Txt(Text.Name(s.Mode) + ", " + Text.LevelName(v.Level) + ". " + Text.Get("end.place", v.Place, v.People, Num.Pct(v.Accuracy)), "body")), Kit.Box("grow"), solo ? null : Board.Score(s)),
-                Board.Table(s), Kit.Box("grow"), Kit.Box("actions", First, Kit.Btn(Text.Get("end.change"), () => { Host.LeaveGame(); Ui.ShowSetup(s.Mode); }), Kit.Btn(Text.Get("end.menu"), () => Back()))));
+            bool solo = s.Mode == PlayMode.FreeForAll; First = Kit.Item(Text.Get("end.again"), Host.Restart);
+            El = Kit.Box("end " + (outcome > 0 ? "win" : outcome < 0 ? "lose" : "draw"), Kit.Wall(Look.Shot(Host, level.Id)), new Veil("pause-veil", false, 0.9f, 0.6f),
+                Kit.Box("end-words", Kit.Txt(Kit.Caps(Text.Get(outcome > 0 ? "end.victory" : outcome < 0 ? "end.defeat" : "end.draw")), "end-verdict"), who == null ? null : Kit.Txt(who, "end-who"), Kit.Txt(Text.Name(s.Mode) + ", " + Text.LevelName(level) + ".", "body"), Kit.Txt(line, "body"), facts).Ghost(),
+                Kit.Box("menu-list", First, Kit.Item(Text.Get("end.change"), () => { Host.LeaveGame(); Ui.ShowSetup(s.Mode); }), Kit.Item(Text.Get("end.menu"), () => Back())),
+                Kit.Box("end-main", Board.Table(s), s.Rounds == null ? null : Board.Trail(s, true)).Ghost(), new Hints(("Enter", "A", "hint.select")));
         }
         public override bool Back() { Host.LeaveGame(); Ui.ShowMenu(); return true; }
     }
-
-    sealed class RoundsEndScreen : Screen
+    sealed class MatchEndScreen : ResultScreen
+    {
+        public MatchEndScreen(MatchEndVm v)
+        {
+            var s = v.Scores; bool solo = s.Mode == PlayMode.FreeForAll; var w = v.Outcome > 0 ? s.Squad : Look.Other(s.Squad);
+            string who = v.Outcome == 0 ? null : !solo ? Text.Get(w == SquadId.Police ? "squad.police.win" : "squad.rust.win") : v.Outcome > 0 ? null : Text.Get("end.ffa.lose", s.OursRows.Count > 0 ? s.OursRows[0].Name : "");
+            Lay(v.Level, s, v.Outcome, who, Text.Get("end.place", v.Place, v.People, Num.Pct(v.Accuracy)), null);
+        }
+    }
+    sealed class RoundsEndScreen : ResultScreen
     {
         public RoundsEndScreen(RoundsEndVm v)
         {
-            First = Kit.Btn(Text.Get("end.again"), Host.Restart, "primary"); var s = v.Scores; int n = s.Rounds?.Count ?? 0; bool bomb = s.Mode == PlayMode.Bomb;
-            El = Kit.Box("end", Kit.Backdrop(Host.Photo(v.Level.Id)), Kit.Box("sheet broad " + (v.Outcome >= 0 ? "win" : "lose"), Kit.Box("end-top", Kit.Box("end-words", Kit.Txt(Text.Get(v.Outcome > 0 ? "end.win" : v.Outcome == 0 ? "end.draw" : "end.lose"), "verdict"), Kit.Txt(Text.Name(s.Mode) + ", " + Text.LevelName(v.Level) + ". " + Text.Get("end.rounds", n, Mathf.Max(1, Mathf.RoundToInt(v.Time / 60))) + ".", "body")), Kit.Box("grow"), Board.Score(s)),
-                Kit.Box("end-mid", Board.Table(s), Kit.Box("facts mine", Kit.Txt(Text.Get("end.mine"), "h3"), bomb ? Kit.Fact(Text.Get("end.plants"), Num.Int(v.Plants)) : null, bomb ? Kit.Fact(Text.Get("end.defuses"), Num.Int(v.Defuses)) : null, Kit.Fact(Text.Get("end.heads"), Num.Int(v.Heads)), Kit.Fact(Text.Get("end.survived"), Num.Int(v.Survived)))),
-                Board.Trail(s, true), Kit.Box("grow"), Kit.Box("actions", First, Kit.Btn(Text.Get("end.change"), () => { Host.LeaveGame(); Ui.ShowSetup(s.Mode); }), Kit.Btn(Text.Get("end.menu"), () => Back()))));
+            var s = v.Scores; bool bomb = s.Mode == PlayMode.Bomb;
+            Lay(v.Level, s, v.Outcome, v.Outcome == 0 ? null : Text.Get(v.Outcome > 0 ? "end.win" : "end.lose"), Text.Get("end.rounds", s.Rounds?.Count ?? 0, Mathf.Max(1, Mathf.RoundToInt(v.Time / 60))) + ".",
+                Kit.Box("facts", bomb ? Kit.Fact(Text.Get("end.plants"), Num.Int(v.Plants)) : null, bomb ? Kit.Fact(Text.Get("end.defuses"), Num.Int(v.Defuses)) : null, Kit.Fact(Text.Get("end.heads"), Num.Int(v.Heads)), Kit.Fact(Text.Get("end.survived"), Num.Int(v.Survived))));
         }
-        public override bool Back() { Host.LeaveGame(); Ui.ShowMenu(); return true; }
     }
 }

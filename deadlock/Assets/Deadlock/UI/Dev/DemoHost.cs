@@ -1,3 +1,5 @@
+// Só no Editor: nada daqui nem de Dev/DeadlockUiDemo entra no jogo pronto.
+#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,6 +26,7 @@ namespace Deadlock.UI
             "splash", "menu", "setup-teams", "setup-bomb", "setup-elim", "setup-ffa", "setup-large", "setup-snow", "lan", "room", "credits", "dialog", "settings-video", "settings-video-screen", "settings-game",
             "loading", "pause-teams", "pause-ffa", "hud-teams", "hud-bomb", "hud-elim", "hud-ffa", "scores-teams", "scores-ffa", "buy", "round-end", "round-draw", "swap",
             "end-teams", "end-ffa", "end-ffa-draw", "end-bomb", "end-elim-draw", "en-menu", "en-setup-bomb", "en-settings-video",
+            "setup-conquest", "settings-keys", "settings-sound", "hud-down", "hud-low", "hud-conquest", "map-conquest", "deploy", "scores-conquest", "end-lose", "en-setup-teams", "en-deploy", "en-buy", "en-end-bomb",
         };
 
         Data _data; SetupVm _setup; MatchSetup _last; readonly Dictionary<PlayMode, MatchSetup> _drafts = new Dictionary<PlayMode, MatchSetup>(); Camera _cam; BuyVm _buy; UiRoot _ui; VisualElement _world;
@@ -43,10 +46,12 @@ namespace Deadlock.UI
             new CreditGroup { Title = "Letras", Items = new[] { new CreditItem { Name = "Big Shoulders Display", Note = "The Big Shoulders Project Authors", Licence = "OFL 1.1" }, new CreditItem { Name = "Barlow Semi Condensed", Note = "The Barlow Project Authors", Licence = "OFL 1.1" } } },
         };
 
+        static T Sample<T>(string file) where T : UnityEngine.Object => UnityEditor.AssetDatabase.LoadAssetAtPath<T>("Assets/Deadlock/UI/Dev/DeadlockUiDemo/" + file);
+
         void Load()
         {
             if (_data != null) return;
-            _data = JsonUtility.FromJson<Data>(Resources.Load<TextAsset>("DeadlockUiDemo/demo").text);
+            _data = JsonUtility.FromJson<Data>(Sample<TextAsset>("demo.json").text);
             Items = _data.weapons.Concat(_data.grenades).Concat(_data.gear).Select(i => new ItemVm { Id = i.id, Name = i.name }).ToList();
             int[] per = Enumerable.Range(1, 16).ToArray(), wins = { 4, 7, 10, 13 }, round = { 75, 105, 150 }, money = { 800, 2400, 9000 };
             _setup = new SetupVm
@@ -59,7 +64,7 @@ namespace Deadlock.UI
                     new ModeVm { Mode = PlayMode.Bomb, PerTeam = per, WinRounds = wins, RoundTimes = round, StartMoney = money },
                     new ModeVm { Mode = PlayMode.Elimination, PerTeam = per, WinRounds = wins, RoundTimes = round, StartMoney = money },
                     new ModeVm { Mode = PlayMode.FreeForAll, Players = Enumerable.Range(2, 15).ToArray(), Minutes = new[] { 5, 10, 15, 0 }, KillLimits = new[] { 10, 20, 30, 50, 0 } },
-                    new ModeVm { Mode = PlayMode.Conquest, Available = false },
+                    new ModeVm { Mode = PlayMode.Conquest, Available = false, PerTeam = per, Minutes = new[] { 15, 20, 30, 0 }, Points = new[] { 250, 500, 1000 } },
                 },
             };
             foreach (var m in _setup.Modes) _drafts[m.Mode] = new MatchSetup { Mode = m.Mode };
@@ -68,12 +73,13 @@ namespace Deadlock.UI
             Video = new VideoVm { Gpu = "GeForce RTX 4050", VramMb = 6144, Suggested = QualityTier.High, Modes = new[] { new ScreenMode { Width = 1280, Height = 720 }, new ScreenMode { Width = 1920, Height = 1080 }, new ScreenMode { Width = 2560, Height = 1440 } } };
         }
 
-        public Texture Photo(string levelId) => Resources.Load<Texture2D>("DeadlockUiDemo/" + levelId);
-        public Texture TeamPhoto(SquadId squad) => Resources.Load<Texture2D>("DeadlockUiDemo/team_" + squad.ToString().ToLowerInvariant());
+        /// <summary>O Galpão 12 e os times vêm nulos, como pode acontecer no jogo: aparece a arte do pacote.</summary>
+        public Texture Photo(string levelId) => Sample<Texture2D>(levelId + ".jpg");
+        public Texture TeamPhoto(SquadId squad) => null;
         public PlanVm Plan(string levelId)
         {
             var l = _data.levels.First(x => x.id == levelId);
-            return new PlanVm { Image = Resources.Load<Texture2D>("DeadlockUiDemo/plan_" + l.id), Min = l.min, Size = l.size, SiteA = l.siteA, SiteB = l.siteB };
+            return new PlanVm { Image = Sample<Texture2D>("plan_" + l.id + ".png"), Min = l.min, Size = l.size, SiteA = l.siteA, SiteB = l.siteB };
         }
 
         // ---- ações
@@ -126,6 +132,16 @@ namespace Deadlock.UI
                 case "setup-bomb": _ui.ShowSetup(PlayMode.Bomb); break;
                 case "setup-large": _setup.Levels[4].MaxPerTeam = 16; _drafts[PlayMode.Teams].Level = 4; _drafts[PlayMode.Teams].PerTeam = _drafts[PlayMode.Teams].Rivals = 16; _ui.ShowSetup(PlayMode.Teams); break;
                 case "setup-snow": _setup.Levels[0].Weathers = new[] { MatchWeather.Clear, MatchWeather.Cloudy, MatchWeather.Fog, MatchWeather.Snow }; _drafts[PlayMode.Bomb].Weather = MatchWeather.Snow; _ui.ShowSetup(PlayMode.Bomb); break;
+                case "setup-conquest": _setup.Modes[4].Available = true; _setup.Levels[4].MaxPerTeam = 16; _drafts[PlayMode.Conquest].Level = 4; _drafts[PlayMode.Conquest].PerTeam = _drafts[PlayMode.Conquest].Rivals = 16; _drafts[PlayMode.Conquest].Minutes = 20; _ui.ShowSetup(PlayMode.Conquest); break;
+                case "settings-keys": _ui.ShowMenu(); _ui.OpenSettings("keys"); break;
+                case "settings-sound": _ui.ShowMenu(); _ui.OpenSettings("sound"); break;
+                case "hud-down": Play(PlayMode.Teams); _hud.Health = 0; _hud.Alive = false; _hud.RespawnIn = 3; _hud.KillerName = "Otto"; _hud.KillerCause = WeaponId.Battle; _ui.Hud.Set(in _hud); break;
+                case "hud-low": Play(PlayMode.Bomb); _hud.Health = 14; _ui.Hud.Set(in _hud); break;
+                case "hud-conquest": Play(PlayMode.Conquest); break;
+                case "map-conquest": Play(PlayMode.Conquest); _hud.ShowMap = true; _ui.Hud.Set(in _hud); break;
+                case "deploy": Play(PlayMode.Conquest); _hud.Alive = false; _hud.RespawnIn = 6; _ui.Hud.Set(in _hud); break;
+                case "scores-conquest": Play(PlayMode.Conquest); _ui.Hud.SetScores(Scores(PlayMode.Conquest, true)); _hud.ShowScores = true; _ui.Hud.Set(in _hud); break;
+                case "end-lose": _ui.ShowEnd(new RoundsEndVm { Level = level, Scores = Scores(PlayMode.Bomb, false), Outcome = -1, Time = 1260, Plants = 3, Defuses = 1, Heads = 6, Survived = 5 }); break;
                 case "setup-elim": _ui.ShowSetup(PlayMode.Elimination); break;
                 case "setup-ffa": _ui.ShowSetup(PlayMode.FreeForAll); break;
                 case "lan": _ui.OpenLan(); break;
@@ -163,6 +179,11 @@ namespace Deadlock.UI
             ScoreRow Row(int i, int k) => new ScoreRow { Name = names[i], Kills = k, Deaths = (i * 5 + 3) % 11, Money = 800 + i * 650, Alive = i % 4 != 2, Bomb = i == 3, Me = i == 0, Squad = i % 2 == 0 ? SquadId.Police : SquadId.Rust };
             var s = new ScoresVm { Mode = mode, Squad = SquadId.Police, Live = live };
             if (mode == PlayMode.FreeForAll) { s.OursRows = Enumerable.Range(0, people).Select(i => Row(i, Math.Max(0, 24 - i * 2 + (i == 0 ? -5 : 0)))).OrderByDescending(r => r.Kills).ToList(); return s; }
+            if (mode == PlayMode.Conquest)
+            {
+                ScoreRow Big(int i, bool ours) { var r = Row(i, 21 - i); r.Me = ours && i == 0; if (!ours) r.Name += " " + (i + 2); return r; }
+                s.Ours = 312; s.Theirs = 274; s.OursRows = Enumerable.Range(0, 16).Select(i => Big(i, true)).ToList(); s.TheirsRows = Enumerable.Range(0, 16).Select(i => Big(i, false)).ToList(); return s;
+            }
             s.OursRows = Enumerable.Range(0, 5).Select(i => Row(i, 14 - i * 2)).ToList(); s.TheirsRows = Enumerable.Range(5, 5).Select(i => Row(i, 17 - i)).ToList();
             if (mode == PlayMode.Teams) { s.Ours = 40; s.Theirs = 34; return s; }
             bool bomb = mode == PlayMode.Bomb; var marks = new List<RoundMark>();
@@ -173,7 +194,7 @@ namespace Deadlock.UI
         /// <summary>HUD em andamento, com a foto do cenário no lugar do mundo.</summary>
         void Play(PlayMode mode)
         {
-            _playing = true; var level = _setup.Levels[0]; var plan = Plan(level.Id); bool rounds = mode == PlayMode.Bomb || mode == PlayMode.Elimination, solo = mode == PlayMode.FreeForAll, bomb = mode == PlayMode.Bomb;
+            _playing = true; bool war = mode == PlayMode.Conquest; var level = _setup.Levels[war ? 4 : 0]; var plan = Plan(level.Id); bool rounds = mode == PlayMode.Bomb || mode == PlayMode.Elimination, solo = mode == PlayMode.FreeForAll, bomb = mode == PlayMode.Bomb;
             _ui.ShowGame(); Kit.SetPicture(_world, Photo("hud")); _world.Show(true); _ui.Hud.Reset(); _ui.Hud.SetPlan(plan);
             _buy = new BuyVm
             {
@@ -194,6 +215,17 @@ namespace Deadlock.UI
                 Phase = Phase.Live, Round = 8, Left = 64, Money = 5200, Kit = bomb, SiteA = at + new Vector3(-12, 0, 24), SiteB = at + new Vector3(15, 0, 30),
                 Blips = blips, BlipCount = solo ? 2 : blips.Length, Allies = allies, AllyCount = allies.Length,
             };
+            if (war)
+            {
+                Vector3 At(float x, float z) => new Vector3(plan.Min.x + plan.Size.x * x, 0, plan.Min.y + plan.Size.y * z);
+                _hud.Ours = 312; _hud.Theirs = 274; _hud.GoalPoints = 500; _hud.KillLimit = 0; _hud.PerTeam = 16; _hud.Pos = at + new Vector3(5, 0, -9); _hud.InSector = 3; _hud.SectorCount = 5;
+                _hud.Sectors = new[]
+                {
+                    new SectorMark { Name = "A", Pos = At(0.24f, 0.14f), Owner = 1, Mine = 2 }, new SectorMark { Name = "B", Pos = At(0.72f, 0.3f), Owner = 1, Contested = true, Mine = 2, Rivals = 1 }, new SectorMark { Name = "C", Pos = at, Owner = 0, Taking = 1, Progress = 0.6f, Mine = 3, Rivals = 0 },
+                    new SectorMark { Name = "D", Pos = At(0.28f, 0.72f), Owner = -1, Taking = 1, Progress = 0.35f, Mine = 1 }, new SectorMark { Name = "E", Pos = At(0.7f, 0.9f), Owner = -1, Rivals = 2 },
+                };
+                _hud.Blips = Enumerable.Range(0, 14).Select(i => new MapBlip { Pos = At(0.15f + i * 0.37f % 0.7f, 0.1f + i * 0.23f % 0.8f), Enemy = i % 4 == 3, Squad = SquadId.Police }).ToArray(); _hud.BlipCount = 14;
+            }
             if (bomb) { _hud.SiteA = new Vector3(-9, 0, 25); _hud.SiteB = new Vector3(11, 0, 28); }
             _ui.Hud.Set(in _hud);
             _ui.Hud.Kill(new KillNote { By = "Jogador", Victim = "Otto", ByOurs = true, ByMe = true, Head = true, Cause = WeaponId.Carbine, BySquad = SquadId.Police, VictimSquad = SquadId.Rust });
@@ -214,7 +246,7 @@ namespace Deadlock.UI
         /// </summary>
         public string Audit()
         {
-            var root = _ui.Root; var screens = root.Q(null, "layer"); var top = screens.childCount > 0 ? screens[screens.childCount - 1] : _ui.Hud.Buying ? root.Q(null, "buy") : null;
+            var root = _ui.Root; var screens = root.Q(null, "layer"); var top = screens.childCount > 0 ? screens[screens.childCount - 1] : _ui.Hud.Buying ? root.Q(null, "buy") : _ui.Hud.Deploying ? root.Q(null, "war") : null;
             var bad = new StringBuilder(); var view = root.worldBound;
             bool Visible(VisualElement e) { for (; e != null; e = e.parent) if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.visibility == Visibility.Hidden || e.resolvedStyle.opacity < 0.05f) return false; return true; }
             bool Scrolled(VisualElement e) => e.GetFirstAncestorOfType<ScrollView>() != null;
@@ -246,8 +278,8 @@ namespace Deadlock.UI
                 var e = queue.Dequeue();
                 for (int d = 0; d < 4; d++)
                 {
-                    // Subir e descer na coluna de abas refaz a página (o foco abre a aba): as abas são conferidas pela própria coluna.
-                    if (d >= 2 && e.ClassListContains("side-tab")) continue;
+                    // Andar de lado na fileira de abas refaz a página (o foco abre a aba): as abas não entram na conta.
+                    if (d < 2 && e.ClassListContains("side-tab") && !(d == 0 && e.parent.IndexOf(e) == 0)) continue;
                     if (d < 2 && (e is Segment || e is Stepper || e is Range)) continue;
                     e.Focus(); Focusing.Move(top, d == 0 ? -1 : d == 1 ? 1 : 0, d == 2 ? -1 : d == 3 ? 1 : 0);
                     var f = root.focusController.focusedElement as VisualElement; while (f != null && !all.Contains(f)) f = f.parent;
@@ -255,8 +287,10 @@ namespace Deadlock.UI
                 }
             }
             if (top.ClassListContains("buy")) return bad.ToString();
-            foreach (var e in all) if (!seen.Contains(e) && !e.ClassListContains("side-tab")) bad.Append($"setas não alcançam: {Name(e)}\n");
+            // Nas configurações, chega-se a Voltar andando pelas abas, que não entram na conta.
+            bool tabs = all.Exists(x => x.ClassListContains("side-tab")); foreach (var e in all) if (!seen.Contains(e) && !e.ClassListContains("side-tab") && !(tabs && e.ClassListContains("back"))) bad.Append($"setas não alcançam: {Name(e)}\n");
             return bad.ToString();
         }
     }
 }
+#endif

@@ -12,6 +12,12 @@ namespace Deadlock.UI
         public SquadId Squad; }
     /// <summary>Marca sobre a cabeça do aliado. O nome aparece perto da mira, ou sempre com Always.</summary>
     public struct AllyMark { public Vector3 Head; public string Name; public bool Always; }
+    /// <summary>Setor da Conquista. Os lados são sempre do ponto de vista de quem joga: 1 é o meu time, -1 o rival, 0 ninguém.</summary>
+    public struct SectorMark { /// <summary>Uma letra.</summary>
+        public string Name; public Vector3 Pos; public int Owner; /// <summary>Quem está tomando agora; 0 é ninguém.</summary>
+        public int Taking; /// <summary>0 a 1 da etapa em curso: neutralizar o do outro, ou tomar o neutro.</summary>
+        public float Progress; /// <summary>Gente dos dois times dentro: a captura para.</summary>
+        public bool Contested; public int Mine, Rivals; }
     /// <summary>Quanto um inimigo à vista já percebeu do jogador, de 0 a 1.</summary>
     public struct EyeMark { public Vector3 Head; public float Awareness; }
 
@@ -56,6 +62,11 @@ namespace Deadlock.UI
         public string WatchName; public float WatchHealth, WatchArmor; public WeaponId WatchWeapon; public bool WatchCarries;
         /// <summary>Partida Livre: segundos para voltar, e quem derrubou (nulo é queda própria).</summary>
         public float RespawnIn; public string KillerName; public CauseId KillerCause; public bool KillerMate;
+
+        // Conquista: Ours e Theirs são os pontos.
+        public SectorMark[] Sectors; public int SectorCount; /// <summary>Setor em que a pessoa está, contando de 1; 0 é fora de todos.</summary>
+        public int InSector; public int GoalPoints; /// <summary>Tecla do mapa apertada. Caído na Conquista, o mapa abre sozinho para escolher onde voltar.</summary>
+        public bool ShowMap;
 
         public MapBlip[] Blips; public int BlipCount; public AllyMark[] Allies; public int AllyCount; public EyeMark[] Eyes; public int EyeCount;
     }

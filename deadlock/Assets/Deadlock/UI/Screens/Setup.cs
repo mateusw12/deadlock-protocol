@@ -54,8 +54,8 @@ namespace Deadlock.UI
         void Clamp()
         {
             int max = Map.MaxPerTeam; _m.PerTeam = Fit(PerTeam, Mathf.Min(_m.PerTeam, max), 5); _m.Rivals = Fit(PerTeam, Mathf.Min(_m.Rivals > 0 ? _m.Rivals : _m.PerTeam, max), _m.PerTeam); _m.Players = Fit(People, Mathf.Min(_m.Players, max * 2), 8);
-            _m.Minutes = Fit(_mode.Minutes, _m.Minutes, 5); _m.KillLimit = Fit(_mode.KillLimits, _m.KillLimit, 0); _m.WinRounds = Fit(_mode.WinRounds, _m.WinRounds, 7); _m.RoundTime = Fit(_mode.RoundTimes, _m.RoundTime, 105); _m.StartMoney = Fit(_mode.StartMoney, _m.StartMoney, 800);
-            if (!Rounds && _m.Minutes == 0 && _m.KillLimit == 0 && _mode.Minutes != null) _m.Minutes = System.Array.Find(_mode.Minutes, n => n > 0);
+            _m.Minutes = Fit(_mode.Minutes, _m.Minutes, 5); _m.KillLimit = Fit(_mode.KillLimits, _m.KillLimit, 0); _m.WinRounds = Fit(_mode.WinRounds, _m.WinRounds, 7); _m.RoundTime = Fit(_mode.RoundTimes, _m.RoundTime, 105); _m.StartMoney = Fit(_mode.StartMoney, _m.StartMoney, 800); _m.Points = Fit(_mode.Points, _m.Points, 500);
+            if (!Rounds && _m.Mode != PlayMode.Conquest && _m.Minutes == 0 && _m.KillLimit == 0 && _mode.Minutes != null) _m.Minutes = System.Array.Find(_mode.Minutes, n => n > 0);
             if (_m.Weather != MatchWeather.Dynamic && !Map.Weathers.Contains(_m.Weather)) _m.Weather = MatchWeather.Dynamic;
         }
 
@@ -65,7 +65,7 @@ namespace Deadlock.UI
             var list = Kit.Scroll("map-list");
             foreach (var l in Data.Levels.Where(l => _m.Mode != PlayMode.Bomb || l.Bomb))
             {
-                int k = l.Index; var b = Kit.Press(() => Pick(k), "map-card", Kit.Box("map-frame", Kit.Picture(Host.Photo(l.Id), "map-shot"), new Veil("map-veil", false, 0.9f, 0.45f)).Ghost(), Kit.Txt(Kit.Caps(Text.LevelName(l)), "map-name"), Kit.Txt(Text.Get("setup.upto", l.MaxPerTeam), "map-size")); _maps.Add((k, b)); list.Add(b);
+                int k = l.Index; var b = Kit.Press(() => Pick(k), "map-card", Kit.Box("map-frame", Kit.Picture(Look.Shot(Host, l.Id), "map-shot"), new Veil("map-veil", false, 0.9f, 0.45f)).Ghost(), Kit.Txt(Kit.Caps(Text.LevelName(l)), "map-name"), Kit.Txt(Text.Get("setup.upto", l.MaxPerTeam), "map-size")); _maps.Add((k, b)); list.Add(b);
             }
             if (!_maps.Any(x => x.level == _m.Level) && _maps.Count > 0) _m.Level = _maps[0].level;
 
@@ -75,8 +75,8 @@ namespace Deadlock.UI
                 var pair = Kit.Box("team-pair");
                 foreach (var id in new[] { SquadId.Police, SquadId.Rust })
                 {
-                    var q = id; string look = Rounds ? Text.Get((id == SquadId.Rust ? "setup.attack" : "setup.defense") + (_m.Mode == PlayMode.Bomb ? ".short" : "First")) : null;
-                    var t = Kit.Press(() => PickTeam(q), "team " + (id == SquadId.Police ? "police" : "rust"), Kit.Box("team-frame", Kit.Picture(Host.TeamPhoto(id), "team-photo"), new Veil("team-veil", true, 0.95f, 0.55f)).Ghost(), Kit.Box("team-words", Kit.Txt(Kit.Caps(Text.Name(id)), "team-name"), look == null ? null : Kit.Txt(look, "team-look"))); _teams.Add((id, t)); pair.Add(t);
+                    var q = id; string look = Rounds ? Text.Get(id == SquadId.Rust ? "setup.attack.short" : "setup.defense.short") : null;
+                    var t = Kit.Press(() => PickTeam(q), "team " + (id == SquadId.Police ? "police" : "rust"), Kit.Box("team-frame", Kit.Picture(Look.Team(Host, id), "team-photo"), new Veil("team-veil", true, 0.95f, 0.55f)).Ghost(), Kit.Box("team-words", Kit.Txt(Kit.Caps(Text.Name(id)), "team-name"), look == null ? null : Kit.Txt(look, "team-look"))); _teams.Add((id, t)); pair.Add(t);
                 }
                 side = Kit.Box("team-block", Kit.Txt(Text.Get(Rounds ? "setup.side" : "setup.team"), "part"), pair);
             }
@@ -113,6 +113,7 @@ namespace Deadlock.UI
             kills = Wide(Text.Get("setup.kills"), _mode.KillLimits, _m.KillLimit, n => n == 0 ? Text.Get("setup.none") : N(n), v => { _m.KillLimit = v; Guard(); });
             Guard();
 
+            Choice(Text.Get("setup.points"), _mode.Points, _m.Points, Num.Fmt, v => _m.Points = v);
             Choice(Text.Get("setup.rounds"), _mode.WinRounds, _m.WinRounds, N, v => _m.WinRounds = v);
             Choice(Text.Get("setup.roundTime"), _mode.RoundTimes, _m.RoundTime, n => n + " s", v => _m.RoundTime = v);
             Choice(Text.Get("setup.money"), _mode.StartMoney, _m.StartMoney, n => "$ " + Num.Fmt(n), v => _m.StartMoney = v);
@@ -130,7 +131,7 @@ namespace Deadlock.UI
 
         void Pick(int level)
         {
-            _m.Level = level; Clamp(); var l = Map; Kit.SetPicture(_photo, Host.Photo(l.Id)); _plan.Set(Host.Plan(l.Id), _m.Mode == PlayMode.Bomb);
+            _m.Level = level; Clamp(); var l = Map; Kit.SetPicture(_photo, Look.Shot(Host, l.Id)); _plan.Set(Host.Plan(l.Id), _m.Mode == PlayMode.Bomb);
             _sign.Clear(); _sign.With(Kit.Txt(Kit.Caps(Text.LevelName(l)), "stage-name"), Kit.Txt(Text.LevelPlace(l), "stage-place"), string.IsNullOrEmpty(l.Description) ? null : Kit.Txt(Text.Or("level." + l.Id + ".desc", l.Description), "stage-desc"));
             foreach (var (i, b) in _maps) b.EnableInClassList("on", i == level); Sky();
             if (_builtMax != l.MaxPerTeam) { _builtMax = l.MaxPerTeam; _opts.Clear(); Options(_opts); }
@@ -148,9 +149,10 @@ namespace Deadlock.UI
         {
             var name = new TextField { value = Host.PlayerName, maxLength = 16 }.Cls("field"); var address = new TextField { value = "", maxLength = 40 }.Cls("field");
             string Name() => string.IsNullOrWhiteSpace(name.value) ? Host.PlayerName : name.value.Trim();
-            First = Kit.Btn(Text.Get("lan.create"), () => Host.HostRoom(Name()), "primary"); var join = Kit.Btn(Text.Get("lan.join.go"), () => { if (address.value.Trim().Length > 0) Host.JoinRoom(Name(), address.value.Trim()); else { UiRoot.Play(UiCue.Deny); address.Focus(); } });
-            El = Kit.Box("plain", Kit.Header(Text.Get("menu.lan"), Ui.ShowMenu), Kit.Box("lan", Kit.Txt(Text.Get("lan.intro"), "body lead"), Kit.Box("lan-name", Kit.Txt(Text.Get("lan.name"), "h3"), name),
-                Kit.Box("lan-pair", Kit.Box("plate lan-card", new Icon("wifi", "lan-icon"), Kit.Txt(Text.Get("lan.create"), "h2"), Kit.Txt(Text.Get("lan.create.note"), "body"), Kit.Box("grow"), First), Kit.Box("plate lan-card", new Icon("user", "lan-icon"), Kit.Txt(Text.Get("lan.join"), "h2"), Kit.Txt(Text.Get("lan.address"), "opt-name"), address, Kit.Txt(Text.Get("lan.address.hint"), "hint"), Kit.Box("grow"), join))));
+            First = Kit.Btn(Text.Get("lan.create"), () => Host.HostRoom(Name()), "primary wide"); var join = Kit.Btn(Text.Get("lan.join.go"), () => { if (address.value.Trim().Length > 0) Host.JoinRoom(Name(), address.value.Trim()); else { UiRoot.Play(UiCue.Deny); address.Focus(); } }, "wide");
+            El = Kit.Box("lan", Kit.Wall(Look.Art("menu")), Kit.Box("setup-frame", Kit.Top(Text.Get("menu.lan"), Ui.ShowMenu), Kit.Box("set-body lan-body", Kit.Txt(Text.Get("lan.intro"), "body lead"),
+                Kit.Box("lan-pair", Kit.Box("lan-card", Kit.Txt(Kit.Caps(Text.Get("lan.create")), "stage-name"), Kit.Txt(Text.Get("lan.create.note"), "body"), Kit.Txt(Text.Get("lan.name"), "part"), name, Kit.Box("grow"), First),
+                    Kit.Box("lan-card", Kit.Txt(Kit.Caps(Text.Get("lan.join")), "stage-name"), Kit.Txt(Text.Get("lan.address.hint"), "body"), Kit.Txt(Text.Get("lan.address"), "part"), address, Kit.Box("grow"), join))), new Hints(("Enter", "A", "hint.select"), ("Esc", "B", "hint.back"))));
         }
         public override bool Back() { Ui.ShowMenu(); return true; }
     }
@@ -162,15 +164,16 @@ namespace Deadlock.UI
             var l = Host.Setup.Levels[r.Match.Level]; var crew = Kit.Box("crew"); RoomGuest me = r.Guests.FirstOrDefault(g => g.You); SquadId ours = r.Match.Squad; bool solo = r.Match.Mode == PlayMode.FreeForAll;
             for (int i = 0; i < r.Max; i++)
             {
-                if (i >= r.Guests.Count) { crew.Add(Kit.Box("guest empty", Kit.Box("node"), Kit.Txt(Text.Get("lan.waiting"), "guest-name"))); continue; }
+                if (i >= r.Guests.Count) { crew.Add(Kit.Box("guest empty", Kit.Txt(Text.Get("lan.waiting"), "guest-name"))); continue; }
                 var g = r.Guests[i]; var q = g.Rival ? Look.Other(ours) : ours;
-                crew.Add(Kit.Box("guest", Kit.Box("node lit"), Kit.Txt(g.Name, "guest-name"), g.Host ? Kit.Txt(Text.Get("lan.host"), "tag") : null, g.You ? Kit.Txt(Text.Get("lan.you"), "tag") : null, Kit.Box("grow"), solo ? null : Kit.Txt(Text.Name(q), "guest-team " + (q == SquadId.Police ? "police" : "rust"))));
+                crew.Add(Kit.Box("guest" + (g.You ? " me" : ""), Kit.Txt(g.Name, "guest-name"), g.Host ? Kit.Txt(Text.Get("lan.host"), "tag") : null, g.You ? Kit.Txt(Text.Get("lan.you"), "tag") : null, Kit.Box("grow"), solo ? null : Kit.Txt(Text.Name(q), "guest-team " + (q == SquadId.Police ? "police" : "rust"))));
             }
-            var go = r.YouHost ? Kit.Btn(Text.Get("setup.start"), Host.StartRoom, "primary") : null; go?.SetEnabled(r.CanStart); var leave = Kit.Btn(Text.Get("lan.leave"), Quit); First = go != null && r.CanStart ? go : leave;
-            string summary = Text.Name(r.Match.Mode) + ", " + Text.LevelName(l) + ". " + Text.Sizes(r.Match) + ", " + Text.Condition(r.Match) + ", " + Text.Get("lan.bots", Text.Get("skill." + r.Match.Skill.ToString().ToLowerInvariant()).ToLowerInvariant()) + ".";
-            El = Kit.Box("room", Kit.Backdrop(Host.Photo(l.Id)), Kit.Box("room-body", Kit.Txt(Text.Get("lan.room"), "h1"), Kit.Txt(summary, "body"), crew,
-                r.YouHost ? Kit.Box("share", Kit.Txt(Text.Get("lan.share"), "opt-note"), Kit.Txt(r.Address, "share-code")) : solo ? null : Kit.Row(Text.Get("lan.side"), null, new Segment(new[] { Text.Get("lan.side.same"), Text.Get("lan.side.rival") }, me != null && me.Rival ? 1 : 0, i => Host.SetRoomSide(i == 1))),
-                Kit.Txt(Text.Get(!r.YouHost ? "lan.wait.host" : r.CanStart ? "lan.ready" : "lan.wait.guest"), "hint"), Kit.Box("actions", go, r.YouHost ? Kit.Btn(Text.Get("lan.change"), () => Ui.Open(new SetupScreen(r.Match.Clone(), true))) : null, leave)));
+            var go = r.YouHost ? Kit.Btn(Kit.Caps(Text.Get("setup.start")), Host.StartRoom, "go") : null; go?.SetEnabled(r.CanStart); var leave = Kit.Btn(Text.Get("lan.leave"), Quit); First = go != null && r.CanStart ? go : leave;
+            string rules = Text.Sizes(r.Match) + ", " + Text.Condition(r.Match) + ", " + Text.Get("lan.bots", Text.Get("skill." + r.Match.Skill.ToString().ToLowerInvariant()).ToLowerInvariant());
+            El = Kit.Box("room", Kit.Wall(Look.Shot(Host, l.Id), true), Kit.Box("setup-frame", Kit.Top(Text.Get("lan.room"), Quit), Kit.Box("set-body room-body",
+                Kit.Box("room-side", Kit.Txt(Text.Get("lan.crew", r.Guests.Count, r.Max), "part"), crew, r.YouHost ? null : solo ? null : Kit.Row(Text.Get("lan.side"), null, new Segment(new[] { Text.Get("lan.side.same"), Text.Get("lan.side.rival") }, me != null && me.Rival ? 1 : 0, i => Host.SetRoomSide(i == 1))),
+                    r.YouHost ? Kit.Box("share", Kit.Txt(Text.Get("lan.share"), "part"), Kit.Txt(r.Address, "share-code")) : null),
+                Kit.Box("grow"), Kit.Box("room-main", Kit.Txt(Kit.Caps(Text.Name(r.Match.Mode)), "h2"), Kit.Txt(Kit.Caps(Text.LevelName(l)), "stage-name"), Kit.Txt(rules, "body lead"), Kit.Txt(Text.Get(!r.YouHost ? "lan.wait.host" : r.CanStart ? "lan.ready" : "lan.wait.guest"), "body"), Kit.Box("actions", leave, r.YouHost ? Kit.Btn(Text.Get("lan.change"), () => Ui.Open(new SetupScreen(r.Match.Clone(), true))) : null), go)), new Hints(("Enter", "A", "hint.select"), ("Esc", "B", "hint.back"))));
         }
         void Quit() { Host.LeaveRoom(); Ui.OpenLan(); }
         public override bool Back() { Quit(); return true; }

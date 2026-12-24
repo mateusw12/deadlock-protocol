@@ -28,7 +28,7 @@ namespace Deadlock.UI
             _buy.Clear(); _rack.Clear(); _cols.Clear(); var grid = Kit.Box("buy-grid");
             for (int c = 0; c < Racks.Length; c++)
             {
-                var col = Kit.Box("buy-col", Kit.Box("buy-head", Kit.Txt(Num.Int(c + 1), "keycap"), Kit.Txt(Text.Get(Racks[c].key), "buy-shelf"))); var list = new List<Goods>();
+                var col = Kit.Box("buy-col", Kit.Box("buy-head", Kit.Txt(Num.Int(c + 1), "keycap"), Kit.Txt(Kit.Caps(Text.Get(Racks[c].key)), "buy-shelf"))); var list = new List<Goods>();
                 foreach (var id in Racks[c].ids)
                 {
                     string q = id; var g = new Goods { Id = id, Price = Kit.Txt("", "money-n"), Why = Kit.Txt("", "buy-why") }; g.Money = Kit.Box("money", g.Price); var art = Look.Shape(id);
@@ -37,7 +37,7 @@ namespace Deadlock.UI
                 _rack.Add(list); _cols.Add(col); grid.Add(col);
             }
             _yours = Kit.Box("buy-list"); _mateBox = Kit.Box("buy-list wide"); _buyRound = Kit.Txt("", "body"); _buyMoney = Kit.Txt("", "money-n");
-            _buy.With(Kit.Box("buy-box", Kit.Box("buy-top", Kit.Txt(Text.Get("buy.title"), "h1"), _buyRound, Kit.Box("grow"), Kit.Txt(Text.Get("buy.money"), "opt-note"), Kit.Box("money big", new Icon("money"), _buyMoney)), grid,
+            _buy.With(Kit.Box("buy-box", Kit.Box("buy-top", Kit.Txt(Kit.Caps(Text.Get("buy.title")), "setup-title"), _buyRound, Kit.Box("grow"), Kit.Txt(Text.Get("buy.money"), "opt-note"), Kit.Box("money big", new Icon("money"), _buyMoney)), grid,
                 Kit.Box("buy-bottom", _yours, _mateBox, Kit.Box("grow"), Kit.Box("buy-keys", Kit.Box("keyhint", Kit.Txt("1", "keycap"), Kit.Txt("1", "keycap"), Kit.Txt(Text.Get("buy.pick"), "keyhint-text")), Kit.Box("keyhint", _buyExit, Kit.Txt(Text.Get("buy.exit"), "keyhint-text")))))); _buy.Show(false); BuyLabels(); _bver = -1;
         }
         void RebuildBuy() { bool open = Buying; BuildBuy(); if (open) _buy.Show(true); }
@@ -72,9 +72,9 @@ namespace Deadlock.UI
             }
             _yours.Clear(); var arms = v.Primary == WeaponId.None ? Look.WeaponName(v.Sidearm) : Look.WeaponName(v.Primary) + ", " + Look.WeaponName(v.Sidearm); var bits = new List<string>(); void Nade(GrenadeId id, int n) { if (n > 0) bits.Add(Look.GrenadeName(id) + (n > 1 ? " (" + n + ")" : "")); }
             Nade(GrenadeId.Frag, v.Frags); Nade(GrenadeId.Smoke, v.Smokes); Nade(GrenadeId.Flash, v.Flashes); if (v.Kit) bits.Add(Text.Get("buy.kit"));
-            _yours.With(Kit.Txt(Text.Get("buy.yours"), "h3"), Kit.Txt(arms, "buy-line"), Kit.Txt(v.Vest == GearId.None ? Text.Get("buy.novest") : Text.Get("buy.vest", Look.NameOf(Look.Id(v.Vest)), v.VestArmor), "buy-line" + (v.Vest == GearId.None ? " none" : "")), Kit.Txt(bits.Count == 0 ? Text.Get("buy.nonades") : string.Join(", ", bits), "buy-line" + (bits.Count == 0 ? " none" : "")));
-            _mateBox.Clear(); if (v.Mates == null) { _mateBox.With(Kit.Txt(Text.Get("buy.how"), "h3"), Kit.Txt(Text.Get("buy.how.text", v.KillPrize, v.AllyFine), "buy-line wrap")); return; }
-            _mateBox.Add(Kit.Txt(Text.Get("buy.team"), "h3")); foreach (var m in v.Mates) _mateBox.Add(Kit.Box("buy-mate", Kit.Txt(m.Name, "buy-who"), Kit.Txt(m.Items.Count == 0 ? Look.WeaponName(WeaponId.Pistol) : string.Join(", ", m.Items.Distinct().Select(Look.NameOf)), "buy-line")));
+            _yours.With(Kit.Txt(Text.Get("buy.yours"), "part"), Kit.Box("buy-arms", v.Primary == WeaponId.None ? null : Kit.Picture(Look.Shape(Look.Id(v.Primary)), "buy-arm"), Kit.Picture(Look.Shape(Look.Id(v.Sidearm)), "buy-arm small")), Kit.Txt(arms, "buy-line"), Kit.Txt(v.Vest == GearId.None ? Text.Get("buy.novest") : Text.Get("buy.vest", Look.NameOf(Look.Id(v.Vest)), v.VestArmor), "buy-line" + (v.Vest == GearId.None ? " none" : "")), Kit.Txt(bits.Count == 0 ? Text.Get("buy.nonades") : string.Join(", ", bits), "buy-line" + (bits.Count == 0 ? " none" : "")));
+            _mateBox.Clear(); if (v.Mates == null) { _mateBox.With(Kit.Txt(Text.Get("buy.how"), "part"), Kit.Txt(Text.Get("buy.how.text", v.KillPrize, v.AllyFine), "buy-line wrap")); return; }
+            _mateBox.Add(Kit.Txt(Text.Get("buy.team"), "part")); foreach (var m in v.Mates) _mateBox.Add(Kit.Box("buy-mate", Kit.Txt(m.Name, "buy-who"), Kit.Txt(m.Items.Count == 0 ? Look.WeaponName(WeaponId.Pistol) : string.Join(", ", m.Items.Distinct().Select(Look.NameOf)), "buy-line")));
         }
     }
 }

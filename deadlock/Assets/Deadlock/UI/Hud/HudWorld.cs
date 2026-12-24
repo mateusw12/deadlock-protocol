@@ -9,8 +9,8 @@ namespace Deadlock.UI
         const float MapPx = 4.1f;   // unidades de tela por metro no minimapa
         /// <summary>Dentro deste raio o ponto já está à vista e a placa dele só atrapalha.</summary>
         const float NearSite = 6;
-        VisualElement _mapBox, _mapImg, _mapMe; readonly VisualElement[] _blips = new VisualElement[20], _eyes = new VisualElement[8]; readonly Flag[] _blipRival = new Flag[20]; readonly bool[] _blipOn = new bool[20], _eyeOn = new bool[8]; readonly Rail[] _eyeRails = new Rail[8];
-        readonly VisualElement[] _pins = new VisualElement[3]; readonly Mate[] _mates = new Mate[8]; readonly Post[] _posts = new Post[3]; PlanVm _plan; Matrix4x4 _vp; Vector3 _eye; bool _hasCam; readonly bool[] _pinOn = { true, true, true }; readonly Flag[] _blipRust = new Flag[20], _blipPolice = new Flag[20]; readonly Flag[] _pinHot = new Flag[2];
+        VisualElement _mapBox, _mapImg, _mapMe; readonly VisualElement[] _blips = new VisualElement[40], _eyes = new VisualElement[8]; readonly Flag[] _blipRival = new Flag[40]; readonly bool[] _blipOn = new bool[40], _eyeOn = new bool[8]; readonly Rail[] _eyeRails = new Rail[8];
+        readonly VisualElement[] _pins = new VisualElement[3]; readonly Mate[] _mates = new Mate[16]; readonly Post[] _posts = new Post[3]; PlanVm _plan; Matrix4x4 _vp; Vector3 _eye; bool _hasCam; readonly bool[] _pinOn = { true, true, true }; readonly Flag[] _blipRust = new Flag[40], _blipPolice = new Flag[40]; readonly Flag[] _pinHot = new Flag[2];
 
         sealed class Mate { public VisualElement El; public Label Name; public bool On; }
         /// <summary>Placa no mundo; fora da tela, fica presa à borda com uma seta.</summary>
@@ -25,11 +25,11 @@ namespace Deadlock.UI
             for (int i = 0; i < _mates.Length; i++) { var n = Kit.Txt("", "mate-name"); var e = Kit.Box("mate", n, new Icon("down", "mate-tip")).Ghost(); e.usageHints = UsageHints.DynamicTransform; e.Show(false); _mates[i] = new Mate { El = e, Name = n }; marks.Add(e); }
             for (int i = 0; i < _eyes.Length; i++) { _eyeRails[i] = new Rail("eye-rail") { Smooth = true }; var e = Kit.Box("eye", new Icon("eye", "eye-icon"), _eyeRails[i]).Ghost(); e.usageHints = UsageHints.DynamicTransform; e.Show(false); _eyes[i] = e; marks.Add(e); }
             for (int i = 0; i < _posts.Length; i++) { var far = Kit.Txt("", "post-far"); var arrow = Kit.Box("post-arrow", new Icon("up")).Ghost(); var e = Kit.Box("post", arrow, Kit.Box("post-face", i == 2 ? new Icon("bomb") : (VisualElement)Kit.Txt(i == 0 ? "A" : "B")), far).Ghost(); e.usageHints = UsageHints.DynamicTransform; e.Show(false); _posts[i] = new Post { El = e, Far = far, Arrow = arrow }; marks.Add(e); }
-            return marks;
+            BuildSectors(marks); return marks;
         }
 
         /// <summary>Planta da fase em jogo. Chame ao carregar; nulo mostra o mapa só com os pontos.</summary>
-        public void SetPlan(PlanVm p) { _plan = p; Kit.SetPicture(_mapImg, p?.Image); if (p != null) { _mapImg.style.width = p.Size.x * MapPx; _mapImg.style.height = p.Size.y * MapPx; } }
+        public void SetPlan(PlanVm p) { _plan = p; Kit.SetPicture(_mapImg, p?.Image); if (p != null) { _mapImg.style.width = p.Size.x * MapPx; _mapImg.style.height = p.Size.y * MapPx; } Kit.SetPicture(_warImg, p?.Image); _k = 0; FitWar(); }
 
         /// <summary>Mundo para tela. Verdadeiro se está na frente da câmera.</summary>
         bool Project(Vector3 p, out float x, out float y) { var c = _vp * new Vector4(p.x, p.y, p.z, 1); float w = Mathf.Max(0.0001f, Mathf.Abs(c.w)); x = c.x / w; y = c.y / w; return c.w > 0.01f; }
@@ -39,7 +39,7 @@ namespace Deadlock.UI
             _hasCam = s.Camera != null; if (_hasCam) { _vp = s.Camera.projectionMatrix * s.Camera.worldToCameraMatrix; _eye = s.Camera.transform.position; }
             if (_map) MapFrame(in s);
 
-            int m = 0; for (int i = 0; _hasCam && s.Allies != null && i < s.AllyCount && m < _mates.Length; i++)
+            int m = 0; for (int i = 0; _hasCam && s.Allies != null && !_warOn && i < s.AllyCount && m < _mates.Length; i++)
             {
                 ref var a = ref s.Allies[i]; float d = Vector3.Distance(a.Head, _eye); if (!Project(a.Head + Vector3.up * (0.22f + d * 0.006f), out float x, out float y) || Mathf.Abs(x) > 1 || Mathf.Abs(y) > 1) continue;
                 var q = _mates[m++]; if (!q.On) { q.On = true; q.El.Show(true); } q.El.style.translate = new Translate((x + 1) * 0.5f * _w, (1 - y) * 0.5f * _h); q.El.style.opacity = Mathf.Max(0.45f, 1 - d / 60);

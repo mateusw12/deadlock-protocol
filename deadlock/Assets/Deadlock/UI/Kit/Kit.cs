@@ -37,8 +37,19 @@ namespace Deadlock.UI
 
         public static VisualElement Picture(Texture t, string cls) { var e = Box("photo " + cls).Ghost(); SetPicture(e, t); return e; }
         public static void SetPicture(VisualElement e, Texture t) => e.style.backgroundImage = t switch { Texture2D a => new StyleBackground(Background.FromTexture2D(a)), RenderTexture r => new StyleBackground(Background.FromRenderTexture(r)), _ => new StyleBackground(StyleKeyword.None) };
-        /// <summary>Foto de fundo de tela, com o véu que garante a leitura à esquerda e embaixo.</summary>
-        public static VisualElement Backdrop(Texture t) => Box("backdrop", Picture(t, "backdrop-photo"), new Veil("veil-left", false), new Veil("veil-bottom", true)).Ghost();
+        /// <summary>Foto de fundo de tela, escurecida para o conteúdo por cima. thin: menos escuro, para telas de pouco texto.</summary>
+        public static VisualElement Wall(Texture t, bool thin = false) => Box("wall" + (thin ? " thin" : ""), Picture(t, "wall-photo"), Box("wall-shade"), new Veil("wall-left", false, 0.8f, 0.4f), new Veil("wall-bottom", true, 0.9f, 0.5f)).Ghost();
+        /// <summary>Barra do alto das telas: voltar, título e, depois, o que a tela tiver (abas).</summary>
+        public static VisualElement Top(string title, Action back, params VisualElement[] more) => Box("setup-top", Back(back), Txt(Caps(title), "setup-title")).With(more);
+        /// <summary>Item da lista de menu; vira placa clara ao receber foco.</summary>
+        public static Button Item(string text, Action run) => Press(run, "item", Txt(Caps(text), "item-name"));
+        /// <summary>Marca do jogo.</summary>
+        public static VisualElement Wordmark()
+        {
+            // Letra a letra: o espaçamento da fonte aplica o kerning por cima e sai desigual.
+            var second = Box("wordmark-line"); foreach (char c in "PROTOCOL") second.Add(Txt(c.ToString(), "wordmark-b")); second.Add(Box("wordmark-bar"));
+            return Box("wordmark", Txt("DEADLOCK", "wordmark-a"), second).Ghost();
+        }
 
         /// <summary>Placa do cenário: nome e lugar.</summary>
         public static VisualElement Sign(LevelVm l, string cls = null) => Box("sign " + cls, Txt(Text.LevelName(l), "sign-name"), Txt(Text.LevelPlace(l), "sign-place")).Ghost();
@@ -88,6 +99,25 @@ namespace Deadlock.UI
                 static float Fall(float at, float from) { float reach = Mathf.Max(from, 1 - from), k = Mathf.Clamp01(1 - Mathf.Abs(at - from) / reach); return k * k * (3 - 2 * k); }
                 for (int y = 0; y <= N; y++) for (int x = 0; x <= N; x++) { float u = (float)x / N, v = (float)y / N; m.SetNextVertex(new Vertex { position = new Vector3(r.xMin + r.width * u, r.yMin + r.height * v, Vertex.nearZ), tint = Look.Alpha(Look.Night, full * Fall(u, cx) * Fall(v, cy)) }); }
                 for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { int a = y * (N + 1) + x, b = a + N + 1; foreach (int i in new[] { a, a + 1, b, b, a + 1, b + 1 }) m.SetNextIndex((ushort)i); }
+            };
+        }
+    }
+
+    /// <summary>Vinheta de cor: transparente no centro, cheia só nos cantos, sem linha visível.</summary>
+    sealed class Vignette : VisualElement
+    {
+        const int NX = 20, NY = 12;
+        public Vignette(string cls, Color color)
+        {
+            this.Cls("vignette " + cls).Ghost(); generateVisualContent += c =>
+            {
+                var r = contentRect; if (r.width < 1 || r.height < 1) return; var m = c.Allocate((NX + 1) * (NY + 1), NX * NY * 6);
+                for (int y = 0; y <= NY; y++) for (int x = 0; x <= NX; x++)
+                {
+                    float u = Mathf.Abs(2f * x / NX - 1), v = Mathf.Abs(2f * y / NY - 1), k = Mathf.Clamp01((Mathf.Sqrt(u * u + v * v) - 0.72f) / 0.72f);
+                    m.SetNextVertex(new Vertex { position = new Vector3(r.xMin + r.width * x / NX, r.yMin + r.height * y / NY, Vertex.nearZ), tint = Look.Alpha(color, color.a * k * k * (3 - 2 * k)) });
+                }
+                for (int y = 0; y < NY; y++) for (int x = 0; x < NX; x++) { int a = y * (NX + 1) + x, b = a + NX + 1; m.SetNextIndex((ushort)a); m.SetNextIndex((ushort)(a + 1)); m.SetNextIndex((ushort)b); m.SetNextIndex((ushort)b); m.SetNextIndex((ushort)(a + 1)); m.SetNextIndex((ushort)(b + 1)); }
             };
         }
     }
@@ -195,7 +225,7 @@ namespace Deadlock.UI
                 if (s < score) { score = s; best = e; }
             }
             if (best == null) return false;
-            // Voltar à coluna de abas cai na aba aberta: focar outra trocaria de página.
+            // Voltar à fileira de abas cai na aba aberta: focar outra trocaria de página.
             if (best.ClassListContains("side-tab") && !cur.ClassListContains("side-tab")) best = All.Find(e => e.ClassListContains("side-tab") && e.ClassListContains("on")) ?? best;
             Go(best); return true;
         }

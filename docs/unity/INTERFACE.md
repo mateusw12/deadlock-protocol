@@ -2,7 +2,7 @@
 
 Segunda direção de arte (24/12/2026). A primeira, azul-noite com lâmpadas amarelas, foi reprovada: cor, cara de site e menus.
 
-Estado: **piloto** em três telas (menu, montagem da partida, HUD de Bomba). As outras já usam a paleta e os controles novos, mas ainda têm a organização antiga.
+Estado: todas as telas estão nesta direção. Imagens em `docs/unity/telas`.
 
 ## O que a pesquisa mostrou
 
@@ -77,7 +77,24 @@ Maiúscula só na letra pesada (`Kit.Caps`). Nada abaixo de 18 em 1080p. As duas
 
 - **Menu:** marca no alto, lista à esquerda, última partida e os outros modos embaixo à direita.
 - **Montar a partida:** foto do mapa cheia. Modos no alto (Q/E ou LB/RB), mapas à esquerda, planta, nome e **clima** no meio, time e regras à direita. A planta fica sobre a foto, em traço claro.
+- **Abertura:** a arte do menu com a marca embaixo. Qualquer tecla passa.
+- **Loja:** a tela toda, uma coluna por tipo, silhueta grande, preço em verde. Dois números compram. O que não dá para comprar fica apagado, com o motivo.
+- **Placar, fim de rodada e troca de lado:** retrato, nome e número do time; a sua linha é a placa clara. O fim de rodada é uma faixa de ponta a ponta na cor de quem venceu, com a linha das rodadas e o dinheiro embaixo. O resto do HUD sai de trás.
+- **Pausa e fim de partida:** a mesma lista do menu, na borda esquerda. A pausa mostra a planta; o fim, o placar.
+- **Configurações:** abas no alto (Q/E ou LB/RB). À direita, o que faz a opção em foco ou sob o mouse e quanto o nível gráfico usa da memória da placa.
+- **Carregamento:** foto do mapa cheia, nome enorme, times, missão e teclas; a barra é a borda de baixo da tela.
+- **Rede local:** no menu fica desativada, com "em breve", até o host mandar `SetupVm.Lan = true`.
+- **Dano e vida baixa:** vinheta vermelha que some para o centro (`Vignette`), nunca moldura.
 - **HUD de Bomba:** mapa em cima à esquerda; placar, vivos e relógio no alto; vida e dinheiro embaixo à esquerda; munição e armas embaixo à direita; abates em cima à direita. O centro fica livre.
+
+### Conquista
+
+As regras ainda não existem no Core; a tela está pronta e usa só o estado abaixo. Setor é um quadrado com a letra, na cor do dono; quem toma sobe por dentro dele.
+
+- `HudState.Sectors`, `SectorCount`: um `SectorMark` por setor (letra, lugar, dono, quem toma, progresso, disputa, gente dos dois lados). Lados sempre do ponto de vista de quem joga.
+- `HudState.InSector` (conta de 1; 0 é fora), `GoalPoints`, e `Ours`/`Theirs` como pontos.
+- `HudState.ShowMap` abre o mapa grande. Quem cai vê o mesmo mapa, com `RespawnIn`, e escolhe onde voltar: `HudView.DeployPick` (0 é a base) ou o aviso `HudView.Deployed`. `UiRoot.WantsCursor` já conta com isso.
+- `ModeVm.Points` e `MatchSetup.Points`: pontos para vencer, na montagem.
 
 ### Clima e tamanho de time
 
@@ -87,7 +104,7 @@ Maiúscula só na letra pesada (`Kit.Caps`). Nada abaixo de 18 em 1080p. As duas
 
 ## Imagens de fundo
 
-Ficam em `UI/Resources/DeadlockUi/Art`: `menu.jpg` (2560 × 1440) e `mode_<modo>.jpg` (800 × 640). Para trocar, substitua o arquivo ou responda em `Look.ArtSource`.
+Ficam em `UI/Resources/DeadlockUi/Art`: `menu.jpg` (2560 × 1440), `mode_<modo>.jpg` (800 × 640), `yard.jpg` (1920 × 1080) e `team_<time>.png` (720 × 988). As duas últimas aparecem quando `IUiHost.Photo` e `TeamPhoto` devolvem nulo. Para trocar, substitua o arquivo ou responda em `Look.ArtSource`.
 
 São renders da arte do próprio jogo. Quando os soldados mudarem, refaça:
 
@@ -96,4 +113,6 @@ São renders da arte do próprio jogo. Quando os soldados mudarem, refaça:
 
 ## Peças e capturas
 
-Estilo todo em `UI/Resources/DeadlockUi/Theme.uss`. `Deadlock > Interface > Montar recursos` recria o `PanelSettings` e o `Assets.asset`. `UiCapture.Run(largura, altura, "menu,setup-bomb")` captura sem entrar no Play e lista texto cortado, foco que as setas não alcançam e controle que o mouse não acerta. O fundo do HUD nas capturas é montagem (`DeadlockUiDemo/hud.jpg`), não partida.
+Estilo todo em `UI/Resources/DeadlockUi/Theme.uss`. `Deadlock > Interface > Montar recursos` recria o `PanelSettings` e o `Assets.asset`. `UiCapture.Run(largura, altura, "menu,setup-bomb")` captura sem entrar no Play e lista texto cortado, foco que as setas não alcançam e controle que o mouse não acerta. O fundo do HUD nas capturas é montagem (`UI/Dev/DeadlockUiDemo/hud.jpg`), não partida.
+
+`UI/Dev` é só do Editor: `DemoHost` compila com `UNITY_EDITOR` e as imagens de demonstração ficam fora de `Resources`. Nada disso entra no jogo pronto.
