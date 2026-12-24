@@ -63,6 +63,7 @@ namespace Deadlock.Core
             Triage(b); Offices(b); CarPark(b); North(b);
             OldStore(b); Canteen(b); Scrapyard(b); BackStreet(b); Garage(b); Siding(b);
             Items(b);
+            Finish(b);
             return b.Build(new LevelDef
             {
                 Index = 0, Id = "warehouse", Name = "Galpão 12", Place = "Distrito industrial · 17h40",
@@ -75,6 +76,34 @@ namespace Deadlock.Core
                 },
                 StartP = V(0, 0, 41), StartYaw = 0,
             });
+        }
+
+        /// <summary>Acabamento sem colisão: a planta e a cobertura não mudam.</summary>
+        private static void Finish(LevelBuilder b)
+        {
+            ArenaFinish.Walls(b); ArenaFinish.Columns(b);
+            // Galpão: juntas na laje, remendos e a trilha gasta das empilhadeiras.
+            ArenaFinish.Joints(b, -18, -24, 18, 24, H, 6);
+            ArenaFinish.Patches(b, -17, -23, 17, 23, H, "concreteWorn", 0xb8b4aa, 22);
+            foreach (double x in new[] { -8.2, -7.0, 9.6, 10.8 }) b.Deco(V(x, H + 0.009, 2), V(0.32, 0.003, 30), "concreteWorn", new SolidOpts { Tint = 0x77726a, CastShadow = false });
+            // Vãos do galpão e da administração com batente; dutos sob o telhado.
+            foreach (var (x, z, w, h) in new (double, double, double, double)[] { (-8, 24, 4, 2.4), (7.75, 24, 3.5, 3.2), (-10.25, -24, 3.5, 3.2), (10.5, -24, 3, 3.2) }) ArenaFinish.Frame(b, x, z, w, h, true, H);
+            foreach (var (x, z, w, h) in new (double, double, double, double)[] { (-18, -15, 2, 2.2), (-18, 3.75, 3.5, 3.2), (-18, 11, 2, 2.2), (18, -8.7, 1.8, 2.2), (18, 9, 3.2, 2.8), (18, 15, 2, 2.2) }) ArenaFinish.Frame(b, x, z, w, h, false, H);
+            ArenaFinish.Frame(b, 36, -5.9, 3, 2.8, false, 0, 0.3); ArenaFinish.Frame(b, 54, -6.35, 2.5, 2.8, false, 0, 0.3);
+            ArenaFinish.Frame(b, 45.7, 12, 3.4, 2.8, true, 0, 0.3); ArenaFinish.Frame(b, 41.2, -22, 3.2, 2.8, true, 0, 0.3);
+            ArenaFinish.Duct(b, -15.5, 7.2, -23, 23, 9); ArenaFinish.Duct(b, 15.5, 7.2, -23, 23, 9);
+            // Escritórios: barrado nas paredes de reboco e manchas de infiltração no forro.
+            ArenaFinish.Dado(b, 36, -22, 54, 12, 0x6f8481);
+            ArenaFinish.Patches(b, 37, -21, 53, 11, U - 0.262, "plasterOchre", 0xb4a084, 9);
+            // Pátios e ruas: remendos no asfalto, bueiros, sarjeta, mato e entulho junto aos muros.
+            ArenaFinish.Patches(b, -28, 36, 28, 66, 0, "asphalt", 0x8a8a86, 26);
+            ArenaFinish.Patches(b, -64, -47, 64, -32, 0, "asphalt", 0x8a8a86, 24);
+            ArenaFinish.Patches(b, 55, -22, 66, 26, 0, "asphalt", 0x8a8a86, 8);
+            foreach (var (x, z) in new (double, double)[] { (-8, 44), (10, 55), (-20, 63), (40, 40), (-30, -38), (20, -40), (48, -36), (60, 4), (30, 22), (-60, 20) }) ArenaFinish.Drain(b, x, z);
+            ArenaFinish.Kerb(b, -65, 67.6, 65, 67.6); ArenaFinish.Kerb(b, -65, -47.6, 13, -47.6); ArenaFinish.Kerb(b, 65.6, -46, 65.6, 66);
+            ArenaFinish.Weeds(b, -65, 68, 65, 68, -0.55); ArenaFinish.Weeds(b, -66, 47, -66, 67, 0.55); ArenaFinish.Weeds(b, 66, -46, 66, 66, -0.55);
+            ArenaFinish.Weeds(b, -64, -48, 12, -48, 0.55); ArenaFinish.Weeds(b, -52, -28, -52, 26, 0.6);
+            foreach (var (x, z) in new (double, double)[] { (-64.8, 52), (-64.6, 66.6), (64.6, 30), (64.8, -44), (-44, -46.8), (10, 66.8), (-52.9, -2), (31, 58) }) ArenaFinish.Rubble(b, x, z);
         }
 
         // ------------------------------------------------------------ chão e divisas
