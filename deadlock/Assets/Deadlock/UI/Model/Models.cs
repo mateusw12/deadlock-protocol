@@ -16,12 +16,22 @@ namespace Deadlock.UI
         public int Index; public string Id, Name, Place, Description;
         /// <summary>Tem pontos A e B: aceita o modo Bomba.</summary>
         public bool Bomb;
+        /// <summary>Climas fixos que o mapa aceita; Dinâmico sempre aparece. Neve só nos mapas feitos para ela.</summary>
+        public IReadOnlyList<MatchWeather> Weathers = MatchWeathers.NoSnow;
+        /// <summary>Máximo por time: 8 nos mapas pequenos, 16 nos grandes. A tela corta por ele as listas do ModeVm.</summary>
+        public int MaxPerTeam = 8;
     }
 
     /// <summary>Planta vista de cima: branca com alfa, topo é +Z e direita é +X do Unity. Min e Size em metros, no plano XZ.</summary>
     public sealed class PlanVm { public Texture Image; public Vector2 Min, Size; public Vector3 SiteA, SiteB; }
 
     // ---- montar partida
+    /// <summary>Clima escolhido na montagem. Dynamic muda durante a partida; os outros ficam fixos.</summary>
+    public enum MatchWeather { Dynamic, Clear, Cloudy, LightRain, HeavyRain, Fog, Snow }
+    public static class MatchWeathers
+    {
+        public static readonly MatchWeather[] NoSnow = { MatchWeather.Clear, MatchWeather.Cloudy, MatchWeather.LightRain, MatchWeather.HeavyRain, MatchWeather.Fog };
+    }
     public enum PlayMode { Teams, Bomb, Elimination, FreeForAll, Conquest }
     /// <summary>
     /// Um modo e as listas de opções que o Core aceita para ele; o host copia das regras. Lista nula ou vazia: o modo não tem a opção.
@@ -43,6 +53,8 @@ namespace Deadlock.UI
     {
         public PlayMode Mode; public int Level; public BotSkill Skill = BotSkill.Normal; public SquadId Squad; public Side Side; public bool FriendlyFire;
         public int PerTeam = 5, Rivals = 5, Players = 8, Minutes = 5, KillLimit, WinRounds = 7, RoundTime = 105, StartMoney = 800;
+        /// <summary>Um dos LevelVm.Weathers do mapa, ou Dynamic.</summary>
+        public MatchWeather Weather;
         public MatchSetup Clone() => (MatchSetup)MemberwiseClone();
     }
 

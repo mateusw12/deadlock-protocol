@@ -18,6 +18,8 @@ namespace Deadlock.UI
         public static VisualElement Box(string cls, params VisualElement[] kids) => new VisualElement().Cls(cls).With(kids);
         public static Label Txt(string text, string cls = null) => new Label(text) { pickingMode = PickingMode.Ignore, enableRichText = false }.Cls(cls);
         public static void Show(this VisualElement e, bool on) { var d = on ? DisplayStyle.Flex : DisplayStyle.None; if (e.style.display != d) e.style.display = d; }
+        /// <summary>Título, item de menu e nome de mapa vão em maiúsculas; o USS não faz isso.</summary>
+        public static string Caps(string s) => s == null ? null : s.ToUpper(System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
         /// <summary>Só troca o texto se mudou (comparação por referência: Num devolve sempre a mesma).</summary>
         public static void Set(this Label l, string s) { if (!ReferenceEquals(l.text, s) && l.text != s) l.text = s; }
 
@@ -48,19 +50,19 @@ namespace Deadlock.UI
         public static ScrollView Scroll(string cls) { var s = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden, focusable = false }; s.verticalScroller.focusable = false; s.verticalScroller.slider.focusable = false; s.verticalScroller.lowButton.Show(false); s.verticalScroller.highButton.Show(false); s.mouseWheelScrollSize = 60; return s.Cls(cls); }
     }
 
-    /// <summary>Véu em degradê (o USS não tem): opaco na borda de origem, transparente na outra. A cor vem de --veil.</summary>
+    /// <summary>Véu em degradê (o USS não tem): opaco na borda de origem, transparente na outra. up: sobe da base; flip: parte da borda contrária.</summary>
     sealed class Veil : VisualElement
     {
-        public Veil(string cls, bool up)
+        public Veil(string cls, bool up, float full = 0.94f, float half = 0.8f, bool flip = false)
         {
             this.Cls(cls).Ghost(); generateVisualContent += c =>
             {
                 var r = contentRect; if (r.width < 1 || r.height < 1) return; var m = c.Allocate(6, 12);
-                var solid = Look.Alpha(Look.Night, 0.94f); var mid = Look.Alpha(Look.Night, 0.8f); var clear = Look.Alpha(Look.Night, 0);
+                var solid = Look.Alpha(Look.Night, full); var mid = Look.Alpha(Look.Night, half); var clear = Look.Alpha(Look.Night, 0);
                 // Três faixas de vértices: cheia, meio e apagada.
                 for (int i = 0; i < 3; i++)
                 {
-                    float k = i * 0.5f; Color32 t = i == 0 ? solid : i == 1 ? mid : clear;
+                    float k = i * 0.5f; Color32 t = i == 1 ? mid : (i == 0) != flip ? solid : clear;
                     var a = up ? new Vector2(r.xMin, r.yMax - r.height * k) : new Vector2(r.xMin + r.width * k, r.yMin);
                     var b = up ? new Vector2(r.xMax, r.yMax - r.height * k) : new Vector2(r.xMin + r.width * k, r.yMax);
                     m.SetNextVertex(new Vertex { position = new Vector3(a.x, a.y, Vertex.nearZ), tint = t }); m.SetNextVertex(new Vertex { position = new Vector3(b.x, b.y, Vertex.nearZ), tint = t });
@@ -74,16 +76,30 @@ namespace Deadlock.UI
         }
     }
 
+    /// <summary>Teclas da tela no rodapé, conforme o aparelho em uso.</summary>
+    sealed class Hints : VisualElement
+    {
+        readonly (string key, string pad, string text)[] _rows;
+        public Hints(params (string key, string pad, string text)[] rows)
+        {
+            _rows = rows; this.Cls("hints").Ghost();
+            RegisterCallback<AttachToPanelEvent>(e => { UiRoot.I.Keys.Changed += Fill; Fill(); }); RegisterCallback<DetachFromPanelEvent>(e => { if (UiRoot.I != null && UiRoot.I.Keys != null) UiRoot.I.Keys.Changed -= Fill; });
+        }
+        void Fill() { Clear(); bool pad = UiRoot.I.Keys.UsingPad; foreach (var r in _rows) Add(Kit.KeyCap(pad ? r.pad : r.key, Text.Get(r.text))); }
+    }
+
     /// <summary>Escolha única em fileira. Uma parada de foco só; as setas laterais trocam.</summary>
     sealed class Segment : VisualElement, INavTarget
     {
         readonly List<VisualElement> _cells = new List<VisualElement>(); readonly Action<int> _pick; int _at;
-        public Segment(IReadOnlyList<string> options, int at, Action<int> pick, string cls = null)
+        /// <summary>Na ponta, a seta segue para o controle vizinho em vez de parar.</summary>
+        public bool Leaves;
+        public Segment(IReadOnlyList<string> options, int at, Action<int> pick, string cls = null, IReadOnlyList<string> icons = null)
         {
             _pick = pick; focusable = true; this.Cls("seg " + cls);
             for (int i = 0; i < options.Count; i++)
             {
-                int k = i; var c = Kit.Box("seg-cell", Kit.Txt(options[i], "seg-text")); c.RegisterCallback<ClickEvent>(e => Pick(k)); _cells.Add(c); Add(c);
+                int k = i; var c = Kit.Box("seg-cell", icons == null ? null : new Icon(icons[i]) { Weight = 1.6f }, Kit.Txt(options[i], "seg-text")); c.RegisterCallback<ClickEvent>(e => Pick(k)); _cells.Add(c); Add(c);
             }
             Paint(at);
         }
@@ -93,7 +109,7 @@ namespace Deadlock.UI
         public void Allow(int i, bool on) { if (i >= 0 && i < _cells.Count) _cells[i].EnableInClassList("off", !on); }
         bool Off(int i) => _cells[i].ClassListContains("off");
         void Pick(int i) { if (i < 0 || i >= _cells.Count || i == _at) return; if (Off(i)) { UiRoot.Play(UiCue.Deny); return; } Paint(i); UiRoot.Play(UiCue.Tick); _pick(i); }
-        public bool Nav(Direction d) { int step = d == Direction.Left ? -1 : d == Direction.Right ? 1 : 0; if (step == 0) return false; for (int i = _at + step; i >= 0 && i < _cells.Count; i += step) if (!Off(i)) { Pick(i); break; } return true; }
+        public bool Nav(Direction d) { int step = d == Direction.Left ? -1 : d == Direction.Right ? 1 : 0; if (step == 0) return false; for (int i = _at + step; i >= 0 && i < _cells.Count; i += step) if (!Off(i)) { Pick(i); return true; } return !Leaves; }
     }
 
     /// <summary>Lista longa em pouco espaço: anterior, valor, próximo.</summary>

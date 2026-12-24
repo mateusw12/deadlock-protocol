@@ -8,13 +8,20 @@ namespace Deadlock.UI
     /// <summary>Cores que o código precisa e imagens por id. As mesmas cores estão em Theme.uss.</summary>
     public static class Look
     {
-        public static readonly Color Night = C(0x1A2136), Panel = C(0x252E49), High = C(0x334063), Line = C(0x5E6E96), White = C(0xEEF2FA), Soft = C(0xB3BFD8), Lamp = C(0xFFD66B),
-            Police = C(0x74B9FF), Rust = C(0xFF9A5C), Danger = C(0xFF6B78), Money = C(0x86E3A6);
+        public static readonly Color Night = C(0x0C0E10), Panel = C(0x15181B), High = C(0x262A2E), Line = C(0x575D62), White = C(0xF2F0EA), Soft = C(0xB4B7B8), Lamp = C(0xEDEAE0),
+            Police = C(0x82B4E6), Rust = C(0xEB9748), Danger = C(0xF2594B), Money = C(0xA9CC83), Go = C(0x86BF5B);
 
         static Color C(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
         public static Color Of(SquadId s) => s == SquadId.Police ? Police : Rust;
         public static SquadId Other(SquadId s) => s == SquadId.Police ? SquadId.Rust : SquadId.Police;
         public static Color Alpha(Color c, float a) { c.a = a; return c; }
+
+        /// <summary>
+        /// Imagens de fundo dos menus: "menu" e "mode_teams", "mode_bomb"... Troque os arquivos de Resources/DeadlockUi/Art (tools/unity/ui/KeyArt.cs os refaz)
+        /// ou responda aqui com outra textura; nulo volta à do pacote.
+        /// </summary>
+        public static Func<string, Texture> ArtSource;
+        public static Texture Art(string id) { var t = ArtSource?.Invoke(id); return t != null ? t : Resources.Load<Texture2D>("DeadlockUi/Art/" + id); }
 
         /// <summary>Silhueta branca com alfa para o HUD e as listas. Troque para usar captura dos modelos; nulo volta à do pacote.</summary>
         public static Func<string, Texture2D> Silhouette;

@@ -19,7 +19,7 @@ namespace Deadlock.UI
         /// <summary>Sons da interface: UiRoot.Cue = cue => audio.PlayUi(cue).</summary>
         public static Action<UiCue> Cue;
         internal static void Play(UiCue c) => Cue?.Invoke(c);
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Clean() { I = null; Cue = null; Look.Forget(); Look.Silhouette = null; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Clean() { I = null; Cue = null; Look.Forget(); Look.Silhouette = null; Look.ArtSource = null; }
 
         public IUiHost Host { get; private set; }
         public HudView Hud { get; private set; }
