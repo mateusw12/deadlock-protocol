@@ -111,12 +111,21 @@ As marcas ficam até o fim da fase, dentro de um limite por qualidade gráfica. 
 
 ### 4.3 Clima dinâmico
 
-- **Estados:** limpo, nublado, chuva fraca, tempestade e neblina, com transição suave. O horário do dia é fixo em cada fase na primeira versão.
+- **Estados:** limpo, nublado, chuva leve, chuva pesada, neblina e neve, com transição suave. O horário do dia é fixo em cada fase na primeira versão.
+- **Neve:** só nos mapas preparados para ela (piso, telhados e árvores com neve). Haverá mapas feitos para neve.
 - **Visual:** céu, cor e força do sol, neblina, superfícies molhadas, poças, gotas, raios e vento nas árvores, toldos e fumaça.
 - **Som:** chuva diferente em telhado de metal, asfalto e interior; trovão com atraso conforme a distância.
-- **Efeito no jogo:** chuva abafa passos e tiros distantes, neblina reduz a visão dos dois lados, vento desloca a fumaça e a chuva apaga o fogo.
+- **Efeito no jogo:** chuva abafa passos e tiros distantes, neblina reduz a visão dos dois lados, vento desloca a fumaça e a chuva apaga o fogo. Os bots sofrem os mesmos efeitos.
+
+  | Clima | Passos e tiros | Visão | Movimento |
+  |---|---|---|---|
+  | Chuva leve | Um pouco abafados | Quase igual | Igual |
+  | Chuva pesada | Bem abafados; o trovão encobre tiros | Menor à distância | Piso de metal e barro menos firme |
+  | Neve | Abafados; passo na neve tem som próprio | Menor na nevasca; pegadas ficam marcadas | Um pouco mais lento na neve funda |
+
+  Valores a ajustar jogando. Efeito que muda a regra é igual em todos os níveis gráficos, para ninguém ganhar vantagem baixando a qualidade.
 - **Interiores:** áreas marcadas não recebem chuva, só o som e a luz que entram pelas aberturas.
-- **Controle:** cada fase tem uma lista de climas possíveis. O sorteio usa uma semente, para que todos os jogadores vejam o mesmo clima.
+- **Controle:** na montagem da partida, escolhe-se **Dinâmico** (muda durante a partida) ou um clima fixo. Cada fase tem uma lista de climas possíveis e a tela só mostra os permitidos nela. O sorteio usa uma semente, para que todos os jogadores vejam o mesmo clima.
 
 ### 4.4 Quantidade de jogadores
 
@@ -130,7 +139,7 @@ A versão Unity não tem campanha. Na Partida Livre, cada modo tem suas opções
 | Cada um por si | 2 a 16 | Mais abates no fim, ou primeiro a chegar ao limite | 5, 10, 15 min ou sem limite; 10, 20, 30, 50 abates ou sem limite. Um dos dois é obrigatório |
 | Conquista | 4 a 16 por time | Primeiro time a chegar à pontuação, ou o que tem mais pontos no fim do tempo | 250, 500 ou 1000 pontos; 15, 20, 30 min ou sem limite |
 
-Em todos: nível dos bots e, menos no Cada um por si, fogo amigo. Nos modos por time, os tamanhos podem ser diferentes.
+Em todos: nível dos bots e, menos no Cada um por si, fogo amigo. Nos modos por time, os tamanhos podem ser diferentes. **O máximo depende do mapa:** os pequenos ficam em até 8 por time e os grandes chegam a 32 pessoas na partida (16 por time).
 
 **Conquista** (inspirada nos jogos de guerra em larga escala, com regras e nomes próprios):
 
@@ -158,6 +167,9 @@ Hoje o Galpão 12 ocupa cerca de 94 × 122 m. Esticar o mapa só aumentaria a ca
 - **Estrutura:** de três a cinco setores por fase, ligados por pelo menos duas rotas.
 - **Times:** corredores e portas largos o bastante para até 8 por time; nos mapas de Conquista, até 16.
 - **Combate:** trechos curtos, médios e longos em cada fase, para que todas as armas tenham utilidade.
+- **Mapas pequenos:** mais complexos, com vários corredores, armazéns, salas, andares e rotas que se cruzam.
+- **Mapas grandes:** escala e detalhe de guerra em larga escala: relevo, construções abertas, trincheiras, vegetação e vista distante, para até 32 pessoas.
+- **Variedade:** cada mapa com lugar, luz, clima e tipo de combate próprios; pelo menos um pequeno e um grande de neve.
 - **Desempenho:** setores carregados e descarregados por proximidade, com oclusão entre eles.
 
 | Fase | Ampliação sugerida |
@@ -166,8 +178,9 @@ Hoje o Galpão 12 ocupa cerca de 94 × 122 m. Esticar o mapa só aumentaria a ca
 | Estação Lameiro | Segunda plataforma e túnel de manutenção |
 | Avenida do Relógio | Interiores de lojas, telhados e metrô |
 | Complexo Ícaro | Subsolo e heliponto |
-| Mapa novo 1 e mapa novo 2 | Feitos para Conquista: cerca de 250 × 300 m, cinco setores, terreno aberto e construções |
+| Mapa novo 1 e mapa novo 2 | Feitos para Conquista: cerca de 250 × 300 m, cinco setores, terreno aberto e construções. Um deles é de neve |
 | Cais Morto | Interior do navio e pátio de contêineres maior |
+| Mapa novo 3 (pequeno, neve) | Feito para neve, com armazéns e corredores |
 
 ## 5. Etapas
 
