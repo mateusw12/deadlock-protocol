@@ -1,6 +1,6 @@
 # Situação e próximos passos (27/12/2026)
 
-Branch `feat/unity-migration`, sem push; a `main` local acompanha. A lista completa do que vem depois está em [CONTEUDO.md](CONTEUDO.md), as mecânicas em [MECANICAS.md](MECANICAS.md) e os pedidos do dono em [DECISOES.md](DECISOES.md).
+Trabalho direto na `main`, sem push. A lista completa do que vem depois está em [CONTEUDO.md](CONTEUDO.md), as mecânicas em [MECANICAS.md](MECANICAS.md) e os pedidos do dono em [DECISOES.md](DECISOES.md).
 
 ## Em andamento
 
