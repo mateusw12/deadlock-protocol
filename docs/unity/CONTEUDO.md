@@ -35,7 +35,7 @@ Referência visual: rua de cidade velha em FPS atual, com reboco gasto, sacadas,
 - Pronto e serve: árvores, arbustos, samambaias, troncos, rochas, gerador, botijão, física de objetos soltos, tiro que atravessa material fino. Falta modelar: três motorhomes e trailers, duas vans, quatro barracas, toldo de motorhome, cadeira dobrável, caixa térmica, fogueira, churrasqueira, canoa, varal de luz.
 - Melhor em: Equipes, Conquista, Cada um por si.
 
-**Regras novas que os dois pedem**, na ordem: 1) furo e rasgo em tecido; 2) fogo que pega em objeto, dura, machuca e apaga, a mesma regra da granada Candeeiro; 3) lampião que quebra e apaga. Limite de focos de fogo e de furos por nível gráfico, para não derrubar o FPS. Valem depois em todos os mapas.
+**Regras novas que os dois pedem**, na ordem: 1) furo e rasgo em tecido; 2) fogo que pega em objeto, dura, machuca e apaga, a mesma regra da granada Candeeiro. Botijão que explode e lâmpada que quebra com tiro já existem; o lampião só precisa entrar na lista. Limite de focos de fogo e de furos por nível gráfico, para não derrubar o FPS. Valem depois em todos os mapas.
 
 ### Novos propostos
 
@@ -148,6 +148,8 @@ Granadas e explosivos:
 1. Terminar Vila, Cidade Destruída e Base na Neve.
 2. Acessórios, etapas 1 a 3: é o que mais muda a partida com menos trabalho.
 3. Armas sem regra nova, junto com Coral.
-4. Porto industrial e Presídio.
-5. Campo de treino.
-6. O restante, alternando um mapa e um grupo de armas.
+4. Furo e rasgo em tecido, e fogo que pega em objeto junto com a granada Candeeiro (pedido do dono em 27/12/2026). Pode andar em paralelo com os itens acima, assim que um agente ficar livre.
+5. Vila italiana e Acampamento (pedido do dono em 27/12/2026).
+6. Porto industrial e Presídio.
+7. Campo de treino.
+8. O restante, alternando um mapa e um grupo de armas.
