@@ -13,7 +13,7 @@ def textures():
     from PIL import Image, ImageDraw
     W, H, S = 1024, 512, 2  # desenha no dobro e reduz: borda limpa
     rng = random.Random(5)
-    col = Image.new('RGB', (W*S, H*S), (34, 58, 38)); alpha = Image.new('L', (W*S, H*S), 0); high = Image.new('L', (W*S, H*S), 0)
+    col = Image.new('RGB', (W*S, H*S), (30, 40, 33)); alpha = Image.new('L', (W*S, H*S), 0); high = Image.new('L', (W*S, H*S), 0)
     dc, da, dh = ImageDraw.Draw(col), ImageDraw.Draw(alpha), ImageDraw.Draw(high)
 
     def line(a, b, width, rgb, height):
@@ -28,7 +28,7 @@ def textures():
             for side in (-1, 1):
                 ang = base+side*rng.uniform(.55, 1.15); ln = reach*rng.uniform(.6, 1.1)*(1-.45*t)
                 g = rng.uniform(-14, 22)
-                line((px, py), (px+math.cos(ang)*ln, py+math.sin(ang)*ln), rng.uniform(2.6, 3.8), (int(34+g*.5), int(66+g), int(42+g*.6)), int(110+g*3))
+                line((px, py), (px+math.cos(ang)*ln, py+math.sin(ang)*ln), rng.uniform(2.6, 3.8), (int(32+g*.4), int(46+g*.65), int(38+g*.5)), int(110+g*3))
 
     # Ramo principal da esquerda (tronco) para a direita (ponta), com raminhos que encurtam.
     mid = H/2
@@ -47,11 +47,12 @@ def textures():
     # Neve: manchas sobre o miolo de cima de cada raminho.
     r = np.random.default_rng(9)
     def noise(cell): return np.asarray(Image.fromarray((r.random((H//cell, W//cell))*255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32)/255
-    snow = np.clip((noise(36)*.65+noise(9)*.35-.52)*6, 0, 1)*np.clip((a-.35)*3, 0, 1)
+    spine = np.clip(1-np.abs(np.arange(H)[:, None]-H/2)/(H*.34), 0, 1)
+    snow = np.clip((noise(36)*.65+noise(9)*.35+spine*.22-.68)*6, 0, 1)*np.clip((a-.35)*3, 0, 1)
     c = c*(1-snow[..., None])+np.array((226, 232, 240), np.float32)*snow[..., None]
     TEX.mkdir(parents=True, exist_ok=True)
     # A cor sob o recorte é a da agulha, não preto nem branco: sem halo nos mipmaps.
-    c = np.where(a[..., None] > .02, c, np.array((38, 62, 42), np.float32))
+    c = np.where(a[..., None] > .02, c, np.array((33, 45, 37), np.float32))
     Image.fromarray(np.dstack((c, a*255)).clip(0, 255).astype(np.uint8), 'RGBA').save(TEX/'dl_pine_c.png', optimize=True)
     soft = h+snow*.6; soft = sum(np.roll(soft, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1))/9
     gy, gx = np.gradient(soft*6); n = np.dstack((-gx, gy, np.ones_like(gx))); n /= np.linalg.norm(n, axis=2, keepdims=True)
@@ -89,10 +90,10 @@ def model():
         rng = random.Random(17); m = Mesh()
         whorls, per, segs = ((15, 7, 3), (10, 5, 2), (6, 4, 1))[lod]
         for i in range(whorls):
-            t = i/(whorls-1); y = .75+t*(HIGH-1.5); ln = (WIDE/2)*(1-t*.86)**.85*rng.uniform(.9, 1.08)
+            t = i/(whorls-1); y = .75+t*(HIGH-1.5); ln = (WIDE/2)*(1-t*.86)**.85*rng.uniform(.72, 1.15)
             for k in range(per):
-                turn = 2*math.pi*k/per+i*.9+rng.uniform(-.2, .2)
-                branch(m, y+rng.uniform(-.12, .12), turn, ln*rng.uniform(.85, 1.05)*(1.0 if lod < 2 else 1.1), rng.uniform(.2, .34), rng.uniform(-.5, .5), segs)
+                turn = 2*math.pi*k/per+i*.9+rng.uniform(-.45, .45)
+                branch(m, y+rng.uniform(-.24, .24), turn, ln*rng.uniform(.62, 1.12)*(1.0 if lod < 2 else 1.1), rng.uniform(.2, .34), rng.uniform(-.5, .5), segs)
                 if lod == 0: branch(m, y+.2, turn+math.pi/per, ln*.62, .12, rng.choice((-1, 1))*1.0, 2)
         # Ponteira: cartões em pé.
         for k in range(3 if lod < 2 else 2):

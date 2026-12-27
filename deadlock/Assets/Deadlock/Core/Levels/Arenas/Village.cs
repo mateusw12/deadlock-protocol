@@ -55,6 +55,7 @@ namespace Deadlock.Core
             Terrain(b); Borders(b); Creek(b); Roads(b);
             Church(b); Plaza(b); Barn(b); Sawmill(b); Inn(b); Bridge(b);
             Town(b); Bases(b); Woods(b); Cover(b); Screens(b); Lights(b); Items(b);
+            AlpineSnow.Dress(b);
             var def = b.Build(new LevelDef
             {
                 Index = 5, Id = "village", Name = "Vila na Montanha", Place = "Alto da serra · 16h50",
@@ -62,8 +63,8 @@ namespace Deadlock.Core
                 BoundsMin = V(-83, -3, -63), BoundsMax = V(83, 17, 63),
                 Env = new LevelEnv
                 {
-                    Hdri = "kloofendal_overcast_puresky", Sky = "kloppenheim_07_puresky", SkyIntensity = 1, EnvIntensity = 1.6f, HasSun = true, SunDir = V(0.62, -0.42, -0.3), SunColor = 0xffe4c4, SunIntensity = 3.6f,
-                    FogColor = 0xaab6c6, FogNear = 50, FogFar = 260, Background = 0xaab6c6, Exposure = 1.05f, Fill = 0.45f, Particles = "snow", Reverb = 0.7f, Ambience = "port",
+                    Hdri = "kloofendal_overcast_puresky", Sky = "kloppenheim_07_puresky", SkyIntensity = 1, EnvIntensity = 1.9f, HasSun = true, SunDir = V(0.62, -0.55, -0.3), SunColor = 0xffe4c4, SunIntensity = 4.8f,
+                    FogColor = 0xaab6c6, FogNear = 50, FogFar = 260, Background = 0xaab6c6, Exposure = 1.22f, Fill = 0.55f, Particles = "snow", Reverb = 0.7f, Ambience = "port",
                 },
                 StartP = V(-73, 0, 17), StartYaw = (float)(-Math.PI / 2),
             });

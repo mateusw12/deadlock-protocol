@@ -92,6 +92,8 @@ namespace Deadlock.Core
             // Vila na montanha.
             new MaterialDef { Id = "snow", Tex = "snow_02", Tile = 2, Tint = 0xffffff },
             new MaterialDef { Id = "snowRoad", Tex = "asphalt_snow", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "snowPacked", Tex = "snow_02", Tile = 1.3f, Tint = 0xc9d2e0 },
+            new MaterialDef { Id = "snowDirty", Tex = "asphalt_snow", Tile = 1.6f, Tint = 0xb8a894 },
             new MaterialDef { Id = "ice", Tile = 1, Tint = 0x8fb4c4, Rough = 0.08f, Metal = 0.05f, Wear = new float[] { 0.15f, 0, 0 } },
             new MaterialDef { Id = "stoneRustic", Tex = "rustic_stone_wall", Tile = 2, Tint = 0xffffff },
             new MaterialDef { Id = "stoneStacked", Tex = "stacked_stone_wall", Tile = 2, Tint = 0xffffff },

@@ -1448,6 +1448,38 @@
 "m": "asphalt_snow_r100_k100_m.png"
 },
 {
+"id": "snowPacked",
+"tile": 1.3,
+"tint": 13226720,
+"bump": 1,
+"alpha": 0,
+"emissive": 0,
+"wear": [],
+"slug": "snow_02",
+"metal": 1,
+"rough": 1,
+"hasWear": false,
+"c": "snow_02_c.jpg",
+"n": "snow_02_n.jpg",
+"m": "snow_02_r100_k100_m.png"
+},
+{
+"id": "snowDirty",
+"tile": 1.6,
+"tint": 12101780,
+"bump": 1,
+"alpha": 0,
+"emissive": 0,
+"wear": [],
+"slug": "asphalt_snow",
+"metal": 1,
+"rough": 1,
+"hasWear": false,
+"c": "asphalt_snow_c.jpg",
+"n": "asphalt_snow_n.jpg",
+"m": "asphalt_snow_r100_k100_m.png"
+},
+{
 "id": "ice",
 "tile": 1,
 "tint": 9417924,

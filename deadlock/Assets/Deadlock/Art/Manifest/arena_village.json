@@ -24,4 +24,4 @@
 {"id": "wooden_crate_01"},
 {"id": "wooden_crate_02"},
 {"id": "wooden_military_crate"}],
-"surfaces": ["canvas", "cobble", "cobbleLarge", "crateFrame", "crateWood", "flat", "glass", "glowWarm", "ice", "metalFlat", "plasterBlue", "plasterClean", "plasterOchre", "plasterRose", "plasterWhitewash", "snow", "snowRoad", "stoneBlocks", "stoneFloor", "stoneRustic", "stoneStacked", "windowDark", "wood", "woodDark", "woodFloor", "woodSiding"]}
+"surfaces": ["canvas", "cobble", "cobbleLarge", "crateFrame", "crateWood", "flat", "glass", "glowWarm", "ice", "metalFlat", "plasterBlue", "plasterClean", "plasterOchre", "plasterRose", "plasterWhitewash", "snow", "snowDirty", "snowPacked", "snowRoad", "stoneBlocks", "stoneFloor", "stoneRustic", "stoneStacked", "windowDark", "wood", "woodDark", "woodFloor", "woodSiding"]}

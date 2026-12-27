@@ -58,6 +58,7 @@ namespace Deadlock.Core
                 }
             }
             b.Wall(x0, z0, x1, z1, y, h, mat, new SolidOpts { T = 0.3, Tint = tint, Gaps = gaps.ToArray() });
+            AlpineSnow.Windows(b, x0, z0, x1, z1, y, floor, gaps);
             // Venezianas abertas, só desenho.
             bool ax = z0 == z1;
             foreach (var g in gaps)
@@ -106,9 +107,17 @@ namespace Deadlock.Core
                 double o = k * span / 2, ry = longX ? (k > 0 ? 0 : Math.PI) : (k > 0 ? Math.PI / 2 : -Math.PI / 2);
                 Vec3 p = longX ? V(cx, low + rise / 2, cz + o) : V(cx + o, low + rise / 2, cz);
                 b.Box(p, V(len, 0.14, slope), "woodDark", new SolidOpts { Rx = Pitch, Ry = ry });
-                b.Box(V(p.X, p.Y + 0.11, p.Z), V(len - 0.1, 0.1, slope), "snow", new SolidOpts { Rx = Pitch, Ry = ry, Collider = SolidCollider.None });
+                b.Box(V(p.X, p.Y + 0.17, p.Z), V(len + 0.06, 0.2, slope + 0.05), "snow", new SolidOpts { Rx = Pitch, Ry = ry, Collider = SolidCollider.None });
             }
-            b.Deco(V(cx, low + rise + 0.1, cz), longX ? V(len, 0.14, 0.3) : V(0.3, 0.14, len), "snow");
+            b.Deco(V(cx, low + rise + 0.22, cz), longX ? V(len + 0.06, 0.24, 0.42) : V(0.42, 0.24, len + 0.06), "snow");
+            // Beiral grosso com pingentes.
+            foreach (int k in new[] { -1, 1 })
+            {
+                double edge = k * (span + 0.02);
+                b.Box(longX ? V(cx, low + 0.13, cz + edge) : V(cx + edge, low + 0.13, cz), longX ? V(len + 0.08, 0.24, 0.22) : V(0.22, 0.24, len + 0.08), "snow", new SolidOpts { Collider = SolidCollider.None });
+                if (longX) Polar.Icicles(b, cx - len / 2 + 0.2, cz + edge, cx + len / 2 - 0.2, cz + edge, low + 0.02);
+                else Polar.Icicles(b, cx + edge, cz - len / 2 + 0.2, cx + edge, cz + len / 2 - 0.2, low + 0.02);
+            }
             const int Steps = 6;
             double peak = low + rise - y - 0.12, sh = peak / Steps;
             for (int i = 0; i < Steps; i++)
@@ -122,7 +131,7 @@ namespace Deadlock.Core
             foreach (int k in new[] { -1, 1 })
             {
                 Vec3 g = longX ? V(cx + k * ((x1 - x0) / 2 + 0.16), y + peak * 0.32, cz) : V(cx, y + peak * 0.32, cz + k * ((z1 - z0) / 2 + 0.16));
-                b.Deco(g, longX ? V(0.05, 0.6, 0.7) : V(0.7, 0.6, 0.05), "glowWarm", new SolidOpts { Unlit = true, CastShadow = false, Tint = 0xc89060 });
+                b.Deco(g, longX ? V(0.05, 0.6, 0.7) : V(0.7, 0.6, 0.05), "flat", new SolidOpts { Unlit = true, CastShadow = false, Tint = 0xc8863c });
                 b.Deco(g, longX ? V(0.09, 0.66, 0.07) : V(0.07, 0.66, 0.09), "woodDark"); b.Deco(g, longX ? V(0.09, 0.07, 0.76) : V(0.76, 0.07, 0.09), "woodDark");
             }
             if (!chimney) return;
