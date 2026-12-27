@@ -71,7 +71,9 @@ Material:
     - _OcclusionStrength: 1
     - _Puddles: 0
     - _RoughScale: 1
+    - _Rust: 0
     - _Smoothness: 0.88
+    - _Snow: 0
     - _Tile: 1
     - _Translucency: 1
     - _VertexTint: 0

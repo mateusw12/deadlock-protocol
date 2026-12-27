@@ -239,51 +239,106 @@ namespace Deadlock.Core
             return this;
         }
 
-        /// <summary>Contêiner marítimo de 6 m (comprimento em X quando AlongZ é falso). Open deixa atravessar por dentro.</summary>
+        /// <summary>Contêiner marítimo de 6 m (comprimento em X quando AlongZ é falso). Open deixa atravessar por dentro. O modelo muda o que se vê; a caixa que colide é sempre a mesma.</summary>
         public LevelBuilder Container(double x, double y, double z, int tint, ContainerOpts o = null)
         {
             o ??= new ContainerOpts();
-            double L = o.Len; const double W = 2.44, H = 2.59; bool ax = o.AlongZ; const SolidCollider none = SolidCollider.None;
-            void Part(double lx, double ly, double lz, double sx, double sy, double sz, string mat, SolidCollider? col = null, int? t = null, bool? unlit = null) =>
-                Box(ax ? V(x + lz, y + ly, z + lx) : V(x + lx, y + ly, z + lz), ax ? V(sz, sy, sx) : V(sx, sy, sz), mat, new SolidOpts { Tint = t ?? tint, Collider = col, Unlit = unlit });
+            double L = o.Len; const double W = 2.44, H = 2.59, e = 0.14; bool ax = o.AlongZ; const SolidCollider none = SolidCollider.None; const int STEEL = 0x8b8f8d, HOLE = 0x0d0f10;
+            void Part(double lx, double ly, double lz, double sx, double sy, double sz, string mat, SolidCollider? col = null, int? t = null, bool shadow = true) =>
+                Box(ax ? V(x + lz, y + ly, z + lx) : V(x + lx, y + ly, z + lz), ax ? V(sz, sy, sx) : V(sx, sy, sz), mat, new SolidOpts { Tint = t ?? tint, Collider = col, CastShadow = shadow });
+            void Fine(double lx, double ly, double lz, double sx, double sy, double sz, string mat, int? t = null) => Part(lx, ly, lz, sx, sy, sz, mat, none, t, false);
+            void Rod(double lx, double lz, double d, double h, int t) => Cyl(ax ? V(x + lz, y + H / 2, z + lx) : V(x + lx, y + H / 2, z + lz), d, h, "metalFlat", new SolidOpts { Tint = t, Collider = none, CastShadow = false });
+
+            // Tudo varia com a posição, sem sorteio.
+            int v = (int)Math.Abs(JsMath.Round(x * 7 + z * 13 + y * 5)); var kind = o.Kind;
+            if (kind == ContainerKind.Auto) kind = new[] { ContainerKind.Dry, ContainerKind.SideDoor, ContainerKind.Dry, ContainerKind.Reefer, ContainerKind.Patched, ContainerKind.OpenTop, ContainerKind.Dry }[v % 7];
+            if (kind == ContainerKind.Reefer && !o.Open) tint = new[] { 0xd6d8d2, 0xc4ccce, 0xd4cdbc }[v % 3];
+            int front = v / 3 % 2 == 0 ? 1 : -1, ink = new[] { 0xdcdad0, 0xd8c9a0, 0x23282a }[v % 3];
+
+            // Porta de duas folhas numa face: `end` nas pontas, senão numa lateral. `at` é a distância do centro, `mid` o meio da porta.
+            void Doors(bool end, int k, double at, double mid, double wide)
+            {
+                void Put(double off, double ly, double u, double thick, double sy, double su, string mat, int? t = null) { if (end) Fine(k * (at + off), ly, mid + u, thick, sy, su, mat, t); else Fine(mid + u, ly, k * (at + off), su, sy, thick, mat, t); }
+                Put(-0.038, H / 2, 0, 0.012, H - 0.3, wide, "flat", 0x15181a); double leaf = wide / 2 - 0.03;
+                foreach (int j in new[] { -1, 1 })
+                {
+                    double c = j * wide / 4; Put(-0.032, H / 2, c, 0.03, H - 0.34, leaf, "rustSteel");
+                    foreach (double ly in new[] { 0.62, 1.295, 1.97 }) Put(-0.016, ly, c, 0.012, 0.42, leaf - 0.16, "rustSteel");
+                    foreach (double ly in new[] { 0.45, 1.3, 2.15 }) Put(-0.012, ly, j * (wide / 2 - 0.02), 0.035, 0.1, 0.09, "metalFlat", 0x5d605f);
+                    foreach (double r in new[] { 0.23, 0.76 })
+                    {
+                        double u = j * wide / 2 * r; if (end) Rod(k * (at + 0.004), mid + u, 0.034, H - 0.2, STEEL); else Rod(mid + u, k * (at + 0.004), 0.034, H - 0.2, STEEL);
+                        foreach (double ly in new[] { 0.17, H - 0.17 }) Put(0, ly, u, 0.05, 0.07, 0.11, "metalFlat", 0x5d605f);
+                        foreach (double ly in new[] { 0.5, 1.6 }) Put(0.002, ly, u, 0.046, 0.045, 0.085, "metalFlat", 0x6d716f);
+                        Put(0.018, r < 0.5 ? 1.13 : 1.0, u + j * 0.15, 0.022, 0.03, 0.34, "metalFlat", STEEL);
+                    }
+                }
+                if (end) { Put(-0.008, 2.03, wide / 4, 0.006, 0.07, 0.62, "flat", ink); Put(-0.008, 1.9, wide / 4 - 0.08, 0.006, 0.05, 0.44, "flat", ink); foreach (double ly in new[] { 1.42, 1.34, 1.26, 1.18 }) Put(-0.008, ly, wide / 4 - 0.1, 0.006, 0.03, 0.36, "flat", ink); }
+            }
+
             if (o.Open)
             {
                 foreach (int k in new[] { -1, 1 }) Part(0, H / 2, k * (W / 2 - 0.04), L, H, 0.08, "container");
                 Part(0, H - 0.04, 0, L, 0.08, W, "container");
                 Part(0, 0.05, 0, L, 0.1, W - 0.1, "wood", t: 0xffffff);
+                Tube(x, y + H - 0.08, z, !ax, 0xffe2b8, 9, 1.2);
             }
             else
             {
-                Part(0, H / 2, 0, L - 0.1, H - 0.1, W - 0.1, "container");
-                // Marca e código pintados: variam com a posição, sem sorteio.
-                int v = (int)Math.Abs(JsMath.Round(x * 7 + z * 13 + y * 5)), ink = new[] { 0xdcdad0, 0xd8c9a0, 0x23282a }[v % 3];
+                bool cold = kind == ContainerKind.Reefer; Part(0, H / 2, 0, L - 0.1, H - 0.1, W - 0.1, cold ? "sheet" : "container");
+                Doors(true, front, L / 2, 0, W - e * 2);
+                int side = v / 5 % 2 == 0 ? 1 : -1;
+                if (kind == ContainerKind.SideDoor) { double half = (L - e * 2) / 2; foreach (int j in new[] { -1, 1 }) Doors(false, side, W / 2, j * half / 2, half - 0.02); }
+                if (cold)
+                {
+                    // Máquina de frio na ponta oposta às portas: grade, dois ventiladores, painel e o vão do compressor.
+                    double at = -front * (L / 2 - 0.03); int f = -front;
+                    Fine(at, H / 2, 0, 0.05, H - 0.34, W - 0.34, "metalFlat", 0xb9bebc); Fine(at + f * 0.024, 0.55, -0.2, 0.02, 0.62, 1.5, "flat", HOLE); for (int i = 0; i < 6; i++) Fine(at + f * 0.036, 0.3 + i * 0.1, -0.2, 0.012, 0.03, 1.5, "metalFlat", 0x7b807e);
+                    foreach (int j in new[] { -1, 1 })
+                    {
+                        var turn = new SolidOpts { Collider = none, CastShadow = false, Rx = ax ? Math.PI / 2 : 0, Rz = ax ? 0 : Math.PI / 2 }; Vec3 At(double off) => ax ? V(x + j * 0.52, y + 1.85, z + at + f * off) : V(x + at + f * off, y + 1.85, z + j * 0.52);
+                        Cyl(At(0.022), 0.78, 0.02, "metalFlat", new SolidOpts { Tint = 0x8f9492 }.With(turn)); Cyl(At(0.03), 0.68, 0.02, "flat", new SolidOpts { Tint = HOLE }.With(turn)); Cyl(At(0.038), 0.16, 0.02, "metalFlat", new SolidOpts { Tint = 0x9da19f }.With(turn));
+                        foreach (double g in new[] { -0.2, 0, 0.2 }) { Fine(at + f * 0.046, 1.85 + g, j * 0.52, 0.008, 0.012, g == 0 ? 0.7 : 0.56, "metalFlat", STEEL); Fine(at + f * 0.046, 1.85, j * 0.52 + g, 0.008, g == 0 ? 0.7 : 0.56, 0.012, "metalFlat", STEEL); }
+                    }
+                    Fine(at + f * 0.03, 1.15, 0.72, 0.03, 0.42, 0.42, "metalFlat", 0xd8dbd6); Fine(at + f * 0.047, 1.24, 0.72, 0.006, 0.12, 0.22, "flat", 0x1c2a22); Fine(at + f * 0.03, 1.15, -0.3, 0.012, 0.1, 1.1, "flat", 0xc9a227);
+                }
+                if (kind == ContainerKind.OpenTop)
+                {
+                    // Teto de lona: arcos por baixo, aba caindo pelos lados e presilhas.
+                    int cloth = new[] { 0x3f5a48, 0x35506b, 0x7a7566 }[v / 7 % 3]; Fine(0, H - 0.03, 0, L - 0.2, 0.03, W - 0.2, "canvas", cloth); for (int i = -3; i <= 3; i++) Fine(i * (L - 0.5) / 6, H - 0.012, 0, 0.07, 0.024, W - 0.22, "canvas", cloth);
+                    foreach (int k in new[] { -1, 1 }) { Fine(0, H - 0.17, k * (W / 2 + 0.004), L - 0.36, 0.34, 0.014, "canvas", cloth); for (int i = -4; i <= 4; i++) Fine(i * (L - 0.7) / 8, H - 0.36, k * (W / 2 + 0.002), 0.025, 0.14, 0.018, "flat", 0xb9b19a); }
+                }
+                else for (int i = -4; i <= 4; i++) Fine(i * (L - 0.6) / 8, H - 0.043, 0, 0.12, 0.018, W - 0.3, "rustSteel");
                 foreach (int k in new[] { -1, 1 })
                 {
-                    double w = k * (W / 2 - 0.045); int m = ax ? -k : k;
-                    Part(m * -1.9, H - 0.42, w, 0.95, 0.12, 0.012, "flat", none, 0xdcdad0); Part(m * -2.05, H - 0.6, w, 0.6, 0.07, 0.012, "flat", none, 0xdcdad0);
-                    if (v % 3 == 0)
+                    double w = k * (W / 2 - 0.045); int m = ax ? -k : k; if (kind == ContainerKind.SideDoor && k == side) continue;
+                    if (kind != ContainerKind.OpenTop) { Part(m * -1.9, H - 0.42, w, 0.95, 0.12, 0.012, "flat", none, cold ? 0x2b3a46 : 0xdcdad0); Part(m * -2.05, H - 0.6, w, 0.6, 0.07, 0.012, "flat", none, cold ? 0x2b3a46 : 0xdcdad0); }
+                    foreach (int j in new[] { -1, 1 }) { Fine(j * (L / 2 - 0.42), H - 0.36, k * (W / 2 - 0.035), 0.24, 0.13, 0.03, "metalFlat", 0x6d716f); Fine(j * (L / 2 - 0.42), H - 0.375, k * (W / 2 - 0.018), 0.2, 0.03, 0.006, "flat", HOLE); }
+                    if (kind == ContainerKind.Patched) for (int i = 0; i < 3; i++) { int q = v + i * 5 + k * 3; double px = (i - 1) * 1.75 + (q % 5 - 2) * 0.12, py = 0.6 + q % 4 * 0.36, pw = 0.5 + q % 3 * 0.22, ph = 0.4 + q % 2 * 0.25; Fine(px, py, k * (W / 2 - 0.044), pw, ph, 0.014, "rustSteel", new[] { 0x7d7a72, 0x6b4a3a, 0x59666a }[q % 3]); }
+                    else if (v % 3 == 0 && kind != ContainerKind.Reefer)
                     {
                         // Letreiro em estêncil: hastes e travessas formam as letras H L T.
                         void S(double lx, double ly, double sx, double sy) => Part(m * (0.6 + lx), H * 0.56 + ly, w, sx, sy, 0.012, "flat", none, ink);
                         S(-0.85, 0, 0.13, 0.7); S(-0.47, 0, 0.13, 0.7); S(-0.66, 0, 0.26, 0.13); S(-0.13, 0, 0.13, 0.7); S(0.08, -0.285, 0.3, 0.13); S(0.62, 0.09, 0.13, 0.26); S(0.62, -0.22, 0.13, 0.26); S(0.62, 0.285, 0.36, 0.13);
                     }
-                    else if (v % 3 == 1) Part(0, H * 0.3, w, L - 0.5, 0.16, 0.012, "flat", none, ink);
-                }
-                foreach (int k in new[] { -1, 1 })
-                {
-                    // Portas: barras de travamento.
-                    foreach (double bz in new[] { -0.75, -0.3, 0.3, 0.75 }) Part(k * (L - 0.04) / 2, H / 2, bz, 0.05, H - 0.4, 0.05, "metalFlat", none, 0x5d605f, true);
-                    foreach (double bz in new[] { -0.52, 0.52 }) Part(k * (L - 0.02) / 2, H * 0.42, bz, 0.05, 0.05, 0.42, "metalFlat", none, 0x55595a, true);
-                    Part(k * (L - 0.05) / 2, H / 2, 0, 0.05, H - 0.3, 0.04, "flat", none, 0x15181a, true);
+                    else if (v % 3 == 1) Part(0, H * 0.3, w, L - 0.5, 0.16, 0.012, "flat", none, cold ? 0x2f5f86 : ink);
                 }
             }
-            const double e = 0.14;
             foreach (int kx in new[] { -1, 1 })
             {
-                foreach (int kz in new[] { -1, 1 }) Part(kx * (L - e) / 2, H / 2, kz * (W - e) / 2, e, H, e, "paintedSteel", none);
-                foreach (double ky in new[] { e / 2, H - e / 2 }) if (!(o.Open && ky < 1)) Part(kx * (L - e) / 2, ky, 0, e, e, W - e * 2, "paintedSteel", none);
+                foreach (int kz in new[] { -1, 1 })
+                {
+                    Part(kx * (L - e) / 2, H / 2, kz * (W - e) / 2, e, H, e, "rustSteel", none);
+                    // Cantoneira fundida, com o furo de amarração nas duas faces.
+                    foreach (double ky in new[] { 0.06, H - 0.06 }) { Part(kx * (L / 2 - 0.082), ky, kz * (W / 2 - 0.075), 0.18, 0.126, 0.166, "rustSteel", none, 0x6f716e); Fine(kx * (L / 2 - 0.085), ky, kz * (W / 2 + 0.006), 0.08, 0.052, 0.006, "flat", HOLE); Fine(kx * (L / 2 + 0.006), ky, kz * (W / 2 - 0.075), 0.006, 0.052, 0.08, "flat", HOLE); }
+                }
+                foreach (double ky in new[] { e / 2, H - e / 2 }) if (!(o.Open && ky < 1)) Part(kx * (L - e) / 2, ky, 0, e, e, W - e * 2, "rustSteel", none);
             }
-            foreach (int kz in new[] { -1, 1 }) foreach (double ky in new[] { e / 2, H - e / 2 }) Part(0, ky, kz * (W - e) / 2, L - e * 2, e, e, "paintedSteel", none);
+            foreach (int kz in new[] { -1, 1 })
+            {
+                foreach (double ky in new[] { e / 2, H - e / 2 }) Part(0, ky, kz * (W - e) / 2, L - e * 2, e, e, "rustSteel", none);
+                foreach (int j in new[] { -1, 1 }) Fine(j * 0.95, 0.07, kz * (W / 2 + 0.001), 0.34, 0.09, 0.006, "flat", HOLE); // bolsa da empilhadeira
+            }
             return this;
         }
 

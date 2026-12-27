@@ -23,9 +23,11 @@ Shader "Deadlock/Surface"
         _Wear("Desgaste: manchas, sujeira, quinas, metal nu", Vector) = (0,0,0,0)
         [Enum(Altura,0,Face,1,Cor,2)] _WearMode("Origem do desgaste", Float) = 0
         _VertexTint("Tinta na cor do vértice", Range(0,1)) = 0
+        _Rust("Ferrugem sobre a tinta", Range(0,1)) = 0
         _GrimeHeight("Altura da sujeira", Float) = 1
         _WetResponse("Resposta à chuva", Range(0,1)) = 1
         _Puddles("Poças", Range(0,1)) = 0
+        [Toggle(_SNOW)] _Snow("Neve: relevo do vento, brilho e luz atravessando", Float) = 0
         _Burn("Queimado", Range(0,1)) = 0
         _WindAmount("Vento", Range(0,2)) = 0
         _Translucency("Luz atravessando", Range(0,2)) = 1
@@ -56,6 +58,7 @@ Shader "Deadlock/Surface"
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local_fragment _WORLDUV
             #pragma shader_feature_local_fragment _BREAKUP
+            #pragma shader_feature_local_fragment _SNOW
             #pragma shader_feature_local_fragment _ _WEAR_FACE _WEAR_COLOR
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile _ _ADDITIONAL_LIGHTS

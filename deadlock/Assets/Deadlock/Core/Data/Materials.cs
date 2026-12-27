@@ -94,7 +94,7 @@ namespace Deadlock.Core
             new MaterialDef { Id = "snowRoad", Tex = "asphalt_snow", Tile = 2, Tint = 0xffffff },
             new MaterialDef { Id = "snowPacked", Tex = "snow_02", Tile = 1.3f, Tint = 0xc9d2e0 },
             new MaterialDef { Id = "snowDirty", Tex = "asphalt_snow", Tile = 1.6f, Tint = 0xb8a894 },
-            new MaterialDef { Id = "ice", Tile = 1, Tint = 0x8fb4c4, Rough = 0.08f, Metal = 0.05f, Wear = new float[] { 0.15f, 0, 0 } },
+            new MaterialDef { Id = "ice", Tile = 1, Tint = 0xc4d4dc, Rough = 0.08f, Metal = 0.05f, Wear = new float[] { 0.15f, 0, 0 } },
             new MaterialDef { Id = "stoneRustic", Tex = "rustic_stone_wall", Tile = 2, Tint = 0xffffff },
             new MaterialDef { Id = "stoneStacked", Tex = "stacked_stone_wall", Tile = 2, Tint = 0xffffff },
             new MaterialDef { Id = "stoneBlocks", Tex = "medieval_blocks_02", Tile = 2, Tint = 0xffffff },
@@ -105,6 +105,7 @@ namespace Deadlock.Core
             new MaterialDef { Id = "woodFloor", Tex = "wood_floor_worn", Tile = 2, Tint = 0xffffff },
             new MaterialDef { Id = "woodDark", Tex = "dark_wooden_planks", Tile = 2, Tint = 0xffffff },
             new MaterialDef { Id = "woodSiding", Tex = "weathered_plank_siding", Tile = 2, Tint = 0xffffff },
+            new MaterialDef { Id = "crate", Tex = "crate_set", Tile = 1, Tint = 0xffffff }, // desenho do caixote grande (MeshKit.Crate)
             new MaterialDef { Id = "canvas", Tex = "rough_linen", Gray = true, Tile = 1, Tint = 0xffffff },
         };
 

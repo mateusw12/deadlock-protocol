@@ -29,6 +29,7 @@ half _Translucency;
 half _Flicker;
 half _LeafCard;
 half _VertexTint;
+half _Rust;
 CBUFFER_END
 
 TEXTURE2D(_MetallicGlossMap);   SAMPLER(sampler_MetallicGlossMap);

@@ -141,7 +141,19 @@ float2 Ripples(float2 xz, float rain)
 
 // ---------------------------------------------------------------- superfície
 
-struct Look { half3 albedo; half metal, rough, ao; float3 normal; half3 glow; half alpha; };
+struct Look { half3 albedo; half metal, rough, ao; float3 normal; half3 glow; half alpha, glint; };
+
+#if defined(_SNOW)
+/// Altura da neve em metros: ondas largas do vento e marolas menores.
+float Drift(float2 q)
+{
+    float h = SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, q * 0.07, 0).r * 0.42;
+#if defined(DL_DETAIL)
+    h += SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, float2(q.x * 0.21 + q.y * 0.1, q.y * 0.44 - q.x * 0.2) + 0.3, 0).r * 0.09;
+#endif
+    return h;
+}
+#endif
 
 Look Shade(Varyings i, bool front)
 {
@@ -230,9 +242,43 @@ Look Shade(Varyings i, bool front)
         half3 bare = lerp(half3(0.14, 0.075, 0.045), half3(0.42, 0.41, 0.40), smoothstep(0.35, 0.65, nB.r));
         s.albedo = lerp(s.albedo, lerp(s.albedo * 0.55, bare, baseMetal), min(chip, 0.85));
         s.metal = saturate(s.metal + chip * baseMetal * 0.6 * smoothstep(0.35, 0.65, nB.r)); s.rough = lerp(s.rough, 0.45, chip * baseMetal * 0.6);
+        // Ferrugem por cima da tinta: nasce no rodapé, no topo e nas quinas da peça, escorre, e o recorte vem da foto (canal azul da máscara).
+        if (_Rust > 0.0)
+        {
+            float seat = 0;
+        #if defined(_WEAR_FACE)
+            seat = exp(-max(0.0, i.wear.y + hv) * 4.5) * 0.7 + exp(-max(0.0, hv - i.wear.y) * 9.0) * 0.4 + exp(-max(0.0, toEdge.x) * 9.0) * 0.3;
+        #endif
+            float amount = h * 0.75 + seat * 0.5 + (nA.b - 0.5) * 1.1 + (nB.b - 0.5) * 0.6 + (grain - 0.5) * 0.25;
+            half halo = smoothstep(0.30, 0.75, amount) * _Rust, rust = smoothstep(0.62, 0.82, amount) * _Rust;
+            half sun = saturate(nA.a * 0.6 + 0.2) * _Rust * 0.35;
+            s.albedo = lerp(s.albedo, dot(s.albedo, half3(0.3, 0.59, 0.11)) * half3(1.22, 1.2, 1.14), sun);
+            s.albedo *= lerp(half3(1, 1, 1), half3(0.86, 0.62, 0.42), halo * 0.75);
+            s.albedo = lerp(s.albedo, lerp(half3(0.075, 0.034, 0.02), half3(0.27, 0.115, 0.045), saturate(nB.r * 0.8 + grain * 0.6 - 0.2)), rust);
+            s.rough = lerp(s.rough, 0.92, max(rust, halo * 0.4)); s.metal *= 1.0 - rust;
+        }
     #if defined(DL_HIGH)
         float fine = (1.0 - smoothstep(3.0, 11.0, distance(p, _WorldSpaceCameraPos))) * lerp(0.0011, 0.0003, baseMetal);
         s.normal = Bump(s.normal, p, grain, fine * saturate(_Wear.x * 2.0));
+    #endif
+    }
+#endif
+
+#if defined(_SNOW)
+    {
+        // A foto da neve é quase uma cor só: relevo, covas azuladas, crosta e cristais saem daqui, em metros do mundo.
+        const float e = 0.25; float2 q = p.xz + p.y * 0.7; float top = smoothstep(0.3, 0.8, ng.y), away = distance(p, _WorldSpaceCameraPos);
+        float h0 = Drift(q); float2 slope = float2(Drift(q + float2(e, 0)) - h0, Drift(q + float2(0, e)) - h0) / e;
+        s.normal = normalize(s.normal - float3(slope.x, 0, slope.y) * top * 1.4);
+        float hollow = smoothstep(0.58, 0.36, nA.r * 0.65 + nB.r * 0.35);
+        s.albedo *= lerp(half3(1.0, 1.0, 1.0), half3(0.74, 0.84, 0.96), hollow * 0.55 * top);
+        float crust = SAMPLE_TEXTURE2D(_DL_Noise, sampler_DL_Noise, wuv * 2.3 + 0.1).a;
+        s.albedo *= 0.93 + 0.14 * crust; s.rough = lerp(0.92, 0.62, smoothstep(0.5, 0.7, nB.g));
+    #if defined(DL_DETAIL)
+        // Cristais: um pontinho por célula, cada um virado para um lado. A célula cresce com a distância para não cintilar.
+        float size = 0.009 * exp2(floor(log2(max(away * 0.7, 1.0)))); float2 g = wuv / size, id = floor(g); float3 r = DLHash3(dot(fmod(id, 811.0), float2(12.71, 31.17)));
+        float3 face = normalize(ng + float3(r.x - 0.5, r.z - 0.5, r.y - 0.5) * 1.3), hv = normalize(_MainLightPosition.xyz + GetWorldSpaceNormalizeViewDir(p));
+        s.glint = smoothstep(0.42, 0.1, length(g - id - 0.5)) * smoothstep(0.975, 0.998, dot(face, hv)) * smoothstep(26.0, 6.0, away);
     #endif
     }
 #endif
@@ -353,6 +399,11 @@ half3 Lit(InputData d, Look s)
 #endif
     {
         col += LightingPhysicallyBased(b, coat, sun, d.normalWS, d.viewDirectionWS, 0, false);
+    #if defined(_SNOW)
+        // A luz entra na neve e sai azulada do outro lado da onda; o cristal devolve o sol.
+        half facing = dot(d.normalWS, sun.direction); half3 lit = sun.color * (sun.distanceAttenuation * sun.shadowAttenuation);
+        col += b.diffuse * half3(0.6, 0.8, 1.0) * lit * (saturate((facing + 0.4) / 1.4) - saturate(facing)) * 0.7 + lit * s.glint * 5.0;
+    #endif
     #if defined(DL_FOLIAGE)
         col += Through(sun, d.normalWS, d.viewDirectionWS, s.albedo, _Translucency);
     #endif

@@ -35,6 +35,6 @@ namespace Deadlock.Editor.Art
         }
 
         /// <summary>Superfícies que o mapa e os modelos construídos pedem.</summary>
-        public static string[] UsedSurfaces() => ReadArena().surfaces.Concat(ReadBuilt().SelectMany(b => b.materials.Select(m => m.Split('#')[0]))).Distinct().OrderBy(s => s).ToArray();
+        public static string[] UsedSurfaces() => ReadArena().surfaces.Append("crate").Concat(ReadBuilt().SelectMany(b => b.materials.Select(m => m.Split('#')[0]))).Distinct().OrderBy(s => s).ToArray();
     }
 }

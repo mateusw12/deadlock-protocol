@@ -26,7 +26,7 @@ namespace Deadlock.Editor.Art
             }
             var surfaces = ArtManifest.ReadSurfaces();
             foreach (var id in ArtManifest.UsedSurfaces())
-                if (surfaces.TryGetValue(id, out var s)) { Add("Surfaces", s.c, Kind.Color, 2048); Add("Surfaces", s.n, Kind.Normal, 2048); Add("Surfaces", s.m, Kind.Mask, 1024); }
+                if (surfaces.TryGetValue(id, out var s)) { int k = id == "crate" ? 2 : 1; /* atlas de oito madeiras */ Add("Surfaces", s.c, Kind.Color, 2048 * k); Add("Surfaces", s.n, Kind.Normal, 2048 * k); Add("Surfaces", s.m, Kind.Mask, 1024 * k); }
             foreach (var a in ArtManifest.ReadArena().props)
             {
                 var p = ArtManifest.ReadProp(a.id); int max = IsBig(p) ? 2048 : 1024;

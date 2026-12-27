@@ -57,7 +57,8 @@ namespace Deadlock.Editor.Art
 
         private static Color Rgb(int c) => new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
 
-        private static readonly HashSet<string> Large = new HashSet<string> { "concreteFloor", "concreteWorn", "asphalt", "pavers", "gravel", "grass", "soil", "concrete", "concreteDark", "plaster", "plasterClean", "plasterBlue", "plasterOchre", "brick", "brickPale", "brickPainted", "factory", "stone" };
+        private static readonly HashSet<string> Large = new HashSet<string> { "concreteFloor", "concreteWorn", "asphalt", "pavers", "gravel", "grass", "soil", "concrete", "concreteDark", "plaster", "plasterClean", "plasterBlue", "plasterOchre", "brick", "brickPale", "brickPainted", "stone" }; // chapa com relevo de verdade fica fora: o recorte deslocado desencontra as ondas
+        private static readonly Dictionary<string, float> Rusty = new Dictionary<string, float> { { "container", 1 }, { "rustSteel", 0.8f }, { "sheet", 0.5f }, { "factory", 0.5f } };
 
         public static Material Surface(ArtManifest.Surface d)
         {
@@ -78,6 +79,9 @@ namespace Deadlock.Editor.Art
                 if (d.emissive > 0) w = Vector3.zero;
                 m.SetVector("_Wear", new Vector4(w.x, w.y, w.z, bare ? 1 : 0));
                 m.SetFloat("_WetResponse", bare ? 0.5f : 1);
+                // Neve: o molde da foto escurece demais a sombra, e mancha marrom de desgaste não combina.
+                if (d.id.StartsWith("snow")) { m.SetFloat("_Snow", 1); m.EnableKeyword("_SNOW"); m.SetFloat("_OcclusionStrength", 0.4f); if (d.c.StartsWith("snow")) m.SetVector("_Wear", new Vector4(0.12f, 0.1f, 0, 0)); }
+                if (Rusty.TryGetValue(d.id, out float rust)) { m.SetFloat("_Rust", rust); m.SetFloat("_MetalScale", 0.2f); } // tinta não reflete como metal: na sombra ficava preta
                 if (Large.Contains(d.id)) { m.SetFloat("_Breakup", 1); m.EnableKeyword("_BREAKUP"); }
             });
         }

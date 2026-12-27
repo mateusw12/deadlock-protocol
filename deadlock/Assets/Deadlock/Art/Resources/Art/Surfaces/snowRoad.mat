@@ -14,6 +14,7 @@ Material:
   m_ValidKeywords:
   - _METALLICSPECGLOSSMAP
   - _NORMALMAP
+  - _SNOW
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -70,10 +71,12 @@ Material:
     - _LeafCard: 1
     - _MetalScale: 1
     - _Metallic: 0
-    - _OcclusionStrength: 1
+    - _OcclusionStrength: 0.4
     - _Puddles: 0
     - _RoughScale: 1
+    - _Rust: 0
     - _Smoothness: 0.3
+    - _Snow: 1
     - _Tile: 2
     - _Translucency: 1
     - _VertexTint: 0

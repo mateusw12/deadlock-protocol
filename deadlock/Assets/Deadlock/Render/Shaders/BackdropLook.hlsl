@@ -115,15 +115,22 @@ void Facade(inout Look s, Varyings i, float3 ng, float3 tan, float3 bit, float2 
     s.glow += half3(1.0, 0.62, 0.28) * i.color.a * part * 0.6 * gone;
 }
 
-/// Chapa com nervuras em pé: normal, junta e ferrugem.
-void Ribs(inout Look s, float3 ng, float3 tan, float2 wuv, float2 uv, float2 size, float2 fw, float step, float rust)
+/// Chapa trapezoidal: canal largo e costela estreita, em folhas com tom próprio; a ferrugem nasce na emenda e no parafuso e escorre.
+void Ribs(inout Look s, float3 ng, float3 tan, float2 wuv, float2 uv, float2 size, float2 fw, float step, float rust, float seed)
 {
-    float a = uv.x / step * TWO_PI, near = 1.0 - smoothstep(0.25, 0.7, fw.x / step);
-    s.normal = normalize(ng + tan * cos(a) * 0.55 * near); s.albedo *= 1.0 - 0.22 * near * smoothstep(0.2, 1.0, -sin(a));
-    s.albedo *= 1.0 - 0.35 * Line(uv.y, 3.0, 0.03, fw.y);
-    half4 n = Noise(wuv * 0.09, 0.09), m = Noise(wuv.yx * 0.6 + 0.2, 0.6); float run = Noise(float2(wuv.x * 0.5, wuv.y * 0.03), 0.5).b;
-    float old = saturate(smoothstep(0.55, 0.85, n.g * 0.6 + m.r * 0.4) + smoothstep(0.62, 0.9, run) * 0.7 + exp(-uv.y * 2.2) * m.g) * rust;
-    s.albedo = lerp(s.albedo * (0.8 + 0.4 * n.r), half3(0.16, 0.075, 0.035) * (0.6 + 0.8 * m.g), old * 0.8); s.rough = lerp(0.5, 0.9, old); s.metal = 0.35 * (1.0 - old);
+    float q = frac(uv.x / step), w = max(fw.x / step, 0.015), near = 1.0 - smoothstep(0.25, 0.7, fw.x / step), rise = Fill(q, 0.52, 0.64, w), fall = Fill(q, 0.86, 0.98, w);
+    s.normal = normalize(ng + tan * (fall - rise) * 0.95 * near); s.albedo *= 1.0 - near * (0.3 * (Fill(q, 0.46, 0.52, w) + Fill(q, 0.98, 1.0, w) + Fill(q, 0.0, 0.04, w)) - 0.1 * Fill(q, 0.64, 0.86, w));
+    // Folha de quatro costelas por 3 m; `drop` é a distância até a emenda de cima, de onde a água desce.
+    float2 leaf = float2(step * 4.0, 3.0), id = floor(uv / leaf); float each = DLHash(dot(id, float2(3.1, 57.0)) + seed * 11.0), clear = 1.0 - smoothstep(0.2, 0.6, max(fw.x / leaf.x, fw.y / leaf.y)), drop = min(3.0 - frac(uv.y / 3.0) * 3.0, max(size.y - uv.y, 0.0));
+    half4 n = Noise(wuv * 0.09, 0.09), m = Noise(wuv.yx * 0.6 + 0.2, 0.6); float run = Noise(float2(wuv.x * 0.9, wuv.y * 0.03), 0.9).b;
+    s.albedo *= lerp(1.0, 0.78 + 0.4 * each, clear) * (0.8 + 0.4 * n.r);
+    s.albedo = lerp(s.albedo, DLLum(s.albedo) * half3(1.35, 1.38, 1.4) + 0.03, (each > 0.93 ? 1.0 : 0.0) * clear * 0.8);
+    s.albedo *= 1.0 - 0.45 * Line(uv.y, 3.0, 0.025, fw.y) - 0.2 * near * smoothstep(0.12, 0.0, drop);
+    float bolt = Fill(abs(q - 0.25) * step, 0.0, 0.014, fw.x) * Line(uv.y + 0.12, 1.5, 0.028, fw.y) * near;
+    float from = exp(-drop * 1.3) * smoothstep(0.42, 0.75, run), spot = exp(-abs(q - 0.25) * step * 22.0) * exp(-frac((1.38 - uv.y) / 1.5) * 1.5 * 3.0) * near;
+    float old = saturate(smoothstep(0.6, 0.85, n.g * 0.6 + m.r * 0.4) * 0.7 + from * 0.8 + spot * 0.5 * m.r * 2.0 + exp(-uv.y * 2.2) * m.g * 0.8) * rust * lerp(1.0, 0.5 + each, clear);
+    s.albedo = lerp(s.albedo, lerp(half3(0.06, 0.042, 0.034), half3(0.165, 0.088, 0.052), saturate(m.g * 0.8 + run * 0.4)), saturate(old) * 0.75); s.albedo = lerp(s.albedo, half3(0.3, 0.3, 0.29), bolt * 0.6);
+    s.rough = lerp(0.48 + 0.15 * m.b, 0.9, saturate(old)); s.metal = 0.35 * (1.0 - saturate(old));
 }
 
 Look Draw(Varyings i)
@@ -135,7 +142,7 @@ Look Draw(Varyings i)
     [branch] if (kind == K_HOMES || kind == K_OFFICE) Facade(s, i, ng, tan, bit, wuv, fw, kind == K_OFFICE);
     else [branch] if (kind == K_SHED)
     {
-        Ribs(s, ng, tan, wuv, uv, size, fw, 0.32, 0.7);
+        Ribs(s, ng, tan, wuv, uv, size, fw, 0.32, 0.7, seed);
         // Janelas altas de galpão: fita de vidro velho com montantes.
         if (size.x > 7.0 && size.y > 5.0)
         {
@@ -146,7 +153,7 @@ Look Draw(Varyings i)
         }
         s.albedo = lerp(s.albedo, half3(0.24, 0.235, 0.22) * (0.8 + 0.4 * Noise(wuv * 0.2, 0.2).r), Fill(uv.y, 0.0, 0.7, fw.y) * (size.y > 4.0 ? 1.0 : 0.0));
     }
-    else [branch] if (kind == K_SHEDROOF) Ribs(s, ng, tan, wuv, uv, size, fw, 0.42, 0.85);
+    else [branch] if (kind == K_SHEDROOF) Ribs(s, ng, tan, wuv, uv, size, fw, 0.42, 0.85, seed);
     else [branch] if (kind == K_TILES)
     {
         float2 step = float2(0.23, 0.36); float near = 1.0 - smoothstep(0.3, 0.8, max(fw.x / step.x, fw.y / step.y)); float2 t = uv / step, id = floor(t), f = t - id;
@@ -167,7 +174,7 @@ Look Draw(Varyings i)
     }
     else [branch] if (kind == K_CRATE)
     {
-        Ribs(s, ng, tan, wuv, uv, size, fw, 0.28, 0.45);
+        Ribs(s, ng, tan, wuv, uv, size, fw, 0.28, 0.45, seed);
         float2 to = min(uv, size - uv); float rim = 1.0 - Fill(min(to.x, to.y), 0.13, 1e3, max(fw.x, fw.y));
         s.albedo = lerp(s.albedo, i.color.rgb * 0.75, rim); s.normal = normalize(lerp(s.normal, ng, rim));
         if (size.x < 2.9 && size.y < 3.0) { float bar = Fill(abs(abs(uv.x - size.x * 0.5) - size.x * 0.2), 0.0, 0.03, fw.x) + Fill(abs(uv.x - size.x * 0.5), 0.0, 0.012, fw.x); s.albedo = lerp(s.albedo, i.color.rgb * 0.35, saturate(bar)); }
@@ -217,7 +224,10 @@ void BackdropFrag(Varyings i, out half4 outColor : SV_Target0
 )
 {
     Look s = Draw(i); InputData d; FillInput(i, s.normal, d);
-    outColor = half4(MixFog(Lit(d, s), d.fogCoord), 1.0);
+    half3 col = Lit(d, s);
+    // A serra fica no fim da neblina e viraria um recorte liso: chuva e neve deixam um resto dela à vista; só a neblina densa esconde tudo.
+    half3 veil = MixFog(half3(0, 0, 0), d.fogCoord); half clear = saturate(MixFog(half3(1, 1, 1), d.fogCoord).r - veil.r), keep = (int)(i.wear.z + 0.5) == K_HILL ? max(pow(clear, 0.45), 0.34 * smoothstep(55.0, 100.0, -unity_FogParams.w / min(unity_FogParams.z, -1e-5))) : clear;
+    outColor = half4(col * keep + veil * ((1.0 - keep) / max(1.0 - clear, 1e-3)), 1.0);
 #ifdef _WRITE_RENDERING_LAYERS
     outRenderingLayers = EncodeMeshRenderingLayer();
 #endif

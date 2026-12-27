@@ -61,13 +61,19 @@ namespace Deadlock.Game
         private void Solids()
         {
             var floors = MeshKit.Floors(Level); var bags = new Dictionary<(int, int, string, int, bool), MeshKit>(); var root = new GameObject("Sólidos").transform; root.SetParent(transform, false);
+            int crate = 0, left = 0; var boxes = Level.Solids.FindAll(o => o.Mat == "container" && o.S.Y > 2 && o.Collider != SolidCollider.None);
             for (int i = 0; i < Level.Solids.Count; i++)
             {
                 var s = Level.Solids[i]; if (!s.Visible || (s.Model >= 0 && _models[s.Model] != null)) continue;
                 bool paint = Painted(s, out float y); if (paint) { s = s.Clone(); s.P = new Vec3(s.P.X, y, s.P.Z); s.S = new Vec3(s.S.X, 0, s.S.Z); s.CastShadow = false; }
-                bool mix = Paint.Shared(s.Mat, out _); var key = (Mathf.FloorToInt(s.P.X / Region), Mathf.FloorToInt(s.P.Z / Region), s.Mat, mix ? -1 : s.Tint, s.CastShadow);
+                // Caixote: corpo e as doze ripas logo depois dele, na mesma ordem de LevelBuilder.Crate.
+                bool body = s.Mat == "crateWood" && s.Shape == SolidShape.Box && Mathf.Min(s.S.X, s.S.Y, s.S.Z) > 0.4f; if (body) { crate = Mathf.RoundToInt(s.P.X * 37 + s.P.Y * 101 + s.P.Z * 53); left = 12; } bool board = !body && left > 0 && s.Mat == "crateFrame"; if (board) left--; else if (!body) left = 0;
+                bool pole = s.Mat == "metalFlat" && s.Shape == SolidShape.Cyl && s.S.Y > 5 && s.S.X > 0.15f && s.S.X < 0.35f && s.Rx == 0 && s.Rz == 0; string surface = body || board ? "crate" : pole ? "rustSteel" : s.Mat;
+                bool mix = Paint.Shared(surface, out _); var key = (Mathf.FloorToInt(s.P.X / Region), Mathf.FloorToInt(s.P.Z / Region), surface, mix ? -1 : s.Tint, s.CastShadow);
                 if (!bags.TryGetValue(key, out var kit)) bags[key] = kit = new MeshKit(); if (mix) kit.Tint = s.Tint;
-                kit.Add(s, i, floors, paint);
+                if (body || board) { kit.Crate(s, crate, body ? -1 : 11 - left, floors); continue; }
+                if (pole) { kit.Pole(s, i); continue; }
+                kit.Add(s, i, floors, paint, !paint && s.Mat == "flat" && Mathf.Min(s.S.X, s.S.Z) < 0.013f && s.Ry == 0 && boxes.Exists(o => Mathf.Abs(s.P.Y - o.P.Y) < o.S.Y / 2 && (s.S.X < s.S.Z ? Mathf.Abs(Mathf.Abs(s.P.X - o.P.X) - o.S.X / 2) < 0.01f && Mathf.Abs(s.P.Z - o.P.Z) < o.S.Z / 2 : Mathf.Abs(Mathf.Abs(s.P.Z - o.P.Z) - o.S.Z / 2) < 0.01f && Mathf.Abs(s.P.X - o.P.X) < o.S.X / 2)));
             }
             foreach (var kv in bags)
             {

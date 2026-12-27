@@ -504,9 +504,9 @@
 "metal": 1,
 "rough": 1,
 "hasWear": false,
-"c": "factory_wall_c.jpg",
-"n": "factory_wall_n.jpg",
-"m": "factory_wall_r100_k100_m.png"
+"c": "factory_wall_mute_c.jpg",
+"n": "factory_wall_mute_n.jpg",
+"m": "factory_wall_r100_k100_rust_m.png"
 },
 {
 "id": "cladding",
@@ -538,7 +538,7 @@
 "hasWear": false,
 "c": "container_side_gray_c.jpg",
 "n": "container_side_n.jpg",
-"m": "container_side_r90_k45_m.png"
+"m": "container_side_r90_k45_rust_m.png"
 },
 {
 "id": "sheet",
@@ -554,7 +554,7 @@
 "hasWear": false,
 "c": "box_profile_metal_sheet_gray_c.jpg",
 "n": "box_profile_metal_sheet_n.jpg",
-"m": "box_profile_metal_sheet_r100_k45_m.png"
+"m": "box_profile_metal_sheet_r100_k45_rust_m.png"
 },
 {
 "id": "paintedSteel",
@@ -586,7 +586,7 @@
 "hasWear": false,
 "c": "green_metal_rust_gray_c.jpg",
 "n": "green_metal_rust_n.jpg",
-"m": "green_metal_rust_r100_k45_m.png"
+"m": "green_metal_rust_r100_k45_rust_m.png"
 },
 {
 "id": "rust",
@@ -848,6 +848,26 @@
 "metal": 0,
 "rough": 1,
 "hasWear": false
+},
+{
+"id": "crate",
+"tile": 1,
+"tint": 16777215,
+"bump": 1,
+"alpha": 0,
+"emissive": 0,
+"wear": [
+0.6,
+0.7,
+0
+],
+"slug": "crate_set",
+"metal": 1,
+"rough": 1,
+"hasWear": true,
+"c": "crate_set_c.jpg",
+"n": "crate_set_n.jpg",
+"m": "crate_set_m.png"
 },
 {
 "id": "asphaltCracked",
@@ -1492,7 +1512,7 @@
 {
 "id": "ice",
 "tile": 1,
-"tint": 9417924,
+"tint": 12899548,
 "bump": 1,
 "alpha": 0,
 "emissive": 0,

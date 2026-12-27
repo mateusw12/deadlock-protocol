@@ -56,7 +56,9 @@ namespace Deadlock.Core
     }
     public sealed class RoomGaps { public Gap[] N, S, W, E; }
     public sealed class StairOpts { public bool Rail, Solid; public int Tint = 0xffffff; }
-    public sealed class ContainerOpts { public bool AlongZ, Open; public double Len = 6.06; }
+    /// <summary>Modelo do contêiner. Auto escolhe pela posição.</summary>
+    public enum ContainerKind { Auto, Dry, SideDoor, Reefer, OpenTop, Patched }
+    public sealed class ContainerOpts { public bool AlongZ, Open; public double Len = 6.06; public ContainerKind Kind; }
     public sealed class LightOpts { public bool? Spot, Realtime, Flicker; public Vec3? Dir; public double? Range, Angle; }
     public sealed class FacadeStyle { public string Mat; public int Trim; public bool Shops; }
 }
