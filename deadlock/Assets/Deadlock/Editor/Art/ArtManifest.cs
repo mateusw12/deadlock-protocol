@@ -17,7 +17,7 @@ namespace Deadlock.Editor.Art
         [Serializable] public class Prop { public string id; public float[] size; public int[] tris; public int tris0; public bool big, leaf; public Mat[] materials; }
         [Serializable] public class Weapon { public string id, folder, model; public float[] size; public int[] tris; public int side; public Mat[] materials; }
         [Serializable] public class Weapons { public Weapon[] items; }
-        [Serializable] public class Built { public string id, model; public int[] tris; public string[] materials; public int levels; }
+        [Serializable] public class Built { public string id, model; public int[] tris; public string[] materials; public Mat[] maps; public int levels; }
         [Serializable] public class Builts { public Built[] items; }
         [Serializable] public class ArenaProp { public string id; public float[] min, max; }
         [Serializable] public class Arena { public string level; public ArenaProp[] props; public string[] surfaces; }

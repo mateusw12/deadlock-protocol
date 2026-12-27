@@ -193,13 +193,18 @@ namespace Deadlock.Editor.Art
             return Material($"{Mats}/Built/{d.id}_{parts[1]}.mat", "Deadlock/Surface", m => { m.CopyPropertiesFromMaterial(basic); m.SetColor("_BaseColor", tint); });
         }
 
-        public static string Built()
+        public static string Built() => Built((string)null);
+
+        /// <summary>Só o construído pedido (nulo: todos), para refazer um sem regravar os outros.</summary>
+        public static string Built(string only)
         {
             var surfaces = ArtManifest.ReadSurfaces(); var cache = new Dictionary<string, Material>(); int n = 0;
             foreach (var b in ArtManifest.ReadBuilt())
             {
+                if (only != null && b.id != only) continue;
                 var map = new Dictionary<string, Material>();
                 foreach (var slot in b.materials) { if (!cache.TryGetValue(slot, out var m)) cache[slot] = m = Tinted(slot, surfaces); map[slot] = m; }
+                if (b.maps != null) foreach (var d in b.maps) map[d.name] = PropMaterial("Props", $"{Mats}/Built/{d.name}.mat", d, false);
                 bool item = b.id == "bomb" || b.id == "kit";
                 Prefab($"{Res}/{(item ? "Items" : "Props")}/{b.id}.prefab", $"{ArtManifest.Root}/{b.model}", ByName(b.id, map), b.levels > 1 && b.tris[0] > 500, item); n++;
             }

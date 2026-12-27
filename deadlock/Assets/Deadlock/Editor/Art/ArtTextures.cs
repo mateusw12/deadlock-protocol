@@ -36,6 +36,8 @@ namespace Deadlock.Editor.Art
                     Add("Props", m.n, Kind.Normal, max); Add("Props", m.m, Kind.Mask, max / 2); Add("Props", m.e, Kind.Color, max / 2);
                 }
             }
+            // Modelo próprio com textura própria (a carga da partida).
+            foreach (var m in ArtManifest.ReadBuilt().SelectMany(b => b.maps ?? new ArtManifest.Mat[0])) { Add("Props", m.c, Kind.Color, 2048); Add("Props", m.n, Kind.Normal, 2048); Add("Props", m.m, Kind.Mask, 1024); }
             foreach (var w in ArtManifest.ReadWeapons())
                 foreach (var m in w.materials) { Add("Weapons", m.c, Kind.Color, w.side); Add("Weapons", m.n, Kind.Normal, w.side); Add("Weapons", m.m, Kind.Mask, w.side / 2); }
             return all.Values.OrderBy(u => u.Path).ToList();

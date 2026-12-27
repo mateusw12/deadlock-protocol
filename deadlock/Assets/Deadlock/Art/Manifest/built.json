@@ -407,24 +407,29 @@
 "id": "bomb",
 "model": "Models/Built/bomb.glb",
 "tris": [
-604,
-176
+8322,
+2630
 ],
 "materials": [
-"flat#1c241d",
-"flat#23282a",
-"flat#2a3327",
-"flat#5b1712",
-"flat#7c2c18",
-"flat#8a6818",
-"flat#b5432a",
-"flat#c9cfc0",
-"flat#e6b93c",
-"glowRed#ffffff",
-"metalFlat#1b2022",
-"metalFlat#9aa0a2"
+"glowRed#ffffff"
 ],
-"levels": 2
+"levels": 2,
+"maps": [
+{
+"name": "bomb",
+"kind": "opaque",
+"c": "dl_bomb_c.jpg",
+"n": "dl_bomb_n.jpg",
+"m": "dl_bomb_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
 }
 ]
 }
