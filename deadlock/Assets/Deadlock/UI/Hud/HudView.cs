@@ -19,7 +19,7 @@ namespace Deadlock.UI
         readonly Rail _hpRail = new Rail("hp-rail") { Smooth = true }, _arRail = new Rail("ar-rail") { Smooth = true }, _reload = new Rail("reload-rail") { Smooth = true };
         readonly VisualElement _vitals, _weapon, _tips, _marks; readonly Slot[] _slots = new Slot[4]; readonly NadeCell[] _nades = new NadeCell[3];
         // mira
-        readonly VisualElement _cross, _hit, _scope, _low, _blind, _shock; readonly VisualElement[] _arms = new VisualElement[4]; readonly VisualElement _dot = Kit.Box("cross-dot").Ghost(); readonly Hurt[] _hurt = new Hurt[4]; readonly HitMark _hitMark = new HitMark();
+        readonly VisualElement _cross, _hit, _low, _blind, _shock; readonly ScopeView _scope; readonly VisualElement[] _arms = new VisualElement[4]; readonly VisualElement _dot = Kit.Box("cross-dot").Ghost(); readonly Hurt[] _hurt = new Hurt[4]; readonly HitMark _hitMark = new HitMark();
         // avisos
         readonly VisualElement _prompt, _banner, _feed = Kit.Box("feed").Ghost(), _notes = Kit.Box("notes").Ghost(); readonly Label _promptKey = Kit.Txt("", "keycap"), _promptText = Kit.Txt("", "prompt-text"), _bannerTitle = Kit.Txt("", "banner-title"), _bannerSub = Kit.Txt("", "banner-sub"), _fpsText = Kit.Txt("", "fps");
         readonly Rail _promptRail = new Rail("prompt-rail") { Smooth = true }; readonly KillLine[] _kills = new KillLine[5]; readonly NoteLine[] _noteLines = new NoteLine[4]; int _killAt, _noteAt;
@@ -92,7 +92,7 @@ namespace Deadlock.UI
             // mira: abertura proporcional à dispersão de verdade
             float fov = s.Camera != null ? s.Camera.fieldOfView : 60, gap = blade ? 7 : Mathf.Max(3, Mathf.Tan(s.Spread * Mathf.Deg2Rad) / Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * _h * 0.5f); bool scoped = s.Scope && s.Aim > 0.8f;
             _arms[0].style.translate = new Translate(-gap, 0); _arms[1].style.translate = new Translate(gap, 0); _arms[2].style.translate = new Translate(0, -gap); _arms[3].style.translate = new Translate(0, gap);
-            _fAim.Set(_cross, "aiming", s.Aim > 0.6f || s.Guarding || !s.Alive); _fRun.Set(_cross, "running", s.Sprinting); if (_scopeOn != scoped) { _scopeOn = scoped; _scope.Show(scoped); } _fBlade2.Set(_cross, "blade", blade);
+            _fAim.Set(_cross, "aiming", s.Aim > 0.6f || s.Guarding || !s.Alive); _fRun.Set(_cross, "running", s.Sprinting); if (scoped) _scope.Set(s.Power); if (_scopeOn != scoped) { _scopeOn = scoped; _scope.Show(scoped); } _fBlade2.Set(_cross, "blade", blade);
 
             // interação
             bool use = s.Prompt != PromptKind.None && s.Act == PromptKind.None && s.Alive; if (_useOn != use) { _useOn = use; _prompt.Show(use); }
@@ -177,19 +177,5 @@ namespace Deadlock.UI
     sealed class HurtArc : VisualElement
     {
         public HurtArc() { this.Cls("hurt").Ghost(); generateVisualContent += m => { var p = m.painter2D; var o = contentRect.center; float r = contentRect.width / 2 - 8; p.lineCap = LineCap.Butt; p.strokeColor = Look.Alpha(Look.Night, 0.55f); p.lineWidth = 16; p.BeginPath(); p.Arc(o, r, -113, -67); p.Stroke(); p.strokeColor = Look.Danger; p.lineWidth = 10; p.BeginPath(); p.Arc(o, r, -112, -68); p.Stroke(); }; }
-    }
-    /// <summary>Luneta: máscara com furo redondo e retículo.</summary>
-    sealed class ScopeView : VisualElement
-    {
-        public ScopeView()
-        {
-            this.Cls("scope").Ghost(); generateVisualContent += m =>
-            {
-                var p = m.painter2D; var q = contentRect; var o = q.center; float r = Mathf.Min(q.width, q.height) * 0.46f; p.fillColor = new Color(0.02f, 0.03f, 0.05f, 1); p.BeginPath(); p.MoveTo(q.min); p.LineTo(new Vector2(q.xMax, q.yMin)); p.LineTo(q.max); p.LineTo(new Vector2(q.xMin, q.yMax)); p.ClosePath(); p.MoveTo(o + new Vector2(r, 0)); p.Arc(o, r, 0, 360); p.ClosePath(); p.Fill(FillRule.OddEven);
-                for (int i = 0; i < 6; i++) { p.strokeColor = new Color(0.02f, 0.03f, 0.05f, 0.5f - i * 0.08f); p.lineWidth = 9; p.BeginPath(); p.Arc(o, r - 4 - i * 9, 0, 360); p.Stroke(); }
-                p.strokeColor = new Color(0.02f, 0.03f, 0.05f, 0.95f); p.lineWidth = 5; p.BeginPath(); p.MoveTo(o - new Vector2(r, 0)); p.LineTo(o - new Vector2(r * 0.45f, 0)); p.MoveTo(o + new Vector2(r * 0.45f, 0)); p.LineTo(o + new Vector2(r, 0)); p.MoveTo(o + new Vector2(0, r * 0.45f)); p.LineTo(o + new Vector2(0, r)); p.Stroke();
-                p.lineWidth = 1.5f; p.BeginPath(); p.MoveTo(o - new Vector2(r * 0.45f, 0)); p.LineTo(o + new Vector2(r * 0.45f, 0)); p.MoveTo(o - new Vector2(0, r)); p.LineTo(o + new Vector2(0, r * 0.45f)); for (int i = 1; i < 6; i++) { float t = r * 0.45f * i / 6, s = 7; p.MoveTo(o + new Vector2(-s, t)); p.LineTo(o + new Vector2(s, t)); p.MoveTo(o + new Vector2(t, -s)); p.LineTo(o + new Vector2(t, s)); p.MoveTo(o + new Vector2(-t, -s)); p.LineTo(o + new Vector2(-t, s)); } p.Stroke();
-            };
-        }
     }
 }

@@ -31,6 +31,8 @@ namespace Deadlock.UI
 
         // corpo
         public bool Alive; public Vector3 Pos; public float Yaw; public float Health, MaxHealth, Armor, MaxArmor;
+        /// <summary>Tem o visor noturno, e está nos olhos (ou indo).</summary>
+        public bool Visor, VisorOn;
         // arma
         public WeaponId Weapon, Primary, Sidearm, Melee; public int Ammo, Reserve, Capacity; /// <summary>0 a 1 durante a recarga; 0 fora dela.</summary>
         public float Reload;
@@ -40,6 +42,8 @@ namespace Deadlock.UI
         /// <summary>Dispersão real, em graus.</summary>
         public float Spread; /// <summary>0 a 1, quanto a mira já subiu.</summary>
         public float Aim; public bool Scope, Sprinting;
+        /// <summary>Com `Scope`: 0 é a luneta de precisão, que tapa tudo em volta; 2 ou 4, a de combate.</summary>
+        public int Power;
         // interação
         public PromptKind Prompt; public string PromptLabel; public float PromptProgress;
         // relógio

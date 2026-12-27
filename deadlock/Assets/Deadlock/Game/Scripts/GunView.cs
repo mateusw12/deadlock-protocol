@@ -59,7 +59,15 @@ namespace Deadlock.Game
         {
             var go = new GameObject("Primeira pessoa"); go.transform.SetParent(cam.transform, false); var g = go.AddComponent<GunView>(); g._cam = cam; g._eye = go.transform; g._eye.localRotation = Quaternion.Euler(0, 180, 0);
             Transform Node(string n) { var t = new GameObject(n).transform; t.SetParent(g._eye, false); return t; }
-            g._rig = Node("Arma"); g._carry = Node("Escudo"); g._hands = HandRig.Create(g._rig); g._dotMesh = new MeshKit().Box(0.0026f, 0.0026f, 0.0004f, 0, 0, 0).Bake("ponto"); g._dot = MeshKit.Show("Ponto da mira", g._eye, g._dotMesh, Paint.Of("glowRed", 0xffffff, false), false); g._dot.transform.localPosition = new Vector3(0, 0, -0.5f); g._dot.enabled = false; return g;
+            g._rig = Node("Arma"); g._carry = Node("Escudo"); g._hands = HandRig.Create(g._rig); g._dotMesh = Disc(0.0013f); g._dot = MeshKit.Show("Ponto da mira", g._eye, g._dotMesh, Paint.Of("glowRed", 0xffffff, false), false); g._dot.transform.localPosition = new Vector3(0, 0, -0.5f); g._dot.enabled = false; return g;
+        }
+
+        /// <summary>Ponto redondo da mira que já vem na arma, com as duas faces.</summary>
+        private static Mesh Disc(float r)
+        {
+            const int n = 16; var v = new Vector3[n + 1]; var t = new int[n * 6];
+            for (int i = 0; i < n; i++) { float a = i * Mathf.PI * 2 / n; v[i + 1] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0); int b = i + 1, c = (i + 1) % n + 1; t[i * 6 + 1] = b; t[i * 6 + 2] = c; t[i * 6 + 4] = c; t[i * 6 + 5] = b; }
+            var m = new Mesh { name = "ponto", vertices = v, triangles = t }; m.RecalculateNormals(); return m;
         }
 
         private void OnDestroy() { _hands?.Dispose(); if (_dotMesh != null) Destroy(_dotMesh); }
@@ -72,6 +80,14 @@ namespace Deadlock.Game
             if (_guns.TryGetValue(id, out var g)) return g; var prefab = ArtLibrary.Weapon(Names.Of(id)); g = new Gun(); _guns[id] = g; if (prefab == null) { g.Go = new GameObject(id + " sem modelo"); g.Go.transform.SetParent(_rig, false); g.Sight = new Vector3(0, 0.1f, 0); return g; }
             g.Go = Instantiate(prefab, _rig, false); g.Go.name = id.ToString(); Dress(g.Go); var t = g.Go.transform; g.Mag = t.Find("mag"); g.Bolt = t.Find("bolt"); g.Lever = t.Find("lever"); g.Pump = t.Find("pump"); g.Barrels = t.Find("barrels"); g.Muzzle = t.Find("muzzle"); g.Eject = t.Find("eject"); g.Reflex = t.Find("lens") != null;
             if (g.Mag != null) g.MagAt = g.Mag.localPosition; if (g.Bolt != null) g.BoltAt = g.Bolt.localPosition; if (g.Pump != null) g.PumpAt = g.Pump.localPosition; var s = t.Find("sight"); g.Sight = s != null ? new Vector3(-s.localPosition.x, s.localPosition.y, s.localPosition.z) : new Vector3(0, 0.1f, 0); g.Tip = g.Muzzle; g.Iron = g.Sight; g.Own = g.Reflex; g.Go.SetActive(false); return g;
+        }
+
+        /// <summary>Ampliação da luneta de combate da ficha, montada ou já da arma; 0 se não há. A de precisão é `WeaponDef.Scope`.</summary>
+        public static int ScopePower(WeaponDef d)
+        {
+            if (d.Scope) return 0;
+            if (d.Kit != null) foreach (var id in d.Kit) if (id == AttachmentId.Scope2 || id == AttachmentId.Scope4) return id == AttachmentId.Scope4 ? 4 : 2;
+            return d.Id == WeaponId.Scout || d.Id == WeaponId.Dmr ? 2 : 0;
         }
 
         /// <summary>Monta na arma os acessórios da ficha. Mira nova esconde a que já vinha; boca nova muda de onde saem clarão e traçante.</summary>
@@ -92,7 +108,7 @@ namespace Deadlock.Game
                 if (slot == AttachmentSlot.Muzzle && t.Find("muzzle") is Transform tip) g.Muzzle = tip;
                 if (slot == AttachmentSlot.Sight && t.Find("eye") is Transform eye)
                 {
-                    var c = at.localPosition + eye.localPosition; g.Sight = new Vector3(-c.x, c.y, c.z); g.Reflex = true; Own(false); g.Eye = id == AttachmentId.Scope2 || id == AttachmentId.Scope4 ? 0.055f : 0;
+                    var c = at.localPosition + eye.localPosition; g.Sight = new Vector3(-c.x, c.y, c.z); g.Reflex = false; Own(false); g.Eye = id == AttachmentId.Scope2 || id == AttachmentId.Scope4 ? 0.055f : 0;
                     if (g.Bolt != null && (g.Go.name == nameof(WeaponId.Pistol) || g.Go.name == nameof(WeaponId.Autopistol))) t.SetParent(g.Bolt, true);
                 }
             }
@@ -196,7 +212,7 @@ namespace Deadlock.Game
                 _hands.LeftVisible = !f.Grenade || _nade.LeftVisible;
             }
             // Luneta: some no mesmo passo em que o HUD mostra a dela.
-            bool seen = !(p.Weapon.Def.Scope && p.Aim > 0.8f); if (_rig.gameObject.activeSelf != seen) _rig.gameObject.SetActive(seen); _dot.enabled = g.Reflex && !p.Weapon.Def.Scope && aim > 0.6f && seen && !_nade.Active;
+            bool glass = p.Weapon.Def.Scope || ScopePower(p.Weapon.Def) > 0, seen = !(glass && p.Aim > 0.8f); if (_rig.gameObject.activeSelf != seen) _rig.gameObject.SetActive(seen); _dot.enabled = g.Reflex && !glass && aim > 0.6f && seen && !_nade.Active;
         }
 
         /// <summary>Ponto do golpe em andamento, da faca ou da coronhada: entre a e want, na fração k.</summary>

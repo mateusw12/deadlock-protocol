@@ -210,6 +210,7 @@ namespace Deadlock.Audio
                 case ShieldStruck s:
                     Emit(_impShield, Cat.Impact, Play.World(V(s.P), 1f, Vary(0.06f), 3f, 60f));
                     break;
+                case VisorMove v: VisorSound(v.On, v.Done); break;
                 case GuardChange g: Emit(g.Up ? _shieldRaise : _shieldLower, Cat.Mech, Play.Flat(1f, Vary(0.04f))); break;
                 case PlayerDeath _:
                     Cancel(TagReload);

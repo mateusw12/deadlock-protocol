@@ -60,11 +60,11 @@ namespace Deadlock.UI
             if (items == null) return;
             foreach (var i in items) Names[i.Id] = i.Name;
         }
-        public static string NameOf(string id) => id == "kit" ? Text.Get("buy.kit") : id == "none" ? Text.Get("hud.empty") : Names.TryGetValue(id, out var n) ? n : id;
+        public static string NameOf(string id) => id == "kit" ? Text.Get("buy.kit") : id == "nvg" ? Text.Get("buy.nvg") : id == "none" ? Text.Get("hud.empty") : Names.TryGetValue(id, out var n) ? n : id;
         public static string WeaponName(WeaponId id) => NameOf(Id(id));
         public static string GrenadeName(GrenadeId id) => NameOf(Id(id));
 
         /// <summary>Ícone de proteção, que não tem silhueta.</summary>
-        public static string IconOf(string id) => id switch { "vest" => "vest", "military" => "helmet", "shield" => "riot", "kit" => "defuse", _ => null };
+        public static string IconOf(string id) => id switch { "vest" => "vest", "military" => "helmet", "shield" => "riot", "kit" => "defuse", "nvg" => "nvg", _ => null };
     }
 }

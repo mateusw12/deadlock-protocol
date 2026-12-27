@@ -16,6 +16,8 @@ namespace Deadlock.Core
         public bool Quiet; }
     public sealed class SwingStart : SimEvent { public MeleeKind Kind; public int SwingSide; public float Seconds, Windup; }
     public sealed class Inspect : SimEvent { }
+    /// <summary>Visor noturno: as mãos começam a baixar (On) ou levantar; Done é o fim do movimento.</summary>
+    public sealed class VisorMove : SimEvent { public bool On, Done; }
     public sealed class Impact : SimEvent { public Vec3 P, N; public SurfaceKind Surface; public bool ByPlayer, Blade; /// <summary>Com Blade: coronhada, e não lâmina.</summary>
         public bool Blunt; }
     public sealed class DryFire : SimEvent { }
@@ -92,6 +94,8 @@ namespace Deadlock.Core
         public bool FireTap, AimTap;
         /// <summary>Ações de um toque; a simulação consome.</summary>
         public bool Reload, Inspect, Quick, Butt;
+        /// <summary>Baixar ou levantar o visor noturno; um toque.</summary>
+        public bool Visor;
         /// <summary>Marcar o que está na mira para os bots aliados; um toque.</summary>
         public bool Call;
         public SlotPick Slot;

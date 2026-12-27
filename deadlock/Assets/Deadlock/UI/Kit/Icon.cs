@@ -14,7 +14,7 @@ namespace Deadlock.UI
         static readonly Dictionary<string, string> Paths = new Dictionary<string, string>
         {
             ["bomb"] = "M4 9H20V19H4Z M8 9V5H16V9 M8 14H11 M14 14H16", ["elimination"] = "O 12 12 6 M12 2V8 M12 16V22 M2 12H8 M16 12H22", ["explosion"] = "M12 3L14.2 8.2L20 6L17.4 11L22 14L16.6 14.6L17 20L12 16.6L7 20L7.4 14.6L2 14L6.6 11L4 6L9.8 8.2Z",
-            ["defuse"] = "M7 3V8L12 13L17 8V3 M12 13V21 M4 6H7 M17 6H20", ["time"] = "O 12 13 8 M12 8V13L15.5 15.5 M9.5 2.5H14.5", ["health"] = "M9 3H15V9H21V15H15V21H9V15H3V9H9Z", ["armor"] = "M12 3L20 6V12C20 17 16.5 20 12 21.5C7.5 20 4 17 4 12V6Z",
+            ["nvg"] = "O 7 14 4.2 O 17 14 4.2 M11 13H13 M7 9.8V7H17V9.8 M12 7V3.5", ["defuse"] = "M7 3V8L12 13L17 8V3 M12 13V21 M4 6H7 M17 6H20", ["time"] = "O 12 13 8 M12 8V13L15.5 15.5 M9.5 2.5H14.5", ["health"] = "M9 3H15V9H21V15H15V21H9V15H3V9H9Z", ["armor"] = "M12 3L20 6V12C20 17 16.5 20 12 21.5C7.5 20 4 17 4 12V6Z",
             ["left"] = "M15 4L7 12L15 20", ["right"] = "M9 4L17 12L9 20", ["check"] = "M4 12.5L9.5 18L20 6.5", ["lock"] = "M5 11H19V21H5Z M8 11V7C8 4.5 9.5 3 12 3C14.5 3 16 4.5 16 7V11", ["play"] = "!M7 4L20 12L7 20Z", ["up"] = "!M12 6L20 18H4Z", ["down"] = "!M12 18L4 6H20Z",
             ["money"] = "M3 7H21V18H3Z O 12 12.5 2.6 M6 10V15 M18 10V15", ["head"] = "O 12 9 6 M9 14.5V20H15V14.5 M9.5 9H9.6 M14.4 9H14.5", ["user"] = "O 12 8 4 M4 21C4 16 7.5 14 12 14C16.5 14 20 16 20 21",
             ["video"] = "M3 4H21V16H3Z M8 20H16 M12 16V20", ["sound"] = "M3 9H7L12 5V19L7 15H3Z M16 9C17.5 10.5 17.5 13.5 16 15 M18.5 6.5C21.5 9.5 21.5 14.5 18.5 17.5", ["mouse"] = "M12 3C8.5 3 6.5 5.5 6.5 9V15C6.5 18.5 8.5 21 12 21C15.5 21 17.5 18.5 17.5 15V9C17.5 5.5 15.5 3 12 3Z M12 3V10 M6.5 10H17.5",

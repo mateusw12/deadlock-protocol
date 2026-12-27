@@ -351,5 +351,60 @@ Shader "Hidden/Deadlock/Volumetrics"
             }
             ENDHLSL
         }
+        Pass
+        {
+            // Visor noturno: a luz da cena amplificada em tom de fósforo, ainda em HDR para o brilho do pós pegar o que estoura.
+            Name "Night"
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            TEXTURE2D_X(_NightSrc); float4 _Night; // x mistura, y ganho, z 1 reduz efeitos
+
+            float Light(float2 uv) { return dot(SAMPLE_TEXTURE2D_X_LOD(_NightSrc, sampler_LinearClamp, uv, 0).rgb, float3(0.3, 0.55, 0.15)); }
+
+            half4 frag(V i) : SV_Target
+            {
+                float3 c = SAMPLE_TEXTURE2D_X_LOD(_NightSrc, sampler_LinearClamp, i.uv, 0).rgb;
+                float l = dot(c, float3(0.3, 0.55, 0.15));
+                // Halo em volta das luzes fortes, sem depender do brilho do nível gráfico.
+                float2 r = float2(_ScreenParams.y / _ScreenParams.x, 1) * 0.012;
+                float halo = max(Light(i.uv + float2(r.x, 0)) - 1.1, 0) + max(Light(i.uv - float2(r.x, 0)) - 1.1, 0) + max(Light(i.uv + float2(0, r.y)) - 1.1, 0) + max(Light(i.uv - float2(0, r.y)) - 1.1, 0)
+                    + max(Light(i.uv + r * 1.8) - 1.1, 0) + max(Light(i.uv - r * 1.8) - 1.1, 0) + max(Light(i.uv + float2(r.x, -r.y) * 1.8) - 1.1, 0) + max(Light(i.uv + float2(-r.x, r.y) * 1.8) - 1.1, 0);
+                halo = min(halo * 0.09, 1.2) * (1 - 0.7 * _Night.z);
+                float a = l * _Night.y;
+                float m = a / (1 + a * 0.85) + 0.006 + halo;
+                float3 n = float3(0.22, 1.0, 0.36) * m + float3(0.55, 0.25, 0.5) * max(m - 0.75, 0);
+                return half4(lerp(c, n, _Night.x), 1);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            // Por cima do pós: tubos, granulado e apagões. Só multiplica e soma, sem copiar a tela.
+            Name "NightOver"
+            Blend One SrcAlpha, Zero One
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            float4 _NightOver; // x apagado, y tubos, z granulado, w relógio
+            float _LensAspect;
+
+            float Noise(float2 p) { float3 q = frac(float3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
+
+            half4 frag(V i) : SV_Target
+            {
+                float2 p = (i.uv - 0.5) * float2(_LensAspect, 1);
+                // Dois tubos lado a lado, com a borda macia.
+                float d = length(float2(max(abs(p.x) - 0.3, 0), p.y));
+                float inside = smoothstep(0.62, 0.42, d);
+                float mask = lerp(1, lerp(0.04, 1, inside), _NightOver.y) * (1 - _NightOver.x);
+                float2 cell = floor(i.cs.xy * 0.5) + _NightOver.w * float2(17, 59);
+                float g = Noise(cell) - 0.5;
+                float keep = mask * (1 - max(-g, 0) * _NightOver.z * 2);
+                float3 add = float3(0.25, 1.0, 0.4) * max(g, 0) * _NightOver.z * 0.14 * mask;
+                return half4(add, keep);
+            }
+            ENDHLSL
+        }
     }
 }

@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace Deadlock.Render
 {
-    /// <summary>Fumaça volumosa, sol na poeira, halo das luzes de efeito, água na lente e cegueira. Não custa nada quando não há o que desenhar.</summary>
+    /// <summary>Fumaça volumosa, sol na poeira, halo das luzes de efeito, água na lente, visor noturno e cegueira. Não custa nada quando não há o que desenhar.</summary>
     [DisallowMultipleRendererFeature("Deadlock Volumetrics")]
     public sealed class DeadlockFeature : ScriptableRendererFeature
     {
@@ -19,6 +19,8 @@ namespace Deadlock.Render
         private MarchPass march;
         private BlindPass blind;
         private LensPass lens;
+        private NightPass night;
+        private NightOverPass nightOver;
 
         public override void Create()
         {
@@ -27,6 +29,8 @@ namespace Deadlock.Render
             mat = Shader != null ? CoreUtils.CreateEngineMaterial(Shader) : null;
             march = new MarchPass { renderPassEvent = RenderPassEvent.AfterRenderingTransparents };
             blind?.Dispose();
+            night = new NightPass { renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing, requiresIntermediateTexture = true };
+            nightOver = new NightOverPass { renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing };
             // A lente lê a cor: precisa de textura intermediária, não do backbuffer. Entra antes da cegueira.
             lens = new LensPass { renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing, requiresIntermediateTexture = true };
             // Depois da acumulação temporal: antes dela, o branco que some a cada quadro vira degrau.
@@ -47,6 +51,8 @@ namespace Deadlock.Render
                 march.ConfigureInput(ScriptableRenderPassInput.Depth);
                 renderer.EnqueuePass(march);
             }
+            if (type == CameraType.Game && NightSight.Amplifying) { night.Setup(mat); renderer.EnqueuePass(night); }
+            if (type == CameraType.Game && NightSight.Covering) { nightOver.Setup(mat); renderer.EnqueuePass(nightOver); }
             if (type == CameraType.Game && LensWater.Active) { lens.Setup(mat); renderer.EnqueuePass(lens); }
             if (type == CameraType.Game && ScreenBlind.Active) { blind.Setup(mat); renderer.EnqueuePass(blind); }
         }
@@ -108,6 +114,45 @@ namespace Deadlock.Render
                 data.Mat = mat; data.Src = copy; data.Lens = LensWater.Params; data.Aspect = cam.aspect;
                 b.UseTexture(copy); b.SetRenderAttachment(res.activeColorTexture, 0);
                 b.SetRenderFunc(static (Data p, RasterGraphContext c) => { p.Mat.SetTexture(LensSrc, p.Src); p.Mat.SetVector(Lens, p.Lens); p.Mat.SetFloat(Aspect, p.Aspect); c.cmd.DrawProcedural(Matrix4x4.identity, p.Mat, 3, MeshTopology.Triangles, 3); });
+            }
+        }
+
+        private sealed class NightPass : ScriptableRenderPass
+        {
+            private static readonly int Src = UnityEngine.Shader.PropertyToID("_NightSrc"), Night = UnityEngine.Shader.PropertyToID("_Night");
+            private Material mat;
+            private sealed class Data { public Material Mat; public TextureHandle Src; public Vector4 Night; }
+            public void Setup(Material m) { mat = m; }
+
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+            {
+                var res = frame.Get<UniversalResourceData>();
+                if (res.isActiveTargetBackBuffer) return;
+                var desc = graph.GetTextureDesc(res.activeColorTexture);
+                desc.name = "_DeadlockNight"; desc.clearBuffer = false; desc.msaaSamples = MSAASamples.None; desc.filterMode = FilterMode.Bilinear; desc.wrapMode = TextureWrapMode.Clamp;
+                var copy = graph.CreateTexture(desc);
+                graph.AddBlitPass(res.activeColorTexture, copy, Vector2.one, Vector2.zero, passName: "Deadlock Night Copy");
+                using var b = graph.AddRasterRenderPass<Data>("Deadlock Night", out var data);
+                data.Mat = mat; data.Src = copy; data.Night = NightSight.Gain;
+                b.UseTexture(copy); b.SetRenderAttachment(res.activeColorTexture, 0);
+                b.SetRenderFunc(static (Data p, RasterGraphContext c) => { p.Mat.SetTexture(Src, p.Src); p.Mat.SetVector(Night, p.Night); c.cmd.DrawProcedural(Matrix4x4.identity, p.Mat, 4, MeshTopology.Triangles, 3); });
+            }
+        }
+
+        private sealed class NightOverPass : ScriptableRenderPass
+        {
+            private static readonly int Over = UnityEngine.Shader.PropertyToID("_NightOver"), Aspect = UnityEngine.Shader.PropertyToID("_LensAspect");
+            private Material mat;
+            private sealed class Data { public Material Mat; public Vector4 Over; public float Aspect; }
+            public void Setup(Material m) { mat = m; }
+
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+            {
+                var res = frame.Get<UniversalResourceData>();
+                using var b = graph.AddRasterRenderPass<Data>("Deadlock Night Over", out var data);
+                data.Mat = mat; data.Over = NightSight.Over; data.Aspect = frame.Get<UniversalCameraData>().camera.aspect;
+                b.SetRenderAttachment(res.activeColorTexture, 0);
+                b.SetRenderFunc(static (Data p, RasterGraphContext c) => { p.Mat.SetVector(Over, p.Over); p.Mat.SetFloat(Aspect, p.Aspect); c.cmd.DrawProcedural(Matrix4x4.identity, p.Mat, 5, MeshTopology.Triangles, 3); });
             }
         }
 

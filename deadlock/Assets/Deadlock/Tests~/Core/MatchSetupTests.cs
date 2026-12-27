@@ -134,7 +134,7 @@ namespace Deadlock.Core.Tests
             Assert.That(ArsenalRules.Catalog.Select(p => p.Id), Is.EqualTo(new[]
             {
                 "autopistol", "revolver", "smg", "shotgun", "lever", "carbine", "pdw", "pump", "bullpup", "marksman", "drum", "battle", "dmr", "scout", "precision", "lmg", "rotary", "antimat", "minigun",
-                "vest", "military", "frag", "smoke", "flash", "kit",
+                "vest", "military", "nvg", "frag", "smoke", "flash", "kit",
             }));
         }
 

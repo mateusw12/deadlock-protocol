@@ -12,6 +12,8 @@ namespace Deadlock.Core
         public GrenadeCounts Grenades;
         public GearId Vest;
         public bool Shield;
+        /// <summary>Leva o visor noturno.</summary>
+        public bool Nvg;
         public PlayerStats Stats = StatsRules.ComputeStats();
         /// <summary>Acessórios escolhidos para cada arma; nulo é nenhum. Valem também para a arma comprada no meio da partida.</summary>
         public IReadOnlyDictionary<WeaponId, AttachmentId[]> Kits;
@@ -92,6 +94,9 @@ namespace Deadlock.Core
         /// <summary>Espaço usado antes do atual (tecla Q).</summary>
         private int _previous;
         public float Switching;
+        /// <summary>Visor noturno: 0 na testa, 1 nos olhos; VisorOn é para onde vai.</summary>
+        public float Visor;
+        public bool VisorOn;
         public int Shots, Hits;
         private float _sinceHit = 99, _stepDist;
         public BodyId Body { get; }
@@ -139,6 +144,8 @@ namespace Deadlock.Core
         private void Place(float height) => _phys.SetCharacter(Body, Pos, height, height);
 
         public WeaponState Weapon => Slots[Active];
+        /// <summary>Mãos no visor: não atira, não mira e não recarrega.</summary>
+        public bool VisorBusy => Visor != (VisorOn ? 1 : 0);
         public bool Alive => Health > 0;
         public float EyeY => Pos.Y + Height - PlayerRules.EyeDrop + _eyeLag;
         public Vec3 Eye => new Vec3(Pos.X, EyeY, Pos.Z);
@@ -326,7 +333,8 @@ namespace Deadlock.Core
             var tick = w.Update(dt);
             if (tick == ReloadTick.End) emit(new ReloadEnd());
             else if (tick == ReloadTick.Next) emit(new ReloadStart { Seconds = w.ReloadTime, Next = true });
-            bool free = input.Aim && !Holding && Switching <= 0 && w.Reloading <= 0, canAim = free && !Shield && w.Def.Melee == null && !w.Butting;
+            Nvg(dt, input, emit);
+            bool free = input.Aim && !VisorBusy && !Holding && Switching <= 0 && w.Reloading <= 0, canAim = free && !Shield && w.Def.Melee == null && !w.Butting;
             if (Shield) Cover(dt, free, emit);
             Aim += ((canAim ? 1 : 0) - Aim) * MathF.Min(1, dt * (w.Def.Scope ? 9 : 14) / w.Def.AimTime);
             if (Aim < 0.001f) Aim = 0;
@@ -339,11 +347,29 @@ namespace Deadlock.Core
                 if (!Holding) { Raise(false, emit); Switching = QuickDraw; }
                 Hand.Hurry();
             }
-            if (!Holding && (input.Reload || (w.Ammo == 0 && w.Cooldown <= 0 && !input.Fire && Guard == 0))) StartReload(emit);
+            if (!Holding && !VisorBusy && (input.Reload || (w.Ammo == 0 && w.Cooldown <= 0 && !input.Fire && Guard == 0))) StartReload(emit);
             if (input.Inspect && !Holding && Weapon.Def.Melee != null && Switching <= 0 && !Melee.Busy) emit(new Inspect());
             input.Slot = SlotPick.None;
             input.Reload = input.Inspect = input.Quick = false;
         }
+
+        /// <summary>Baixa ou levanta o visor; no meio do caminho a tecla desfaz.</summary>
+        private void Nvg(float dt, PlayerInput input, Action<SimEvent> emit)
+        {
+            if (input.Visor && Loadout.Nvg && !Climbing && !Weapon.Butting && !Melee.Busy && (!Holding || Hand.Phase == HandPhase.Idle))
+            {
+                VisorOn = !VisorOn;
+                if (Weapon.Reloading > 0) { Weapon.CancelReload(); emit(new ReloadEnd { Cut = true }); }
+                emit(new VisorMove { On = VisorOn });
+            }
+            input.Visor = false;
+            if (!VisorBusy) return;
+            Visor = VisorOn ? MathF.Min(1, Visor + dt / GearRules.VisorDon) : MathF.Max(0, Visor - dt / GearRules.VisorDoff);
+            // A folga cobre o resto da divisão em passos fixos.
+            if (MathF.Abs(Visor - (VisorOn ? 1 : 0)) < 1e-3f) Visor = VisorOn ? 1 : 0;
+            if (!VisorBusy) emit(new VisorMove { On = VisorOn, Done = true });
+        }
+        private void DropVisor() { Visor = 0; VisorOn = false; }
 
         /// <summary>Levanta ou abaixa o escudo.</summary>
         private void Cover(float dt, bool up, Action<SimEvent> emit)
@@ -436,14 +462,15 @@ namespace Deadlock.Core
         }
 
         /// <summary>Caído: o corpo sai do caminho das balas até renascer.</summary>
-        public void Fall() { Weapon.Holster(); Hand.Cancel(); _phys.SetCharacter(Body, new Vec3(Pos.X, _minY - 60, Pos.Z), PlayerRules.Stand, PlayerRules.Stand); }
+        public void Fall() { DropVisor(); Weapon.Holster(); Hand.Cancel(); _phys.SetCharacter(Body, new Vec3(Pos.X, _minY - 60, Pos.Z), PlayerRules.Stand, PlayerRules.Stand); }
 
         /// <summary>Troca o equipamento no meio da partida. Só muda o que for diferente, e a arma nova vem para a mão.</summary>
         public void Equip(Outfit o, Action<SimEvent> emit)
         {
             bool armor = o.Vest != Loadout.Vest; int fresh = -1;
             var next = Loadout.Clone();
-            next.Primary = o.Primary; next.Sidearm = o.Sidearm; next.Vest = o.Vest; next.Grenades = o.Grenades;
+            next.Primary = o.Primary; next.Sidearm = o.Sidearm; next.Vest = o.Vest; next.Grenades = o.Grenades; next.Nvg = o.Nvg;
+            if (!o.Nvg) DropVisor();
             Loadout = next;
             if (armor) { _vest = Gears.Get(o.Vest); Armor = Loadout.Stats.StartArmor + (_vest?.Armor ?? 0); }
             for (int i = 0; i < 2; i++)
@@ -464,7 +491,7 @@ namespace Deadlock.Core
         public void Arm(Arms o, Action<SimEvent> emit)
         {
             var grenades = Loadout.Grenades;
-            Equip(new Outfit { Primary = o.Primary, Sidearm = o.Sidearm, Vest = o.Vest, Grenades = Belt.Count.Clone() }, emit);
+            Equip(new Outfit { Primary = o.Primary, Sidearm = o.Sidearm, Vest = o.Vest, Nvg = Loadout.Nvg, Grenades = Belt.Count.Clone() }, emit);
             var next = Loadout.Clone(); next.Grenades = grenades; Loadout = next;
         }
         /// <summary>Arma e colete atuais, como Arm os recebe.</summary>
@@ -474,7 +501,8 @@ namespace Deadlock.Core
         public void Gain(string id, Action<SimEvent> emit)
         {
             var a = Arms;
-            if (Names.TryParse(id, out GrenadeId g)) { var n = Belt.Count.Clone(); n[g]++; Belt.Set(n); }
+            if (id == GearRules.Visor) { var next = Loadout.Clone(); next.Nvg = true; Loadout = next; }
+            else if (Names.TryParse(id, out GrenadeId g)) { var n = Belt.Count.Clone(); n[g]++; Belt.Set(n); }
             else if (Names.TryParse(id, out GearId v) && GearRules.IsVest(v)) { Arm(new Arms(a.Primary, a.Sidearm, v), emit); Armor = FullArmor; }
             else if (Names.TryParse(id, out WeaponId w)) Arm(Weapons.Get(w).Slot == WeaponSlot.Primary ? new Arms(w, a.Sidearm, a.Vest) : new Arms(a.Primary, w, a.Vest), emit);
         }
@@ -491,6 +519,7 @@ namespace Deadlock.Core
             Armor = FullArmor;
             _sinceHit = 99;
             Height = PlayerRules.Stand;
+            DropVisor();
             Crouched = Sprinting = Holding = _walked = Climbing = false;
             Grounded = true;
             foreach (var w in Slots) if (w != null) { w.Holster(); w.Ammo = w.Capacity; w.Reserve = w.MaxReserve; w.Cooldown = w.Bloom = 0; }

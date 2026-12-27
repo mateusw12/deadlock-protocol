@@ -129,7 +129,10 @@ namespace Deadlock.Core
             for (int i = 0; i < crew.Count; i++)
             {
                 int who = i, id = Teams.PlayerId - i;
-                var p = new Player(Phys, level, net != null && i < net.Loadouts.Count ? net.Loadouts[i] : loadout, crew[i].Team, id) { Climate = Climate };
+                var gear = net != null && i < net.Loadouts.Count ? net.Loadouts[i] : loadout;
+                // Sem compra, o visor vem de fábrica.
+                if (mode == null && net == null) { gear = gear.Clone(); gear.Nvg = true; }
+                var p = new Player(Phys, level, gear, crew[i].Team, id) { Climate = Climate };
                 Humans.Add(new Human { Crew = i, Player = p, Me = new Me(id, crew[i].Team, p), Shop = net != null || mode is MatchConfig ? new FreeShop(p) : null, Emit = e => Emit(e, who) });
                 _targets.Add(Humans[i].Me); _walkers.Add(p);
             }
@@ -265,8 +268,8 @@ namespace Deadlock.Core
                 Trade(h, input);
                 if (h.Player.Alive) { h.Player.Update(dt, input, h.Emit); Attack(h, dt, input); Call(h, dt, input); }
                 // Consumidos também por quem está caído: o clique não espera o renascimento.
-                input.FireTap = input.AimTap = input.Butt = input.Call = false;
-                inputs[i].FireTap = inputs[i].AimTap = inputs[i].Butt = inputs[i].Call = false;
+                input.FireTap = input.AimTap = input.Butt = input.Call = input.Visor = false;
+                inputs[i].FireTap = inputs[i].AimTap = inputs[i].Butt = inputs[i].Call = inputs[i].Visor = false;
             }
             var signals = Grenades.Update(dt);
             for (int i = 0; i < signals.Count; i++) Signal(signals[i]);
@@ -343,9 +346,9 @@ namespace Deadlock.Core
         protected virtual void Attack(Human h, float dt, PlayerInput input)
         {
             var p = h.Player; bool ready = p.Switching <= 0, slash = (input.Fire || input.FireTap) && !p.Guarding, blade = p.Weapon.Def.Melee != null;
-            if (p.Guarding) p.Weapon.Forget(); else if (input.FireTap && !p.Holding) p.Weapon.Press();
+            if (p.Guarding || p.VisorBusy) p.Weapon.Forget(); else if (input.FireTap && !p.Holding) p.Weapon.Press();
             // Clique dado no fim do saque fica guardado.
-            if (!p.Alive || (!ready && (p.Holding || !blade))) return;
+            if (!p.Alive || p.VisorBusy || (!ready && (p.Holding || !blade))) return;
             if (p.Holding) { Toss(h, dt, input); return; }
             // Com escudo, o botão direito é dele; levantado, a outra mão espera.
             if (!blade) { if (!Smash(h, dt, input.Butt && !p.Guarding)) Fire(h, input.Fire && !p.Guarding); return; }
@@ -452,6 +455,7 @@ namespace Deadlock.Core
             {
                 var p = h.Player;
                 float strength = p.Alive && (h.Me == by || Harms(by, h.Me.Team)) ? Seen(p.Yaw, p.Pitch, p.Eye, at) : 0;
+                if (p.Visor >= 1) strength = MathF.Min(1, strength * GearRules.VisorGlare);
                 if (strength > 0) h.Emit(new Flashed { Strength = strength });
             }
         }

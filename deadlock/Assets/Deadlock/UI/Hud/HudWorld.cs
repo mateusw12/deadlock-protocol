@@ -59,7 +59,7 @@ namespace Deadlock.UI
             }
             for (; n < _eyes.Length; n++) if (_eyeOn[n]) { _eyeOn[n] = false; _eyes[n].Show(false); }
 
-            bool bomb = s.Mode == PlayMode.Bomb, hide = !bomb || Buying || _scopeOn || s.Phase == Phase.Ended || s.Phase == Phase.Over, planted = s.Bomb == BombWhere.Planted;
+            bool bomb = s.Mode == PlayMode.Bomb, hide = !bomb || Buying || _scopeOn && s.Power == 0 || s.Phase == Phase.Ended || s.Phase == Phase.Over, planted = s.Bomb == BombWhere.Planted;
             Site(_posts[0], s.SiteA, Core.Site.A, in s); Site(_posts[1], s.SiteB, Core.Site.B, in s);
             void Site(Post p, Vector3 at, Site site, in HudState q)
             {

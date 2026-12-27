@@ -142,6 +142,15 @@
           "initialStateCheck": false
         },
         {
+          "name": "Visor",
+          "type": "Button",
+          "id": "33497a21-2374-508c-a92f-6d4185b9b701",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
           "name": "Primary",
           "type": "Button",
           "id": "1033bfc5-61b6-5170-8262-76dd0bb66706",
@@ -802,6 +811,39 @@
           "processors": "",
           "groups": "Controle",
           "action": "Quick",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "12711d13-3174-557c-bb9e-091ae3de60b2",
+          "path": "<Keyboard>/n",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Visor",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "58678ee6-8314-5354-9ce5-d335d3b2f4f3",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Teclado",
+          "action": "Visor",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "233917ba-d4f4-504f-ad48-85ae8bcc5fac",
+          "path": "",
+          "interactions": "",
+          "processors": "",
+          "groups": "Controle",
+          "action": "Visor",
           "isComposite": false,
           "isPartOfComposite": false
         },

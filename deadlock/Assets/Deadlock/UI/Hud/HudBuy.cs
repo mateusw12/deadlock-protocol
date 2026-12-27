@@ -16,7 +16,7 @@ namespace Deadlock.UI
         static readonly (string key, string[] ids)[] Racks =
         {
             ("buy.pistols", new[] { "autopistol", "revolver" }), ("buy.close", new[] { "smg", "shotgun", "pdw", "pump", "drum" }), ("buy.rifles", new[] { "lever", "carbine", "bullpup", "battle", "dmr" }),
-            ("buy.precision", new[] { "marksman", "scout", "precision", "antimat" }), ("buy.heavy", new[] { "lmg", "rotary", "minigun" }), ("buy.gear", new[] { "vest", "military", "kit", "frag", "smoke", "flash" }),
+            ("buy.precision", new[] { "marksman", "scout", "precision", "antimat" }), ("buy.heavy", new[] { "lmg", "rotary", "minigun" }), ("buy.gear", new[] { "vest", "military", "nvg", "kit", "frag", "smoke", "flash" }),
         };
         sealed class Goods { public string Id; public Button El; public Label Price; public Label Why; public VisualElement Money; }
         readonly VisualElement _buy = Kit.Box("buy"); readonly List<List<Goods>> _rack = new List<List<Goods>>(); readonly List<VisualElement> _cols = new List<VisualElement>(); BuyVm _bvm; int _bver = -1, _col = -1; Label _buyRound, _buyMoney; VisualElement _yours, _mateBox; readonly Label _buyExit = Kit.Txt("", "keycap");
@@ -71,7 +71,7 @@ namespace Deadlock.UI
                 g.El.EnableInClassList("sold", sold); g.El.EnableInClassList("no", o.Block != BuyBlock.None && !sold);
             }
             _yours.Clear(); var arms = v.Primary == WeaponId.None ? Look.WeaponName(v.Sidearm) : Look.WeaponName(v.Primary) + ", " + Look.WeaponName(v.Sidearm); var bits = new List<string>(); void Nade(GrenadeId id, int n) { if (n > 0) bits.Add(Look.GrenadeName(id) + (n > 1 ? " (" + n + ")" : "")); }
-            Nade(GrenadeId.Frag, v.Frags); Nade(GrenadeId.Smoke, v.Smokes); Nade(GrenadeId.Flash, v.Flashes); if (v.Kit) bits.Add(Text.Get("buy.kit"));
+            Nade(GrenadeId.Frag, v.Frags); Nade(GrenadeId.Smoke, v.Smokes); Nade(GrenadeId.Flash, v.Flashes); if (v.Kit) bits.Add(Text.Get("buy.kit")); if (v.Items != null && System.Linq.Enumerable.Contains(v.Items, "nvg")) bits.Add(Text.Get("buy.nvg"));
             _yours.With(Kit.Txt(Text.Get("buy.yours"), "part"), Kit.Box("buy-arms", v.Primary == WeaponId.None ? null : Kit.Picture(Look.Shape(Look.Id(v.Primary)), "buy-arm"), Kit.Picture(Look.Shape(Look.Id(v.Sidearm)), "buy-arm small")), Kit.Txt(arms, "buy-line"), Kit.Txt(v.Vest == GearId.None ? Text.Get("buy.novest") : Text.Get("buy.vest", Look.NameOf(Look.Id(v.Vest)), v.VestArmor), "buy-line" + (v.Vest == GearId.None ? " none" : "")), Kit.Txt(bits.Count == 0 ? Text.Get("buy.nonades") : string.Join(", ", bits), "buy-line" + (bits.Count == 0 ? " none" : "")));
             _mateBox.Clear(); if (v.Mates == null) { _mateBox.With(Kit.Txt(Text.Get("buy.how"), "part"), Kit.Txt(Text.Get("buy.how.text", v.KillPrize, v.AllyFine), "buy-line wrap")); return; }
             _mateBox.Add(Kit.Txt(Text.Get("buy.team"), "part")); foreach (var m in v.Mates) _mateBox.Add(Kit.Box("buy-mate", Kit.Txt(m.Name, "buy-who"), Kit.Txt(m.Items.Count == 0 ? Look.WeaponName(WeaponId.Pistol) : string.Join(", ", m.Items.Distinct().Select(Look.NameOf)), "buy-line")));

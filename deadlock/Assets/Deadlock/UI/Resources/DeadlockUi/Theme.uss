@@ -595,6 +595,8 @@
 .chip { flex-direction: row; align-items: center; margin-right: 16px; }
 .chip .icon { margin-right: 8px; }
 .chip.hot { color: var(--danger); }
+.chip.on { color: #7BE38A; }
+.deadlock .chip.on .chip-text { color: #7BE38A; }
 .chip.gone { display: none; }
 .deadlock .chip-text { font-size: 20px; }
 .purse-line { flex-direction: row; align-items: center; margin-top: 8px; }
@@ -754,9 +756,9 @@
 .deadlock .buy-top > .opt-note { margin-right: 14px; font-size: 20px; }
 .buy-grid { flex-direction: row; margin-right: -8px; }
 .buy-col { flex-grow: 1; flex-basis: 0; margin-right: 8px; }
-.buy-head { flex-direction: row; align-items: center; margin-bottom: 8px; }
+.buy-head { flex-shrink: 0; flex-direction: row; align-items: center; margin-bottom: 8px; }
 .deadlock .buy-shelf { font-size: 28px; }
-.deadlock .buy-item { height: 108px; margin-bottom: 6px; padding: 6px 12px 6px 12px; align-items: stretch; background-color: rgba(38,42,46,0.72); }
+.deadlock .buy-item { height: 101px; margin-bottom: 6px; padding: 6px 12px 6px 12px; align-items: stretch; background-color: rgba(38,42,46,0.72); }
 .deadlock .buy-n { position: absolute; left: 12px; top: 5px; font-size: 20px; color: var(--soft); }
 .buy.picking .buy-col { opacity: 0.4; }
 .buy.picking .buy-col.on { opacity: 1; }

@@ -37,12 +37,12 @@ def textures():
         c = c*(1-mark[..., None]*.55)+w*mark[..., None]*.55; c = c*(1-dirt[..., None]*.35)+np.array((52, 46, 38), np.float32)*dirt[..., None]*.35
         h = fine*bump+mid*.15-mark*.5; sm = smooth+big*.12+fine*.05-dirt*.25+mark*.08; me = np.full((CELL, CELL), metal, np.float32)
         # Faixa gasta: a pintura some em manchas e aparece o metal (ou o plástico claro).
-        b = np.clip(.62+noise(20)*1.3+noise(5)*.7, 0, 1)[:BAND, :, None]; c[:BAND] = c[:BAND]*(1-b)+w*b; sm[:BAND] += .1*b[..., 0]
+        b = np.clip(.4+noise(20)*1.3+noise(5)*.7, 0, 1)[:BAND, :, None]; c[:BAND] = c[:BAND]*(1-b)+w*b; sm[:BAND] += .1*b[..., 0]
         if metal > 0: me[:BAND] = np.maximum(me[:BAND], b[..., 0]*.95)
         col[s], hgt[s], met[s], smo[s] = c, h, me, sm
 
-    fill('anod', (30, 31, 33), (122, 123, 126), .55, .5, .1, .25, 120)
-    fill('steel', (74, 74, 76), (168, 168, 170), .95, .6, .06, .15, 170)
+    fill('anod', (30, 31, 33), (88, 89, 92), .55, .48, .13, .3, 150)
+    fill('steel', (74, 74, 76), (138, 138, 141), .95, .6, .06, .15, 170)
     fill('poly', (34, 34, 33), (72, 71, 68), 0, .34, .22, 1.1, 60)
     fill('rubber', (22, 22, 22), (40, 40, 39), 0, .16, .12, .8, 20)
     gy, gx = np.gradient(hgt); n = np.dstack((-gx*1.1, gy*1.1, np.ones_like(gx))); n /= np.linalg.norm(n, axis=2, keepdims=True)
@@ -56,7 +56,7 @@ def model(photo):
     V = lambda p: Vector((p[0], -p[2], p[1]))
 
     class Mesh:
-        """Peças somadas por material: gun (texturas), glass e glow."""
+        """Peças somadas por material: gun (texturas), glass, glow e coated (lente de luneta, opaca e espelhada)."""
         def __init__(s): s.bm = bmesh.new(); s.lay = s.bm.loops.layers.uv.new('UVMap'); s.slot = 0
 
         def face(s, pts, uvs, out):
@@ -154,18 +154,18 @@ def model(photo):
         m.slot = 1; m.lathe([(z, r), (z, 0)][::-1], 'steel', sides, (0, y)); m.slot = 0
 
     def dot(m, y, z, r):
-        m.slot = 2; m.lathe([(z, r), (z, 0)][::-1], 'steel', 12, (0, y)); m.slot = 0
+        m.slot = 2; m.lathe([(z, r), (z, 0)], 'steel', 16, (0, y)); m.slot = 0
 
     def ring(m, y, z, r, w):
-        m.slot = 2; m.lathe([(z, r+w), (z, r)][::-1], 'steel', 40, (0, y)); m.slot = 0
+        m.slot = 2; m.lathe([(z, r+w), (z, r)], 'steel', 48, (0, y)); m.slot = 0
 
     def red_dot(m):
         y = .03; m.rail(0, -.018, .018)
         m.box((0, .0105, 0), (.017, .009, .03), 'anod', .001)
-        tube(m, -.031, .031, .0168, .0138, 'anod', .001, 36, at=(0, y)); tube(m, -.034, -.0305, .0176, .0142, 'anod', .0008, 36, at=(0, y)); tube(m, .0305, .034, .0176, .0142, 'anod', .0008, 36, at=(0, y))
+        tube(m, -.031, .031, .0168, .0138, 'anod', .001, 64, at=(0, y)); tube(m, -.034, -.0305, .0176, .0142, 'anod', .0008, 64, at=(0, y)); tube(m, .0305, .034, .0176, .0142, 'anod', .0008, 64, at=(0, y))
         cyl(m, .0155, .0245, .0072, 'anod', .0008, 20, at=(-.004, y), axis='x'); cyl(m, .0245, .0262, .0058, 'steel', .0004, 20, at=(-.004, y), axis='x')
         cyl(m, y+.0155, y+.0215, .0056, 'anod', .0007, 18, at=(0, -.006), axis='y')
-        lens(m, y, -.028, .0141); dot(m, y, -.012, .0003)
+        lens(m, y, -.028, .0141, 48); dot(m, y, -.012, .0003)
         return y, .034
 
     def holo(m):
@@ -180,24 +180,43 @@ def model(photo):
         ring(m, y+.001, -.0105, .0046, .00032); dot(m, y+.001, -.0105, .00036)
         return y+.001, .034
 
+    def coated(m, y, z, r, bulge):
+        """Lente tratada, um pouco abaulada: o reflexo anda pela superfície."""
+        m.slot = 3; m.lathe([(z, r), (z+bulge*.6, r*.72), (z+bulge*.9, r*.4), (z+bulge, 0)][::1 if bulge > 0 else -1], 'steel', 48, (0, y)); m.slot = 0
+
     def scope(m, long, rf, rb, y, power):
-        """Luneta oca: enxerga-se por dentro, com a cruz no meio."""
+        """Luneta fechada pelas lentes. No olho o HUD desenha a imagem, então não há o que ver por dentro."""
         zf, zb = -long*.56, long*.44; m.rail(0, -.028, .028); t = .0185
         body = [(zf, rf-.002), (zf, rf-.0008), (zf+.0008, rf), (zf+.022, rf), (zf+.034, t), (zb-.034, t), (zb-.026, rb), (zb-.0008, rb), (zb, rb-.0008), (zb, rb-.0022)]
-        # Por dentro: abre para os dois lados, sem fechar a vista.
-        hole = [(zb, rb-.0022), (zb-.026, rb-.0028), (zb-.036, t-.0014), (zf+.034, t-.0014), (zf+.022, rf-.002), (zf, rf-.002)]
-        m.lathe(body, 'anod', 40, (0, y)); m.lathe(hole, 'rubber', 40, (0, y))
-        for z in (-.017, .017): tube(m, z-.006, z+.006, t+.0032, t-.0005, 'anod', .0008, 32, at=(0, y)); m.box((0, (.006+y-t)/2, z), (.013, y-t-.004, .012), 'anod', .001); m.box((t+.0045, y, z), (.006, .007, .011), 'steel', .0007)
-        cyl(m, y+t-.001, y+t+.0085, .0072, 'anod', .0008, 22, at=(0, 0), axis='y'); cyl(m, t-.001, t+.009, .0068, 'anod', .0008, 22, at=(0, y), axis='x')
-        for k in range(12):
-            a = 2*math.pi*k/12; m.lathe([(y+t+.001, 0), (y+t+.001, .0007), (y+t+.0075, .0007), (y+t+.0075, 0)], 'anod', 5, (.0072*math.cos(a), .0072*math.sin(a)), 'y')
-        tube(m, zb-.018, zb-.006, rb+.0012, rb-.001, 'rubber', .0008, 40, at=(0, y))
-        lens(m, y, zf+.006, rf-.0024, 32)
-        zc = zb-.03; w = .00016 if power > 2 else .0002; r = t-.0014
-        for x, yy, sx, sy in ((r*.62, 0, r*.76, w), (-r*.62, 0, r*.76, w), (0, -r*.62, w, r*.76)): m.box((x, y+yy, zc), (sx, sy, .0002), 'rubber', 0)
-        if power > 2:
-            for k in (1, 2, 3): m.box((0, y-k*.0017, zc), (.0022-k*.0003, w, .0002), 'rubber', 0)
-        dot(m, y, zc+.0002, .00022)
+        m.lathe(body, 'anod', 64, (0, y))
+        # Só o rebaixo de cada boca, até a lente.
+        m.lathe([(zb, rb-.0022), (zb-.008, rb-.0032)], 'rubber', 64, (0, y)); m.lathe([(zf+.008, rf-.003), (zf, rf-.002)], 'rubber', 64, (0, y))
+        coated(m, y, zb-.0062, rb-.0031, .0022); coated(m, y, zf+.0064, rf-.0029, -.0026)
+        for z in (-.017, .017):
+            tube(m, z-.006, z+.006, t+.0032, t-.0005, 'anod', .0008, 48, at=(0, y)); m.box((0, (.006+y-t)/2, z), (.013, y-t-.004, .012), 'anod', .001)
+            # Orelha do anel com os dois parafusos.
+            for x in (-1, 1):
+                m.box((x*(t+.0036), y, z), (.0042, .009, .0112), 'anod', .0008)
+                for dz in (-.0031, .0031):
+                    cyl(m, y+.0043, y+.0062, .0019, 'steel', .0004, 12, at=(x*(t+.0036), z+dz), axis='y'); dark(m, (x*(t+.0036), y+.0063, z+dz), (.0017, .0003, .0005))
+        # Torres de ajuste: base gravada, tampa serrilhada e fenda.
+        for axis, at in (('y', (0, 0)), ('x', (0, y))):
+            o = y+t if axis == 'y' else t
+            cyl(m, o-.001, o+.0042, .0082, 'anod', .0007, 32, at=at, axis=axis); cyl(m, o+.0042, o+.0105, .0069, 'anod', .0008, 32, at=at, axis=axis); cyl(m, o+.0105, o+.0112, .0045, 'steel', .0003, 24, at=at, axis=axis)
+            for k in range(28):
+                a = 2*math.pi*k/28; m.lathe([(o+.0047, 0), (o+.0047, .00048), (o+.01, .00048), (o+.01, 0)], 'anod', 4, (at[0]+.0069*math.cos(a), at[1]+.0069*math.sin(a)), axis)
+            for k in range(16):
+                a = 2*math.pi*k/16; h = .0026 if k % 4 == 0 else .0015; m.lathe([(o+.0036-h, 0), (o+.0036-h, .00022), (o+.0036, .00022), (o+.0036, 0)], 'steel', 4, (at[0]+.00822*math.cos(a), at[1]+.00822*math.sin(a)), axis)
+        dark(m, (0, y+t+.01135, 0), (.0062, .0003, .001)); dark(m, (t+.01135, y, 0), (.0003, .0062, .001))
+        # Ocular: borracha e anel serrilhado com as marcas.
+        tube(m, zb-.012, zb-.001, rb+.0012, rb-.001, 'rubber', .001, 64, at=(0, y))
+        tube(m, zb-.024, zb-.015, rb+.0009, rb-.001, 'anod', .0006, 64, at=(0, y))
+        for k in range(36):
+            a = 2*math.pi*k/36; m.lathe([(zb-.023, 0), (zb-.023, .0006), (zb-.016, .0006), (zb-.016, 0)], 'anod', 4, ((rb+.0009)*math.cos(a), y+(rb+.0009)*math.sin(a)))
+        for k in range(-4, 5):
+            a = math.pi/2+k*.16; h = .0034 if k % 2 == 0 else .002; m.lathe([(zb-.031, 0), (zb-.031, .00024), (zb-.031+h, .00024), (zb-.031+h, 0)], 'steel', 4, ((rb-.0001)*math.cos(a), y+(rb-.0001)*math.sin(a)))
+        # Anel de acabamento atrás da objetiva.
+        tube(m, zf+.02, zf+.0222, rf+.0004, rf-.001, 'steel', .0003, 64, at=(0, y))
         return y, zb
 
     # ---- embaixo do guarda-mão
@@ -239,12 +258,12 @@ def model(photo):
              'verticalGrip': (vertical_grip, None), 'angledGrip': (angled_grip, None), 'bipod': (bipod, None), 'laser': (laser, None), 'fastMag': (mag_pull, None)}
 
     bpy.ops.wm.read_factory_settings(use_empty=True); OUT.mkdir(parents=True, exist_ok=True)
-    mats = [bpy.data.materials.new(n) for n in ('attach', 'attachGlass', 'glowRed#ffffff')]; items = []; shown = []
+    mats = [bpy.data.materials.new(n) for n in ('attach', 'attachGlass', 'glowRed#ffffff', 'attachLens')]; items = []; shown = []
     for name, (draw, mark) in PARTS.items():
         m = Mesh(); at = draw(m); bm = m.bm; bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.normal_update()
         for e in bm.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(38)
         me = bpy.data.meshes.new(name); bm.to_mesh(me); tri = len(bm.faces); bm.free(); used = sorted({p.material_index for p in me.polygons}); 
-        for i in range(3): me.materials.append(mats[i])
+        for i in range(len(mats)): me.materials.append(mats[i])
         o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); objs = [o]
         if mark:
             e = bpy.data.objects.new(mark, None); bpy.context.collection.objects.link(e); e.location = V((0, 0, at) if mark == 'muzzle' else (0, at[0], at[1])); objs.append(e)
@@ -253,6 +272,7 @@ def model(photo):
         for x in objs[1:]: bpy.data.objects.remove(x)
         maps = [{'name': 'attach', 'kind': 'opaque', 'c': 'dl_attach_c.jpg', 'n': 'dl_attach_n.jpg', 'm': 'dl_attach_m.png', 'color': [1, 1, 1, 1], 'metal': 0, 'rough': 1, 'bump': 1}]
         if 1 in used: maps.append({'name': 'attachGlass', 'kind': 'glass', 'color': [.55, .72, .78, .07], 'metal': 0, 'rough': .04})
+        if 3 in used: maps.append({'name': 'attachLens', 'kind': 'darkglass', 'color': [1, 1, 1, 1], 'metal': 0, 'rough': .1})
         items.append({'id': f'attachments/{name}', 'model': f'Models/Built/attachments/{name}.glb', 'tris': [tri], 'materials': ['glowRed#ffffff'] if 2 in used else [], 'levels': 1, 'maps': maps}); shown.append(o); print(name, tri, flush=True)
     data = json.loads(MAN.read_text('utf8')); data['items'] = [i for i in data['items'] if not i['id'].startswith('attachments/')]+items; MAN.write_text(json.dumps(data, indent=0), 'utf8')
     if photo: shoot(bpy, V, mats, shown, photo)
@@ -266,6 +286,7 @@ def shoot(bpy, V, mats, shown, photo):
     sp = N.new('ShaderNodeSeparateColor'); L.new(k.outputs[0], sp.inputs[0]); L.new(sp.outputs[0], b.inputs['Metallic']); inv = N.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1; L.new(k.outputs[1], inv.inputs[1]); L.new(inv.outputs[0], b.inputs['Roughness'])
     g = mats[1]; g.use_nodes = True; p = g.node_tree.nodes['Principled BSDF']; p.inputs['Alpha'].default_value = .12; p.inputs['Roughness'].default_value = .05; p.inputs['Base Color'].default_value = (.4, .7, .8, 1)
     r = mats[2]; r.use_nodes = True; p = r.node_tree.nodes['Principled BSDF']; p.inputs['Emission Color'].default_value = (1, .05, .03, 1); p.inputs['Emission Strength'].default_value = 6
+    q = mats[3]; q.use_nodes = True; p = q.node_tree.nodes['Principled BSDF']; p.inputs['Base Color'].default_value = (.008, .012, .016, 1); p.inputs['Roughness'].default_value = .1; p.inputs['Metallic'].default_value = .3
     for i, o in enumerate(shown): o.location = V(((i % 5-2)*.17, -(i//5)*.17, 0)); o.rotation_euler = (math.radians(14), 0, math.radians(-52))
     S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.samples = 48; S.cycles.use_denoising = True; S.render.resolution_x, S.render.resolution_y = 1600, 1000; S.view_settings.view_transform = 'AgX'
     w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.35, .38, .42, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .7

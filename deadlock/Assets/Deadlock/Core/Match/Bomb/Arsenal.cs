@@ -12,7 +12,7 @@ namespace Deadlock.Core
     }
 
     /// <summary>O que o jogador leva para a rodada.</summary>
-    public sealed class Outfit { public WeaponId Primary, Sidearm = WeaponId.Pistol; public GearId Vest; public GrenadeCounts Grenades = new GrenadeCounts(); }
+    public sealed class Outfit { public WeaponId Primary, Sidearm = WeaponId.Pistol; public GearId Vest; public bool Nvg; public GrenadeCounts Grenades = new GrenadeCounts(); }
 
     /// <summary>Por que um item não está à venda: fora da compra, é do outro lado, já tem, falta dinheiro ou o escudo ocupa a mão. None pode comprar.</summary>
     public enum Refusal { None = 0, Closed, Side, Owned, Money, Shield }
@@ -96,6 +96,7 @@ namespace Deadlock.Core
             var list = new List<Purchase>();
             foreach (var w in Weapons.List) if (w.Slot != WeaponSlot.Melee && w.Cost > 0) list.Add(new Purchase(Names.Of(w.Id), w.Cost));
             foreach (var id in new[] { GearId.Vest, GearId.Military }) list.Add(new Purchase(Names.Of(id), Gears.Get(id).Cost));
+            list.Add(new Purchase(GearRules.Visor, GearRules.VisorPrice));
             foreach (var g in Grenades.All) list.Add(new Purchase(Names.Of(g.Id), g.Cost));
             list.Add(new Purchase(BombRules.Kit, BombRules.KitPrice));
             return list;
@@ -104,7 +105,7 @@ namespace Deadlock.Core
         /// <summary>Equipamento de quem carrega estes itens: de cada tipo, vale o comprado por último.</summary>
         public static Outfit Outfit(IReadOnlyList<string> items)
         {
-            var o = new Outfit { Vest = Has(items, "military") ? GearId.Military : Has(items, "vest") ? GearId.Vest : GearId.None };
+            var o = new Outfit { Vest = Has(items, "military") ? GearId.Military : Has(items, "vest") ? GearId.Vest : GearId.None, Nvg = Has(items, GearRules.Visor) };
             for (int i = 0; i < items.Count; i++)
             {
                 if (IsGun(items[i], out var gun)) { if (Weapons.Get(gun).Slot == WeaponSlot.Primary) o.Primary = gun; else o.Sidearm = gun; }
@@ -117,6 +118,7 @@ namespace Deadlock.Core
         public static Refusal Unfit(string id, IReadOnlyList<string> items, Side side)
         {
             if (id == BombRules.Kit) return side != Side.Defense ? Refusal.Side : Has(items, BombRules.Kit) ? Refusal.Owned : Refusal.None;
+            if (id == GearRules.Visor) return Has(items, GearRules.Visor) ? Refusal.Owned : Refusal.None;
             var now = Outfit(items);
             if (Names.TryParse(id, out GrenadeId g)) return now.Grenades[g] >= Grenades.Get(g).Max ? Refusal.Owned : Refusal.None;
             if (Names.TryParse(id, out GearId gear)) return gear == now.Vest || (gear == GearId.Vest && now.Vest == GearId.Military) ? Refusal.Owned : Refusal.None;

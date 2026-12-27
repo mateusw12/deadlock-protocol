@@ -30,6 +30,7 @@ namespace Deadlock.Core
                 var list = new List<string>();
                 for (int i = 0; i < 2; i++) if (_player.Slots[i] != null) list.Add(Names.Of(_player.Slots[i].Def.Id));
                 if (_player.Loadout.Vest != GearId.None) list.Add(Names.Of(_player.Loadout.Vest));
+                if (_player.Loadout.Nvg) list.Add(GearRules.Visor);
                 foreach (var g in Grenades.All) for (int i = 0; i < _player.Belt.Count[g.Id]; i++) list.Add(Names.Of(g.Id));
                 return list;
             }
@@ -42,7 +43,8 @@ namespace Deadlock.Core
         private Refusal Refuse(Purchase item)
         {
             var p = _player; var vest = p.Loadout.Vest;
-            if (Names.TryParse(item.Id, out GrenadeId g)) { if (p.Belt.Count[g] >= Grenades.Get(g).Max) return Refusal.Owned; }
+            if (item.Id == GearRules.Visor) { if (p.Loadout.Nvg) return Refusal.Owned; }
+            else if (Names.TryParse(item.Id, out GrenadeId g)) { if (p.Belt.Count[g] >= Grenades.Get(g).Max) return Refusal.Owned; }
             // O mesmo colete volta à venda quando está gasto.
             else if (Names.TryParse(item.Id, out GearId gear)) { if ((gear == vest && p.Armor >= p.FullArmor) || (gear == GearId.Vest && vest == GearId.Military)) return Refusal.Owned; }
             else if (Names.TryParse(item.Id, out WeaponId w))

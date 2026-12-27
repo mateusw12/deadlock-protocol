@@ -124,6 +124,12 @@ namespace Deadlock.Game
         {
             _gripR.Set(p.Right); _gripL.Set(p.Left); _hasReload = p.Reload != null; _hasSpin = p.Spin != null; if (_hasReload) _reload.Set(p.Reload).EaseThumb(); if (_hasSpin) _spin.Set(p.Spin); _melee = melee; _trigger = 0;
         }
+        /// <summary>Duas mãos fechadas em espelho, uma de cada lado, a `half` do meio (visor noturno).</summary>
+        public void Straddle(float half)
+        {
+            SetWeapon(WeaponId.Pistol); _gripR.At.x -= half;
+            _gripL.Copy(_gripR); _gripL.At.x = -_gripR.At.x; var q = _gripR.Turn; _gripL.Turn = new Quaternion(q.x, -q.y, -q.z, q.w);
+        }
         public void PullTrigger() => _trigger = TriggerTime;
 
         public void Update(in HandFrame f)

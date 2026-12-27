@@ -15,7 +15,16 @@ namespace Deadlock.Core
         public float Mobility;
     }
 
-    public static class GearRules { public static bool IsVest(GearId id) => id == GearId.Vest || id == GearId.Military; }
+    public static class GearRules
+    {
+        public static bool IsVest(GearId id) => id == GearId.Vest || id == GearId.Military;
+        /// <summary>Visor noturno: id na loja, preço e segundos para baixar e levantar.</summary>
+        public const string Visor = "nvg";
+        public const int VisorPrice = 600;
+        public const float VisorDon = 0.42f, VisorDoff = 0.3f;
+        /// <summary>Clarão visto pelo aparelho ofusca este tanto a mais.</summary>
+        public const float VisorGlare = 1.35f;
+    }
 
     public static class Gears
     {
