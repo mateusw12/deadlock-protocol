@@ -23,6 +23,7 @@ int _DL_BurnCount;
 TEXTURE3D(_DL_GiLamp); TEXTURE3D(_DL_GiSky); TEXTURE3D(_DL_GiSun); TEXTURE3D(_DL_GiFlow); SAMPLER(sampler_DL_GiLamp);
 float4 _DL_GiMin;           // xyz canto, w 1 se há grade
 float4 _DL_GiScale;         // xyz 1/tamanho, w lado da célula
+float _DL_GiFloor;          // parte do céu que chega ao ponto mais fechado
 
 float DLHash(float n) { return frac(sin(n) * 43758.5453); }
 float3 DLHash3(float n) { return frac(sin(float3(n, n + 1.7, n + 3.1)) * float3(43758.5453, 22578.1459, 19642.3490)); }
@@ -50,7 +51,7 @@ half3 DLAmbient(float3 p, float3 n, half3 open)
     float3 sun = SAMPLE_TEXTURE3D_LOD(_DL_GiSun, sampler_DL_GiLamp, at, 0).rgb, flow = SAMPLE_TEXTURE3D_LOD(_DL_GiFlow, sampler_DL_GiLamp, at, 0).xyz; float k = 1.0 / max(lamp.a, 1e-4);
     lamp.rgb *= k; sky *= k; sun *= k; flow *= k;
     float mean = max(dot(lamp.rgb, 1.0 / 3.0), 1e-4), side = clamp(1.0 + 2.0 * dot(flow, n) / mean, 0.25, 2.0);
-    return open * (0.2 + 1.15 * pow(saturate(sky.w + 2.0 * dot(sky.xyz, n)), 0.65)) + lamp.rgb * side * 2.4 + sun * _MainLightColor.rgb * 1.3;
+    return open * (_DL_GiFloor + 1.15 * pow(saturate(sky.w + 2.0 * dot(sky.xyz, n)), 0.65)) + lamp.rgb * side * 2.4 + sun * _MainLightColor.rgb * 1.3;
 }
 
 /// Altura do teto mais alto sobre o ponto; muito baixa onde não há mapa.

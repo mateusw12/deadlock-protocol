@@ -6,10 +6,10 @@ Trabalho direto na `main`, sem push. A lista completa do que vem depois está em
 
 | Frente | Feito | Falta |
 |---|---|---|
-| Neve | Relevo, cristais e luz no shader; beirada arredondada; pingentes afinados | Conferir nas fotos da Vila e da Base na neve |
+| Neve | Relevo, cristais e luz no shader; beirada arredondada; pingentes afinados; montes de neve com forma própria (`SolidShape.Heap`), conferidos na Vila e na Base | - |
 | Vila na montanha | Ruas, fachadas, interiores e fumaça nas chaminés | FPS em jogo; reduzir a quantidade de sólidos |
-| Cidade destruída | Veículos, entulho, pneus, sucata e pontos de ônibus com modelo; três fumaças simuladas; sombra mais clara; 20 luzes. No Alto, no Editor: 1.300 a 5.900 draws e 8 a 16 ms de placa | Interiores ainda escuros; marca no capô da ambulância; draws das ruas abertas. O modo Bomba ainda não tem pontos neste mapa |
-| Base na neve | Regras e planta; testes passam | 8 objetos, fotos e FPS |
+| Cidade destruída | Veículos, entulho, pneus, sucata e pontos de ônibus com modelo; três fumaças simuladas; sombra e interiores mais claros (`LevelEnv.Shade` e `Indoor`); 20 luzes. No Alto, no Editor: 1.300 a 5.900 draws e 8 a 16 ms de placa | Draws das ruas abertas. O modo Bomba ainda não tem pontos neste mapa |
+| Base na neve | Pronta: regras, planta, objetos, neve e luz conferidos em foto. No Alto, no Editor: 1.150 a 5.800 draws e 11 a 17 ms de placa; quadro de 22 ms em jogo | Draws no pátio e nas ruas |
 | Acessórios de arma | Regras, bots, compra, 13 modelos na arma em primeira pessoa e tela Arsenal | Mostrar na arma dos outros soldados; modelo das coronhas; ficha com acessórios na loja da partida |
 
 ## Escrito, mas ainda não visto em jogo

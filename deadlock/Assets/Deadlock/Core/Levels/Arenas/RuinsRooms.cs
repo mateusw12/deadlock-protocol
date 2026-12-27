@@ -24,7 +24,7 @@ namespace Deadlock.Core
                 return len < 11 ? new[] { Sill(1.2, 2.6), door, Sill(len - 2.6, len - 1.2) } : new[] { Sill(1.4, 3.2), door, Sill(len - 3.2, len - 1.4) };
             }
             b.Room(x0, z0, x1, z1, 0, H, mat, new RoomGaps { N = Side(lx), S = Side(lx), W = Side(lz), E = Side(lz) }, Tint(tint));
-            int paper = new[] { 0xa89a78, 0xa8aca4, 0xb0a48c, 0x9a968c, 0x9fb0a8, 0xa8785c, 0x8c9088, 0xa8a878 }[kind], dado = new[] { 0x7a6248, 0x6a7a80, 0x8a5a44, 0x7a7a74, 0x5f8a80, 0x5a3f30, 0x5a5f58, 0x5f7a5a }[kind];
+            int paper = new[] { 0xe0d2ac, 0xdce0d8, 0xe4d8bc, 0xd4d0c4, 0xd0e2da, 0xdca888, 0xc8ccc4, 0xdcdcac }[kind], dado = new[] { 0x7a6248, 0x6a7a80, 0x8a5a44, 0x7a7a74, 0x5f8a80, 0x5a3f30, 0x5a5f58, 0x5f7a5a }[kind];
             foreach (var (alongX, line, inward, start, len) in new[] { (true, z0, 1, x0, lx), (true, z1, -1, x0, lx), (false, x0, 1, z0, lz), (false, x1, -1, z0, lz) })
             {
                 Vec3 At(double o, double y, double d) => alongX ? V(start + o, y, line + inward * d) : V(line + inward * d, y, start + o); Vec3 Size(double l, double h, double t) => alongX ? V(l, h, t) : V(t, h, l);
@@ -64,7 +64,7 @@ namespace Deadlock.Core
             // Luz do céu pelo rombo e uma lâmpada pendurada pelo fio sob a laje.
             b.Shaft(V(cx + lx * 0.15, 4.2, cz + lz * 0.1), V(-0.45, -0.85, -0.25), 4.6, 1.6, 2.6, 0xffdcb0, 0.07);
             double lamp = z0 + lz * 0.18; b.Deco(V(cx, 2.72, lamp), V(0.02, 0.44, 0.02), "metalFlat", Flat(DARK)); b.Deco(V(cx, 2.45, lamp), V(0.13, 0.15, 0.13), "glowWarm", new SolidOpts { Unlit = true, CastShadow = false }); b.Cyl(V(cx, 2.56, lamp), 0.3, 0.08, "paintedSteel", new SolidOpts { Collider = SolidCollider.None, Tint = 0x4a5450 });
-            b.Light(V(cx, 2.3, lamp), 0xffc890, 15, new LightOpts { Range = 7.5, Flicker = kind % 2 == 0 });
+            b.Light(V(cx, 2.3, lamp), 0xffc890, 60, new LightOpts { Range = 9, Flicker = kind % 2 == 0 });
         }
 
         /// <summary>Alto quebrado de uma parede: pedaços de 2 m em alturas diferentes, alguns com vão de janela, topo quebrado por Jag.</summary>
@@ -85,13 +85,13 @@ namespace Deadlock.Core
         private static void Slabs(LevelBuilder b, double x0, double z0, double x1, double z1, string mat, int tint, int paper)
         {
             double lx = x1 - x0, lz = z1 - z0, edge = z0 + lz * 0.3; bool west = Hash(x0, z1) < 0.5; int k = west ? 1 : -1; double corner = west ? x0 : x1;
-            b.Block(x0 + 0.15, 2.96, z0 + 0.15, x1 - 0.15, 3.16, edge, "concreteWorn", Tint(0xa8a298)); Rebars(b, (x0 + x1) / 2, 3.04, edge, lx - 1, 0, (int)(lx * 0.9), 0.6);
-            for (double x = x0 + 1.6; x < x1 - 1; x += 2.4) b.Deco(V(x, 2.84, (z0 + edge) / 2 + 0.08), V(0.2, 0.24, edge - z0 - 0.2), "concrete", Tint(0x9a9488));
+            b.Block(x0 + 0.15, 2.96, z0 + 0.15, x1 - 0.15, 3.16, edge, "concreteWorn", Tint(0xe4ded2)); Rebars(b, (x0 + x1) / 2, 3.04, edge, lx - 1, 0, (int)(lx * 0.9), 0.6);
+            for (double x = x0 + 1.6; x < x1 - 1; x += 2.4) b.Deco(V(x, 2.84, (z0 + edge) / 2 + 0.08), V(0.2, 0.24, edge - z0 - 0.2), "concrete", Tint(0xd0cabc));
             // Pedaço de laje dobrado para baixo e fios soltos.
             b.Deco(V(x0 + lx * 0.7, 2.55, edge + 0.34), V(1.7, 0.18, 1.1), "concreteWorn", new SolidOpts { Rx = 0.95, Tint = DUST }); Cable(b, V(x0 + lx * 0.3, 2.94, edge), V(x0 + lx * 0.36, 1.7, edge + 0.7), 0.1, 3);
             // Canto oposto: laje menor, com o cômodo de cima ainda de pé.
             double a = corner + k * 0.15, c = corner + k * lx * 0.34, back = z1 - 0.15, front = z1 - lz * 0.32;
-            b.Block(Math.Min(a, c), 2.96, front, Math.Max(a, c), 3.16, back, "concreteWorn", Tint(0xa8a298)); Rebars(b, c, 3.04, (front + back) / 2, back - front - 0.4, k * Math.PI / 2, 4, 0.6); Rebars(b, (a + c) / 2, 3.04, front, lx * 0.3, Math.PI, 4, 0.5);
+            b.Block(Math.Min(a, c), 2.96, front, Math.Max(a, c), 3.16, back, "concreteWorn", Tint(0xe4ded2)); Rebars(b, c, 3.04, (front + back) / 2, back - front - 0.4, k * Math.PI / 2, 4, 0.6); Rebars(b, (a + c) / 2, 3.04, front, lx * 0.3, Math.PI, 4, 0.5);
             b.Deco(V(corner, H + 1.5, (front + z1) / 2 + 0.1), V(0.34, 3, z1 - front - 0.2), mat, Tint(tint)); b.Deco(V((a + c) / 2, H + 1.3, z1), V(lx * 0.32, 2.6, 0.34), mat, Tint(tint)); b.Deco(V(corner + k * 0.6, H + 2.75, z1), V(1.1, 0.4, 0.33), "brick", Tint(0xa89888)); b.Deco(V(corner, H + 3.2, z1 - 0.7), V(0.33, 0.5, 1.3), "brick", Tint(0xa89888));
             int upper = Hash(x1, z0) < 0.5 ? 0x7f9aa0 : 0xb08a6a; b.Deco(V(corner + k * 0.19, H + 1.3, (front + z1) / 2 + 0.05), V(0.03, 2.5, z1 - front - 0.4), "plaster", Tint(upper)); b.Deco(V((a + c) / 2, H + 1.2, z1 - 0.19), V(lx * 0.3, 2.3, 0.03), "plaster", Tint(upper));
             b.Deco(V(corner + k * 0.22, H + 1.4, (front + z1) / 2), V(0.03, 1.1, 0.9), "windowDark"); b.Deco(V(corner + k * 0.85, H + 0.3, z1 - 1.2), V(1.0, 0.4, 1.8), "canvas", Tint(0x8a7a68)); b.Deco(V(corner + k * 0.85, H + 0.45, z1 - 0.3), V(1.0, 0.8, 0.07), "wood", Tint(WOOD)); if (lx > 9) b.Deco(V(corner + k * 2.2, H + 0.85, z1 - 0.48), V(1.0, 1.7, 0.5), "wood", new SolidOpts { Tint = WOOD, Rz = 0.05 });

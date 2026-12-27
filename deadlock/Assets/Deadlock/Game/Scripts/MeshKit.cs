@@ -47,6 +47,38 @@ namespace Deadlock.Game
             void Tri(int a, int b, int c) { _idx.Add(a); _idx.Add(c); _idx.Add(b); }
 
             float sx = s.S.X, sy = s.S.Y, sz = s.S.Z;
+            if (s.Shape == SolidShape.Bag)
+            {
+                // Saco de areia: almofada de quinas gordas, com as pontas costuradas mais finas e um amassado próprio.
+                const int Around = 12, Along = 8; int first = _pos.Count; bool alongX = sx >= sz; float half = Mathf.Max(sx, sz) * 0.53f, wide = Mathf.Min(sx, sz) * 0.54f, tall = sy * 0.57f, seed = s.P.X * 7.3f + s.P.Y * 31 + s.P.Z * 5.1f;
+                Vector3 At(float t, float a)
+                {
+                    float c = Mathf.Cos(a), q = Mathf.Sin(a), k = Mathf.Pow(Mathf.Max(0, 1 - Mathf.Pow(Mathf.Abs(t), 5)), 0.4f), dent = 1 + 0.07f * Mathf.Sin(seed + t * 3.1f + a * 2) + 0.03f * Mathf.Sin(seed * 1.7f + t * 9 + a * 3);
+                    float w = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 0.62f) * wide * k * dent, h = Mathf.Sign(q) * Mathf.Pow(Mathf.Abs(q), 0.62f) * tall * k * dent; return alongX ? new Vector3(t * half, h, -w) : new Vector3(w, h, t * half);
+                }
+                for (int j = 0; j <= Along; j++) for (int i = 0; i <= Around; i++)
+                {
+                    float q = -1 + 2f * j / Along, t = q * (1.35f - 0.35f * q * q), a = i % Around * Mathf.PI * 2 / Around, e = Mathf.Clamp(t, -0.97f, 0.97f); var p = At(t, a); var n = Vector3.Cross(At(e, a + 0.12f) - At(e, a - 0.12f), At(e + 0.02f, a) - At(e - 0.02f, a)).normalized;
+                    Put(p.x, p.y, p.z, n.x, n.y, n.z, seed + t * half, (float)i / Around * 1.1f, 0, 0, 99, 99, false); if (j < Along && i < Around) { int b = first + j * (Around + 1) + i, d = b + Around + 1; Tri(b, b + 1, d + 1); Tri(b, d + 1, d); }
+                }
+                return;
+            }
+            if (s.Shape == SolidShape.Heap)
+            {
+                // Monte de neve: crista redonda na parede, pé que some no chão, altura e largura que variam ao longo dela e pontas que baixam.
+                int nx = Mathf.Clamp(Mathf.CeilToInt(sx / 0.3f), 8, 48), first = _pos.Count; const int Deep = 7; float taper = Mathf.Min(0.9f, sx * 0.35f); var foot = at + turn * new Vector3(0, 0, -sz / 2); var run = turn * Vector3.left;
+                Vector3 At(float x, float t)
+                {
+                    var w = foot + run * x; float wave = Mathf.Sin(w.x * 1.7f + w.z * 1.3f) * 0.6f + Mathf.Sin(w.x * 3.9f - w.z * 4.3f) * 0.4f, end = Mathf.SmoothStep(0, 1, (sx / 2 - Mathf.Abs(x)) / taper), wide = sz * (0.86f + 0.14f * wave) * (0.35f + 0.65f * end);
+                    return new Vector3(x, -sy / 2 - 0.02f + (sy + 0.02f) * end * (0.84f + 0.16f * wave) * (0.5f + 0.5f * Mathf.Cos(t * Mathf.PI)), -sz / 2 + t * wide);
+                }
+                for (int i = 0; i <= nx; i++) for (int j = 0; j <= Deep; j++)
+                {
+                    float q = 2f * i / nx - 1, x = sx / 2 * q * (1.4f - 0.4f * q * q), t = (float)j / Deep; var p = At(x, t); var n = Vector3.Cross(At(x, t + 0.02f) - At(x, t - 0.02f), At(x + 0.02f, t) - At(x - 0.02f, t)).normalized; var w = at + turn * new Vector3(-p.x, p.y, p.z);
+                    Put(p.x, p.y, p.z, n.x, n.y, n.z, -w.x, -w.z + p.y, 0, 0, 99, 99, false); if (i == nx || j == Deep) continue; int a = first + i * (Deep + 1) + j, c = a + Deep + 1; Tri(a, a + 1, c + 1); Tri(a, c + 1, c);
+                }
+                return;
+            }
             if (s.Shape == SolidShape.Box && s.Collider == SolidCollider.None && !top && sy > 0.03f && sy < 0.6f && Mathf.Max(sx, sz) < 45 && s.Mat.StartsWith("snow", StringComparison.Ordinal))
             {
                 // Neve assentada: beirada arredondada, com barriga e recorte irregulares, no lugar da placa reta.

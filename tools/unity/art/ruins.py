@@ -71,6 +71,10 @@ def textures():
     c, m, n = np.full((2048, 2048, 3), .02, np.float32), np.ones((2048, 2048, 3), np.float32), flat(2048)
     for k, (i, j, q) in at.items(): x, y, s = AMB[k]; w = (slice(y, y+s), slice(x, x+s)); c[w], m[w], n[w] = arr(p[i], s), arr(p[j], s), normal(p[q], s)
     x, y, s = AMB['Glass']; c[y:y+s, x:x+s] = .03; m[y:y+s, x:x+s] = (1, .2, 0)
+    # Emblema do fabricante na grade: some no metal em volta.
+    for x, y, a, b in ((1652, 1365, 26, 26), (1860, 1142, 25, 25), (1550, 1380, 14, 24), (1583, 1379, 14, 20)):
+        w = (slice(y-b, y+b), slice(x-a, x+a))
+        for t in (c, m, n): e = t[w]; t[w] = np.linspace(e[:, :2].mean(1), e[:, -2:].mean(1), 2*a, axis=1)
     save('ambulance', *weather(c*.86, n, m[..., 2]*.25, m[..., 0]*.5+.5, 1-m[..., 1], .2, .26, .2, .22))
     # Escombro: tijolos e pedaços escaneados, laje, parede, ferro, madeira e asfalto.
     c, n, sm = np.zeros((2048, 2048, 3), np.float32), flat(2048), one(2048, .1); p = pictures('bricks'); q = pictures('chunks')

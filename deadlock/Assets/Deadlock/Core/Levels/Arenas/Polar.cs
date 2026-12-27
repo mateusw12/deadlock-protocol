@@ -94,12 +94,12 @@ namespace Deadlock.Core
 
         // ------------------------------------------------------------ neve e gelo
 
-        /// <summary>Neve encostada na parede: rampa baixa; (x, z) é o meio dela ao pé da parede e `face` é para onde ela desce.</summary>
+        /// <summary>Neve encostada na parede: monte liso que morre no chão e nas pontas; (x, z) é o meio dela ao pé da parede e `face` é para onde ela desce.</summary>
         public static void Drift(LevelBuilder b, double x, double z, double len, char face, double h = 0.45, double d = 0.9)
         {
-            const double th = 0.24; double ang = Math.Atan2(h, d), ux = face == 'e' ? 1 : face == 'w' ? -1 : 0, uz = face == 's' ? 1 : face == 'n' ? -1 : 0;
+            double ux = face == 'e' ? 1 : face == 'w' ? -1 : 0, uz = face == 's' ? 1 : face == 'n' ? -1 : 0;
             double ry = face == 's' ? 0 : face == 'n' ? Math.PI : face == 'e' ? Math.PI / 2 : -Math.PI / 2;
-            b.Deco(V(x + ux * d / 2, h / 2 - th / 2 / Math.Cos(ang), z + uz * d / 2), V(len, th, JsMath.Hypot(h, d)), "snow", new SolidOpts { Rx = ang, Ry = ry });
+            b.Deco(V(x + ux * d / 2, h / 2, z + uz * d / 2), V(len, h, d), "snow", new SolidOpts { Shape = SolidShape.Heap, Ry = ry, CastShadow = h > 0.6 });
         }
         private static void Drifts(LevelBuilder b, double from, double to, double line, char face, Gap[] gaps)
         {
@@ -107,22 +107,17 @@ namespace Deadlock.Core
             list.Sort((p, q) => p.A.CompareTo(q.A)); list.Add(new Gap { A = to + 0.35, B = to }); double at = from - 0.35;
             foreach (var g in list)
             {
-                double a = at + 0.35, c = g.A - 0.35, len = c - a, half = len / 2; at = g.B;
+                double a = at + 0.1, c = g.A - 0.1, len = c - a; at = g.B;
                 if (len < 0.8) continue;
-                // Dois montes desiguais por trecho, para a linha não ficar reta.
-                foreach (int k in new[] { 0, 1 })
-                {
-                    double m = a + half * (k + 0.5), r = Hash(m, line); bool ax = face == 'n' || face == 's';
-                    Drift(b, ax ? m : line, ax ? line : m, half + (k == 0 ? 0.12 : 0), face, 0.36 + r * 0.46, 0.72 + r * 0.5);
-                }
+                double m = (a + c) / 2, r = Hash(m, line); bool ax = face == 'n' || face == 's';
+                Drift(b, ax ? m : line, ax ? line : m, len, face, 0.42 + r * 0.42, 0.95 + r * 0.45);
             }
         }
         /// <summary>Banco de neve empurrado pela lâmina: abrigo de agachado.</summary>
         public static void Berm(LevelBuilder b, double x, double z, double len, bool alongX, double h = 1)
         {
-            double d = h * 0.85; foreach (int k in new[] { -1, 1 }) Drift(b, x, z, len - (k > 0 ? 0.1 : 0), alongX ? (k > 0 ? 's' : 'n') : (k > 0 ? 'e' : 'w'), h, d);
-            foreach (int k in new[] { -1, 1 }) foreach (var (f, w) in new[] { (0.22, 1.3), (0.5, 0.75), (0.8, 0.34) }) { double o = k * (len / 2 - 0.05); b.Deco(alongX ? V(x + o, h * f * 0.9, z) : V(x, h * f * 0.9, z + o), alongX ? V(0.5 - f * 0.3, h * 0.36, w * h) : V(w * h, h * 0.36, 0.5 - f * 0.3), "snow", new SolidOpts { Ry = k * 0.12 }); }
-            b.Clip(x - (alongX ? len / 2 : d * 0.55), 0, z - (alongX ? d * 0.55 : len / 2), x + (alongX ? len / 2 : d * 0.55), h - 0.05, z + (alongX ? d * 0.55 : len / 2), SolidCollider.World);
+            double d = h * 1.15; foreach (int k in new[] { -1, 1 }) Drift(b, x, z, len + 0.7, alongX ? (k > 0 ? 's' : 'n') : (k > 0 ? 'e' : 'w'), h, d);
+            b.Clip(x - (alongX ? len / 2 : h * 0.47), 0, z - (alongX ? h * 0.47 : len / 2), x + (alongX ? len / 2 : h * 0.47), h - 0.05, z + (alongX ? h * 0.47 : len / 2), SolidCollider.World);
         }
         /// <summary>Fileira de pingentes de gelo ao longo de um beiral.</summary>
         public static void Icicles(LevelBuilder b, double x0, double z0, double x1, double z1, double y)

@@ -60,7 +60,7 @@ namespace Deadlock.Core
                 for (double i = 0d; i < n - (r % 2d); i++)
                 {
                     double o = -len / 2d + 0.31 + (i + (r % 2d) * 0.5) * 0.62;
-                    b.Deco(V(x + (alongX ? o : Rnd(-0.03, 0.03)), 0.1 + r * 0.19, z + (alongX ? Rnd(-0.03, 0.03) : o)), alongX ? V(0.6, 0.2, 0.4) : V(0.4, 0.2, 0.6), "grass", new SolidOpts { Tint = 0xd9c7a2, Ry = Rnd(-0.08, 0.08) });
+                    b.Deco(V(x + (alongX ? o : Rnd(-0.03, 0.03)), 0.1 + r * 0.19, z + (alongX ? Rnd(-0.03, 0.03) : o)), alongX ? V(0.6, 0.2, 0.4) : V(0.4, 0.2, 0.6), "canvas", new SolidOpts { Shape = SolidShape.Bag, Tint = (i + r) % 3 == 0 ? 0xb49c74 : (i + r) % 3 == 1 ? 0xa8946e : 0xbca680, Ry = Rnd(-0.08, 0.08) });
                 }
             }
             double h = rows * 0.19;

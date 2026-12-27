@@ -56,7 +56,7 @@ namespace Deadlock.Core
                 Env = new LevelEnv
                 {
                     Hdri = "kloofendal_48d_partly_cloudy_puresky", Sky = "kloofendal_48d_partly_cloudy_puresky", SkyIntensity = 0.9f, EnvIntensity = 2.4f, HasSun = true, SunDir = V(-0.62, -0.46, -0.3),
-                    SunColor = 0xffd6a8, SunIntensity = 4.8f, FogColor = 0xb2aa9e, FogNear = 45, FogFar = 240, Background = 0xb0a494, Exposure = 1.14f, Fill = 0.6f, Shade = 2.6f, Particles = "ash", Reverb = 0.8f, Ambience = "city",
+                    SunColor = 0xffd6a8, SunIntensity = 4.8f, FogColor = 0xb2aa9e, FogNear = 45, FogFar = 240, Background = 0xb0a494, Exposure = 1.14f, Fill = 0.6f, Shade = 2.6f, Indoor = 0.8f, Particles = "ash", Reverb = 0.8f, Ambience = "city",
                 },
                 StartP = V(-73, 0, 0), StartYaw = (float)(-Math.PI / 2),
             });
@@ -157,7 +157,7 @@ namespace Deadlock.Core
             b.Block(-43, 2.9, -48, -38.4, 3.2, -46.2, "concrete", Tint(0xb0aca0)); foreach (double x in new[] { -42.7, -38.7 }) b.Block(x - 0.16, 0, -46.6, x + 0.16, 2.9, -46.28, "concrete", Tint(0xa8a498)); b.Deco(V(-40.7, 1.35, -47.97), V(3, 2.7, 0.05), "flat", Tint(RuinsKit.DARK)); b.Deco(V(-41.7, 1.2, -47.7), V(1.1, 2.3, 0.05), "paintedSteel", new SolidOpts { Tint = 0x9aa29c, Ry = 0.5 });
             b.Deco(V(-40.7, 3.7, -46.35), V(4.4, 0.85, 0.12), "paintedSteel", new SolidOpts { Tint = 0xc4c2b6, Rz = 0.04 }); foreach (bool up in new[] { true, false }) b.Deco(V(-42.2, 3.66, -46.27), up ? V(0.17, 0.6, 0.03) : V(0.6, 0.17, 0.03), "paintedSteel", Tint(0xa82a22)); foreach (double x in new[] { -41.2, -40.7, -40.2, -39.7, -39.2 }) b.Deco(V(x, 3.7, -46.27), V(0.3, 0.42, 0.03), "flat", Tint(0x3a4a5a));
             Canopy(b, -46, -41.5, -36, -38, 2.8, 0xc8c4ba, 4); foreach (double x in new[] { -46.0, -36.0 }) b.Deco(V(x, 1.75, -39.3), V(0.03, 2.1, 1.7), "canvas", new SolidOpts { Tint = 0xa8a898, Rz = 0.05 });
-            RuinsKit.Wreck(b, -34.2, -27, true, 2); RuinsKit.Wreck(b, -46, -26, false, 2);
+            RuinsKit.Wreck(b, -34.2, -25.8, true, 2); RuinsKit.Wreck(b, -46, -26, false, 2);
             foreach (double x in new[] { -44.5, -42.0, -39.5 }) { b.Deco(V(x, 0.5, -39.8), V(0.8, 0.1, 2), "canvas", Tint(0x8a9a8a)); b.Deco(V(x, 0.6, -40.55), V(0.6, 0.14, 0.4), "canvas", Tint(0xb0b4a8)); foreach (int k in Sides) { b.Deco(V(x + k * 0.38, 0.44, -39.8), V(0.04, 0.04, 2.1), "metalFlat", Tint(0x8a9092)); b.Deco(V(x, 0.22, -39.8 + k * 0.8), V(0.7, 0.44, 0.04), "metalFlat", Tint(0x5a5f62)); } b.Deco(V(x + 0.55, 0.95, -40.5), V(0.03, 1.9, 0.03), "metalFlat", Tint(0x8a9092)); b.Deco(V(x + 0.55, 1.75, -40.44), V(0.13, 0.22, 0.05), "canvas", Tint(0xc4ccc0)); }
             b.Prop("medical_box", -37, 0, -39.5).Prop("medical_box", -37.2, 0.1, -39.4, 40).Prop("medical_box", -43.3, 0, -40.6, 70);
             // Metrô: boca da estação com cobertura partida, escada, catracas, totem e mapa.

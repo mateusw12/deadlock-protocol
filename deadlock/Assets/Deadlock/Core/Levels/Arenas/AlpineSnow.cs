@@ -126,23 +126,16 @@ namespace Deadlock.Core
             }
         }
 
-        /// <summary>Neve juntada ao pé da parede: rampa baixa e contínua, torrões ao longo dela e montes mais altos nos cantos.</summary>
+        /// <summary>Neve juntada ao pé da parede: um monte contínuo e outros mais altos nos cantos.</summary>
         private static void Heap(LevelBuilder b, double x, double y, double z, double len, bool alongX, double h, double d, char face)
         {
-            double ox = face == 'e' ? 1 : face == 'w' ? -1 : 0, oz = face == 's' ? 1 : face == 'n' ? -1 : 0;
             Lift(b, y, () =>
             {
-                Polar.Drift(b, x, z, len, face, h * 0.34, d * 0.55);
-                for (double o = -len / 2; o <= len / 2; o += 0.95)
+                Polar.Drift(b, x, z, len, face, h, d); if (len < 2.4) return;
+                foreach (int k in new[] { -1, 1 })
                 {
-                    bool corner = Math.Abs(o) > len / 2 - 0.9;
-                    double px = x + (alongX ? o : 0), pz = z + (alongX ? 0 : o), r = Hash(px, pz);
-                    if (!corner && r < 0.45) continue;
-                    double tall = corner ? 0.2 + r * 0.16 : 0.07 + r * 0.1, part = 0.55 + Hash(pz, px) * 0.7, deep = corner ? 0.42 + r * 0.2 : 0.22 + r * 0.22;
-                    double cx = x + (alongX ? Math.Max(-len / 2 + part / 2, Math.Min(len / 2 - part / 2, o)) : 0), cz = z + (alongX ? 0 : Math.Max(-len / 2 + part / 2, Math.Min(len / 2 - part / 2, o)));
-                    Polar.Drift(b, cx, cz, part, face, tall, deep);
-                    b.Deco(V(px + ox * deep * 0.45, 0, pz + oz * deep * 0.45), alongX ? V(tall * 0.9, part * 0.8, deep * 0.9) : V(deep * 0.9, part * 0.8, tall * 0.9), "snow",
-                        new SolidOpts { Shape = SolidShape.Cyl, Rz = alongX ? Math.PI / 2 : 0, Rx = alongX ? 0 : Math.PI / 2, CastShadow = false });
+                    double r = Hash(x + k, z), part = 1.3 + r * 0.8, o = k * (len - part) / 2;
+                    Polar.Drift(b, x + (alongX ? o : 0), z + (alongX ? 0 : o), part, face, h * (1.05 + r * 0.4), d * 0.9);
                 }
             });
         }

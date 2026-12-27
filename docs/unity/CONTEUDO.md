@@ -12,7 +12,7 @@ Mapeado em 27/12/2026. **Ordem geral aprovada pelo dono em 27/12/2026** (fim des
 | Mercado e Becos | Pequeno | No jogo |
 | Vila na Montanha | Grande | No jogo; neve sendo refeita e mapa sendo detalhado |
 | Cidade Destruída | Grande | Em construção |
-| Base na Neve | Pequeno | Em construção |
+| Base na Neve | Pequeno | No jogo |
 | Campo e trincheiras, Porto industrial | Grande | Aprovados, não começados |
 | Fábrica abandonada, Hospital ou presídio | Médio | Aprovados, não começados |
 

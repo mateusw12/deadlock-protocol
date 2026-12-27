@@ -3,7 +3,8 @@ using System.Collections.Generic;
 namespace Deadlock.Core
 {
     // Espelha src/levels/types.ts. Cores em 0xRRGGBB (sRGB).
-    public enum SolidShape { Box, Cyl }
+    /// <summary>`Heap`: monte de neve encostado em Z negativo, que desce até o chão em Z positivo. `Bag`: saco de areia. Os dois são só desenho.</summary>
+    public enum SolidShape { Box, Cyl, Heap, Bag }
     /// <summary>World bloqueia tudo; Clip só movimento; None é decorativo.</summary>
     public enum SolidCollider { World, Clip, None }
 
@@ -52,6 +53,8 @@ namespace Deadlock.Core
         public int FogColor; public float FogNear, FogFar; public int Background; public float Exposure, Fill;
         /// <summary>Ganho da luz do céu, a que enche a sombra: rua larga e poeira no ar pedem mais que 1.</summary>
         public float Shade = 1;
+        /// <summary>Quanto da luz do céu sobra no ponto mais fechado, para o interior sem energia não ficar preto.</summary>
+        public float Indoor = 0.2f;
         /// <summary>dust, rain, ash, none.</summary>
         public string Particles = "none"; public float Reverb; public string Ambience;
     }

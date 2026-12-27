@@ -70,7 +70,7 @@ namespace Deadlock.Core
                 Env = new LevelEnv
                 {
                     Hdri = "kloofendal_overcast_puresky", Sky = "kloppenheim_07_puresky", SkyIntensity = 1, EnvIntensity = 2.2f, HasSun = true, SunDir = Sun, SunColor = 0xffdcb4, SunIntensity = 6,
-                    FogColor = 0xb4c2d2, FogNear = 45, FogFar = 240, Background = 0xb0bed0, Exposure = 1.1f, Fill = 0.5f, Particles = "snow", Reverb = 0.7f, Ambience = "port",
+                    FogColor = 0xb4c2d2, FogNear = 45, FogFar = 240, Background = 0xb0bed0, Exposure = 1.1f, Fill = 0.5f, Shade = 1.7f, Indoor = 0.3f, Particles = "snow", Reverb = 0.7f, Ambience = "port",
                 },
                 StartP = V(0, 0, 28), StartYaw = 0,
             });
@@ -110,9 +110,9 @@ namespace Deadlock.Core
         {
             foreach (int k in new[] { -1, 1 })
             {
-                Border(b, k * 30.7, -31.7, k * 30.7, 31.7, 5, "corrugatedTint", 0x6f8a9c); Border(b, -30.7, k * 31.7, 30.7, k * 31.7, 5, "corrugatedTint", 0x6f8a9c);
+                Border(b, k * 30.7, -31.7, k * 30.7, 31.7, 5, "corrugatedTint", 0x9fb6c6); Border(b, -30.7, k * 31.7, 30.7, k * 31.7, 5, "corrugatedTint", 0x9fb6c6);
                 b.Deco(V(k * 30.7, 5.24, 0), V(0.74, 0.26, 63.6), "snow"); b.Deco(V(0, 5.24, k * 31.7), V(61.6, 0.26, 0.74), "snow");
-                for (double o = -29.2; o < 30; o += 3.9) { double r = Math.Abs(Math.Sin(o * 7.3 + k)); Drift(b, k * 30.5, o, 3.7, k > 0 ? 'w' : 'e', 0.7 + r * 0.8, 0.95 + r * 0.35); Drift(b, o, k * 31.5, 3.7, k > 0 ? 'n' : 's', 0.75 + r * 0.7, 1.0 + r * 0.3); }
+                for (double o = -29.2; o < 30; o += 3.9) { double r = Math.Abs(Math.Sin(o * 7.3 + k)); Drift(b, k * 30.5, o, 5.2, k > 0 ? 'w' : 'e', 0.7 + r * 0.8, 0.95 + r * 0.35); Drift(b, o, k * 31.5, 5.2, k > 0 ? 'n' : 's', 0.75 + r * 0.7, 1.0 + r * 0.3); }
                 // Arame no alto e placas de aviso.
                 foreach (double h in new[] { 5.35, 5.6, 5.85 }) { b.Deco(V(k * 30.7, h, 0), V(0.02, 0.02, 63), "metalFlat", Tint(0x6a7072)); b.Deco(V(0, h, k * 31.7), V(61, 0.02, 0.02), "metalFlat", Tint(0x6a7072)); }
                 for (double o = -30; o <= 30; o += 5) { b.Deco(V(k * 30.7, 5.6, o), V(0.05, 0.8, 0.05), "metalFlat", Tint(0x4a5254)); b.Deco(V(o, 5.6, k * 31.7), V(0.05, 0.8, 0.05), "metalFlat", Tint(0x4a5254)); }

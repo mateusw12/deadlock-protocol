@@ -17,7 +17,7 @@ namespace Deadlock.Game
         private readonly bool[] _solid; private readonly Color[] _skin; private readonly float[] _mean, _flow; private readonly float[] _lamp, _lampTo, _sun;
         private readonly LevelDef _level; private readonly Vector3 _toSun; private Task _work; private Texture3D[] _maps;
         private static readonly int[] Ids = { Shader.PropertyToID("_DL_GiLamp"), Shader.PropertyToID("_DL_GiSky"), Shader.PropertyToID("_DL_GiSun"), Shader.PropertyToID("_DL_GiFlow") };
-        private static readonly int MinId = Shader.PropertyToID("_DL_GiMin"), ScaleId = Shader.PropertyToID("_DL_GiScale");
+        private static readonly int MinId = Shader.PropertyToID("_DL_GiMin"), ScaleId = Shader.PropertyToID("_DL_GiScale"), FloorId = Shader.PropertyToID("_DL_GiFloor");
 
         /// <summary>Começa a conta em segundo plano; Finish espera e entrega aos shaders.</summary>
         public Bounce(LevelDef level, Bounds area)
@@ -194,7 +194,7 @@ namespace Deadlock.Game
                 var t = _maps[k] = new Texture3D(_nx, _ny, _nz, TextureFormat.RGBAHalf, false) { name = "Luz rebatida " + k, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
                 t.SetPixelData(data[k], 0); t.Apply(false, true); Shader.SetGlobalTexture(Ids[k], t);
             }
-            Shader.SetGlobalVector(MinId, new Vector4(_min.x, _min.y, _min.z, 1)); Shader.SetGlobalVector(ScaleId, new Vector4(1 / (_nx * _cell), 1 / (_ny * _cell), 1 / (_nz * _cell), _cell));
+            Shader.SetGlobalVector(MinId, new Vector4(_min.x, _min.y, _min.z, 1)); Shader.SetGlobalVector(ScaleId, new Vector4(1 / (_nx * _cell), 1 / (_ny * _cell), 1 / (_nz * _cell), _cell)); Shader.SetGlobalFloat(FloorId, _level.Env.Indoor);
         }
 
         public void Free() { Shader.SetGlobalVector(MinId, Vector4.zero); if (_maps == null) return; foreach (var t in _maps) if (t != null) Object.Destroy(t); _maps = null; }
