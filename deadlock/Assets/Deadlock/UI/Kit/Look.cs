@@ -42,11 +42,11 @@ namespace Deadlock.UI
         public static string Id(WeaponId id) => WeaponIds[(int)id];
         public static string Id(GrenadeId id) => GrenadeIds[(int)id];
         public static string Id(GearId id) => GearIds[(int)id];
-        public static string Id(CauseId c) => c.Bomb ? "bomb" : c.Grenade != GrenadeId.None ? Id(c.Grenade) : Id(c.Weapon);
+        public static string Id(CauseId c) => c.Bomb ? "bomb" : c.Object ? "object" : c.Grenade != GrenadeId.None ? Id(c.Grenade) : Id(c.Weapon);
 
         public static Texture2D Shape(string id)
         {
-            if (string.IsNullOrEmpty(id) || id == "none" || id == "bomb") return null;
+            if (string.IsNullOrEmpty(id) || id == "none" || id == "bomb" || id == "object") return null;
             if (Small.TryGetValue(id, out var t)) return t;
             t = Silhouette?.Invoke(id); if (t == null) t = Resources.Load<Texture2D>("DeadlockUi/Weapons/" + id);
             return Small[id] = t;

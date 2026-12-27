@@ -13,7 +13,7 @@ namespace Deadlock.Game
 
         private sealed class Actor
         {
-            public CharacterRig Rig; public Enemy Who; public (SquadId, EnemyKind) Kind; public Vector3 From, To; public float DeadFor = -1, Daze; public Renderer[] Skins; public WeaponId Held = (WeaponId)(-1); public GrenadeId Nade; public bool Thrown, Shield;
+            public CharacterRig Rig; public Enemy Who; public (SquadId, EnemyKind) Kind; public Vector3 From, To; public float DeadFor = -1, Daze; public Renderer[] Skins; public WeaponId Held = (WeaponId)(-1); public GrenadeId Nade; public bool Thrown, Shield, Hauling;
         }
 
         private Simulation _sim; private Common _common; private readonly Dictionary<int, Actor> _live = new Dictionary<int, Actor>(); private readonly List<Actor> _bodies = new List<Actor>();
@@ -58,7 +58,7 @@ namespace Deadlock.Game
                 }
                 a.From = a.To; a.To = Map.P(e.Pos); if ((a.To - a.From).sqrMagnitude > 9) a.From = a.To;
                 if (e.Alive && a.DeadFor >= 0) { a.Rig.Revive(); Hand(a.Rig, true); a.DeadFor = -1; a.Held = (WeaponId)(-1); a.From = a.To; }
-                if (e.Alive) { Pose(a); Dress(a); }
+                if (e.Alive) { Pose(a); Dress(a); if (e.Hauling != a.Hauling) { a.Hauling = e.Hauling; Hand(a.Rig, !e.Hauling); } }
             }
         }
 
@@ -90,6 +90,7 @@ namespace Deadlock.Game
                 case EnemyShot e: { if (_live.TryGetValue(e.Id, out var a)) a.Rig.Fire(); break; }
                 case EnemySwing e: { if (_live.TryGetValue(e.Id, out var a)) a.Rig.Swing(MeleeKind.Butt, e.Seconds); break; }
                 case EnemyHit e: { if (_live.TryGetValue(e.Id, out var a) && a.DeadFor < 0) a.Rig.Hit(Map.E(e.Dir), Mathf.Clamp01(e.Dealt / 60), e.Head); if (e.Blade && !e.Blunt && _live.TryGetValue(e.By, out var by)) by.Rig.Swing(MeleeKind.Slash, 0.5f); break; }
+                case PropThrown e: { if (_live.TryGetValue(e.By, out var a)) a.Rig.Swing(MeleeKind.Butt, 0.5f); break; }
                 case EnemyDeath e: { if (_live.TryGetValue(e.Id, out var a)) { a.Rig.Die(Map.E(e.Dir), e.Head, e.Blast); a.DeadFor = 0; } break; }
                 case PlayerHit e: _hitDir = me - Map.E(e.From); break;
                 case PlayerSpawn _: _meEmpty = false; break;

@@ -23,7 +23,7 @@ namespace Deadlock.UI
 
         public static string Name(WeaponId id) => Look.WeaponName(id);
         public static string Name(GrenadeId id) => Look.GrenadeName(id);
-        public static string Name(CauseId c) => c.Bomb ? Get("cause.bomb") : c.Grenade != GrenadeId.None ? Name(c.Grenade) : Name(c.Weapon);
+        public static string Name(CauseId c) => c.Bomb ? Get("cause.bomb") : c.Object ? Get("cause.object") : c.Grenade != GrenadeId.None ? Name(c.Grenade) : Name(c.Weapon);
         public static string Name(SquadId id) => id == SquadId.Police ? Get("squad.police") : Get("squad.rust");
         public static string Name(PlayMode m) => Get("mode." + m);
         /// <summary>"5 contra 3" ou "8 jogadores".</summary>

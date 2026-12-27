@@ -152,7 +152,7 @@ namespace Deadlock.UI
             k.By.text = e.By ?? ""; k.By.Show(!fell); k.Victim.text = e.Victim;
             if (solo) { Colour(k.By, e.BySquad); Colour(k.Victim, e.VictimSquad); } else { Side(k.By, e.ByOurs); Side(k.Victim, e.VictimOurs); }
             void Side(Label l, bool ours) { l.EnableInClassList(mine, ours); l.EnableInClassList(other, !ours); }
-            var art = Look.Shape(Look.Id(e.Cause)); k.Art.Show(art != null && !fell); if (art != null) Kit.SetPicture(k.Art, art); k.Art.EnableInClassList("small", e.Cause.Grenade != GrenadeId.None); string how = own ? Text.Get("kill.friendly") : e.Cause.Bomb ? Text.Get("kill.bomb") : fell ? Text.Get("kill.fell") : null;
+            var art = Look.Shape(Look.Id(e.Cause)); k.Art.Show(art != null && !fell); if (art != null) Kit.SetPicture(k.Art, art); k.Art.EnableInClassList("small", e.Cause.Grenade != GrenadeId.None); string how = own ? Text.Get("kill.friendly") : e.Cause.Bomb ? Text.Get("kill.bomb") : e.Cause.Object ? Text.Get("kill.object") : fell ? Text.Get("kill.fell") : null;
             k.How.text = how ?? ""; k.How.Show(how != null); k.Head.Show(e.Head); k.El.EnableInClassList("me", e.ByMe || e.VictimMe); k.El.style.opacity = 1; k.T = 6; k.El.Show(true); k.El.SendToBack();
         }
 

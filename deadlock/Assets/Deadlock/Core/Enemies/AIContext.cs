@@ -82,5 +82,9 @@ namespace Deadlock.Core
         public Drops Drops;
         /// <summary>Troca a arma da mão pela do chão.</summary>
         public Action<Enemy, DroppedGun> Take;
+        /// <summary>Pega um objeto ao lado para jogar no adversário; nulo ou falso, não há.</summary>
+        public Func<Enemy, ITargetView, bool> Grab;
+        /// <summary>Lado para onde sair de um objeto que vem voando; nulo é nenhum.</summary>
+        public Func<Enemy, Vec3?> Incoming;
     }
 }

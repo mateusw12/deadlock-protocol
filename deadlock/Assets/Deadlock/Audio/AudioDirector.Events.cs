@@ -264,6 +264,14 @@ namespace Deadlock.Audio
                 case BeltToggle b: Emit(_relay, Cat.World, Play.World(V(b.P), 0.9f, b.On ? 1.05f : 0.9f, 3f, 40f)); break;
 
                 case Pickup _: Emit(_pickup, Cat.Mech, Play.Flat(1f)); break;
+                case PropTaken t:
+                    if (t.By == Teams.PlayerId) { Emit(_cloth, Cat.Mech, Play.Flat(1f, Vary(0.07f))); Emit(_dropWood, Cat.Mech, Play.Flat(0.35f, 0.9f)); }
+                    else Emit(_cloth, Cat.World, Play.World(V(t.P), 0.8f, Vary(0.08f), 2f, 16f));
+                    break;
+                case PropThrown t:
+                    if (t.By == Teams.PlayerId) Emit(_slash, Cat.Mech, Play.Flat(0.8f, t.Heavy ? 0.7f : 0.85f)); else Emit(_slash, Cat.World, Play.World(V(t.P), 0.9f, t.Heavy ? 0.7f : 0.85f, 3f, 24f));
+                    break;
+                case CarryBlow _: Emit(_cloth, Cat.Mech, Play.Flat(1f, Vary(0.07f))); Emit(_slash, Cat.Mech, Play.Flat(0.8f, 0.75f)); break;
                 case GunDropped d: Later(0.3f, _gear, Cat.World, Play.World(V(d.P), 0.8f, Vary(0.1f), 2f, 25f)); break;
                 case GunTaken t:
                     if (t.By == LocalPlayerId) Emit(_pickup, Cat.Mech, Play.Flat(0.8f));

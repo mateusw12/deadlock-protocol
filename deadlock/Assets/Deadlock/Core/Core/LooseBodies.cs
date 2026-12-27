@@ -204,7 +204,7 @@ namespace Deadlock.Core
                     int o = _near[k];
                     if (o == a.Shape) continue;
                     ref var s = ref _shapes[o];
-                    Body b = null;
+                    Body b = null; Shape me = _shapes[a.Shape];
                     if (s.Dynamic)
                     {
                         b = _bodies[s.Body];
@@ -220,7 +220,8 @@ namespace Deadlock.Core
                     }
                     else
                     {
-                        count = BoxBox(_shapes[a.Shape], AsBox(s, 0.8f), reach, _points);
+                        var it = AsBox(s, 0.8f); if (me.Round) me = Rolling(me, it); if (it.Round) it = Rolling(it, me);
+                        count = BoxBox(me, it, reach, _points);
                         if (count == 0) continue;
                         n1 = _normal;
                     }
@@ -267,6 +268,19 @@ namespace Deadlock.Core
             if (_last.Length < _contactCount) _last = new Memory[_contacts.Length];
             _lastCount = 0;
             for (int i = 0; i < _contactCount; i++) { ref var c = ref _contacts[i]; if (c.Jn > 0) _last[_lastCount++] = new Memory { Key = c.Key, At = c.At, Jn = c.Jn, J1 = c.J1, J2 = c.J2 }; }
+        }
+
+        /// <summary>
+        /// Roda em pé encostando em outra peça: como ela é redonda, vale girá-la em volta do próprio eixo até uma aresta fina apontar para o contato. Deitada, continua caixa.
+        /// </summary>
+        private static Shape Rolling(Shape s, in Shape other)
+        {
+            Vec3 l = other.ToLocal(s.C - other.C), to = other.C + other.ToWorld(new Vec3(Mathx.Clamp(l.X, -other.H.X, other.H.X), Mathx.Clamp(l.Y, -other.H.Y, other.H.Y), Mathx.Clamp(l.Z, -other.H.Z, other.H.Z))) - s.C;
+            to -= s.Az * Vec3.Dot(to, s.Az);
+            float n = to.Length;
+            if (n < s.H.Y * 0.5f) return s;
+            s.Ay = to * (-1 / n); s.Ax = Vec3.Cross(s.Ay, s.Az); s.H.X = MathF.Min(s.H.X, 0.03f); s.Upright = false;
+            return s;
         }
 
         /// <summary>Cilindro fixo vira a caixa dele, encolhida nos lados para o meio-termo entre a inscrita e a circunscrita.</summary>

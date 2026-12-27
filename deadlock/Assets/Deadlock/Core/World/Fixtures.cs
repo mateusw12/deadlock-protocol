@@ -62,6 +62,8 @@ namespace Deadlock.Core
         /// <summary>Já aparece estragado.</summary>
         public bool Worn;
         internal bool Gone;
+        /// <summary>Nas mãos de alguém.</summary>
+        public bool Held { get; internal set; }
     }
     /// <summary>Tambor que estourou neste passo.</summary>
     public readonly struct FixtureSignal { public readonly Vec3 P; public readonly Author By; public FixtureSignal(Vec3 p, Author by) { P = p; By = by; } }
@@ -87,7 +89,7 @@ namespace Deadlock.Core
     }
 
     /// <summary>Tudo o que reage na fase: portas, vidros, pneus, objetos soltos, tambores, luminárias e esteiras.</summary>
-    public sealed class Fixtures
+    public sealed partial class Fixtures
     {
         private const float UseReach = 2;
         /// <summary>Radianos de uma porta escancarada.</summary>
@@ -462,7 +464,7 @@ namespace Deadlock.Core
         {
             foreach (var o in Loose)
             {
-                if (o.Gone) continue;
+                if (o.Gone || o.Held) continue;
                 Vec3 p = _phys.GetPose(o.Body).Pos, v = p - at; float d = v.Length;
                 if (d > BlastReach) continue;
                 var b = ChargeOf(o.Prop);
@@ -746,6 +748,7 @@ namespace Deadlock.Core
             bool gone = false;
             foreach (var o in Loose)
             {
+                if (o.Held) continue;
                 var pose = _phys.GetPose(o.Body);
                 for (int i = 0; i < players.Count; i++) if (players[i].Alive) Nudge(o, pose.Pos, players[i].Pos, players[i].Vel, dt);
                 for (int i = 0; i < bots.Count; i++) if (bots[i].Alive) Nudge(o, pose.Pos, bots[i].Pos, bots[i].Vel, dt);
@@ -782,7 +785,7 @@ namespace Deadlock.Core
             b.Shift += dt * BeltSpeed * dir;
             float a = z0 + 0.5f, e = z1 - 0.5f, last = dir < 0 ? a : e, first = dir < 0 ? e : a;
             _on.Clear();
-            foreach (var o in Loose) { Vec3 p = _phys.GetPose(o.Body).Pos; if (MathF.Abs(p.X - x) < 0.6f && p.Z > z0 && p.Z < z1 && p.Y > y - 0.05f && p.Y < y + 0.7f) _on.Add(o); }
+            foreach (var o in Loose) { if (o.Held) continue; Vec3 p = _phys.GetPose(o.Body).Pos; if (MathF.Abs(p.X - x) < 0.6f && p.Z > z0 && p.Z < z1 && p.Y > y - 0.05f && p.Y < y + 0.7f) _on.Add(o); }
             foreach (var o in _on)
             {
                 var q = _phys.GetPose(o.Body); Vec3 v;

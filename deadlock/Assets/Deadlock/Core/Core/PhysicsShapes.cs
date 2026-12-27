@@ -12,6 +12,8 @@ namespace Deadlock.Core
         /// <summary>Eixo local Y igual ao do mundo: vale o caminho curto das contas.</summary>
         public bool Upright;
         public bool Dynamic;
+        /// <summary>Roda: redonda em volta do eixo Z.</summary>
+        public bool Round;
         public int Group, Body, Leaf;
         public Vec3 C;
         /// <summary>Eixos locais, no mundo.</summary>

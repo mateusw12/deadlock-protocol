@@ -90,6 +90,8 @@ namespace Deadlock.Core
         public readonly GrenadeHand Hand = new GrenadeHand();
         /// <summary>Granada na mão; Active guarda a arma que volta depois.</summary>
         public bool Holding;
+        /// <summary>Objeto nas mãos; com ele, as armas ficam guardadas.</summary>
+        public CarryDef Load { get; internal set; }
         public int Active;
         /// <summary>Espaço usado antes do atual (tecla Q).</summary>
         private int _previous;
@@ -194,9 +196,9 @@ namespace Deadlock.Core
             float len = Mathx.Hypot(input.Right, input.Forward), r = len > 1 ? input.Right / len : input.Right, f = len > 1 ? input.Forward / len : input.Forward;
             // Golpe de faca não corta a corrida: senão quem foge nunca é alcançado.
             bool firing = input.Fire && (Holding || Weapon.Def.Melee == null);
-            Sprinting = input.Sprint && f > 0.3f && !Crouched && Aim < 0.3f && Guard == 0 && Weapon.Reloading <= 0 && !firing;
+            Sprinting = input.Sprint && f > 0.3f && !Crouched && Aim < 0.3f && Guard == 0 && Weapon.Reloading <= 0 && !firing && !(Load?.Heavy ?? false);
             float speed = Crouched ? PlayerRules.Crouched : Sprinting ? PlayerRules.Sprint : PlayerRules.Walk;
-            speed *= Loadout.Stats.SpeedMul * (Holding ? 1 : Weapon.Def.Mobility) * (1 + (Aiming - 1) * Aim) * (_vest?.Mobility ?? 1);
+            speed *= Loadout.Stats.SpeedMul * (Load != null ? Load.Pace : Holding ? 1 : Weapon.Def.Mobility) * (1 + (Aiming - 1) * Aim) * (_vest?.Mobility ?? 1);
             if (Shield) speed *= Gears.Get(GearId.Shield).Mobility * (1 + (ShieldRules.GuardSpeed - 1) * Guard);
             if (Grounded) _ground = PhysicsRules.Under(_phys, Pos);
             speed *= Climate.Pace(_ground);
@@ -334,7 +336,7 @@ namespace Deadlock.Core
             if (tick == ReloadTick.End) emit(new ReloadEnd());
             else if (tick == ReloadTick.Next) emit(new ReloadStart { Seconds = w.ReloadTime, Next = true });
             Nvg(dt, input, emit);
-            bool free = input.Aim && !VisorBusy && !Holding && Switching <= 0 && w.Reloading <= 0, canAim = free && !Shield && w.Def.Melee == null && !w.Butting;
+            bool free = input.Aim && !VisorBusy && !Holding && Load == null && Switching <= 0 && w.Reloading <= 0, canAim = free && !Shield && w.Def.Melee == null && !w.Butting;
             if (Shield) Cover(dt, free, emit);
             Aim += ((canAim ? 1 : 0) - Aim) * MathF.Min(1, dt * (w.Def.Scope ? 9 : 14) / w.Def.AimTime);
             if (Aim < 0.001f) Aim = 0;
@@ -347,8 +349,8 @@ namespace Deadlock.Core
                 if (!Holding) { Raise(false, emit); Switching = QuickDraw; }
                 Hand.Hurry();
             }
-            if (!Holding && !VisorBusy && (input.Reload || (w.Ammo == 0 && w.Cooldown <= 0 && !input.Fire && Guard == 0))) StartReload(emit);
-            if (input.Inspect && !Holding && Weapon.Def.Melee != null && Switching <= 0 && !Melee.Busy) emit(new Inspect());
+            if (!Holding && Load == null && !VisorBusy && (input.Reload || (w.Ammo == 0 && w.Cooldown <= 0 && !input.Fire && Guard == 0))) StartReload(emit);
+            if (input.Inspect && !Holding && Load == null && Weapon.Def.Melee != null && Switching <= 0 && !Melee.Busy) emit(new Inspect());
             input.Slot = SlotPick.None;
             input.Reload = input.Inspect = input.Quick = false;
         }
@@ -410,6 +412,9 @@ namespace Deadlock.Core
 
         /// <summary>Depois do arremesso, a arma de antes volta sozinha.</summary>
         public void Stow(Action<SimEvent> emit) { if (Holding) Wield(Active, emit); }
+
+        /// <summary>A arma volta à mão que levava um objeto.</summary>
+        internal void Draw(Action<SimEvent> emit) => Wield(Active, emit);
 
         /// <summary>Espaço pedido pela entrada; a roda pula os vazios e dá a volta.</summary>
         private int Wanted(SlotPick slot)

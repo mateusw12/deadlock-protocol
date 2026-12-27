@@ -47,6 +47,8 @@ namespace Deadlock.Game
                     _hud.Note(e.Foe >= 0 ? "Inimigo marcado" : e.Crew == 0 ? "Ninguém livre por perto" : e.Crew == 1 ? "1 aliado a caminho" : e.Crew + " aliados a caminho"); break;
                 case Pickup e when e.Index >= 0: _hud.Note(e.Kind == PickupKind.Ammo ? "Munição" : e.Kind == PickupKind.Armor ? "Colete" : "Kit médico"); break;
                 case Pickup e when e.Index < 0 && Play == null: _hud.Note("Pente de emergência"); break;
+                // Ensina os comandos nas primeiras vezes de cada partida.
+                case PropTaken e when e.By == Teams.PlayerId && _taught < 2: _taught++; _hud.Note(Text.Get("hud.thing.how")); break;
                 case LastMinute _: _hud.Banner("Último minuto", null, 2.4f); break;
                 case SectorChange e: { string at = "Setor " + SectorName(e.Sector); bool ours = e.By == 0; _hud.Banner(e.Owner < 0 ? at + (ours ? " neutralizado" : " perdido") : at + (ours ? " é nosso" : " é do inimigo"), null, 2); break; }
                 case MatchOver _: _hud.Banner("Fim da partida", _mode == PlayMode.FreeForAll ? null : string.Join(" a ", Sim.Match.Board.Score), 3); break;
@@ -58,6 +60,7 @@ namespace Deadlock.Game
             }
         }
 
+        private int _taught;
         private bool Attacking => Play != null && Play.Rules.SideOf(0) == Side.Attack;
 
         private void Live()
@@ -124,6 +127,8 @@ namespace Deadlock.Game
             _s.Weapon = w.Def.Id; _s.Primary = p.Slots[0]?.Def.Id ?? WeaponId.None; _s.Sidearm = p.Slots[1]?.Def.Id ?? WeaponId.None; _s.Melee = p.Slots[2]?.Def.Id ?? WeaponId.None; _s.Ammo = w.Ammo; _s.Reserve = w.Reserve; _s.Capacity = w.Capacity; _s.Reload = w.Reloading > 0 ? Mathf.Clamp01(1 - w.Reloading / w.ReloadTime) : 0;
             _s.Slot = p.Active; _s.Shield = p.Shield; _s.Guarding = p.Guarding; _s.HoldingGrenade = p.Holding; _s.Grenade = p.Belt.Selected; _s.Frags = p.Belt.Count.Frag; _s.Smokes = p.Belt.Count.Smoke; _s.Flashes = p.Belt.Count.Flash; _s.Spread = p.Spread; _s.Aim = p.Alive ? p.Aim : 0; _s.Power = GunView.ScopePower(w.Def); _s.Scope = p.Alive && (w.Def.Scope || _s.Power > 0); _s.Sprinting = p.Sprinting;
             _s.Squad = MySquad; _s.FriendlyFire = _run.Setup.FriendlyFire; _s.PerTeam = _run.Setup.PerTeam; _s.Act = PromptKind.None; _s.Prompt = PromptKind.None; _s.PromptProgress = 0; if (Sim.NearHint != UseHint.None) { _s.Prompt = PromptKind.Tap; _s.PromptLabel = Sim.NearUse; } else if (Sim.Humans[0].NearGun != null) { _s.Prompt = PromptKind.Tap; _s.PromptLabel = GunPrompt(Sim.Humans[0]); }
+            else if (Sim.Humans[0].Carry != null) { _s.Prompt = PromptKind.Tap; _s.PromptLabel = Text.Get("hud.thing.drop"); _s.PromptProgress = Sim.Humans[0].Carry.Wind; }
+            else if (Sim.Humans[0].NearThing != null) { _s.Prompt = PromptKind.Tap; _s.PromptLabel = ThingPrompt(Sim.Level.Props[Sim.Humans[0].NearThing.Prop].Id); }
             if (Play != null) Rounds(p, ally); else Free(p);
             Marks(dt, p, ally); if (_s.ShowScores) { _scoresIn -= dt; if (!_tableOn || _scoresIn <= 0) { _scoresIn = 0.5f; _hud.SetScores(Scores(true)); } } _tableOn = _s.ShowScores; _hud.Set(in _s);
         }
@@ -135,6 +140,12 @@ namespace Deadlock.Game
             var key = (h.NearGun.Def.Id, h.NearSwap, Text.Language);
             if (!key.Equals(_gunKey)) { _gunKey = key; _gunLabel = Text.Get(h.NearSwap ? "hud.gun.swap" : "hud.gun.take", Text.Name(h.NearGun.Def.Id)); }
             return _gunLabel;
+        }
+
+        private (string, Language) _thingKey; private string _thingLabel;
+        private string ThingPrompt(string id)
+        {
+            var key = (id, Text.Language); if (!key.Equals(_thingKey)) { _thingKey = key; _thingLabel = Text.Get("hud.thing.take", Text.Get("prop." + id)); } return _thingLabel;
         }
 
         private static readonly string[] Letters = { "A", "B", "C", "D", "E", "F", "G" };

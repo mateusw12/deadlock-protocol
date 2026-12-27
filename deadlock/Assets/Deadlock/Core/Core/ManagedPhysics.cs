@@ -64,7 +64,7 @@ namespace Deadlock.Core
                 shape.C = new Vec3(p.P.X, p.P.Y + shape.H.Y, p.P.Z);
                 shape.Group = info.Collider == SolidCollider.World ? G.World : info.Mass > 0 ? G.Loose | (info.Collider == SolidCollider.Clip ? G.Clip : 0) : G.Clip;
                 shape.Turn(0, MathF.Sin(p.Ry / 2), 0, MathF.Cos(p.Ry / 2));
-                if (info.Mass > 0) { shape.Tag.Prop = i; loose.Add((i, shape, info.Mass, p.Ry)); } else list.Add(shape);
+                if (info.Mass > 0) { shape.Tag.Prop = i; shape.Round = Wheels.Is(p.Id); loose.Add((i, shape, info.Mass, p.Ry)); } else list.Add(shape);
             }
 
             int fixedCount = list.Count;
@@ -204,7 +204,7 @@ namespace Deadlock.Core
             ref var s = ref _shapes[b.Shape];
             s.C = center; s.Turn(qx, qy, qz, qw);
             Moved(b.Shape);
-            if (b.Kind == BodyKind.Loose) Wake(b); else Rouse(b.Shape);
+            if (b.Kind == BodyKind.Loose) { if (b.Enabled) Wake(b); } else Rouse(b.Shape);
         }
 
         public void SetEnabled(BodyId body, bool enabled)
@@ -213,6 +213,8 @@ namespace Deadlock.Core
             if (b == null || b.Enabled == enabled) return;
             if (!enabled && b.Kind != BodyKind.Character) Rouse(b.Shape);
             b.Enabled = enabled;
+            // Solto e desligado está nas mãos de alguém: para de simular até voltar.
+            if (!enabled && b.Kind == BodyKind.Loose) { b.Asleep = true; b.V = b.W = Vec3.Zero; }
             Enable(b.Shape, enabled); if (b.Head >= 0) Enable(b.Head, enabled);
         }
         private void Enable(int i, bool on)

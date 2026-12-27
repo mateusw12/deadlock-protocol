@@ -160,13 +160,25 @@ namespace Deadlock.Core
             bool press = down && !h.UseHeld;
             h.UseHeld = down;
             if (!down) h.TookGun = false;
-            if (press && !Busy(h))
+            // Com um objeto nas mãos a tecla só o põe no chão.
+            if (press && h.Carry != null) { h.TookGun = true; PutDown(h); }
+            else if (press && !Busy(h))
             {
                 var g = AimedGun(h);
                 if (g != null) { h.TookGun = true; TakeGun(h, g); }
+                else if (BestThing(h) is LooseItem o) { h.TookGun = true; TakeThing(h, o); }
             }
             var p = h.Player;
             Fixtures.Use(h.TookGun ? Nowhere : p.Pos, p.Yaw, input.Interact, i);
+        }
+
+        /// <summary>O objeto na mira, se está mais no centro dela que a porta ou a esteira.</summary>
+        private LooseItem BestThing(Human h)
+        {
+            var o = AimedThing(h, out float aim);
+            if (o == null) return null;
+            Axes(h.Player, out Vec3 f, out _, out _);
+            return aim >= FixtureAim(h.Player, h.Player.Eye, f) ? o : null;
         }
 
         private DroppedGun AimedGun(Human h)

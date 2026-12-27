@@ -28,13 +28,15 @@ namespace Deadlock.Core
     /// <summary>Com o que alguém foi ferido: arma, granada ou a bomba do ponto.</summary>
     public readonly struct CauseId
     {
-        public readonly WeaponId Weapon; public readonly GrenadeId Grenade; public readonly bool Bomb;
-        private CauseId(WeaponId w, GrenadeId g, bool b) { Weapon = w; Grenade = g; Bomb = b; }
+        public readonly WeaponId Weapon; public readonly GrenadeId Grenade; public readonly bool Bomb, Object;
+        private CauseId(WeaponId w, GrenadeId g, bool b, bool o = false) { Weapon = w; Grenade = g; Bomb = b; Object = o; }
         public static implicit operator CauseId(WeaponId w) => new CauseId(w, GrenadeId.None, false);
         public static implicit operator CauseId(GrenadeId g) => new CauseId(WeaponId.None, g, false);
         public static readonly CauseId BombSite = new CauseId(WeaponId.None, GrenadeId.None, true);
+        /// <summary>Cadeira, caixote e o mais que se bate ou arremessa.</summary>
+        public static readonly CauseId Thing = new CauseId(WeaponId.None, GrenadeId.None, false, true);
         /// <summary>Id da versão web: "carbine", "frag", "bomb".</summary>
-        public override string ToString() => Bomb ? "bomb" : Grenade != GrenadeId.None ? Grenade.ToString().ToLowerInvariant() : Weapon.ToString().ToLowerInvariant();
+        public override string ToString() => Bomb ? "bomb" : Object ? "object" : Grenade != GrenadeId.None ? Grenade.ToString().ToLowerInvariant() : Weapon.ToString().ToLowerInvariant();
     }
 
     public static class Teams { public const int Player = 0, Rival = 1; public const int PlayerId = -1; }

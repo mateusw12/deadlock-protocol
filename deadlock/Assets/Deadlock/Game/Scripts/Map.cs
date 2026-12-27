@@ -55,6 +55,8 @@ namespace Deadlock.Game
                 case BeltToggle x: x.P = M(x.P); break;
                 case GunDropped x: x.P = M(x.P); break;
                 case GunTaken x: x.P = M(x.P); break;
+                case PropTaken x: x.P = M(x.P); break;
+                case PropThrown x: x.P = M(x.P); break;
                 case BombDropped x: x.At = M(x.At); break;
                 case BombPlanted x: x.At = M(x.At); break;
                 case BombExploded x: x.At = M(x.At); break;

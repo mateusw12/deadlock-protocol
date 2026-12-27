@@ -53,6 +53,9 @@ namespace Deadlock.Core
         /// <summary>Arma no chão que a tecla de usar pega agora; NearSwap é verdadeiro se outra fica no lugar.</summary>
         public DroppedGun NearGun { get; internal set; }
         public bool NearSwap { get; internal set; }
+        /// <summary>Objeto nas mãos e o que a tecla de usar pega agora.</summary>
+        public Carried Carry { get; internal set; }
+        public LooseItem NearThing { get; internal set; }
         internal bool UseHeld, TookGun;
         internal float EmptyFor;
         /// <summary>Só na partida livre.</summary>
@@ -204,7 +207,7 @@ namespace Deadlock.Core
                 }
             }
             Drops = new Drops(Phys, level, Bomb != null ? float.PositiveInfinity : Drops.Life);
-            _ctx.Drops = Drops; _ctx.Take = BotTake;
+            _ctx.Drops = Drops; _ctx.Take = BotTake; _ctx.Grab = BotGrab; _ctx.Incoming = Incoming;
             Phys.Step(SimulationRules.FixedDt);
         }
 
@@ -274,6 +277,8 @@ namespace Deadlock.Core
             {
                 var h = Humans[i]; var input = _acts[i];
                 Trade(h, input);
+                // Trocar de arma larga o objeto.
+                if (h.Carry != null && h.Player.Alive && (input.Slot != SlotPick.None || input.Quick)) PutDown(h);
                 if (h.Player.Alive) { h.Player.Update(dt, input, h.Emit); Attack(h, dt, input); Call(h, dt, input); }
                 // Consumidos também por quem está caído: o clique não espera o renascimento.
                 input.FireTap = input.AimTap = input.Butt = input.Call = input.Visor = false;
@@ -295,19 +300,22 @@ namespace Deadlock.Core
             {
                 var h = Humans[i]; var p = h.Player; var input = _acts[i];
                 if (p.Alive) { Pickups(h); UseKey(h, input, inputs[i].Interact, i); EmergencyAmmo(h, dt); }
-                var gun = p.Alive && !Busy(h) ? AimedGun(h) : null;
+                var gun = p.Alive && !Busy(h) && h.Carry == null ? AimedGun(h) : null;
                 h.NearGun = gun; h.NearSwap = gun != null && p.Slots[Player.SlotOf(gun.Def)] is WeaponState held && held.Def.Id != gun.Def.Id;
-                h.NearHint = p.Alive && gun == null ? Fixtures.Hint(p.Pos, p.Yaw) : UseHint.None;
+                h.NearThing = gun == null && !Busy(h) ? BestThing(h) : null;
+                h.NearHint = p.Alive && gun == null && h.NearThing == null && h.Carry == null ? Fixtures.Hint(p.Pos, p.Yaw) : UseHint.None;
                 h.Me.Sync();
             }
             _ctx.Time = (float)_time;
             _ctx.Friendly = Friendly;
             for (int i = 0; i < Enemies.Count; i++) Enemies[i].Update(dt, _ctx);
+            CarryHeld();
             Phys.Step(dt);
+            CarryFlown(dt);
             if (_rules != null) _rules.Update(dt, inputs);
             else Bomb?.Update(dt, inputs[0]);
             // Rodada nova: o chão começa limpo.
-            if (Bomb != null && Bomb.Rules.Round != _round) { _round = Bomb.Rules.Round; Drops.Clear(); }
+            if (Bomb != null && Bomb.Rules.Round != _round) { _round = Bomb.Rules.Round; Drops.Clear(); CarryClear(); }
         }
 
         /// <summary>Entrega os eventos acumulados e esvazia a fila. A lista é reutilizada: consuma antes do próximo passo.</summary>
@@ -358,6 +366,7 @@ namespace Deadlock.Core
 
         protected virtual void Attack(Human h, float dt, PlayerInput input)
         {
+            if (h.Carry != null) { h.Player.Weapon.Forget(); Haul(h, dt, input); return; }
             var p = h.Player; bool ready = p.Switching <= 0, slash = (input.Fire || input.FireTap) && !p.Guarding, blade = p.Weapon.Def.Melee != null;
             if (p.Guarding || p.VisorBusy) p.Weapon.Forget(); else if (input.FireTap && !p.Holding) p.Weapon.Press();
             // Clique dado no fim do saque fica guardado.
@@ -628,6 +637,7 @@ namespace Deadlock.Core
         {
             var p = h.Player;
             if (!p.Alive || !Open(h, by.Who)) return;
+            if (h.Carry != null && !head && (at.HasValue || blunt)) amount = Shielded(h, amount, from, by);
             bool armored = p.Armor > 0; float was = p.Health;
             h.Emit(new PlayerHit { Amount = p.Damage(amount, head), From = from });
             // Os outros aparelhos veem o corpo desta pessoa reagir como o de qualquer personagem.

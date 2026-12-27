@@ -229,11 +229,7 @@ namespace Deadlock.Game
                 _jets[i] = j; if (UnityEngine.Random.value < dt * 60 * (0.25f + 0.6f * k)) _fx.Blow(j.At, j.Dir, 0.5f + k * 0.9f);
             }
 
-            foreach (var o in _fix.Loose)
-            {
-                if (!o.Moving) continue; _stage.Unstick(o.Prop); var t = _stage.Props[o.Prop]; if (t == null) continue; var p = _phys.GetPose(o.Body); var q = Map.Q(p.Qx, p.Qy, p.Qz, p.Qw); var def = _stage.Level.Props[o.Prop];
-                t.SetPositionAndRotation(Map.P(p.Pos) + q * new Vector3(0, -Core.Props.Get(def.Id).Size.Y * def.Scale / 2, 0), q);
-            }
+            foreach (var o in _fix.Loose) if (o.Moving && o.Prop != InHand) Put(o);
 
             for (int i = 0; i < _lamps.Count; i++)
             {
@@ -246,6 +242,15 @@ namespace Deadlock.Game
 
             foreach (var (belt, bars) in _belts) if (belt.On) Roll(belt, bars);
             Fade(dt);
+        }
+
+        /// <summary>Objeto nas mãos de quem joga: quem o desenha é CarryView. -1 é nenhum.</summary>
+        public int InHand = -1;
+        public void Put(int prop) { foreach (var o in _fix.Loose) if (o.Prop == prop) { Put(o); return; } }
+        private void Put(LooseItem o)
+        {
+            _stage.Unstick(o.Prop); var t = _stage.Props[o.Prop]; if (t == null) return; var p = _phys.GetPose(o.Body); var q = Map.Q(p.Qx, p.Qy, p.Qz, p.Qw); var def = _stage.Level.Props[o.Prop];
+            t.SetPositionAndRotation(Map.P(p.Pos) + q * new Vector3(0, -Core.Props.Get(def.Id).Size.Y * def.Scale / 2, 0), q);
         }
 
         private static void Roll(Belt b, Transform[] bars)

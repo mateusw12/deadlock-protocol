@@ -128,6 +128,9 @@ namespace Deadlock.Core
         private float _lastX, _lastZ;
         /// <summary>Arremesso em andamento e há quanto tempo.</summary>
         private Lob? _lobbing;
+        /// <summary>Com um objeto nas mãos, prestes a jogá-lo.</summary>
+        public bool Hauling { get; internal set; }
+        private float _haulIn = 3;
         private float _lobTime, _nadeIn;
         /// <summary>Coronhada: segundos que restam do golpe, até ele chegar e até poder dar outro.</summary>
         private float _smash, _smashLands, _smashIn;
@@ -266,6 +269,18 @@ namespace Deadlock.Core
             if (best >= 0) Go(ctx.Nav.Point(best), ctx);
         }
 
+        /// <summary>Um passo rápido para o lado livre.</summary>
+        private void Sidestep(Vec3 side, AIContext ctx)
+        {
+            foreach (float k in new[] { 1.6f, -1.6f })
+            {
+                int n = ctx.Nav.Nearest(_pos.X + side.X * k, _pos.Y, _pos.Z + side.Z * k, 0.8f);
+                if (n < 0 || !ctx.Phys.Clear(new Vec3(_pos.X, _pos.Y + 0.9f, _pos.Z), ctx.Nav.Point(n) + new Vec3(0, 0.9f, 0), G.Solid)) continue;
+                Fleeing = 0.45f; Crouched = false; Go(ctx.Nav.Point(n), ctx);
+                return;
+            }
+        }
+
         private void Set(AIState state)
         {
             // Quem circula não tem posto para onde voltar.
@@ -342,9 +357,10 @@ namespace Deadlock.Core
                 float d = t != null ? Vec3.Flat(t.Pos, _pos) : float.PositiveInfinity;
                 LiveGrenade g = Fleeing > 0 ? null : ctx.Threat(this);
                 if (g != null) Flee(g, ctx);
+                else if (Fleeing <= 0 && !Climbing && ctx.Incoming?.Invoke(this) is Vec3 side) Sidestep(side, ctx);
                 if (Fleeing <= 0) Decide(step, d, ctx);
             }
-            if (!Climbing && !Smash(dt, ctx) && State == AIState.Attack && Fleeing <= 0 && _lobbing == null) Shoot(dt, ctx);
+            if (!Climbing && !Smash(dt, ctx) && State == AIState.Attack && Fleeing <= 0 && _lobbing == null && !Hauling) Shoot(dt, ctx);
             Walk(dt, ctx);
             Sync(dt);
         }
@@ -600,6 +616,14 @@ namespace Deadlock.Core
                 _flanking = 0;
                 _repath = 0;
             }
+            // De perto, o que está ao lado vira arma: cadeira, caixote, pneu.
+            _haulIn -= dt;
+            if (_haulIn <= 0 && !Hauling && _lobbing == null && SeesTarget && Awareness >= 1 && d > 1.8f && d < 9 && !Gear.Shield)
+            {
+                _haulIn = ctx.Rng.Range(1.5f, 3);
+                if (ctx.Rng.Next() < 0.5 && ctx.Grab != null && ctx.Grab(this, _focus.Who)) { Hauling = true; _haulIn = ctx.Rng.Range(9, 16); _burstLeft = 0; return true; }
+            }
+            if (Hauling) return true;
             if (_lobbing == null && _nadeIn <= 0)
             {
                 _nadeIn = NadeEvery;

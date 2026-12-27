@@ -63,6 +63,11 @@ namespace Deadlock.Core
     public sealed class PropBreak : SimEvent { public int Prop; public Vec3 P, Dir; }
     /// <summary>Objeto solto gasto pela metade: aparece estragado e ainda segura.</summary>
     public sealed class PropCrack : SimEvent { public int Prop; public Vec3 P, Dir; }
+    /// <summary>Alguém pegou um objeto, por Id do corpo.</summary>
+    public sealed class PropTaken : SimEvent { public int Prop, By; public Vec3 P; }
+    public sealed class PropThrown : SimEvent { public int Prop, By; public Vec3 P; public bool Heavy; }
+    /// <summary>Quem leva um objeto começou a bater com ele.</summary>
+    public sealed class CarryBlow : SimEvent { public int Prop; public float Seconds, Windup; }
     public sealed class BeltToggle : SimEvent { public bool On; public Vec3 P; }
     public sealed class Jump : SimEvent { }
     /// <summary>Alguém começou a vencer um obstáculo com as mãos.</summary>

@@ -1,6 +1,6 @@
 # Próximas etapas: objetos vivos, progresso e campanha
 
-Pedidos do dono em 27/12/2026, com sugestões. **Etapas 1 e 2 feitas em 27/12/2026; o resto não foi aprovado em detalhe.** Números, nomes e preços são ponto de partida e se ajustam jogando.
+Pedidos do dono em 27/12/2026, com sugestões. **Etapas 1, 2 e 3 feitas em 27/12/2026; o resto não foi aprovado em detalhe.** Números, nomes e preços são ponto de partida e se ajustam jogando.
 
 O que já estava combinado (mapas, armas, acessórios, mecânicas) continua em [CONTEUDO.md](CONTEUDO.md) e [MECANICAS.md](MECANICAS.md).
 
@@ -12,7 +12,7 @@ Tamanho: **P** é ajuste no que existe, **M** pede regra nova ou alguns modelos,
 |---|---|---|---|
 | 1 (feita) | Opções de clima e sombra | P | - |
 | 2 (feita, com sobras) | Caixas que quebram de verdade, marca de tiro em objeto e lâmpadas | M | - |
-| 3 | Pegar, bater e arremessar: cadeira, pneu e caixa | G | 2 |
+| 3 (feita, com sobras) | Pegar, bater e arremessar: cadeira, pneu e caixa | G | 2 |
 | 4 | Extintor | M | 3 |
 | 5 | Objetos pequenos mais bonitos | G | - |
 | 6 | Cenário que varia a cada partida | M | Fica melhor depois da 5 |
@@ -87,6 +87,9 @@ Nas configurações de vídeo:
 **Pronto quando:** cada tipo de caixa e de lâmpada reage a tiro, faca e granada; as marcas acompanham o objeto; e uma sala com tudo quebrado não derruba o FPS abaixo do mínimo do nível.
 
 ## Etapa 3: pegar, bater e arremessar
+
+> **Feito:** 21 objetos com ficha em `Core/Data/Carries.cs`; pegar, bater, juntar força, arremessar e largar; o objeto segura parte do tiro de frente e se gasta; o botijão estoura nas mãos; o pneu rola; os bots desviam, e nas duas dificuldades mais altas também arremessam.
+> **Ficou de fora:** cadeira de escritório e de metal (são cenário fixo); garrafa, lata e caneca (não existem soltas, entram com a etapa 5); papelão tampando a visão; pilha de pneus; pneu queimando; modo em rede.
 
 Uma regra só para todos os objetos, em vez de uma para cada um. Objeto novo entra preenchendo uma ficha.
 
