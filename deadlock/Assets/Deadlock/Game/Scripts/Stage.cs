@@ -29,7 +29,7 @@ namespace Deadlock.Game
         internal readonly Dictionary<int, Action> Shades = new Dictionary<int, Action>();
         public void Unstick(int prop) { if (Shades.TryGetValue(prop, out var wipe)) { Shades.Remove(prop); wipe(); } }
 
-        private readonly List<Mesh> _meshes = new List<Mesh>(); private Bounce _bounce; private Transform[] _models; private GameObject[] _pickups; private readonly HashSet<string> _warned = new HashSet<string>();
+        private readonly List<Mesh> _meshes = new List<Mesh>(); private List<Solid> _drawn; private Bounce _bounce; private Transform[] _models; private GameObject[] _pickups; private readonly HashSet<string> _warned = new HashSet<string>();
 
         public static Stage Create(Transform parent, LevelDef level)
         {
@@ -60,11 +60,11 @@ namespace Deadlock.Game
 
         private void Solids()
         {
-            var floors = MeshKit.Floors(Level); var bags = new Dictionary<(int, int, string, int, bool), MeshKit>(); var root = new GameObject("Sólidos").transform; root.SetParent(transform, false);
-            int crate = 0, left = 0; var boxes = Level.Solids.FindAll(o => o.Mat == "container" && o.S.Y > 2 && o.Collider != SolidCollider.None);
-            for (int i = 0; i < Level.Solids.Count; i++)
+            _drawn = Planes.Apart(Level.Solids); var floors = MeshKit.Floors(Level); var bags = new Dictionary<(int, int, string, int, bool), MeshKit>(); var root = new GameObject("Sólidos").transform; root.SetParent(transform, false);
+            int crate = 0, left = 0; var boxes = _drawn.FindAll(o => o.Mat == "container" && o.S.Y > 2 && o.Collider != SolidCollider.None);
+            for (int i = 0; i < _drawn.Count; i++)
             {
-                var s = Level.Solids[i]; if (!s.Visible || (s.Model >= 0 && _models[s.Model] != null)) continue;
+                var s = _drawn[i]; if (!s.Visible || (s.Model >= 0 && _models[s.Model] != null)) continue;
                 bool paint = Painted(s, out float y); if (paint) { s = s.Clone(); s.P = new Vec3(s.P.X, y, s.P.Z); s.S = new Vec3(s.S.X, 0, s.S.Z); s.CastShadow = false; }
                 // Caixote: corpo e as doze ripas logo depois dele, na mesma ordem de LevelBuilder.Crate.
                 bool body = s.Mat == "crateWood" && s.Shape == SolidShape.Box && Mathf.Min(s.S.X, s.S.Y, s.S.Z) > 0.4f; if (body) { crate = Mathf.RoundToInt(s.P.X * 37 + s.P.Y * 101 + s.P.Z * 53); left = 12; } bool board = !body && left > 0 && s.Mat == "crateFrame"; if (board) left--; else if (!body) left = 0;
@@ -90,7 +90,7 @@ namespace Deadlock.Game
         {
             y = 0; if (s.Mat != "flat" || s.Unlit || s.Shape != SolidShape.Box || s.Collider != SolidCollider.None || s.Rx != 0 || s.Rz != 0 || s.S.Y > 0.021f) return false;
             float top = s.P.Y + s.S.Y / 2, under = float.NegativeInfinity; bool wide = s.S.X >= s.S.Z; var along = Quaternion.Euler(0, s.Ry * Mathf.Rad2Deg, 0) * (wide ? new Vector3(s.S.X * 0.49f, 0, 0) : new Vector3(0, 0, s.S.Z * 0.49f));
-            foreach (var o in Level.Solids)
+            foreach (var o in _drawn)
             {
                 float roof = o.P.Y + o.S.Y / 2; if (o == s || !o.Visible || o.Shape != SolidShape.Box || o.Rx != 0 || o.Rz != 0 || o.Mat == "flat" || roof <= under || roof > top + 1e-4f || roof < top - 0.07f) continue;
                 for (int k = -1; k <= 1; k++) { var d = Quaternion.Euler(0, -o.Ry * Mathf.Rad2Deg, 0) * new Vector3(s.P.X + along.x * k - o.P.X, 0, s.P.Z + along.z * k - o.P.Z); if (Mathf.Abs(d.x) <= o.S.X / 2 && Mathf.Abs(d.z) <= o.S.Z / 2) { under = roof; break; } }
@@ -132,7 +132,9 @@ namespace Deadlock.Game
                 var size = Core.Props.Get(p.Id).Size; var mesh = new MeshKit().Box(size.X, size.Y, size.Z, 0, size.Y / 2, 0).Bake(p.Id); _meshes.Add(mesh); go = MeshKit.Show(p.Id, transform, mesh, Paint.Neutral).gameObject;
             }
             go.name = p.Id; go.transform.SetPositionAndRotation(Map.P(p.P), Map.Turn(p.Ry)); go.transform.localScale = Vector3.one * p.Scale;
-            if (Core.Props.Has(p.Id) && !Core.Props.Get(p.Id).CastShadow) foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            if (Core.Props.Has(p.Id) ? !Core.Props.Get(p.Id).CastShadow : p.Id.StartsWith("rubble_bits") || p.Id.StartsWith("rubble_foot") || p.Id == "rubble_crater") foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            // Objeto pequeno no último nível de detalhe já é um ponto na tela: a sombra dele, uma vez por cascata, custa mais que o objeto.
+            else if (go.TryGetComponent<LODGroup>(out var lod) && lod.lodCount > 2 && lod.size * p.Scale < 2.6f) foreach (var r in lod.GetLODs()[lod.lodCount - 1].renderers) if (r != null) r.shadowCastingMode = ShadowCastingMode.Off;
             // Peça fixa só se mexe na tela pela câmera; sem isto o passe de vetores desenha o cenário inteiro outra vez. Planta balança com o vento e continua nele.
             if (!Core.Props.Has(p.Id) || Core.Props.Get(p.Id).Mass <= 0) foreach (var r in go.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial == null || r.sharedMaterial.shader.name != "Deadlock/Foliage") r.motionVectorGenerationMode = MotionVectorGenerationMode.Camera;
             if (p.Id == "covered_car") Cover(go);
