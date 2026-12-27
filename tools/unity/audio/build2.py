@@ -1,5 +1,5 @@
 """Segunda versão dos sons. Grava em pasta própria e nunca em Clips, a menos que se peça.
-Uso: python -I build2.py [--out PASTA] [guns2 steps2 impacts2 reload2 blasts2 rain2]   (padrão da saída: tools/_cache/audio/novos)"""
+Uso: python -I build2.py [--out PASTA] [guns2 steps2 impacts2 reload2 blasts2 rain2 weather]   (padrão da saída: tools/_cache/audio/novos)"""
 import glob, json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dsp
@@ -40,6 +40,6 @@ def emit(cid, xs, lufs, note='', loop=False, ceil=.89):
     man[cid] = dict(n=len(xs), lufs=lufs, src=src, note=note, loop=loop)
 
 
-for p in args or ['guns2', 'steps2', 'impacts2', 'reload2', 'blasts2', 'rain2']:
+for p in args or ['guns2', 'steps2', 'impacts2', 'reload2', 'blasts2', 'rain2', 'weather']:
     t = time.time(); dsp.USED.clear(); __import__(p).build(emit); dsp._cache.clear(); dsp._memo.clear(); print(p, round(time.time() - t), 's')
     json.dump(man, open(MAN, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=0, sort_keys=True)

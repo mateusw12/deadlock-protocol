@@ -68,10 +68,13 @@ audio.Apply(settings);                        // de novo a cada mudança de volu
 audio.StartLevel(level.Env, posicoesDosPortoes);
 audio.On(simEvent);                           // todo SimEvent, já em coordenadas do Unity
 audio.SetCondition(vida01, daze.muffle);      // por quadro
+audio.OpenSky = Weather.Exposed;              // pingos e respingos só a céu aberto
+audio.SetWeather(chuva, alcance, molhado, neve); // por quadro
 ```
 
 Sem evento na simulação, chamados à mão: `BombBeep(pos, near)` e `BombKey(pos)` (ritmo de `BombView` da web: intervalo `0,11 + 0,89 * resto/pavio`; tecla a cada 0,36 s ao armar), `PlayUi(UiSound.*)` (menus e loja), `Aim()`, `Selector()`, `PlayMusic(clip)`, `Hold(pausado)`, `StopAll()`.
 
+- Tempo (`AudioDirector.Weather.cs`): chuva a céu aberto e no telhado tocam juntas, misturadas pelos raios de teto (dentro, a de fora fica baixa e abafada); pingos soltos (`Ambience/drip`) continuam enquanto o chão está molhado; `Footsteps/splash_*` por cima do passo; vento baixo na neve. Respingo e pingo só usam voz livre. Clipes: `python -I tools/unity/audio/build2.py --out <Audio/Clips> weather`.
 - Pausa usa `AudioListener.pause`; só a interface e a música seguem.
 - Audio Mixer é opcional: `SfxGroup`, `AmbienceGroup`, `UiGroup`, `MusicGroup`. Os volumes de `GameSettings` já são aplicados nas fontes; se criar o mixer, deixe os grupos em 0 dB.
 - A biblioteca (`Audio/Resources/Audio/AudioLibrary.asset`) é montada pelo Editor; à mão: menu Deadlock/Audio/Montar biblioteca.

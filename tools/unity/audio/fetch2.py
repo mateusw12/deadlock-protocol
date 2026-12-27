@@ -9,10 +9,10 @@ KEN = 'https://raw.githubusercontent.com/Robj1925/free-sfx-library/main/'
 MB = 1_000_000
 PREP = set('A_42 B_24 C_28 D_32 E_25 F_47 H_21 G_31 I_22 K_22 L_23 M_21 N_30 O_21 P_30 T_27 U_14 V_27 W_29 X_39'.split())
 RED = {
- 'Footsteps_1': 'R10-08 R10-17 R10-18', 'Footsteps_2': 'R10-35 R10-45 R10-43', 'Footsteps_3': 'R11-03 R11-13 R11-09', 'Footsteps_4': 'R30-17',
+ 'Footsteps_1': 'R10-08 R10-17 R10-18', 'Footsteps_2': 'R10-35 R10-45 R10-43 R10-31 R10-46', 'Footsteps_3': 'R11-03 R11-13 R11-09', 'Footsteps_4': 'R30-17',
  'Guns_Machine': 'R12-06 R12-04 R30-43', 'Guns_Misc': 'R11-58 R11-57 R12-09 R12-26', 'Guns_Artillery': 'R12-07 R12-39',
  'Explosions': 'R30-01 R11-55 R09-47 R09-48 R28-38', 'Impacts': 'R27-18 R29-27', 'Metal': 'R15-07 R27-37', 'Foley_Props_3': 'R23-18 R22-38', 'Foley_Props_5': 'R28-32',
- 'Nature_Rain': 'R22-16 R22-18 R22-21 R22-25 R22-26 R23-32 R30-25a R23-33',
+ 'Nature_Rain': 'R22-16 R22-18 R22-21 R22-25 R22-26 R23-32 R30-25a R23-33 R22-22', 'Water_1': 'R01-18 R23-09',
 }
 LAV = ('75-cc0-breaking-falling-hit-sfx/', '25-CC0-bang-sfx/', '25-CC0-mud-sfx/', '100-CC0-wood-metal-SFX/', '100-cc0-sfx-2/', '30-cc0-sfx-loops/rain')
 

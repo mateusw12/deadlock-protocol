@@ -94,7 +94,7 @@ namespace Deadlock.Render
             QualitySettings.lodBias = t.LodBias * (s.Detail == DetailLevel.Low ? 0.6f : s.Detail == DetailLevel.High ? 1.5f : 1f); QualitySettings.skinWeights = t.BoneWeights == 2 ? SkinWeights.TwoBones : SkinWeights.FourBones;
             QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; Texture.SetGlobalAnisotropicFilteringLimits(t.Aniso, t.Aniso);
             Keyword("DL_MED", t.Id == QualityTier.Medium); Keyword("DL_HIGH", t.Id >= QualityTier.High);
-            RenderQuality.Set(t, s.ReduceEffects, s.Blood, s.Reflections);
+            RenderQuality.Set(t, s.ReduceEffects, s.Blood, s.Reflections, s.LensDrops);
             foreach (var c in cameras) if (c != null) Dress(c);
             Pace(); Look();
             // Mexer no volume com o jogo pausado não refaz a busca pela resolução.

@@ -59,6 +59,9 @@ Só entra conteúdo CC0 ou próprio. Uma linha por item: item, autor, link, lice
 | Red Library Footsteps 2: R10-35 (sons novos, em avaliação) | Red Library (biblioteca de efeitos da USC) | https://archive.org/details/Red_Library_Footsteps_2 | CC0 1.0 |
 | Red Library Footsteps 3: R11-03, R11-11 (sons novos, em avaliação) | Red Library (biblioteca de efeitos da USC) | https://archive.org/details/Red_Library_Footsteps_3 | CC0 1.0 |
 | Red Library Nature Rain: R22-16, R22-21, R23-32, R30-25a (sons novos, em avaliação) | Red Library (biblioteca de efeitos da USC) | https://archive.org/details/Red_Library_Nature_Rain | CC0 1.0 |
+| Red Library Footsteps 2: R10-31, R10-46 (respingo dos passos no molhado) | Red Library (biblioteca de efeitos da USC) | https://archive.org/details/Red_Library_Footsteps_2 | CC0 1.0 |
+| Red Library Water 1: R01-18, R23-09 (pingos soltos e respingo) | Red Library (biblioteca de efeitos da USC) | https://archive.org/details/Red_Library_Water_1 | CC0 1.0 |
+| Red Library Nature Wind: R22-15 (vento da neve) | Red Library (biblioteca de efeitos da USC) | https://archive.org/details/Red_Library_Nature_Wind | CC0 1.0 |
 | Pacotes numerados de efeitos: 75-cc0-breaking-falling-hit-sfx, 25-CC0-bang-sfx, 25-CC0-mud-sfx, 100-CC0-wood-metal-SFX, 100-cc0-sfx-2, 30-cc0-sfx-loops (80 arquivos; sons novos, em avaliação) | Coletânea lavender-cc0-sounds, de lavender.pet; os pacotes não trazem aviso nem autor próprios | https://github.com/Robj1925/free-sfx-library/tree/main/sounds/lavender-cc0-sounds | CC0 1.0 (licença da coletânea, lida no espelho; página original não conferida) |
 | Sons sintetizados (interface, bipes, zunido de bala, facas, giro dos canos, cápsulas, portão, cacos) | Próprio (tools/unity/audio) | - | Próprio |
 

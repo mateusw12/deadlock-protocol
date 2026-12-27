@@ -1,4 +1,4 @@
-// Fumaça de granada marchada em 3D, sol na poeira do ar e brilho das luzes dos efeitos, em resolução reduzida. Depois, composição e cegueira.
+// Fumaça de granada marchada em 3D, sol na poeira do ar e brilho das luzes dos efeitos, em resolução reduzida. Depois, composição, cegueira e água na lente.
 Shader "Hidden/Deadlock/Volumetrics"
 {
     SubShader
@@ -198,6 +198,156 @@ Shader "Hidden/Deadlock/Volumetrics"
                 half3 g = SAMPLE_TEXTURE2D_X_LOD(_Ghost, sampler_LinearClamp, i.uv, 0).rgb; g = g / (1 + g);
                 half3 c = half3(1.0, 0.985, 0.95) * _Blind.x * 2.6 + (1 - g) * half3(0.9, 0.95, 0.85) * _Blind.y;
                 return half4(c, _Blind.z);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            // Água e neve na lente. Só os pixels cobertos por gota ou floco são redesenhados; o resto é descartado.
+            Name "Lens"
+            Blend SrcAlpha OneMinusSrcAlpha, Zero One
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            TEXTURE2D_X(_LensSrc); float4 _Lens; // x água, y neve, z relógio, w 1 sem escorrer
+            float _LensAspect;
+            // Coordenadas em alturas de tela; v = 0 é a borda de baixo.
+
+            struct Hit { float cover; float2 from; float gain; float flake; };
+
+            float3 Rand(float2 p) { float3 q = frac(float3(p.xyx) * float3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return frac((q.xxy + q.yzz) * q.zyx); }
+
+            // O meio da tela fica quase limpo e a mira nunca é coberta.
+            float Clearance(float2 p)
+            {
+                float2 uv = float2(p.x / _LensAspect, p.y) - 0.5;
+                return lerp(0.18, 1.0, smoothstep(0.17, 0.52, length(uv))) * smoothstep(0.07, 0.17, length(float2(uv.x * _LensAspect, uv.y)));
+            }
+
+            void Keep(inout Hit h, float cover, float2 from, float gain, float flake)
+            {
+                if (cover <= h.cover) return;
+                h.cover = cover; h.from = from; h.gain = gain; h.flake = flake;
+            }
+
+            // Gota: lente que inverte o que está atrás, borda macia, clara embaixo e escura em cima.
+            void Drop(inout Hit h, float2 p, float2 c, float2 r, float power, float alpha)
+            {
+                float2 q = (p - c) / r;
+                q.y *= q.y > 0 ? 1.12 : 0.92; q.x *= 1 + 0.18 * q.y;
+                float d = length(q);
+                float cover = smoothstep(1.0, 0.62, d) * alpha;
+                if (cover <= 0) return;
+                float gain = 1.0 + 0.3 * saturate(-q.y) * smoothstep(0.2, 0.75, d) - 0.38 * smoothstep(0.45, 1.0, d) * saturate(q.y + 0.45);
+                Keep(h, cover, c - (p - c) * power * (0.6 + 0.6 * d), gain, 0);
+            }
+
+            // Gotas paradas: cada célula tem uma por vez, que surge, fica, encolhe e volta em outro lugar.
+            void Still(inout Hit h, float2 p, float size, float amount, float seed)
+            {
+                float2 cell = floor(p / size);
+                float3 a = Rand(cell + seed);
+                float life = _Lens.z / (4.0 + 6.0 * a.x) + a.y;
+                float3 b = Rand(cell * 1.7 + seed + floor(life) * 7.31);
+                float phase = frac(life);
+                float show = smoothstep(b.z, b.z + 0.15, amount * 0.62);
+                if (show <= 0) return;
+                float radius = size * lerp(0.13, 0.32, a.z * a.z) * (1.0 - 0.45 * smoothstep(0.5, 1.0, phase));
+                float2 c = (cell + lerp(0.34, 0.66, b.xy)) * size;
+                float alpha = show * smoothstep(0.0, 0.03, phase) * smoothstep(1.0, 0.8, phase) * Clearance(c);
+                Drop(h, p, c, float2(radius, radius * (1.0 + 0.3 * b.x)), 1.6, alpha);
+            }
+
+            float PathX(float y, float centre, float3 a) { return centre + 0.018 * sin(y * (9.0 + 8.0 * a.x) + a.y * 6.28) + 0.007 * sin(y * (31.0 + 20.0 * a.z) + a.x * 6.28); }
+
+            // Gotas que escorrem: param, arrancam, serpenteiam e deixam um rastro que afina e solta gotinhas.
+            void Running(inout Hit h, float2 p, float amount)
+            {
+                const float width = 0.13;
+                float column = floor(p.x / width);
+                float3 a = Rand(float2(column, 17.0));
+                float life = _Lens.z / (5.0 + 6.0 * a.x) + a.y;
+                float3 b = Rand(float2(column * 3.1, floor(life)));
+                float show = smoothstep(b.x, b.x + 0.12, (amount - 0.2) * 0.75);
+                if (show <= 0) return;
+                float phase = frac(life), beats = 6.2831853 * (3.0 + floor(b.y * 3.0));
+                float gone = phase + 0.92 * sin(phase * beats) / beats; // avança aos arrancos e nunca volta
+                float start = lerp(0.55, 1.15, b.z);
+                float head = start - gone * (start + 0.3);
+                float centre = (column + 0.5) * width;
+                float radius = lerp(0.012, 0.022, a.z);
+                float2 c = float2(PathX(head, centre, a), head);
+                float born = show * smoothstep(0.0, 0.06, phase);
+                Drop(h, p, c, float2(radius, radius * 1.4), 1.9, born * Clearance(c));
+
+                float above = p.y - head, len = min(0.28, start - head);
+                if (above <= 0 || above >= len) return;
+                float fade = 1.0 - above / len, x = PathX(p.y, centre, a), dx = p.x - x;
+                float half_ = radius * 0.55 * fade;
+                float trail = smoothstep(half_, half_ * 0.3, abs(dx)) * fade * 0.75 * born * Clearance(p);
+                if (trail > 0) Keep(h, trail, float2(x - dx * 1.8, p.y + 0.008), 1.06, 0);
+                float k = floor(p.y / 0.032);
+                float3 r = Rand(float2(column + 5.0, k));
+                float y = (k + 0.3 + 0.4 * r.x) * 0.032;
+                if (y <= head + radius * 2.0 || r.y > 0.65) return;
+                float2 bead = float2(PathX(y, centre, a) + (r.z - 0.5) * radius, y);
+                float br = radius * lerp(0.22, 0.45, r.y) * sqrt(fade);
+                Drop(h, p, bead, float2(br, br), 1.6, born * Clearance(bead));
+            }
+
+            // Neve: o floco pousa, derrete e vira gotinha.
+            void Flakes(inout Hit h, float2 p, float size, float amount, float seed)
+            {
+                float2 cell = floor(p / size);
+                float3 a = Rand(cell + seed);
+                float life = _Lens.z / (3.0 + 3.0 * a.x) + a.y;
+                float3 b = Rand(cell * 2.3 + seed + floor(life) * 3.77);
+                float phase = frac(life);
+                float show = smoothstep(b.z, b.z + 0.15, amount * 0.5);
+                if (show <= 0) return;
+                float radius = size * lerp(0.14, 0.27, a.z);
+                float2 c = (cell + lerp(0.32, 0.68, b.xy)) * size;
+                float alpha = show * Clearance(c);
+                float melt = smoothstep(0.3, 0.62, phase);
+                float2 v = (p - c) / (radius * (1.0 - 0.25 * melt));
+                float d = length(v), turn = atan2(v.y, v.x) + a.x * 6.28;
+                // Seis braços, que somem conforme derrete.
+                float arm = 1.0 - (0.38 - 0.38 * melt) * (1.0 - abs(cos(turn * 3.0))) - 0.08 * sin(turn * 11.0 + b.y * 9.0);
+                float flake = smoothstep(arm, arm * 0.35, d) * alpha * (1.0 - melt) * smoothstep(0.0, 0.04, phase);
+                if (flake > 0) Keep(h, flake * 0.85, p + v * radius * 0.5, 1.0, 1);
+                Drop(h, p, c, float2(radius, radius) * 0.62, 1.6, alpha * melt * smoothstep(1.0, 0.78, phase));
+            }
+
+            half3 Taken(float2 p) { return SAMPLE_TEXTURE2D_X_LOD(_LensSrc, sampler_LinearClamp, float2(p.x / _LensAspect, p.y), 0).rgb; }
+
+            half4 frag(V i) : SV_Target
+            {
+                float2 p = float2(i.uv.x * _LensAspect, i.uv.y);
+                Hit h; h.cover = 0; h.from = p; h.gain = 1; h.flake = 0;
+                if (_Lens.x > 0.01)
+                {
+                    Still(h, p, 0.105, _Lens.x * 0.55, 0.0);
+                    Still(h, p + 0.031, 0.047, _Lens.x * 0.35, 41.0);
+                    if (_Lens.w < 0.5) Running(h, p, _Lens.x);
+                }
+                if (_Lens.y > 0.01)
+                {
+                    Flakes(h, p, 0.115, _Lens.y * 0.7, 83.0);
+                    Flakes(h, p + 0.043, 0.067, _Lens.y * 0.45, 127.0);
+                }
+                clip(h.cover - 0.004);
+                // Fora de foco: quatro amostras ao redor do ponto refratado.
+                const float o = 0.0035;
+                half3 col = (Taken(h.from + float2(o, o * 0.4)) + Taken(h.from - float2(o, o * 0.4)) + Taken(h.from + float2(-o * 0.4, o)) + Taken(h.from - float2(-o * 0.4, o))) * 0.25;
+                col *= h.gain;
+                if (h.flake > 0.5)
+                {
+                    // Branco na luz da cena: a claridade vem do que está em volta, então no escuro o floco é escuro.
+                    half3 around = (Taken(p + float2(0.07, 0.05)) + Taken(p + float2(-0.07, 0.05)) + Taken(p + float2(0, -0.08))) / 3;
+                    half light = saturate(dot(around, half3(0.2126, 0.7152, 0.0722)) * 1.5 + 0.02);
+                    col = max(col, half3(0.9, 0.93, 0.98) * light);
+                }
+                return half4(col, h.cover);
             }
             ENDHLSL
         }

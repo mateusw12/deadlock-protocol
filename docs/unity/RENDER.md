@@ -56,6 +56,10 @@ Em jogo, `GraphicsDirector` usa uma cópia do asset do nível: mudar escala e so
 - Regra de importação nova em `RenderImporter` só vale para o que entrar depois. Mude o `Stamp` e rode **Montar recursos**: ele reimporta o que ficou com a regra velha. Normal lida como cor vira parede sem sol.
 - O reflexo do céu vem de uma sonda própria do `Weather`, refeita a cada troca de clima. Sonda assada na fase tem prioridade e não muda com o clima.
 
+## Água e neve na lente
+
+Opção `GameSettings.LensDrops` (ligada por padrão). `LensWater.Step` (chamado por `MatchRun`) leva a quantidade: enche em 2,5 s a céu aberto, seca em 6 s debaixo de teto, mais olhando para cima; com Reduzir efeitos, metade e sem escorrer. O passe `Lens` de `Volumetrics.shader` roda depois do pós-processamento e antes do clarão, só com quantidade acima de 0,01, e descarta os pixels sem gota. O meio da tela fica quase limpo e a mira nunca é coberta. Fotos e custo: `tools/unity/game/Lens.cs`.
+
 ## Conferência
 
 | Comando (dentro de `deadlock/`) | O que faz |

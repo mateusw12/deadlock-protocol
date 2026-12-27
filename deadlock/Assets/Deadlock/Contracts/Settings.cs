@@ -22,6 +22,8 @@ namespace Deadlock.Core
         public bool AutoResolution = true;
         public int Width, Height; public bool Fullscreen = true;
         public DetailLevel Detail = DetailLevel.Normal; public bool Shadows = true, Reflections = true;
+        /// <summary>Chuva e neve na câmera em primeira pessoa.</summary>
+        public bool LensDrops = true;
         /// <summary>Menos clarões, tremor e raios.</summary>
         public bool ReduceEffects; public bool Blood = true;
         public float Fov = 75f, Sensitivity = 1f; public bool InvertY;

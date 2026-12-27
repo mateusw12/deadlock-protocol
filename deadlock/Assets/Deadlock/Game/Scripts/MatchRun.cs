@@ -66,11 +66,11 @@ namespace Deadlock.Game
         public void Begin()
         {
             Started = true;
-            var p = Sim.Player; Gun.SetWeapon(p.Weapon.Def.Id); Gun.SetShield(p.Shield); Input.Yaw = p.Yaw; _eye0 = _eye1 = Map.P(p.Eye); var a = S.Audio; a.BreakOf = i => Breakable.Get(Sim.Level.Props[i].Id)?.Of ?? SurfaceKind.Dirt; a.EnemyWeapon = id => id >= 0 && id < Sim.Enemies.Count ? Sim.Enemies[id].Gun : WeaponId.Carbine; a.TeamMatch = Sim.IsTeams; a.LocalPlayerId = Teams.PlayerId; a.LocalTeam = Teams.Player;
+            var p = Sim.Player; Gun.SetWeapon(p.Weapon.Def.Id); Gun.SetShield(p.Shield); Input.Yaw = p.Yaw; _eye0 = _eye1 = Map.P(p.Eye); var a = S.Audio; a.BreakOf = i => Breakable.Get(Sim.Level.Props[i].Id)?.Of ?? SurfaceKind.Dirt; a.EnemyWeapon = id => id >= 0 && id < Sim.Enemies.Count ? Sim.Enemies[id].Gun : WeaponId.Carbine; a.TeamMatch = Sim.IsTeams; a.OpenSky = Weather.Exposed; a.LocalPlayerId = Teams.PlayerId; a.LocalTeam = Teams.Player;
             Actors.Sync(); Stage.ShowPickups(Sim.PickupsTaken); foreach (var e in Sim.Drain()) { Map.Turn(e); On(e); } Feed.Begin();
         }
 
-        private void OnDestroy() { if (Current == this) Current = null; if (Gun != null) Destroy(Gun.gameObject); ScreenBlind.Clear(); if (S?.Ui != null) S.Ui.Root.style.opacity = 1; }
+        private void OnDestroy() { if (Current == this) Current = null; if (Gun != null) Destroy(Gun.gameObject); ScreenBlind.Clear(); LensWater.Clear(); if (S?.Ui != null) S.Ui.Root.style.opacity = 1; }
 
         private void Later(float seconds, Action run) => _later.Add((_clock + seconds, run));
 
@@ -119,8 +119,9 @@ namespace Deadlock.Game
             _fixtures.Tick(dt, _clock); Actors.Tick(dt, k, at); _loose.Tick(dt, k); Stage.ShowPickups(Sim.PickupsTaken);
             Gun.Show(!Free.HasValue && !down); if (!down && !Free.HasValue) Gun.Tick(dt, p, Input.Yaw, Input.Pitch, aim, _guard0 + (p.Guard - _guard0) * k, reduce);
 
-            _hurt = Mathf.Max(0, _hurt - dt * 1.7f); float ratio = down ? 1 : p.Health / p.Loadout.Stats.MaxHealth; S.Graphics.Grade(Mathf.Min(1, _hurt + (ratio < 0.3f ? 0.35f : 0)), Mathf.Max(0, 1 - ratio / 0.3f), _daze.Haze, _daze.Blur); S.Audio.SetCondition(ratio, _daze.Muffle); S.Audio.SetWeather(S.Weather.Rain, Sim.Climate.Sound(p.Pos, p.Pos));
+            _hurt = Mathf.Max(0, _hurt - dt * 1.7f); float ratio = down ? 1 : p.Health / p.Loadout.Stats.MaxHealth; S.Graphics.Grade(Mathf.Min(1, _hurt + (ratio < 0.3f ? 0.35f : 0)), Mathf.Max(0, 1 - ratio / 0.3f), _daze.Haze, _daze.Blur); S.Audio.SetCondition(ratio, _daze.Muffle); S.Audio.SetWeather(S.Weather.Rain, Sim.Climate.Sound(p.Pos, p.Pos), Weather.Wet, S.Weather.Snow);
             _flashT += dt; float blind = _flash > 0 ? GrenadesRules.Blindness(_flashT, _flash) : 0; if (_flash > 0 && _flashT > GrenadesRules.BlindSeconds(_flash)) _flash = 0; ScreenBlind.Set(blind, reduce); S.Ui.Root.style.opacity = 1 - blind * 0.92f;
+            LensWater.Step(dt, S.Weather.Rain, S.Weather.Snow, Weather.Exposed(at), cam.transform.forward.y);
             using (InFeed.Auto()) Feed.Tick(dt, cam);
         }
 

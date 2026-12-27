@@ -231,6 +231,7 @@ namespace Deadlock.Audio
                     break;
                 case Land l:
                     Emit(_land[(int)_groundSurface], Cat.Step, Play.Flat(Mathf.Min(1f, l.Speed / 9f), Vary(0.05f), 0.15f));
+                    Splash(Ear + Vector3.down * 1.6f, Mathf.Min(1f, l.Speed / 9f), true);
                     break;
 
                 case DoorMove d: Door(d); break;
@@ -453,10 +454,12 @@ namespace Deadlock.Audio
             {
                 _groundSurface = s.Surface;
                 Emit(set, Cat.Step, Play.Flat(0.75f, Vary(0.06f), 0.12f));
+                Splash(V(s.P), s.Loud, true);
                 if (s.Loud >= 0.8f && Random.value < 0.4f) Emit(_gear, Cat.Step, Play.Flat(0.6f, Vary(0.08f)));
                 return;
             }
             Emit(set, Cat.Step, Play.World(V(s.P), _hush, Vary(0.07f), 3f * _hush, 24f * _hush, 0.3f));
+            Splash(V(s.P), s.Loud, false);
         }
 
         private void Burst(GrenadeBurst b)

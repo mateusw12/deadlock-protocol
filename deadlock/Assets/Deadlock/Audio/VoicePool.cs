@@ -4,7 +4,7 @@ using UnityEngine.Audio;
 namespace Deadlock.Audio
 {
     /// <summary>Famílias com limite próprio de vozes simultâneas.</summary>
-    internal enum Cat { Gun, Tail, Mech, Step, Impact, Casing, World, Grenade, Blast, Ui, Ear, Distant }
+    internal enum Cat { Gun, Tail, Mech, Step, Impact, Casing, World, Grenade, Blast, Ui, Ear, Distant, Splash, Drip }
 
     /// <summary>Como tocar: volume, tom, lugar e alcance.</summary>
     internal struct Play
@@ -55,8 +55,8 @@ namespace Deadlock.Audio
     internal sealed class VoicePool
     {
         // Ordem de Cat: limite de vozes e prioridade (maior vence).
-        private static readonly int[] Limit = { 10, 6, 4, 6, 6, 3, 6, 4, 4, 4, 2, 2 };
-        private static readonly int[] Priority = { 8, 3, 6, 4, 5, 1, 5, 6, 10, 9, 11, 0 };
+        private static readonly int[] Limit = { 10, 6, 4, 6, 6, 3, 6, 4, 4, 4, 2, 2, 3, 3 };
+        private static readonly int[] Priority = { 8, 3, 6, 4, 5, 1, 5, 6, 10, 9, 11, 0, 2, 0 };
 
         public readonly Voice[] Voices;
 
@@ -77,7 +77,8 @@ namespace Deadlock.Audio
                 if (low == null || Priority[(int)v.Cat] < Priority[(int)low.Cat] || (v.Cat == low.Cat && v.Started < low.Started)) low = v;
             }
             if (count >= Limit[(int)cat]) return same;
-            if (free != null) return free;
+            // Tempo (respingo e pingo) só usa voz livre: nunca corta tiro nem passo.
+            if (free != null || cat == Cat.Splash || cat == Cat.Drip) return free;
             return low != null && Priority[(int)low.Cat] <= Priority[(int)cat] ? low : null;
         }
 

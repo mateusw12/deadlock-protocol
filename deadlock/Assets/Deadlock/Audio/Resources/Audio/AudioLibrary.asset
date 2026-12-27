@@ -28,6 +28,9 @@ MonoBehaviour:
   - Id: Ambience/bed_warehouse
     Clips:
     - {fileID: 8300000, guid: c5ad8b67cb6911a4d939ee03b6854687, type: 3}
+  - Id: Ambience/bed_wind_snow
+    Clips:
+    - {fileID: 8300000, guid: 6845bc0c3e5f4dafa6cec26c057be3fe, type: 3}
   - Id: Ambience/dist_city
     Clips:
     - {fileID: 8300000, guid: 4109e1ca2c03fad429bc2003f73d48e9, type: 3}
@@ -59,6 +62,18 @@ MonoBehaviour:
     - {fileID: 8300000, guid: d5d22415dafd597409f39e0f17f5fa39, type: 3}
     - {fileID: 8300000, guid: f663c74ec2edec5479e4b75fabd63ac2, type: 3}
     - {fileID: 8300000, guid: 4c2ba75722473ba4f86c781112fad61d, type: 3}
+  - Id: Ambience/drip
+    Clips:
+    - {fileID: 8300000, guid: 5544149681c2412ebc02d283b67351f4, type: 3}
+    - {fileID: 8300000, guid: 41158cca023b4785aa9a9ae8e171be9e, type: 3}
+    - {fileID: 8300000, guid: de1d115a62904bb18a8b8efa6df0cbc8, type: 3}
+    - {fileID: 8300000, guid: 3e8f309fd9644750af9b80e63c44026f, type: 3}
+    - {fileID: 8300000, guid: 42bc1432dbcd405c94837ae18488d2a6, type: 3}
+    - {fileID: 8300000, guid: 6e009be2be0d4aefb6d1f4b3f6868c19, type: 3}
+    - {fileID: 8300000, guid: a60fd13259b34912a420337eebbd5b83, type: 3}
+    - {fileID: 8300000, guid: b6c22ca4190a48a0b8163856616c440a, type: 3}
+    - {fileID: 8300000, guid: fff81f07b8c34479b657e80c2648a4d3, type: 3}
+    - {fileID: 8300000, guid: dd09babddf964f0ba9d33f93efd7de00, type: 3}
   - Id: Ambience/rain_heavy_outdoor
     Clips:
     - {fileID: 8300000, guid: 4cb532e04374ad646acd2ecf2910aadd, type: 3}
@@ -151,6 +166,25 @@ MonoBehaviour:
     - {fileID: 8300000, guid: e9bd88563f7763e4da1adb036a228aae, type: 3}
     - {fileID: 8300000, guid: 54ff104d2c39a054f853f6d69877073f, type: 3}
     - {fileID: 8300000, guid: f32d460f28e625e449c026aeb5535653, type: 3}
+  - Id: Footsteps/splash_run
+    Clips:
+    - {fileID: 8300000, guid: 2f5bbddb390643a2afafe691fbf5a040, type: 3}
+    - {fileID: 8300000, guid: 3102c9cb4d9e4fd5858a113673dc43bb, type: 3}
+    - {fileID: 8300000, guid: 6e0a40c1b01648a99d3abcb6aa0fb3ea, type: 3}
+    - {fileID: 8300000, guid: ba09ec5175574725a9dc29ab63fc0cc4, type: 3}
+    - {fileID: 8300000, guid: 640b67d1c67f467f827c69a13285cc86, type: 3}
+    - {fileID: 8300000, guid: d1b7775a2211463cbe97559c7e716681, type: 3}
+    - {fileID: 8300000, guid: 7701ba0872324967b88f99c76ab155fa, type: 3}
+  - Id: Footsteps/splash_walk
+    Clips:
+    - {fileID: 8300000, guid: 53d39d5ba0514d4b9a567c921c72ae80, type: 3}
+    - {fileID: 8300000, guid: 0e1a14172d624b2cbfd024114bce4621, type: 3}
+    - {fileID: 8300000, guid: f73a687a879d4619b994d5aa361dfc19, type: 3}
+    - {fileID: 8300000, guid: 2d54e4b7a31248aeaa18902103b26014, type: 3}
+    - {fileID: 8300000, guid: 80addffdd4ea4a50b00994b3316033df, type: 3}
+    - {fileID: 8300000, guid: fada2a2cd6324eacb78b97929ddbaca5, type: 3}
+    - {fileID: 8300000, guid: cf79c6f5f3fa4e0a8e2a3caf70b561e5, type: 3}
+    - {fileID: 8300000, guid: 5c6b72fd188841c9a96a9615575da471, type: 3}
   - Id: Footsteps/step_concrete_crouch
     Clips:
     - {fileID: 8300000, guid: 9de7bcf75fada224d81bcb2d20ccdcb9, type: 3}

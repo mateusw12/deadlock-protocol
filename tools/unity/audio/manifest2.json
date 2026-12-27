@@ -1,4 +1,22 @@
 {
+"Ambience/bed_wind_snow": {
+"loop": true,
+"lufs": -37,
+"n": 1,
+"note": "vento baixo na neve",
+"src": [
+"red/R22-15"
+]
+},
+"Ambience/drip": {
+"loop": false,
+"lufs": -34,
+"n": 10,
+"note": "pingo solto em poça e beirada",
+"src": [
+"red/R01-18"
+]
+},
 "Ambience/rain_heavy_outdoor": {
 "loop": true,
 "lufs": -26,
@@ -124,6 +142,25 @@
 "src": [
 "red/R10-09",
 "red/R10-21"
+]
+},
+"Footsteps/splash_run": {
+"loop": false,
+"lufs": -29,
+"n": 7,
+"note": "respingo correndo",
+"src": [
+"red/R10-46",
+"red/R23-09"
+]
+},
+"Footsteps/splash_walk": {
+"loop": false,
+"lufs": -33,
+"n": 8,
+"note": "respingo por cima do passo",
+"src": [
+"red/R10-31"
 ]
 },
 "Footsteps/step_concrete_crouch": {

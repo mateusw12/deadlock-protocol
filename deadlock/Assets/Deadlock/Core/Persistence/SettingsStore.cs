@@ -27,7 +27,7 @@ namespace Deadlock.Core
             if (Names.TryParse(d.Text("quality"), out QualityTier quality)) s.Quality = quality;
             if (Names.TryParse(d.Text("mode"), out PerfMode mode)) s.Mode = mode;
             if (Names.TryParse(d.Text("detail"), out DetailLevel detail)) s.Detail = detail;
-            s.Shadows = B("shadows", s.Shadows); s.Reflections = B("reflections", s.Reflections);
+            s.Shadows = B("shadows", s.Shadows); s.Reflections = B("reflections", s.Reflections); s.LensDrops = B("lensDrops", s.LensDrops);
             if (Names.TryParse(d.Text("language"), out Language language)) s.Language = language;
             s.FpsLimit = I("fpsLimit", s.FpsLimit); s.VSync = B("vSync", s.VSync);
             s.Resolution = F("resolution", s.Resolution); s.AutoResolution = B("autoResolution", s.AutoResolution);
@@ -65,7 +65,7 @@ namespace Deadlock.Core
         {
             ["version"] = SettingsVersion, ["quality"] = Names.Of(s.Quality), ["mode"] = Names.Of(s.Mode), ["fpsLimit"] = s.FpsLimit, ["vSync"] = s.VSync,
             ["resolution"] = s.Resolution, ["autoResolution"] = s.AutoResolution, ["width"] = s.Width, ["height"] = s.Height, ["fullscreen"] = s.Fullscreen,
-            ["detail"] = Names.Of(s.Detail), ["shadows"] = s.Shadows, ["reflections"] = s.Reflections,
+            ["detail"] = Names.Of(s.Detail), ["shadows"] = s.Shadows, ["reflections"] = s.Reflections, ["lensDrops"] = s.LensDrops,
             ["reduceEffects"] = s.ReduceEffects, ["blood"] = s.Blood, ["fov"] = s.Fov, ["sensitivity"] = s.Sensitivity, ["invertY"] = s.InvertY,
             ["volMaster"] = s.VolMaster, ["volSfx"] = s.VolSfx, ["volAmbience"] = s.VolAmbience, ["volUi"] = s.VolUi, ["volMusic"] = s.VolMusic,
             ["subtitles"] = s.Subtitles, ["minimap"] = s.Minimap, ["showFps"] = s.ShowFps, ["language"] = Names.Of(s.Language), ["bindings"] = s.Bindings,

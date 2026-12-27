@@ -37,8 +37,8 @@ namespace Deadlock.Audio
         private Transform _ear;
         private GameSettings _settings = new GameSettings();
         private AudioReverbZone _room;
-        private AudioSource _bed, _rain, _spin, _gate, _music;
-        private AudioLowPassFilter _bedFilter, _rainFilter;
+        private AudioSource _bed, _spin, _gate, _music;
+        private AudioLowPassFilter _bedFilter;
         private SoundSet _distant, _thunder;
         private float _reverb = 1f, _indoor, _health = 1f, _muffle, _deaf, _cut = 22000f;
         private float _nextProbe, _nextDistant;
@@ -73,12 +73,12 @@ namespace Deadlock.Audio
             }
             _pool = new VoicePool(transform, PoolSize);
             _bed = Loop("Bed", out _bedFilter);
-            _rain = Loop("Rain", out _rainFilter);
+            CreateWeather();
             _spin = Loop("Spin", out _);
             _gate = Loop("Gate", out _);
             _music = Loop("Music", out _);
             _music.ignoreListenerPause = true;
-            _music.bypassReverbZones = _bed.bypassReverbZones = _rain.bypassReverbZones = true;
+            _music.bypassReverbZones = _bed.bypassReverbZones = true;
             var room = new GameObject("Room");
             room.transform.SetParent(transform, false);
             _room = room.AddComponent<AudioReverbZone>();
@@ -121,20 +121,10 @@ namespace Deadlock.Audio
             _distant = _lib.Get("Ambience/dist_" + kind);
             _thunder = _lib.Get("Ambience/thunder");
             StartLoop(_bed, _lib.Get("Ambience/bed_" + kind), AmbienceGroup);
-            _heavyOut = _lib.Get("Ambience/rain_heavy_outdoor"); _heavyIn = _lib.Get("Ambience/rain_heavy_roof");
-            _lightOut = _lib.Get("Ambience/rain_light_outdoor"); _lightIn = _lib.Get("Ambience/rain_light_roof");
-            _rainNow = null; _rainAmount = 0f; _hush = 1f;
-            _rain.outputAudioMixerGroup = AmbienceGroup;
+            StartWeather();
             _nextDistant = Time.time + 6f;
             SetRoom();
         }
-
-        private SoundSet _heavyOut, _heavyIn, _lightOut, _lightIn;
-        private float _rainAmount, _hush = 1f;
-
-        /// <param name="rain">0 a 1, já com a transição.</param>
-        /// <param name="hush">Fração do alcance dos sons dos outros (Climate.Sound).</param>
-        public void SetWeather(float rain, float hush) { _rainAmount = rain; _hush = hush; }
 
         /// <summary>Raio visto agora; o som chega depois de `delay` segundos. `power` de 0 a 1.</summary>
         public void Thunder(float delay, float power) =>
@@ -155,7 +145,7 @@ namespace Deadlock.Audio
             if (_pool == null) return;
             _pool.StopAll();
             _bed.Stop();
-            _rain.Stop();
+            StopWeather();
             _spin.Stop();
             _gate.Stop();
             Array.Clear(_pending, 0, _pending.Length);
@@ -165,8 +155,7 @@ namespace Deadlock.Audio
             _groundSurface = SurfaceKind.Concrete;
             _weapon = WeaponId.None;
             _woodCount = 0;
-            _distant = _thunder = _heavyOut = _heavyIn = _lightOut = _lightIn = null;
-            _rainAmount = 0f;
+            _distant = _thunder = null;
             AudioListener.pause = false;
         }
 
@@ -192,7 +181,7 @@ namespace Deadlock.Audio
         private float Bus(Cat cat)
         {
             var s = _settings;
-            float v = cat == Cat.Ui ? s.VolUi : cat == Cat.Distant ? s.VolAmbience * BedGain : s.VolSfx;
+            float v = cat == Cat.Ui ? s.VolUi : cat == Cat.Distant || cat == Cat.Drip ? s.VolAmbience * BedGain : s.VolSfx;
             return s.VolMaster * v;
         }
 
@@ -207,7 +196,7 @@ namespace Deadlock.Audio
             if (clip == null) return null;
             var v = _pool.Take(cat);
             if (v == null) return null;
-            var group = cat == Cat.Ui ? UiGroup : cat == Cat.Distant ? AmbienceGroup : SfxGroup;
+            var group = cat == Cat.Ui ? UiGroup : cat == Cat.Distant || cat == Cat.Drip ? AmbienceGroup : SfxGroup;
             _pool.Start(v, clip, cat, p, group, Bus(cat));
             if (v.Positional && Blocked(p.At)) v.Occlusion = v.Target = 1f;
             Mix(v);
@@ -289,6 +278,7 @@ namespace Deadlock.Audio
             Probe(now);
             Loops(dt);
             Scatter(now);
+            Drips(now);
         }
 
         private static readonly Vector3[] ProbeDirs =
@@ -334,18 +324,7 @@ namespace Deadlock.Audio
         private void Loops(float dt)
         {
             float amb = _settings.VolMaster * _settings.VolAmbience * BedGain * Deafness(Cat.Distant);
-            _bed.volume = Mathf.MoveTowards(_bed.volume, amb, dt);
-            Filter(_bedFilter, _cut);
-            if (_rainAmount > 0.02f || _rain.isPlaying)
-            {
-                bool heavy = _rainAmount > 0.6f;
-                var want = _indoor > 0.6f ? heavy ? _heavyIn : _lightIn : heavy ? _heavyOut : _lightOut;
-                bool swap = want != null && want.Count > 0 && want.Id != _rainNow;
-                _rain.volume = Mathf.MoveTowards(_rain.volume, swap ? 0f : amb * Mathf.Clamp01(_rainAmount * (heavy ? 1f : 2.5f)), dt);
-                if (_rainAmount <= 0.02f && _rain.volume <= 0.001f) { _rain.Stop(); _rainNow = null; swap = false; }
-                if (swap && _rain.volume <= 0.001f) { _rainNow = want.Id; _rain.clip = want.Next(); _rain.Play(); }
-                Filter(_rainFilter, _cut);
-            }
+            Weather(amb, dt);
             if (_spin.isPlaying)
             {
                 _spin.volume = _settings.VolMaster * _settings.VolSfx * Deafness(Cat.Gun);
@@ -353,8 +332,6 @@ namespace Deadlock.Audio
             }
             if (_gate.isPlaying) _gate.volume = _settings.VolMaster * _settings.VolSfx * Deafness(Cat.World);
         }
-
-        private string _rainNow;
 
         private static void Filter(AudioLowPassFilter f, float hz)
         {

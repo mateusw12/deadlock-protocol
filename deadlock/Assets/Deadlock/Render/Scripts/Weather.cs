@@ -31,7 +31,7 @@ namespace Deadlock.Render
         public static Vector3 Breeze { get; private set; }
         public WeatherKind Kind { get; private set; }
         /// <summary>0 a 1, já com a transição: volume da chuva e do vento no som.</summary>
-        public float Rain => now.Rain; public float Wind => now.Wind;
+        public float Rain => now.Rain; public float Wind => now.Wind; public float Snow => now.Snow;
         /// <summary>Raio: ponto no céu e atraso do trovão em segundos. Vem mesmo com ReduceEffects, que só apaga o clarão.</summary>
         public event Action<Vector3, float> Thunder;
 
@@ -100,7 +100,7 @@ namespace Deadlock.Render
         /// <summary>Começo de fase. `seed` decide os raios e a direção do vento.</summary>
         public void Begin(in Air stage, WeatherKind kind, int seed)
         {
-            air = stage; dice = new System.Random(seed); float a = (float)dice.NextDouble() * Mathf.PI * 2; heading = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            LensWater.Clear(); air = stage; dice = new System.Random(seed); float a = (float)dice.NextDouble() * Mathf.PI * 2; heading = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
             sky.SetTexture(TexId, air.Sky); sky.SetFloat(RotationId, air.SkyRotation); RenderSettings.skybox = sky; RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.sun = air.Sun;
             drift = new Vector2((float)dice.NextDouble(), (float)dice.NextDouble()) * 420; Dazzle();
             bolt = 9; nextBolt = 4 + 8 * (float)dice.NextDouble(); Set(kind, 0);
