@@ -116,20 +116,66 @@ namespace Deadlock.Core
         /// <summary>Máquina de venda automática, com vitrine acesa.</summary>
         public static void Vending(LevelBuilder b, double x, double y, double z, string face, int tint)
         {
-            var l = new LocalBuilder(b, x, y, z, face);
-            l.Box(0d, 0.96, 0d, 1.0, 1.9, 0.76, "paintedSteel", tint);
-            l.Solid(0d, 0d, 1.0, 1.92, 0.78);
-            l.Box(-0.12, 1.22, 0.385, 0.68, 1.1, 0.02, "flat", 0xbfd8d8, GLOW);
+            var l = new LocalBuilder(b, x, y, z, face); l.Solid(0d, 0d, 1.0, 1.92, 0.78);
+            // Gabinete vazado: a vitrine tem fundo, e as latas ficam de pé nas prateleiras.
+            l.Box(0d, 0.05, -0.01, 0.94, 0.1, 0.7, "metalFlat", DARK); l.Box(0d, 1.0, -0.14, 1.0, 1.82, 0.48, "paintedSteel", tint);
+            l.Box(-0.475, 1.0, 0.24, 0.05, 1.82, 0.28, "paintedSteel", tint); l.Box(0.36, 1.0, 0.24, 0.28, 1.82, 0.28, "paintedSteel", tint); l.Box(-0.115, 0.355, 0.24, 0.67, 0.53, 0.28, "paintedSteel", tint); l.Box(-0.115, 1.81, 0.24, 0.67, 0.2, 0.28, "paintedSteel", tint);
+            l.Box(-0.115, 1.165, 0.106, 0.67, 1.09, 0.012, "flat", 0xbfd8d8, GLOW); l.Box(-0.115, 1.69, 0.33, 0.6, 0.02, 0.03, "glowWhite", 0xffffff, GLOW);
             var C = new[] { 0xb8482c, 0x2f6b6b, 0xc79a22, 0x5c7a4a, 0x3a4f6a };
-            for (double r = 0d; r < 4d; r++)
+            for (int r = 0; r < 4; r++)
             {
-                l.Box(-0.12, 0.76 + r * 0.27, 0.4, 0.68, 0.025, 0.03, "metalFlat", DARK);
-                for (double i = 0d; i < 5d; i++) l.Box(-0.38 + i * 0.13, 0.87 + r * 0.27, 0.402, 0.08, 0.17, 0.03, "flat", C[(int)((i + r * 2d) % 5d)], GLOW);
+                double at = 0.64 + r * 0.262; bool tall = r < 2; l.Box(-0.115, at, 0.23, 0.66, 0.014, 0.22, "metalFlat", STEEL); l.Box(-0.115, at + 0.006, 0.344, 0.66, 0.035, 0.008, "flat", WHITE, SMALL);
+                for (int i = 0; i < 6; i++)
+                {
+                    // Uma ou outra fileira já vendida.
+                    if ((i * 2 + r * 3) % 11 == 7) continue; double w = -0.385 + i * 0.108, h = tall ? 0.15 : 0.12; int c = C[(i / 2 + r * 2) % 5];
+                    l.Cyl(w, at + 0.007 + h / 2, 0.29, 0.066, h, "h", tall ? "flat" : "metalFlat", c, GLOW); if (tall) l.Cyl(w, at + 0.007 + h + 0.025, 0.29, 0.028, 0.05, "h", "flat", WHITE, GLOW); else l.Cyl(w, at + 0.007 + h, 0.29, 0.058, 0.006, "h", "metalFlat", 0xc4caca, GLOW);
+                    l.Box(w, at + 0.006, 0.349, 0.04, 0.02, 0.004, "flat", i % 2 == 0 ? 0xb8321f : DARK, SMALL);
+                }
             }
-            l.Box(0.36, 1.3, 0.39, 0.18, 0.36, 0.02, "flat", DARK);
-            l.Box(0.36, 1.4, 0.402, 0.12, 0.08, 0.01, "glowCyan", 0xffffff, GLOW);
-            l.Box(-0.12, 0.4, 0.385, 0.6, 0.2, 0.02, "flat", 0x101416);
-            l.Box(0d, 1.82, 0.39, 0.92, 0.12, 0.02, "flat", WHITE);
+            foreach (double w in new[] { -0.44, 0.21 }) l.Box(w, 1.165, 0.385, 0.03, 1.12, 0.016, "metalFlat", DARK); foreach (double h in new[] { 0.61, 1.72 }) l.Box(-0.115, h, 0.385, 0.68, 0.03, 0.016, "metalFlat", DARK);
+            l.Box(-0.115, 1.165, 0.375, 0.64, 1.09, 0.006, "glass", 0xffffff, GLOW);
+            // Painel: visor, teclado, nota, moeda e troco.
+            l.Box(0.36, 1.26, 0.385, 0.2, 0.62, 0.014, "metalFlat", DARK); l.Box(0.36, 1.5, 0.394, 0.14, 0.055, 0.006, "glowCyan", 0xffffff, GLOW);
+            for (int k = 0; k < 12; k++) l.Box(0.36 + (k % 3 - 1) * 0.042, 1.41 - k / 3 * 0.036, 0.395, 0.03, 0.025, 0.01, "flat", k == 9 ? 0xb8321f : k == 11 ? 0x4a7a4a : STEEL, SMALL);
+            l.Box(0.36, 1.2, 0.395, 0.1, 0.05, 0.012, "metalFlat", STEEL, SMALL); l.Box(0.36, 1.2, 0.402, 0.07, 0.008, 0.004, "flat", 0x080a0b, SMALL); l.Box(0.36, 1.11, 0.395, 0.05, 0.05, 0.012, "metalFlat", 0xb0a070, SMALL); l.Box(0.36, 1.11, 0.402, 0.006, 0.03, 0.004, "flat", 0x080a0b, SMALL);
+            l.Box(0.36, 0.78, 0.383, 0.12, 0.1, 0.008, "metalFlat", STEEL, SMALL); l.Box(0.36, 0.78, 0.389, 0.09, 0.07, 0.004, "flat", 0x080a0b, SMALL); l.Cyl(0.46, 1.02, 0.388, 0.03, 0.012, "d", "metalFlat", 0xb0a070, SMALL);
+            // Boca de retirada com tampa, faixa da marca, grade de ar e dobradiças.
+            l.Box(-0.115, 0.36, 0.383, 0.6, 0.24, 0.008, "metalFlat", DARK); l.Box(-0.115, 0.38, 0.39, 0.52, 0.16, 0.01, "rubber", 0x181c1e, new SolidOpts { CastShadow = false }); l.Box(-0.115, 0.465, 0.395, 0.52, 0.02, 0.014, "metalFlat", STEEL, SMALL);
+            l.Box(-0.115, 1.815, 0.385, 0.64, 0.13, 0.012, "flat", WHITE); l.Box(-0.115, 1.79, 0.392, 0.64, 0.03, 0.004, "flat", tint, SMALL); l.Box(-0.3, 1.835, 0.392, 0.18, 0.04, 0.004, "flat", DARK, SMALL);
+            for (int k = 0; k < 4; k++) l.Box(-0.115, 0.13 + k * 0.025, 0.383, 0.5, 0.01, 0.006, "flat", 0x080a0b, SMALL); foreach (double h in new[] { 0.3, 1.0, 1.7 }) l.Cyl(-0.505, h, 0.36, 0.022, 0.09, "h", "metalFlat", DARK, SMALL);
+        }
+
+        /// <summary>Copiadora: gavetas de papel, painel, tampa com alimentador e bandeja de saída.</summary>
+        public static void Copier(LevelBuilder b, double x, double y, double z, string face)
+        {
+            const int cream = 0xc4c6c2, dim = 0xa4a8a4; var l = new LocalBuilder(b, x, y, z, face); l.Solid(0, 0, 0.78, 1.1, 0.66);
+            foreach (int k in new[] { -1, 1 }) foreach (int d in new[] { -1, 1 }) l.Cyl(k * 0.3, 0.03, d * 0.24, 0.06, 0.04, "w", "rubber", 0x181c1e, SMALL);
+            l.Box(0, 0.34, 0, 0.74, 0.56, 0.6, "flat", cream); l.Box(0.27, 0.71, 0, 0.2, 0.18, 0.6, "flat", cream); l.Box(-0.1, 0.71, -0.2, 0.54, 0.18, 0.2, "flat", dim); l.Box(0, 0.86, 0, 0.78, 0.12, 0.64, "flat", 0x4a5256);
+            for (int i = 0; i < 3; i++) { double h = 0.15 + i * 0.18; l.Box(0, h, 0.305, 0.7, 0.165, 0.02, "flat", i == 2 ? dim : cream); l.Box(0, h + 0.045, 0.318, 0.2, 0.025, 0.012, "flat", DARK, SMALL); l.Box(0.29, h + 0.04, 0.317, 0.05, 0.03, 0.004, "flat", WHITE, SMALL); }
+            // Folhas saindo na bandeja e no alimentador.
+            l.Box(-0.1, 0.632, 0.08, 0.46, 0.014, 0.36, "flat", DARK, SMALL); l.Box(-0.1, 0.65, 0.08, 0.297, 0.02, 0.21, "flat", 0xe6e2d4, SMALL);
+            l.Box(-0.06, 0.95, -0.03, 0.62, 0.05, 0.54, "flat", cream); l.Box(-0.22, 1.02, -0.05, 0.24, 0.1, 0.42, "flat", dim); l.Box(0.09, 1.0, -0.05, 0.36, 0.016, 0.34, "flat", DARK, new SolidOpts { CastShadow = false }); l.Box(0.06, 1.02, -0.05, 0.297, 0.02, 0.21, "flat", 0xe6e2d4, SMALL);
+            l.Box(0.05, 0.925, 0.3, 0.6, 0.02, 0.12, "flat", 0x31383c); l.Box(-0.06, 0.938, 0.3, 0.16, 0.006, 0.08, "glowCyan", 0xffffff, GLOW); for (int k = 0; k < 9; k++) l.Box(0.1 + k % 3 * 0.03, 0.94, 0.27 + k / 3 * 0.03, 0.02, 0.008, 0.02, "flat", WHITE, SMALL); l.Cyl(0.27, 0.94, 0.3, 0.035, 0.01, "h", "flat", 0x4a8a4a, SMALL);
+        }
+
+        /// <summary>Bebedouro de garrafão, com copos e torneiras.</summary>
+        public static void Cooler(LevelBuilder b, double x, double y, double z, string face)
+        {
+            const int white = 0xd4d6d2; var l = new LocalBuilder(b, x, y, z, face); l.Solid(0, 0, 0.34, 1.4, 0.34);
+            l.Box(0, 0.02, 0, 0.3, 0.04, 0.3, "flat", DARK); l.Box(0, 0.34, 0, 0.32, 0.6, 0.32, "flat", white); l.Box(0, 0.77, -0.06, 0.32, 0.26, 0.2, "flat", white); foreach (int k in new[] { -1, 1 }) l.Box(k * 0.15, 0.77, 0.1, 0.02, 0.26, 0.12, "flat", white); l.Box(0, 0.94, 0, 0.32, 0.08, 0.32, "flat", white);
+            l.Box(0, 0.655, 0.1, 0.26, 0.02, 0.12, "metalFlat", DARK, SMALL); foreach (int k in new[] { -1, 1 }) { l.Cyl(k * 0.06, 0.84, 0.07, 0.03, 0.06, "h", "flat", white, SMALL); l.Box(k * 0.06, 0.875, 0.09, 0.03, 0.02, 0.05, "flat", k < 0 ? 0x2f5f9a : 0xb8321f, SMALL); }
+            l.Box(0, 0.36, 0.163, 0.26, 0.5, 0.008, "flat", 0xc0c4c0, SMALL); l.Box(0.1, 0.4, 0.17, 0.015, 0.1, 0.012, "flat", DARK, SMALL);
+            l.Cyl(0, 1.0, 0, 0.12, 0.06, "h", "flat", 0x3a6a8a); l.Cyl(0, 1.05, 0, 0.22, 0.05, "h", "windowDark", 0x7fb0c8); l.Cyl(0, 1.23, 0, 0.27, 0.32, "h", "windowDark", 0x7fb0c8); foreach (double h in new[] { 1.13, 1.23, 1.33 }) l.Cyl(0, h, 0, 0.278, 0.014, "h", "windowDark", 0x9cc8dc); l.Cyl(0, 1.4, 0, 0.25, 0.02, "h", "flat", 0x6a9ab4);
+            l.Cyl(0.19, 0.72, 0, 0.075, 0.34, "h", "flat", 0xe6e2d4); l.Cyl(0.19, 0.53, 0, 0.082, 0.04, "h", "metalFlat", STEEL);
+        }
+
+        /// <summary>Capacho ou tapete de escritório: debrum, campo e faixa.</summary>
+        public static void Mat(LevelBuilder b, double x0, double z0, double x1, double z1, double y, string mat, int tint)
+        {
+            int Mix(double k) => ((int)((tint >> 16) * k) << 16) | ((int)((tint >> 8 & 255) * k) << 8) | (int)((tint & 255) * k);
+            void F(double e, double at, int c) => b.Deco(V((x0 + x1) / 2, at, (z0 + z1) / 2), V(x1 - x0 - e * 2, 0.012, z1 - z0 - e * 2), mat, new SolidOpts { Tint = c, CastShadow = false });
+            F(0, y + 0.006, Mix(0.55)); F(0.05, y + 0.009, tint); F(0.16, y + 0.012, Mix(0.72)); F(0.2, y + 0.015, Mix(0.92));
         }
 
         /// <summary>Bilheteria automática.</summary>
