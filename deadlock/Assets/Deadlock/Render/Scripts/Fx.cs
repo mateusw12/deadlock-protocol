@@ -27,7 +27,8 @@ namespace Deadlock.Render
         private struct Glow { public Vector3 P; public float T, Life, Size, Gain; public Color Tint; }
 
         private GraphicsLibrary lib; private Camera view; private Vector3 eye, look = Vector3.forward; private float cosHalf = 0.5f;
-        private ParticleSystem puff, smoke, jet, boom;
+        private ParticleSystem puff, smoke, jet, boom, hearth;
+        private Vector3[] vents = new Vector3[0]; private float[] ventNext = new float[0];
         private Batch sparkB, haloB, sideB, frontB, chipB, metalB, shardB, markB, bloodB;
         private readonly SparkPool sparks = new SparkPool();
         private readonly SolidPool chips = new SolidPool(320, 0.32f), shells = new SolidPool(64, 0.42f), shards = new SolidPool(220, 0.2f);
@@ -62,7 +63,7 @@ namespace Deadlock.Render
             markB = new Batch(cube, lib.Mark, "_Cell", "_Look", "_Dye", "_Edge"); bloodB = new Batch(cube, lib.Blood, "_Cell", "_Look", "_Dye", "_Edge");
             // Poeira que freia logo; fumaça que sobe e demora; jato parado no furo; bola de fogo.
             puff = System("Poeira", lib.Puff, 8, 8, 320, 3.2f, 0.02f, 0.45f); smoke = System("Fumaça", lib.Puff, 8, 8, 260, 1.3f, -0.035f, 0.5f);
-            jet = System("Jato", lib.Jet, 8, 4, 64, 0, 0, 0.7f); boom = System("Fogo", lib.Boom, 8, 8, 64, 3.5f, -0.05f, 0.5f);
+            hearth = System("Chaminés", lib.Puff, 8, 8, 220, 0.25f, -0.006f, 0.22f); jet = System("Jato", lib.Jet, 8, 4, 64, 0, 0, 0.7f); boom = System("Fogo", lib.Boom, 8, 8, 64, 3.5f, -0.05f, 0.5f);
             lamps = new Light[4];
             for (int i = 0; i < lamps.Length; i++)
             {
@@ -102,9 +103,21 @@ namespace Deadlock.Render
         /// <summary>Apaga tudo: fase nova ou rodada nova.</summary>
         public void Clear()
         {
-            sparks.Clear(); chips.Clear(); shells.Clear(); shards.Clear(); marks.Clear(); puff.Clear(); smoke.Clear(); jet.Clear(); boom.Clear();
+            sparks.Clear(); chips.Clear(); shells.Clear(); shards.Clear(); marks.Clear(); puff.Clear(); smoke.Clear(); jet.Clear(); boom.Clear(); hearth.Clear();
             for (int i = 0; i < flames.Length; i++) flames[i].T = 0; for (int i = 0; i < shots.Length; i++) shots[i].D = 0; for (int i = 0; i < trails.Length; i++) trails[i].T = 0; for (int i = 0; i < plumes.Length; i++) plumes[i].T = 0; for (int i = 0; i < glows.Length; i++) glows[i].T = 0;
             foreach (var l in lamps) l.enabled = false; burnN = burnI = 0; trauma = 0; Shake = Vector3.zero; FxLights.Clear(); Volumetrics.Clear(); ScreenBlind.Clear(); Shader.SetGlobalInteger(BurnCountId, 0);
+        }
+
+        /// <summary>Chaminés acesas da fase, de cima para fora; valem até a próxima chamada.</summary>
+        public void Hearths(Vector3[] tops) { vents = tops; ventNext = new float[tops.Length]; for (int i = 0; i < tops.Length; i++) ventNext[i] = R(0, 1.2f); }
+
+        private void Hearth(float dt)
+        {
+            for (int i = 0; i < vents.Length; i++)
+            {
+                if ((ventNext[i] -= dt) > 0) continue; ventNext[i] = R(0.8f, 1.2f) / Mathf.Max(0.4f, k); if ((vents[i] - eye).sqrMagnitude > 120 * 120) continue;
+                Puff(hearth, vents[i] + Ball(0.08f), Weather.Breeze + new Vector3(R(-0.1f, 0.1f), R(0.8f, 1.1f), R(-0.1f, 0.1f)), R(6, 9), R(2, 3.1f), new Color(0.74f, 0.75f, 0.78f), R(0.16f, 0.26f));
+            }
         }
 
         /// <summary>Desenha um pouco de cada coisa, invisível, para a placa preparar os shaders antes da partida. Chame com a fase já montada.</summary>
@@ -451,6 +464,7 @@ namespace Deadlock.Render
                 float left = Mathf.Max(0, r.T / r.Life); sparks.Emit(r.P, r.V * 0.3f, 0.12f, 0.016f * (0.4f + left), 1.6f, 0, 0);
                 for (; r.Acc > 0.03f; r.Acc -= 0.03f) Puff(smoke, r.P - r.V * r.Acc, r.V * 0.06f + Vector3.up * 0.25f, R(0.8f, 1.5f), R(0.35f, 0.7f) * (0.5f + left), new Color(0.3f, 0.29f, 0.28f), 0.5f * left + 0.1f);
             }
+            Hearth(dt);
             for (int i = 0; i < plumes.Length; i++)
             {
                 ref var l = ref plumes[i]; if (l.T <= 0) continue; l.T -= dt; l.Acc += dt; float left = Mathf.Max(0, l.T / l.Life); if (l.Acc < 0.16f / Mathf.Max(0.35f, k)) continue; l.Acc = 0;

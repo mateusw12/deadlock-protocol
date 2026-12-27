@@ -92,7 +92,7 @@ namespace Deadlock.Game
                 if (slot == AttachmentSlot.Muzzle && t.Find("muzzle") is Transform tip) g.Muzzle = tip;
                 if (slot == AttachmentSlot.Sight && t.Find("eye") is Transform eye)
                 {
-                    var c = at.localPosition + eye.localPosition; g.Sight = new Vector3(-c.x, c.y, c.z); g.Reflex = false; Own(false); g.Eye = id == AttachmentId.Scope2 || id == AttachmentId.Scope4 ? 0.055f : 0;
+                    var c = at.localPosition + eye.localPosition; g.Sight = new Vector3(-c.x, c.y, c.z); g.Reflex = true; Own(false); g.Eye = id == AttachmentId.Scope2 || id == AttachmentId.Scope4 ? 0.055f : 0;
                     if (g.Bolt != null && (g.Go.name == nameof(WeaponId.Pistol) || g.Go.name == nameof(WeaponId.Autopistol))) t.SetParent(g.Bolt, true);
                 }
             }

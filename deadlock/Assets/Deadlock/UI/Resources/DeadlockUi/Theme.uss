@@ -308,10 +308,10 @@
 .arsenal-gun.on .arsenal-shape { -unity-background-image-tint-color: rgb(12,14,16); }
 .deadlock .arsenal-name { font-size: 22px; flex-grow: 1; flex-shrink: 1; white-space: normal; }
 .deadlock .arsenal-count { font-size: 20px; color: var(--money); }
-.deadlock .arsenal-card { height: 104px; }
+.deadlock .card.arsenal-card { height: 104px; }
 .deadlock .arsenal-card .card-name { font-size: 24px; }
 .deadlock .card.arsenal-blank { background-color: rgba(0,0,0,0); height: 104px; }
-.arsenal-photo { height: 170px; margin-bottom: 18px; -unity-background-scale-mode: scale-to-fit; }
+.arsenal-photo { height: 116px; margin-bottom: 18px; -unity-background-scale-mode: scale-to-fit; }
 .arsenal-effects { margin: 18px 0; }
 .deadlock .fact-value.gain { color: var(--money); }
 .deadlock .fact-value.loss { color: var(--danger); }

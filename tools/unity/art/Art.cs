@@ -11,6 +11,7 @@ public static class Art
             case "surfaces": return ArtBuilder.Surfaces();
             case "props": return ArtBuilder.Props();
             case "built": return ArtBuilder.Built();
+            case "attachments": return ArtBuilder.Built("attachments/");
             case "weapons": return ArtBuilder.Weapons();
             default: return "passo desconhecido";
         }
