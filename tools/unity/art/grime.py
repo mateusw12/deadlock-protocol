@@ -37,7 +37,15 @@ def rgba(rgb, a):
     out = np.zeros(a.shape + (4,), "uint8"); out[..., :3] = np.clip(rgb, 0, 255); out[..., 3] = np.clip(a * 255, 0, 255); return Image.fromarray(out)
 
 
-put(0, load("Leaking004")); put(1, load("Leaking008"))
+def soft(im, top):
+    """Some nas laterais (e no alto), em linha torta: o recorte reto da célula aparecia na parede."""
+    q = np.asarray(im).copy(); h, w = q.shape[:2]; r = np.random.default_rng(5); jag = np.interp(np.arange(h), np.linspace(0, h, 24), r.uniform(.06, .2, 24))[:, None]
+    s = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)); x = (np.arange(w) / (w - 1))[None]; f = s((x - .01) / jag) * s((.99 - x) / jag[::-1])
+    if top: f = f * s((np.arange(h) / (h - 1))[:, None] / np.interp(np.arange(w), np.linspace(0, w, 30), r.uniform(.03, .14, 30))[None])
+    q[..., 3] = (q[..., 3] * f).astype("uint8"); return Image.fromarray(q)
+
+
+put(0, soft(load("Leaking004"), True)); put(1, soft(load("Leaking008"), False))
 crack = load("AsphaltDamageSet001"); put(2, crack); put(3, load("AsphaltDamageSet002"))
 put(4, ImageEnhance.Color(ImageEnhance.Brightness(load("CardboardSet001")).enhance(0.8)).enhance(0.8))
 

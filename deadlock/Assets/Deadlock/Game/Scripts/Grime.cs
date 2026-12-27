@@ -16,7 +16,7 @@ namespace Deadlock.Game
         private enum Ground { Clean, Hard, Street, Soil, Snow }
 
         private readonly Stage _stage; private readonly LevelDef _level; private readonly System.Random _dice; private readonly Dictionary<(int, int), List<Solid>> _near = new Dictionary<(int, int), List<Solid>>();
-        private readonly Dictionary<(int, int), Patch> _flat = new Dictionary<(int, int), Patch>(); private readonly Dictionary<(int, int, bool), MeshKit> _junk = new Dictionary<(int, int, bool), MeshKit>(); private readonly RaycastHit[] _hits = new RaycastHit[24];
+        private readonly Dictionary<(int, int), Patch> _flat = new Dictionary<(int, int), Patch>(); private readonly Dictionary<(int, int, string), MeshKit> _junk = new Dictionary<(int, int, string), MeshKit>(); private readonly RaycastHit[] _hits = new RaycastHit[24];
         private Grime(Stage stage) { _stage = stage; _level = stage.Level; _dice = new System.Random(911 + _level.Index * 37); }
 
         /// <summary>Uma parte por quadro; pede os colisores já no lugar.</summary>
@@ -29,7 +29,7 @@ namespace Deadlock.Game
             foreach (var p in g._flat.Values) { var m = p.Bake(); owned.Add(m); MeshKit.Show("Sujeira", root, m, mat, false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
             foreach (var p in g._free.Values) { var m = p.Bake(true); owned.Add(m); MeshKit.Show("Sombra solta", root, m, mat, false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
             foreach (var s in g._spots) { var at = s.Value; stage.Shades[s.Key] = () => at.On.Wipe(at.From, at.To); }
-            foreach (var kv in g._junk) { var m = kv.Value.Bake("lixo"); owned.Add(m); string id = kv.Key.Item3 ? "metalFlat" : "flat"; MeshKit.Show("Lixo", root, m, Paint.Shared(id, out var all) ? all : Paint.Of(id), false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
+            foreach (var kv in g._junk) { var m = kv.Value.Bake("lixo"); owned.Add(m); string id = kv.Key.Item3; MeshKit.Show("Lixo", root, m, Paint.Shared(id, out var all) ? all : Paint.Of(id), false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
         }
 
         private float Roll(float a = 0, float b = 1) => a + (b - a) * (float)_dice.NextDouble();
@@ -160,22 +160,27 @@ namespace Deadlock.Game
                 for (int k = 0; k < 5; k++) { var q = k == 4 ? mid : mid + u * (k % 2 * 2 - 1) * 0.96f + v * (k / 2 * 2 - 1) * 0.96f; var on = At(q - n * 0.02f); if (on == null || At(q + n * 0.03f) != null || (Core.Materials.Get(on.Mat).Transparent ?? 0) > 0 || on.Mat.Contains("window")) return; }
                 mid += n * Roll(0.004f, 0.009f); Of(foot).Quad(mid - u - v, mid + u - v, mid + u + v, mid - u + v, n, cell, new Rect4(uv.X0, uv.Y1, uv.X1, uv.Y0), alpha, rough, tint);
             }
-            float top = s.P.Y + s.S.Y / 2 - foot.y; bool plain = !s.Mat.Contains("wood") && !s.Mat.Contains("crate");
-            if (Chance(roofed ? 0.16f : 0.34f)) Hang(Roll(1.2f, 2.2f), 0, Mathf.Min(top, Roll(0.8f, 1.7f)), Rise, new Rect4(0, 0.1f, 1, 1), roofed ? 0.45f : 0.75f, 0.9f, 0xffffff, 0);
-            if (top > 2 && Chance(roofed ? 0.08f : 0.24f)) { float h = Mathf.Min(top, Roll(1.4f, 2.6f)); Hang(Roll(1f, 2f), Mathf.Min(top - h, 6), h, Drip, Rect4.All, roofed ? 0.4f : 0.7f, 0.85f, 0xffffff, 0); }
+            float top = s.P.Y + s.S.Y / 2 - foot.y; bool plain = !s.Mat.Contains("wood") && !s.Mat.Contains("crate"); float thin = s.Mat.Contains("container") || s.Mat.Contains("corrugated") || s.Mat.Contains("sheet") || s.Mat.Contains("shutter") ? 0.5f : 1; // chapa ondulada: a mancha é plana e taparia as ondas
+            if (Chance(roofed ? 0.16f : 0.34f)) Hang(Roll(1.2f, 2.2f), 0, Mathf.Min(top, Roll(0.8f, 1.7f)), Rise, new Rect4(0, 0.1f, 1, 1), (roofed ? 0.45f : 0.75f) * thin, 0.9f, 0xffffff, 0);
+            if (top > 2 && Chance(roofed ? 0.08f : 0.24f)) { float h = Mathf.Min(top, Roll(1.4f, 2.6f)); Hang(Roll(1f, 2f), Mathf.Min(top - h, 6), h, Drip, Rect4.All, (roofed ? 0.4f : 0.7f) * thin, 0.85f, 0xffffff, 0); }
             if (!plain || snow) return;
             if (!roofed && Chance(0.05f)) { int k = _dice.Next(8); var c = Sub(2, k % 4); Hang(Roll(1.3f, 2.1f), Roll(0.5f, 1f), Roll(1.2f, 1.5f), Tag + k / 4, c, 0.85f, 0.6f, 0xffffff, Roll(-5, 5)); }
             else if (Chance(roofed ? 0.02f : 0.07f)) for (int k = _dice.Next(1, 4), at = 0; k > 0; k--, at++) { int b = _dice.Next(8); var keep = foot; foot += along * (at * 0.62f + Roll(-0.03f, 0.03f)); if (At(foot + Vector3.up - n * 0.02f) == s) Hang(0.56f, 1.05f + Roll(-0.05f, 0.05f), 1.05f, Bill, new Rect4(b % 4 * 0.25f, b / 4 * 0.5f, b % 4 * 0.25f + 0.25f, b / 4 * 0.5f + 0.5f), 1, 0.75f, 0xd8d4cc, Roll(-2.5f, 2.5f)); foot = keep; }
         }
 
+        private static Vector2[] Cut(params float[] v) { var c = new Vector2[v.Length / 2]; for (int i = 0; i < c.Length; i++) c[i] = new Vector2(v[i * 2], v[i * 2 + 1]); return c; }
+        private static readonly Vector2[] Can = Cut(0, 0.006f, 0.022f, 0.002f, 0.033f, 0.011f, 0.033f, 0.045f, 0.033f, 0.078f, 0.033f, 0.108f, 0.027f, 0.12f, 0.024f, 0.116f, 0, 0.116f),
+            Bottle = Cut(0, 0.008f, 0.026f, 0, 0.034f, 0.007f, 0.034f, 0.135f, 0.031f, 0.155f, 0.02f, 0.18f, 0.0145f, 0.2f, 0.0125f, 0.238f, 0.0158f, 0.24f, 0.0158f, 0.25f, 0.011f, 0.252f, 0.01f, 0.24f, 0, 0.23f), Label = Cut(0.0343f, 0.04f, 0.0343f, 0.115f);
+
         /// <summary>Lata, garrafa, tijolo e sarrafo, em volume de verdade.</summary>
         private void Junk(Vector3 p, bool rough)
         {
             if (!Floor(p.x, p.y, p.z)) return; int kind = _dice.Next(rough ? 5 : 3); float ry = Roll(0, 6.28f); Solid S(float x, float y, float z, float w, float h, float d, SolidShape f, float rx = 0, float rz = 0) => new Solid { Shape = f, P = new Vec3(-(p.x + x), p.y + y, p.z + z), S = new Vec3(w, h, d), Ry = ry, Rx = rx, Rz = rz };
-            const float Lie = Mathf.PI / 2;
-            if (kind < 2) { var k = Kit(p, true); k.Tint = new[] { 0xb03028, 0x2f5f8c, 0xc9c9c4, 0x3c7a48, 0xd09a30 }[_dice.Next(5)]; bool up = Chance(0.35f); k.Add(up ? S(0, 0.06f, 0, 0.066f, 0.12f, 0.066f, SolidShape.Cyl) : S(0, 0.033f, 0, 0.066f, 0.12f, 0.066f, SolidShape.Cyl, 0, Lie), 0, null); return; }
-            var o = Kit(p, false);
-            if (kind == 2) { o.Tint = Chance(0.5f) ? 0x2c4a2a : 0x4a2c16; o.Add(S(0, 0.034f, 0, 0.068f, 0.19f, 0.068f, SolidShape.Cyl, 0, Lie), 0, null); var d = Map.Turn(ry) * new Vector3(0.14f, 0, 0); o.Add(S(d.x, 0.034f, d.z, 0.028f, 0.09f, 0.028f, SolidShape.Cyl, 0, Lie), 0, null); }
+            // Deitada, a peça torneada rola em volta do próprio eixo e encosta no chão pelo raio.
+            void Turned(string mat, Vector2[] cut, float radius, bool up, int sides, params int[] dye) => Kit(p, mat).Lathe(up ? p : p + Vector3.up * radius, up ? Quaternion.Euler(0, ry * Mathf.Rad2Deg, 0) : Quaternion.Euler(90, ry * Mathf.Rad2Deg, 0), cut, sides, dye);
+            if (kind < 2) { int paint = new[] { 0xb03028, 0x2f5f8c, 0xc9c9c4, 0x3c7a48, 0xd09a30 }[_dice.Next(5)], band = paint == 0xc9c9c4 ? 0x2f5f8c : 0xd8d6cc; const int Tin = 0xb4b6b8; Turned("metalFlat", Can, 0.033f, Chance(0.35f), 14, Tin, Tin, paint, band, paint, Tin, Tin, Tin); return; }
+            var o = Kit(p, "flat");
+            if (kind == 2) { Turned("ice", Bottle, 0.034f, false, 16, Chance(0.5f) ? 0x3f6a34 : 0x6e3c16); Turned("flat", Label, 0.034f, false, 16, new[] { 0xc8bfa4, 0xb8b4a8, 0x9a3a2c }[_dice.Next(3)]); }
             else if (kind == 3) for (int k = _dice.Next(1, 5); k > 0; k--) { ry = Roll(0, 6.28f); o.Tint = Chance(0.6f) ? 0x8a4c38 : 0x8d8a82; o.Add(S(Roll(-0.35f, 0.35f), 0.03f, Roll(-0.35f, 0.35f), Roll(0.08f, 0.2f), 0.06f, 0.1f, SolidShape.Box, 0, Roll(-0.06f, 0.06f)), 0, null); }
             else for (int k = _dice.Next(1, 3); k > 0; k--) { ry += Roll(-0.5f, 0.5f); o.Tint = Chance(0.5f) ? 0x7a6448 : 0x5c4a36; o.Add(S(Roll(-0.1f, 0.1f), 0.012f + k * 0.018f, Roll(-0.1f, 0.1f), Roll(0.5f, 1.1f), 0.022f, 0.09f, SolidShape.Box), 0, null); }
         }
@@ -183,7 +188,7 @@ namespace Deadlock.Game
         /// <summary>Sombras do que anda ou quebra: à parte, para sumirem com o objeto. _into: onde Of escreve enquanto não é nulo.</summary>
         private readonly Dictionary<(int, int), Patch> _free = new Dictionary<(int, int), Patch>(); private readonly Dictionary<int, (Patch On, int From, int To)> _spots = new Dictionary<int, (Patch, int, int)>(); private Patch _into;
         private Patch Of(Vector3 p) { if (_into != null) return _into; var k = (Mathf.FloorToInt(p.x / Region), Mathf.FloorToInt(p.z / Region)); if (!_flat.TryGetValue(k, out var m)) _flat[k] = m = new Patch(); return m; }
-        private MeshKit Kit(Vector3 p, bool metal) { var k = (Mathf.FloorToInt(p.x / Region), Mathf.FloorToInt(p.z / Region), metal); if (!_junk.TryGetValue(k, out var m)) _junk[k] = m = new MeshKit(); return m; }
+        private MeshKit Kit(Vector3 p, string mat) { var k = (Mathf.FloorToInt(p.x / Region), Mathf.FloorToInt(p.z / Region), mat); if (!_junk.TryGetValue(k, out var m)) _junk[k] = m = new MeshKit(); return m; }
 
         /// <summary>Pedaço da célula, 0 a 1, com Y para baixo como na folha.</summary>
         private readonly struct Rect4 { public readonly float X0, Y0, X1, Y1; public Rect4(float x0, float y0, float x1, float y1) { X0 = x0; Y0 = y0; X1 = x1; Y1 = y1; } public static readonly Rect4 All = new Rect4(0, 0, 1, 1); }
