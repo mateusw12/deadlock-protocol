@@ -870,7 +870,7 @@ namespace Deadlock.Core
             Vec3 to = from + dir * dist;
             bool foe = hit.Tag.Kind == HitKind.Enemy, struck = got && (foe || hit.Tag.Kind == HitKind.Player);
             Vec3? stop = ctx.Deflect(from, dir, dist, this);
-            ctx.Emit(new EnemyShot { Id = Id, From = from, To = stop ?? to, Hit = struck || stop != null });
+            ctx.Emit(new EnemyShot { Id = Id, From = from, To = stop ?? to, Hit = struck || stop != null, Quiet = Def.Quiet > 0 });
             if (stop == null && struck) ctx.Hurt(hit.Tag.EnemyId, Def.Damage * (1 - hit.Lost) * (d > 25 && Def.Kind != EnemyKind.Marksman ? 0.7f : 1) * (foe && hit.Tag.Head ? ShieldRules.HeadBonus : 1), hit.Tag.Head, from, to, dir, this);
             else if (stop == null && got) ctx.Emit(new Impact { P = to, N = hit.Normal, Surface = hit.Tag.Surface });
             ctx.Heard(this);

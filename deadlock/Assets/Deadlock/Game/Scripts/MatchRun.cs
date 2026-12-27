@@ -140,7 +140,7 @@ namespace Deadlock.Game
             {
                 case PlayerShot e:
                 {
-                    var def = p.Weapon.Def; Gun.Fire(def.Recoil); var from = Gun.Muzzle; fx.Muzzle(from, cam.forward, e.Weapon); for (int i = 0; i < e.Ends.Length && i < 3; i++) if (def.Pellets > 1 || UnityEngine.Random.value < 0.5f) fx.Tracer(from, Map.E(e.Ends[i]));
+                    var def = p.Weapon.Def; Gun.Fire(def.Recoil); var from = Gun.Muzzle; fx.Muzzle(from, cam.forward, e.Weapon, def.Flash); for (int i = 0; i < e.Ends.Length && i < 3; i++) if (def.Pellets > 1 || UnityEngine.Random.value < 0.5f) fx.Tracer(from, Map.E(e.Ends[i]));
                     // Alavanca e bomba só soltam o cartucho quando abrem.
                     if (def.Id == WeaponId.Lever || def.Id == WeaponId.Pump) Later(0.16f, () => { if (Sim.Player.Weapon.Def == def) fx.Shell(Gun.Window, cam.right, def.Id); }); else fx.Shell(Gun.Window, cam.right, def.Id);
                     break;
@@ -148,7 +148,7 @@ namespace Deadlock.Game
                 case EnemyShot e:
                 {
                     var from = Map.E(e.From); if (Actors.Muzzle(e.Id, out var at) && (at - from).sqrMagnitude < 4) from = at; var to = Map.E(e.To); var gun = e.Id < Sim.Enemies.Count ? Sim.Enemies[e.Id].Gun : WeaponId.Carbine; var dir = (to - from).normalized;
-                    fx.Muzzle(from, dir, gun); fx.Tracer(from, to); fx.Shell(from - dir * 0.4f, Vector3.Cross(Vector3.up, dir), gun); break;
+                    fx.Muzzle(from, dir, gun, e.Id < Sim.Enemies.Count ? Sim.Enemies[e.Id].Def.Flash : 1); fx.Tracer(from, to); fx.Shell(from - dir * 0.4f, Vector3.Cross(Vector3.up, dir), gun); break;
                 }
                 case Impact e: Hit(e, cam.position); break;
                 case SwingStart e: Gun.Swing(e.Kind, e.SwingSide, e.Seconds, e.Windup); break;

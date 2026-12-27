@@ -13,6 +13,8 @@ namespace Deadlock.Core
         public GearId Vest;
         public bool Shield;
         public PlayerStats Stats = StatsRules.ComputeStats();
+        /// <summary>Acessórios escolhidos para cada arma; nulo é nenhum. Valem também para a arma comprada no meio da partida.</summary>
+        public IReadOnlyDictionary<WeaponId, AttachmentId[]> Kits;
         public Loadout Clone() => (Loadout)MemberwiseClone();
     }
 
@@ -133,7 +135,7 @@ namespace Deadlock.Core
             Body = phys.CreateCharacter(id, HitKind.Player, PlayerRules.Stand, PlayerRules.Stand, PlayerRules.Radius, team == Teams.Player ? G.Player : G.Rival);
             Place(PlayerRules.Stand);
         }
-        private WeaponState Arm(WeaponId id) => new WeaponState(Weapons.Get(id), Loadout.Stats);
+        private WeaponState Arm(WeaponId id) => new WeaponState(AttachmentRules.Fit(Weapons.Get(id), Loadout.Kits != null && Loadout.Kits.TryGetValue(id, out var kit) ? kit : null), Loadout.Stats);
         private void Place(float height) => _phys.SetCharacter(Body, Pos, height, height);
 
         public WeaponState Weapon => Slots[Active];
@@ -151,7 +153,7 @@ namespace Deadlock.Core
             get
             {
                 var w = Weapon;
-                float speed = Mathx.Hypot(Vel.X, Vel.Z), s = w.Spread * (1 + (w.Def.AimSpread - 1) * Aim);
+                float speed = Mathx.Hypot(Vel.X, Vel.Z), s = w.Spread * (w.Def.HipSpread + (w.Def.AimSpread - w.Def.HipSpread) * Aim);
                 s += speed * 0.22f * (1 - 0.75f * Aim);
                 if (!Grounded) s += 2.5f;
                 if (Crouched) s *= 0.72f;
@@ -326,7 +328,7 @@ namespace Deadlock.Core
             else if (tick == ReloadTick.Next) emit(new ReloadStart { Seconds = w.ReloadTime, Next = true });
             bool free = input.Aim && !Holding && Switching <= 0 && w.Reloading <= 0, canAim = free && !Shield && w.Def.Melee == null && !w.Butting;
             if (Shield) Cover(dt, free, emit);
-            Aim += ((canAim ? 1 : 0) - Aim) * MathF.Min(1, dt * (w.Def.Scope ? 9 : 14));
+            Aim += ((canAim ? 1 : 0) - Aim) * MathF.Min(1, dt * (w.Def.Scope ? 9 : 14) / w.Def.AimTime);
             if (Aim < 0.001f) Aim = 0;
             if (Switching > 0) Switching = MathF.Max(0, Switching - dt);
             int want = Wanted(input.Slot);
@@ -404,7 +406,7 @@ namespace Deadlock.Core
 
         public void AddKick(float pitchDeg, float yawDeg)
         {
-            float k = Mathx.Deg * Loadout.Stats.RecoilMul * (Crouched ? 0.8f : 1);
+            float k = Mathx.Deg * Loadout.Stats.RecoilMul * (Crouched ? 0.8f : 1) * (Crouched && Mathx.Hypot(Vel.X, Vel.Z) < 0.3f ? Weapon.Def.Brace : 1);
             KickPitch = MathF.Min(0.22f, KickPitch + pitchDeg * k);
             KickYaw += yawDeg * k;
         }

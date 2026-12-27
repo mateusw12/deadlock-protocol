@@ -32,6 +32,12 @@ namespace Deadlock.Core
         /// <summary>Segundos parado em cada ponto da ronda; nulo é o padrão.</summary>
         public float[] Linger;
         public Temper Temper;
+        /// <summary>Acessórios da arma, já contados nesta ficha; nulo é nenhum.</summary>
+        public AttachmentId[] Kit;
+        /// <summary>Até onde se ouve o tiro dele, em metros; 0 é a audição de cada um.</summary>
+        public float Quiet;
+        /// <summary>Tamanho do clarão; 1 é o da arma.</summary>
+        public float Flash = 1;
         /// <summary>Cópia rasa: troque os vetores, não o conteúdo deles.</summary>
         public EnemyDef Clone() => (EnemyDef)MemberwiseClone();
     }

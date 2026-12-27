@@ -4,6 +4,8 @@ namespace Deadlock.Core
     public enum WeaponId { None = 0, Pistol, Smg, Carbine, Shotgun, Marksman, Revolver, Bullpup, Drum, Dmr, Lmg, Autopistol, Pdw, Battle, Scout, Lever, Rotary, Minigun, Pump, Antimat, Precision, Knife, Karambit }
     public enum WeaponSlot { Primary, Sidearm, Melee }
     public enum WeaponWeight { Light, Medium, Heavy }
+    public enum AttachmentId { None = 0, Silencer, Compensator, FlashHider, LongBarrel, RedDot, Holographic, Scope2, Scope4, VerticalGrip, AngledGrip, Bipod, Laser, BigMag, FastMag, PiercingMag, LightStock, HeavyStock }
+    public enum AttachmentSlot { Muzzle, Sight, Under, Side, Magazine, Stock }
     public enum GrenadeId { None = 0, Frag, Smoke, Flash }
     public enum GearId { None = 0, Vest, Military, Shield }
     public enum EnemyKind { Scout, Heavy, Marksman }

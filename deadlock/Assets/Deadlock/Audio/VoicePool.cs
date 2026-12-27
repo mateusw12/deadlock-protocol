@@ -10,6 +10,8 @@ namespace Deadlock.Audio
     internal struct Play
     {
         public float Volume, Pitch, Min, Max, Reverb, Spread, Blend;
+        /// <summary>Corte dos agudos, em Hz; 0 é sem corte.</summary>
+        public float Muffle;
         public Vector3 At;
 
         /// <summary>Dentro da cabeça: sem posição.</summary>
@@ -24,7 +26,7 @@ namespace Deadlock.Audio
         public readonly AudioSource Source;
         public readonly AudioLowPassFilter Filter;
         public Cat Cat;
-        public float Started, Volume, Occlusion, Target;
+        public float Started, Volume, Occlusion, Target, Muffle;
         public bool Positional;
 
         public Voice(Transform parent, string name)
@@ -42,6 +44,7 @@ namespace Deadlock.Audio
 
         public void Cutoff(float hz)
         {
+            if (Muffle > 0f) hz = Mathf.Min(hz, Muffle);
             bool on = hz < 20000f;
             if (Filter.enabled != on) Filter.enabled = on;
             if (on) Filter.cutoffFrequency = hz;
@@ -85,6 +88,7 @@ namespace Deadlock.Audio
             v.Cat = cat;
             v.Started = Time.unscaledTime;
             v.Volume = p.Volume;
+            v.Muffle = p.Muffle;
             v.Positional = p.Blend > 0f;
             v.Occlusion = v.Target = 0f;
             s.clip = clip;

@@ -12,6 +12,9 @@ namespace Deadlock.Core
         public readonly HashSet<string> Bought = new HashSet<string>(StringComparer.Ordinal);
         /// <summary>Farda vestida em cada time; sem entrada, a comum.</summary>
         public readonly Dictionary<SquadId, string> Worn = new Dictionary<SquadId, string>();
+        /// <summary>Acessórios comprados e o que vai em cada arma.</summary>
+        public readonly HashSet<AttachmentId> Parts = new HashSet<AttachmentId>();
+        public readonly Dictionary<WeaponId, AttachmentId[]> Kits = new Dictionary<WeaponId, AttachmentId[]>();
     }
 
     /// <summary>Partida que chegou ao fim. Outcome: 1 vitória, 0 empate, -1 derrota.</summary>
@@ -66,6 +69,23 @@ namespace Deadlock.Core
             var o = p.Worn.TryGetValue(squad, out var id) ? Outfits.Get(id) : null; return o != null && o.Squad == squad && Has(p, o) ? o : Outfits.Standard(squad);
         }
 
+        // ---- acessórios
+
+        public static bool Buy(Profile p, AttachmentId id)
+        {
+            var a = Attachments.Get(id); if (a == null || p.Parts.Contains(id) || p.Coins < a.Price) return false;
+            p.Coins -= a.Price; p.Parts.Add(id); return true;
+        }
+
+        /// <summary>Põe ou tira um acessório comprado. Pôr troca o que estiver no mesmo encaixe; com a arma cheia, não entra.</summary>
+        public static bool Fit(Profile p, WeaponId weapon, AttachmentId id, bool on)
+        {
+            var a = Attachments.Get(id); if (a == null || !p.Parts.Contains(id)) return false;
+            var now = p.Kits.TryGetValue(weapon, out var k) ? k : new AttachmentId[0]; var rest = now.Where(o => on ? Attachments.Get(o).Slot != a.Slot : o != id).ToList(); if (on) rest.Add(id);
+            var next = AttachmentRules.Clean(weapon, rest); if (next.Length != rest.Count) return false;
+            if (next.Length > 0) p.Kits[weapon] = next; else p.Kits.Remove(weapon); return true;
+        }
+
         // ---- gravação
 
         /// <summary>Campo ausente ou estragado fica no padrão; farda desconhecida, de dinheiro ou não conquistada é descartada.</summary>
@@ -76,13 +96,16 @@ namespace Deadlock.Core
             p.Coins = I("coins"); p.Matches = I("matches"); p.Wins = I("wins"); p.Kills = I("kills"); p.Heads = I("heads");
             foreach (var id in (d.List("bought") ?? new List<object>()).OfType<string>()) if (Outfits.Get(id)?.Source == OutfitSource.Coins) p.Bought.Add(id);
             foreach (SquadId squad in Enum.GetValues(typeof(SquadId))) { string id = d.Obj("worn")?.Text(Names.Of(squad)); if (Outfits.Get(id)?.Squad == squad) Wear(p, id); }
+            foreach (var id in (d.List("parts") ?? new List<object>()).OfType<string>()) if (Names.TryParse(id, out AttachmentId part)) p.Parts.Add(part);
+            foreach (var w in Weapons.All) foreach (var id in (d.Obj("kits")?.List(Names.Of(w.Id)) ?? new List<object>()).OfType<string>()) if (Names.TryParse(id, out AttachmentId part)) Fit(p, w.Id, part, true);
             return p;
         }
 
         public static string Write(Profile p)
         {
+            var kits = new JsonObject(); foreach (var w in Weapons.All) if (p.Kits.TryGetValue(w.Id, out var kit)) kits[Names.Of(w.Id)] = kit.Select(Names.Of).Cast<object>().ToList();
             var worn = new JsonObject(); foreach (var w in p.Worn) worn[Names.Of(w.Key)] = w.Value;
-            return Json.Write(new JsonObject { ["version"] = Version, ["coins"] = p.Coins, ["matches"] = p.Matches, ["wins"] = p.Wins, ["kills"] = p.Kills, ["heads"] = p.Heads, ["bought"] = p.Bought.OrderBy(x => x, StringComparer.Ordinal).Cast<object>().ToList(), ["worn"] = worn });
+            return Json.Write(new JsonObject { ["version"] = Version, ["coins"] = p.Coins, ["matches"] = p.Matches, ["wins"] = p.Wins, ["kills"] = p.Kills, ["heads"] = p.Heads, ["bought"] = p.Bought.OrderBy(x => x, StringComparer.Ordinal).Cast<object>().ToList(), ["worn"] = worn, ["parts"] = p.Parts.OrderBy(x => x).Select(Names.Of).Cast<object>().ToList(), ["kits"] = kits });
         }
 
         public static Profile Load(ISaveStore store) => Parse(Storage.Read(store, Key));

@@ -194,12 +194,13 @@ namespace Deadlock.Render
         }
 
         /// <summary>Clarão, fumaça, fagulhas e luz na boca do cano. `dir` normalizada.</summary>
-        public void Muzzle(Vector3 at, Vector3 dir, WeaponId weapon)
+        /// <param name="gain">Tamanho do clarão: o acessório de boca aumenta ou apaga.</param>
+        public void Muzzle(Vector3 at, Vector3 dir, WeaponId weapon, float gain = 1)
         {
             Barrel(weapon, out int row, out float size, out float power); bool soft = RenderQuality.Reduce;
-            flames[flameI] = new Flame { P = at, Dir = dir, T = 0.045f, Life = 0.045f, Size = size * R(0.85f, 1.15f), Roll = R(-12, 12), Row = row, Col = Random.Range(0, 4), Gain = (soft ? 0.3f : 1) * FlashGain, Fresh = true }; flameI = (flameI + 1) % flames.Length;
-            Lamp(at + dir * 0.25f, 3.4f * power, 10, Warm, 30); FxLights.Flash(at + dir * 0.2f, 7, Warm.linear * (0.9f * power * (soft ? 0.3f : 1)), 0.07f);
-            for (int i = N(4 * power); i > 0; i--) sparks.Emit(at, dir * R(6, 16) + Ball(2.2f), R(0.05f, 0.16f), R(0.0025f, 0.005f), R(0.7f, 1.3f), 6, 4);
+            flames[flameI] = new Flame { P = at, Dir = dir, T = 0.045f, Life = 0.045f, Size = size * R(0.85f, 1.15f) * Mathf.Sqrt(gain), Roll = R(-12, 12), Row = row, Col = Random.Range(0, 4), Gain = (soft ? 0.3f : 1) * FlashGain * gain, Fresh = true }; flameI = (flameI + 1) % flames.Length;
+            Lamp(at + dir * 0.25f, 3.4f * power * gain, 10, Warm, 30); FxLights.Flash(at + dir * 0.2f, 7, Warm.linear * (0.9f * power * gain * (soft ? 0.3f : 1)), 0.07f);
+            for (int i = N(4 * power * gain); i > 0; i--) sparks.Emit(at, dir * R(6, 16) + Ball(2.2f), R(0.05f, 0.16f), R(0.0025f, 0.005f), R(0.7f, 1.3f), 6, 4);
             if (soft) return;
             for (int i = N(2.2f); i > 0; i--) Puff(puff, at + dir * R(0.02f, 0.2f), dir * R(0.8f, 3) + Ball(0.25f) + Vector3.up * 0.25f, R(0.5f, 1.1f), R(0.35f, 0.7f) * power, new Color(0.62f, 0.62f, 0.61f), 0.16f);
         }

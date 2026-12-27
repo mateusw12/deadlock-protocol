@@ -189,13 +189,14 @@ namespace Deadlock.Core
         private const int MaxWalls = 2;
 
         /// <summary>A bala passa pelo que atingiu em `at`? Diz a espessura, a fração do dano que fica nela e a face de saída.</summary>
-        private bool Pierces(Vec3 at, Vec3 d, ColliderTag tag, float power, int filter, out float thick, out float lost, out Vec3 exit)
+        private bool Pierces(Vec3 at, Vec3 d, ColliderTag tag, float power, int filter, out float thick, out float lost, out Vec3 exit, float pierce = 1)
         {
             thick = lost = 0; exit = d;
             if (tag.Kind != HitKind.World || power <= 0) return false;
             bool hollow = tag.Prop >= 0 && (tag.Surface == SurfaceKind.Wood || tag.Surface == SurfaceKind.Dirt);
             if (!hollow && (tag.Prop >= 0 || tag.Surface != SurfaceKind.Wood && tag.Surface != SurfaceKind.Metal)) return false;
             float deep = hollow ? HollowDeep : (tag.Surface == SurfaceKind.Wood ? WoodDeep : MetalDeep) * Mathx.Clamp(power / 30, 0.5f, 1.2f);
+            deep *= pierce;
             // De fora para trás: a primeira face é a de saída. Sem ar até lá, não passa.
             if (!_phys.Raycast(at + d * deep, d * -1, deep, filter & (G.World | G.Door | G.Loose | G.Glass), out var back) || back.Dist < 0.002f) return false;
             thick = deep - back.Dist; exit = back.Normal;
@@ -219,7 +220,7 @@ namespace Deadlock.Core
         }
 
         /// <summary>Raio de um tiro. Vidro no caminho quebra, madeira e chapa fina deixam passar com menos dano (hit.Lost); o que a bala atinge reage.</summary>
-        public bool Shot(Vec3 o, Vec3 d, float max, int filter, out RayHit hit, float power, Author by, BodyId skip = default)
+        public bool Shot(Vec3 o, Vec3 d, float max, int filter, out RayHit hit, float power, Author by, BodyId skip = default, float pierce = 1)
         {
             float from = 0, lost = 0; int walls = 0; bool got = false;
             filter |= G.Glass | G.Door | G.Loose;
@@ -231,7 +232,7 @@ namespace Deadlock.Core
                 hit.Dist += from;
                 Vec3 p = o + d * hit.Dist;
                 if (hit.Tag.Pane >= 0) { Shatter(hit.Tag.Pane, p, d); from = hit.Dist + 0.05f; got = false; continue; }
-                if (walls == MaxWalls || !Pierces(p, d, hit.Tag, power, filter, out float thick, out float cut, out Vec3 exit)) break;
+                if (walls == MaxWalls || !Pierces(p, d, hit.Tag, power, filter, out float thick, out float cut, out Vec3 exit, pierce)) break;
                 walls++;
                 if (hit.Tag.Prop >= 0) Strike(hit.Tag.Prop, p, d, power, by);
                 if (!Mirror)

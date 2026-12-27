@@ -112,12 +112,13 @@ namespace Deadlock.Core
         private readonly Action<SimEvent> _emit;
         private readonly PlayerInput[] _one = new PlayerInput[1];
         private PlayerInput[] _acts;
+        private readonly BotSkill _skill;
 
         /// <param name="mode">Um ModeConfig (MatchConfig, ConquestConfig, FreeForAllConfig, BombConfig, EliminationConfig) ou nulo para um cenário solto, sem regra de fim (testes).</param>
         /// <param name="physics">Outro motor no lugar do ManagedPhysics.</param>
         public Simulation(LevelDef level, Loadout loadout, int seed = 1, ModeConfig mode = null, NetCrew net = null, Func<LevelDef, IPhysicsWorld> physics = null)
         {
-            Level = level; _seed = seed; _net = net;
+            Level = level; _seed = seed; _net = net; _skill = mode?.Skill ?? BotSkill.Easy;
             _emit = e => Emit(e);
             Rng = new Rng(seed);
             Phys = physics != null ? physics(level) : new ManagedPhysics(level);
@@ -145,7 +146,7 @@ namespace Deadlock.Core
                     var h = HumanOf(id);
                     if (h != null) HurtPlayer(h, a, from, at, dir, author, 0, at, h.Player.IsHead(at)); else HurtEnemy(id, a, head, at, dir, false, author);
                 },
-                Heard = by => { by.Safe = false; Noise(by, float.PositiveInfinity, by.Pos); },
+                Heard = by => { by.Safe = false; Noise(by, Carry(by.Def.Quiet), by.Pos); },
                 Goal = e => _rules != null ? _rules.Goal(e) : Bomb?.Goal(e),
                 Shoot = (Vec3 from, Vec3 dir, float max, int filter, out RayHit hit, Enemy by) => Fixtures.Shot(from, dir, max, Friendly ? filter | (by.Team == Teams.Player ? G.Ally | G.Player : G.Enemy | G.Rival) : filter, out hit, by.Def.Damage, new Author(by, by.Def.Weapon), by.Body),
                 Thin = (from, to, by) => Fixtures.Thin(from, to, by.Def.Damage),
@@ -237,7 +238,7 @@ namespace Deadlock.Core
 
         private Enemy SpawnBot(EnemySpawn s, int team, EnemyDef def, int slot = -1)
         {
-            var e = new Enemy(slot < 0 ? Enemies.Count : slot, s, Phys, Nav, Level, Rng, team, def);
+            var e = new Enemy(slot < 0 ? Enemies.Count : slot, s, Phys, Nav, Level, Rng, team, AttachmentRules.Fit(def, AttachmentRules.BotKit(def.Weapon, _skill, slot < 0 ? Enemies.Count : slot)));
             if (slot < 0) Enemies.Add(e); else Enemies[slot] = e;
             _targets.Add(e);
             Emit(new EnemySpawned { Id = e.Id });
@@ -527,7 +528,7 @@ namespace Deadlock.Core
             {
                 float a = rng.Range(0, MathF.PI * 2), k = MathF.Tan(spread) * MathF.Sqrt((float)rng.Next());
                 Vec3 dir = (f + r * (MathF.Cos(a) * k) + u * (MathF.Sin(a) * k)).Normalized;
-                bool got = Fixtures.Shot(eye, dir, max, mask, out var h, w.Def.Damage, author, p.Body);
+                bool got = Fixtures.Shot(eye, dir, max, mask, out var h, w.Def.Damage, author, p.Body, w.Def.Pierce);
                 float reach = got ? h.Dist : max; Vec3 at = eye + dir * reach;
                 // O escudo de um adversário para a bala.
                 Vec3? stop = _net != null ? Deflect(eye, dir, reach, hu.Me) : null;
@@ -548,7 +549,7 @@ namespace Deadlock.Core
                 else Emit(new Impact { P = at, N = h.Normal, Surface = h.Tag.Surface, ByPlayer = true }, -2 - hu.Crew);
             }
             if (landed) p.Hits++;
-            hu.Emit(new PlayerShot { Weapon = w.Def.Id, Dirs = dirs, Ends = ends });
+            hu.Emit(new PlayerShot { Weapon = w.Def.Id, Dirs = dirs, Ends = ends, Quiet = w.Def.Quiet > 0 });
             float up = w.Def.Recoil * rng.Range(0.85f, 1.15f), side = w.Def.RecoilSide * rng.Range(-1, 1);
             p.AddKick(up, side);
             foreach (var d in _wounds.ToArray())
@@ -556,8 +557,9 @@ namespace Deadlock.Core
                 var rival = HumanOf(d.Id);
                 if (rival != null) HurtPlayer(rival, d.Dmg, p.Pos, d.P, dirs[0], author, 0, d.P, d.Head); else HurtEnemy(d.Id, d.Dmg, d.Head, d.P, dirs[0], false, author);
             }
-            Noise(hu.Me, float.PositiveInfinity, p.Pos);
+            Noise(hu.Me, Carry(w.Def.Quiet), p.Pos);
         }
+        private static float Carry(float quiet) => quiet > 0 ? quiet : float.PositiveInfinity;
 
         // ------------------------------------------------ dano
 

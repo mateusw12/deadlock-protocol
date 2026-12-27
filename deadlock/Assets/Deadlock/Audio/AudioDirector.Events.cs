@@ -162,7 +162,7 @@ namespace Deadlock.Audio
         {
             switch (e)
             {
-                case PlayerShot s: Shot(s.Weapon); break;
+                case PlayerShot s: Shot(s.Weapon, s.Quiet); break;
                 case EnemyShot s: Enemy(s); break;
                 case Footstep s: Step(s); break;
                 case Impact i: Hit(i); break;
@@ -312,14 +312,18 @@ namespace Deadlock.Audio
             Emit(Blade(w) ? _knifeDraw : _draw, Cat.Mech, Play.Flat(1f, Vary(0.03f)));
         }
 
-        private void Shot(WeaponId w)
+        /// <summary>O silenciador deixa passar só o grave do estampido, em Hz.</summary>
+        private const float QuietCut = 1500f;
+
+        private void Shot(WeaponId w, bool quiet)
         {
             var g = GunOf(w);
             if (g == null) return;
             _weapon = w;
             float pitch = Vary(0.025f);
-            Emit(g.Close, Cat.Gun, Play.Flat(1f, pitch, 0.5f));
-            Emit(_indoor > 0.55f ? g.TailIn : g.TailOut, Cat.Tail, Play.Flat(0.9f, pitch, 0.3f));
+            if (quiet) { var puff = Play.Flat(0.34f, pitch * 1.12f, 0.15f); puff.Muffle = QuietCut; Emit(g.Close, Cat.Gun, puff); }
+            else Emit(g.Close, Cat.Gun, Play.Flat(1f, pitch, 0.5f));
+            if (!quiet) Emit(_indoor > 0.55f ? g.TailIn : g.TailOut, Cat.Tail, Play.Flat(0.9f, pitch, 0.3f));
             if (g.Mech != null) Emit(g.Mech, Cat.Mech, Play.Flat(0.6f, Vary(0.04f)));
             if (g.Cycle != null) Later(g.PerShell ? 0.16f : 0.3f, g.Cycle, Cat.Mech, Play.Flat(1f), TagCycle);
             if (g.SpinUp > 0f) KeepSpinning();
@@ -394,11 +398,15 @@ namespace Deadlock.Audio
             Vector3 from = V(s.From), to = V(s.To);
             float d = Vector3.Distance(from, Ear);
             float far = Mathf.InverseLerp(NearShot, FarShot, d), pitch = Vary(0.04f);
-            if (far < 1f) Emit(g.Close, Cat.Gun, Play.World(from, 1f - far, pitch, 7f, 200f, 0.6f));
-            if (far > 0f) Emit(g.Far, Cat.Gun, Play.World(from, far * Mathf.Lerp(0.5f, 1f, _hush), pitch, 40f, 400f, 0.6f));
-            var tail = Play.World(from, 0.8f, pitch, 14f, 220f, 0.4f);
-            tail.Spread = 90f;
-            if (d < FarShot) Emit(_indoor > 0.55f ? g.TailIn : g.TailOut, Cat.Tail, tail);
+            if (s.Quiet) { var puff = Play.World(from, 0.5f, pitch * 1.12f, 2f, 30f, 0.2f); puff.Muffle = QuietCut; Emit(g.Close, Cat.Gun, puff); }
+            else
+            {
+                if (far < 1f) Emit(g.Close, Cat.Gun, Play.World(from, 1f - far, pitch, 7f, 200f, 0.6f));
+                if (far > 0f) Emit(g.Far, Cat.Gun, Play.World(from, far * Mathf.Lerp(0.5f, 1f, _hush), pitch, 40f, 400f, 0.6f));
+                var tail = Play.World(from, 0.8f, pitch, 14f, 220f, 0.4f);
+                tail.Spread = 90f;
+                if (d < FarShot) Emit(_indoor > 0.55f ? g.TailIn : g.TailOut, Cat.Tail, tail);
+            }
 
             if (s.Hit) return;
             // Ponto da trajetória mais perto do ouvido.

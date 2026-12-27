@@ -54,6 +54,15 @@ namespace Deadlock.Core
         public float Mobility;
         /// <summary>Preço; 0 é o inicial.</summary>
         public int Cost;
+        /// <summary>Fatores que só os acessórios mudam: dispersão sem mirar, tempo de mirar, clarão, espessura que a bala vence e recuo agachado e parado.</summary>
+        public float HipSpread = 1, AimTime = 1, Flash = 1, Pierce = 1, Brace = 1;
+        /// <summary>Até onde se ouve o tiro, em metros; 0 é a audição de cada um.</summary>
+        public float Quiet;
+        /// <summary>Dano somado à coronhada.</summary>
+        public float ButtBonus;
+        /// <summary>Acessórios já contados nesta ficha; nulo é nenhum.</summary>
+        public AttachmentId[] Kit;
+        public WeaponDef Clone() => (WeaponDef)MemberwiseClone();
     }
 
     public static class Weapons

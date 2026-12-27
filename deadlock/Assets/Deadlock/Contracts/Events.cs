@@ -12,7 +12,8 @@ namespace Deadlock.Core
     public sealed class Flashed : SimEvent { public float Strength; }
     public sealed class EnemyStunned : SimEvent { public int Id; public float Seconds; }
     public sealed class Shocked : SimEvent { public float Strength; public Vec3 From; }
-    public sealed class PlayerShot : SimEvent { public WeaponId Weapon; public Vec3[] Dirs, Ends; }
+    public sealed class PlayerShot : SimEvent { public WeaponId Weapon; public Vec3[] Dirs, Ends; /// <summary>Com silenciador.</summary>
+        public bool Quiet; }
     public sealed class SwingStart : SimEvent { public MeleeKind Kind; public int SwingSide; public float Seconds, Windup; }
     public sealed class Inspect : SimEvent { }
     public sealed class Impact : SimEvent { public Vec3 P, N; public SurfaceKind Surface; public bool ByPlayer, Blade; /// <summary>Com Blade: coronhada, e não lâmina.</summary>
@@ -25,7 +26,8 @@ namespace Deadlock.Core
     public sealed class EnemyHit : SimEvent { public int Id; public Vec3 P; public bool Head, Killed, Armored, Blade; /// <summary>Com Blade: coronhada, e não lâmina.</summary>
         public bool Blunt; public Vec3 Dir; public float Dealt; public int By; }
     public sealed class EnemyDeath : SimEvent { public int Id; public Vec3 P, Dir; public bool Head; public float Power; public bool Blast; public int By; }
-    public sealed class EnemyShot : SimEvent { public int Id; public Vec3 From, To; public bool Hit; }
+    public sealed class EnemyShot : SimEvent { public int Id; public Vec3 From, To; public bool Hit; /// <summary>Com silenciador.</summary>
+        public bool Quiet; }
     /// <summary>Bot começa uma coronhada.</summary>
     public sealed class EnemySwing : SimEvent { public int Id; public float Seconds; }
     public sealed class EnemySpotted : SimEvent { public int Id; public Vec3 P; }

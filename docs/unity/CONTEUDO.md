@@ -1,6 +1,6 @@
 # Conteúdo a fazer: cenários, armas e acessórios
 
-Mapeado em 27/12/2026. **Proposta: falta o dono escolher.** Nomes, números e preços são ponto de partida e se ajustam nos testes. A ordem dentro de cada tabela é a ordem sugerida.
+Mapeado em 27/12/2026. **Ordem geral aprovada pelo dono em 27/12/2026** (fim deste arquivo). Nomes, números e preços são ponto de partida e se ajustam nos testes. A ordem dentro de cada tabela é a ordem sugerida.
 
 ## 1. Cenários
 
@@ -78,26 +78,26 @@ Granadas e explosivos:
 - Libera com moedas e fica para sempre; escolhe no Arsenal, por arma. Nunca com dinheiro de verdade.
 - Na Bomba, vai junto com a arma comprada, sem custo na rodada.
 - Aparece no modelo, para quem usa e para os outros.
-- Bots também usam: poucos no Fácil, mais no Difícil.
+- Bots também usam: nenhum no Fácil, um no Normal, dois no Difícil e três no Extremo.
 
 | Encaixe | Acessório | Ganha | Perde | Moedas |
 |---|---|---|---|---|
 | Boca | Silenciador | Bots só ouvem até 12 m, sem clarão, não aparece no mapa | Alcance −15% | 1200 |
-| Boca | Compensador | Recuo para cima −20% | Clarão maior, dispersão parado +10% | 700 |
+| Boca | Compensador | Recuo para cima −20% | Clarão +30%, dispersão +10% | 700 |
 | Boca | Quebra-chamas | Clarão quase some | Recuo lateral +8% | 400 |
-| Boca | Cano longo | Alcance +20% | Velocidade −3%, demora mais a mirar | 900 |
-| Mira | Ponto vermelho | Mira limpa, abre 10% mais rápido | Sem ampliação | 300 |
-| Mira | Holográfica | Visão mais aberta em volta da mira | Ampliação um pouco menor que a de ferro | 500 |
+| Boca | Cano longo | Alcance +20% | Velocidade −3%, mirar 10% mais lento | 900 |
+| Mira | Ponto vermelho | Mira limpa, abre 10% mais rápido | Metade da ampliação da mira de ferro | 300 |
+| Mira | Holográfica | Mira 8% mais firme, visão aberta em volta | Ampliação 20% menor que a de ferro | 500 |
 | Mira | Luneta 2× | Alvo médio mais fácil | Mirar 12% mais lento | 800 |
-| Mira | Luneta 4× | Longa distância em fuzil | Mirar 25% mais lento, reflexo visível | 1400 |
+| Mira | Luneta 4× | Longa distância em fuzil | Mirar 25% mais lento | 1400 |
 | Embaixo | Empunhadura vertical | Recuo −12% | Mirar 8% mais lento | 600 |
 | Embaixo | Empunhadura angular | Mira abre 12% mais rápido | Recuo +6% | 600 |
 | Embaixo | Bipé | Agachado e parado: recuo −45% | Velocidade −5% | 900 |
-| Lateral | Laser | Dispersão sem mirar −25% | O ponto entrega sua posição | 700 |
-| Lateral | Lanterna | Ilumina sala escura e ofusca de perto | Entrega sua posição | 300 |
+| Lateral | Laser | Dispersão sem mirar −25% | Mirar 10% mais lento | 700 |
+| Lateral | Lanterna (depois) | Ilumina sala escura e ofusca de perto | Entrega sua posição; pede regra de luz para os bots | 300 |
 | Carregador | Estendido | Carga +33% | Recarga +15%, velocidade −2% | 1000 |
 | Carregador | Rápido | Recarga −20% | Carga −15% | 800 |
-| Carregador | Munição perfurante | Atravessa material mais grosso, melhor contra colete | Dano na carne −8% | 1300 |
+| Carregador | Munição perfurante | Atravessa madeira e chapa 50% mais grossas | Dano −8% | 900 |
 | Coronha | Leve | Velocidade +4% | Recuo +10% | 600 |
 | Coronha | Pesada | Recuo −10%, coronhada +10 de dano | Velocidade −3% | 600 |
 
@@ -116,13 +116,13 @@ Granadas e explosivos:
 
 **O que já ajuda no código**
 - Os 20 modelos de arma têm pontos separados de boca, mira e carregador (`muzzle`, `sight`, `mag`): esses três encaixes entram sem refazer arma. Faltam os pontos de baixo, da lateral e da coronha.
-- A ficha da arma (`WeaponDef`) já tem recuo, dispersão, alcance, ampliação, recarga e velocidade. O acessório só multiplica esses campos. Faltam o tempo de mirar e o clarão.
+- A ficha da arma (`WeaponDef`) já tem recuo, dispersão, alcance, ampliação, recarga e velocidade. O acessório só multiplica esses campos. O tempo de mirar, o clarão e a audição já entraram na ficha; clarão e som do silenciador ainda não aparecem no jogo.
 - O barulho dos tiros já tem distância na regra de audição dos bots, então o silenciador é um valor menor.
 - As moedas já existem no perfil.
 
-**Etapas:** 1) regras, testes e bots · 2) silenciador, ponto vermelho, luneta 2× e carregador estendido, com modelo · 3) tela de escolha no Arsenal · 4) os demais.
+**Etapas:** 1) regras, testes e bots (**feito**: `Core/Data/Attachments.cs`, compra e escolha em `ProfileRules`; falta ver no jogo) · 2) silenciador, ponto vermelho, luneta 2× e carregador estendido, com modelo · 3) tela de escolha no Arsenal · 4) os demais.
 
-## Ordem geral sugerida
+## Ordem geral aprovada
 
 1. Terminar Vila, Cidade Destruída e Base na Neve.
 2. Acessórios, etapas 1 a 3: é o que mais muda a partida com menos trabalho.
