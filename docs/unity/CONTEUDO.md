@@ -16,6 +16,27 @@ Mapeado em 27/12/2026. **Ordem geral aprovada pelo dono em 27/12/2026** (fim des
 | Campo e trincheiras, Porto industrial | Grande | Aprovados, não começados |
 | Fábrica abandonada, Hospital ou presídio | Médio | Aprovados, não começados |
 
+### Pedidos pelo dono em 27/12/2026
+
+Referência visual: rua de cidade velha em FPS atual, com reboco gasto, sacadas, janelas quebradas, toldo rasgado, fios entre os prédios, entulho e sol baixo com sombra longa e bem marcada.
+
+**Vila italiana** (pequeno, fim do dia escurecendo)
+- Praça com fonte, igreja com torre e becos estreitos em ladeira, com arcos, escadas e passagem por dentro das casas.
+- Sol já baixo: a praça ainda pega luz dourada, os becos ficam escuros, com lampião fraco e luz saindo das janelas. O lampião quebra com tiro e escurece o beco, e o visor noturno passa a valer a pena.
+- Interiores: cantina com adega, padaria, casas e sacristia.
+- Pronto e serve: portas e janelas da Vila na Montanha, toldos, mesas de café, vasos, barris, garrafas, fiação. Falta modelar: telha de barro, sacada de ferro, veneziana, fonte, lampião de parede, varal, lambreta, carro pequeno antigo.
+- Melhor em: Bomba, Eliminação, Equipes.
+
+**Acampamento** (médio, manhã ou fim de tarde na mata, com raios de sol entre as árvores)
+- Clareira com lago, trilhas, recepção de madeira, banheiros, área de fogueira e estacionamento de motorhomes.
+- Motorhomes, trailers e vans em que se entra, com cama, cozinha e banheiro; janela serve para atirar e dá para se esconder dentro.
+- Barracas em que se entra. O tecido esconde mas não protege: o tiro atravessa, deixa furo por onde passa luz, e a explosão rasga e derruba.
+- Explosão joga longe cadeira, caixa térmica, mesa e botijão. Tecido, madeira e mato seco pegam fogo, queimam por um tempo e ficam chamuscados. Botijão atingido explode (essa regra já existe).
+- Pronto e serve: árvores, arbustos, samambaias, troncos, rochas, gerador, botijão, física de objetos soltos, tiro que atravessa material fino. Falta modelar: três motorhomes e trailers, duas vans, quatro barracas, toldo de motorhome, cadeira dobrável, caixa térmica, fogueira, churrasqueira, canoa, varal de luz.
+- Melhor em: Equipes, Conquista, Cada um por si.
+
+**Regras novas que os dois pedem**, na ordem: 1) furo e rasgo em tecido; 2) fogo que pega em objeto, dura, machuca e apaga, a mesma regra da granada Candeeiro; 3) lampião que quebra e apaga. Limite de focos de fogo e de furos por nível gráfico, para não derrubar o FPS. Valem depois em todos os mapas.
+
 ### Novos propostos
 
 Cada um traz um jeito de jogar que nenhum outro mapa tem.
