@@ -49,7 +49,7 @@ namespace Deadlock.Core.Tests
         [Test]
         public void UmPorEncaixeEAteTres()
         {
-            Assert.That(AttachmentRules.Clean(WeaponId.Carbine, new[] { AttachmentId.RedDot, AttachmentId.Scope4, AttachmentId.Silencer, AttachmentId.Silencer, AttachmentId.Laser, AttachmentId.BigMag }), Is.EqualTo(new[] { AttachmentId.RedDot, AttachmentId.Silencer, AttachmentId.Laser }));
+            Assert.That(AttachmentRules.Clean(WeaponId.Carbine, new[] { AttachmentId.Holographic, AttachmentId.Scope4, AttachmentId.Silencer, AttachmentId.Silencer, AttachmentId.Laser, AttachmentId.BigMag }), Is.EqualTo(new[] { AttachmentId.Holographic, AttachmentId.Silencer, AttachmentId.Laser }));
             Assert.That(AttachmentRules.Clean(WeaponId.Shotgun, new[] { AttachmentId.Silencer, AttachmentId.None, AttachmentId.RedDot }), Is.EqualTo(new[] { AttachmentId.RedDot }));
         }
 
@@ -139,7 +139,7 @@ namespace Deadlock.Core.Tests
         public void EncaixeOcupadoTrocaEQuartoNaoEntra()
         {
             var p = new Profile { Coins = 99999 }; foreach (var a in Attachments.All) ProfileRules.Buy(p, a.Id); bool On(AttachmentId id) => ProfileRules.Fit(p, WeaponId.Carbine, id, true);
-            Assert.That(On(AttachmentId.RedDot) && On(AttachmentId.Laser) && On(AttachmentId.BigMag), Is.True); Assert.That(On(AttachmentId.Bipod), Is.False);
+            Assert.That(On(AttachmentId.Holographic) && On(AttachmentId.Laser) && On(AttachmentId.BigMag), Is.True); Assert.That(On(AttachmentId.Bipod), Is.False);
             Assert.That(On(AttachmentId.Scope4), Is.True); Assert.That(p.Kits[WeaponId.Carbine], Is.EquivalentTo(new[] { AttachmentId.Scope4, AttachmentId.Laser, AttachmentId.BigMag }));
             Assert.That(ProfileRules.Fit(p, WeaponId.Carbine, AttachmentId.Laser, false), Is.True); Assert.That(On(AttachmentId.Bipod), Is.True);
         }
@@ -147,7 +147,7 @@ namespace Deadlock.Core.Tests
         [Test]
         public void GravaELeSoOQueFoiComprado()
         {
-            var p = new Profile { Coins = 5000 }; ProfileRules.Buy(p, AttachmentId.Silencer); ProfileRules.Buy(p, AttachmentId.RedDot); ProfileRules.Fit(p, WeaponId.Smg, AttachmentId.Silencer, true); ProfileRules.Fit(p, WeaponId.Smg, AttachmentId.RedDot, true);
+            var p = new Profile { Coins = 5000 }; ProfileRules.Buy(p, AttachmentId.Silencer); ProfileRules.Buy(p, AttachmentId.Holographic); ProfileRules.Fit(p, WeaponId.Smg, AttachmentId.Silencer, true); ProfileRules.Fit(p, WeaponId.Smg, AttachmentId.Holographic, true);
             string raw = ProfileRules.Write(p); var b = ProfileRules.Parse(raw); Assert.That(b.Parts, Is.EquivalentTo(p.Parts)); Assert.That(b.Kits[WeaponId.Smg], Is.EqualTo(p.Kits[WeaponId.Smg])); Assert.That(ProfileRules.Write(b), Is.EqualTo(raw));
             var c = ProfileRules.Parse("{\"version\":1,\"parts\":[\"laser\",\"x\",7],\"kits\":{\"smg\":[\"silencer\",\"laser\",3],\"pump\":\"laser\",\"y\":[\"laser\"]}}");
             Assert.That(c.Parts, Is.EquivalentTo(new[] { AttachmentId.Laser })); Assert.That(c.Kits.Keys, Is.EquivalentTo(new[] { WeaponId.Smg })); Assert.That(c.Kits[WeaponId.Smg], Is.EqualTo(new[] { AttachmentId.Laser }));

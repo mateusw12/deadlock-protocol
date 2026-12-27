@@ -195,17 +195,17 @@ namespace Deadlock.Editor.Art
 
         public static string Built() => Built((string)null);
 
-        /// <summary>Só o construído pedido (nulo: todos), para refazer um sem regravar os outros.</summary>
+        /// <summary>Só o construído pedido, ou a pasta terminada em barra (nulo: todos), para refazer um sem regravar os outros.</summary>
         public static string Built(string only)
         {
             var surfaces = ArtManifest.ReadSurfaces(); var cache = new Dictionary<string, Material>(); int n = 0;
             foreach (var b in ArtManifest.ReadBuilt())
             {
-                if (only != null && b.id != only) continue;
+                if (only != null && b.id != only && !(only.EndsWith("/") && b.id.StartsWith(only))) continue;
                 var map = new Dictionary<string, Material>();
                 foreach (var slot in b.materials) { if (!cache.TryGetValue(slot, out var m)) cache[slot] = m = Tinted(slot, surfaces); map[slot] = m; }
                 if (b.maps != null) foreach (var d in b.maps) map[d.name] = PropMaterial("Props", $"{Mats}/Built/{d.name}.mat", d, false);
-                bool item = b.id == "bomb" || b.id == "kit";
+                bool item = b.id == "bomb" || b.id == "kit" || b.id.StartsWith("attachments/");
                 Prefab($"{Res}/{(item ? "Items" : "Props")}/{b.id}.prefab", $"{ArtManifest.Root}/{b.model}", ByName(b.id, map), b.levels > 1 && b.tris[0] > 500, item); n++;
             }
             return $"construídos {n}, materiais {cache.Count}";

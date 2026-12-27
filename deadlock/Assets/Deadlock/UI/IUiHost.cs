@@ -21,6 +21,7 @@ namespace Deadlock.UI
         /// <summary>Moedas guardadas entre partidas.</summary>
         int Coins { get; }
         IReadOnlyList<OutfitVm> Outfits { get; }
+        IReadOnlyList<GunVm> Arsenal { get; }
 
         // ---- imagens (nulo é aceito em todas)
         /// <summary>Foto da fase, 16:9.</summary>
@@ -36,6 +37,9 @@ namespace Deadlock.UI
         // ---- ações
         bool BuyOutfit(string id);
         bool WearOutfit(string id);
+        bool BuyPart(AttachmentId id);
+        /// <summary>Põe ou tira da arma um acessório já comprado; pôr troca o do mesmo encaixe.</summary>
+        bool FitPart(WeaponId gun, AttachmentId id, bool on);
         /// <summary>Grava e aplica. A cópia recebida é nova a cada chamada.</summary>
         void ApplySettings(GameSettings s);
         void StartMatch(MatchSetup s);

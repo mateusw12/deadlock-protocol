@@ -90,6 +90,23 @@ namespace Deadlock.Game
         public bool BuyOutfit(string id) { bool ok = ProfileRules.Buy(Profile, id); if (ok) ProfileRules.Store(_store, Profile); return ok; }
         public bool WearOutfit(string id) { bool ok = ProfileRules.Wear(Profile, id); if (ok) ProfileRules.Store(_store, Profile); return ok; }
 
+        public IReadOnlyList<GunVm> Arsenal => Weapons.All.Where(w => Attachments.For(w.Id).Count > 0).Select(w => new GunVm
+        {
+            Id = w.Id, Max = AttachmentRules.Max, Parts = Attachments.For(w.Id).Select(Attachments.Get).Select(a => new PartVm { Id = a.Id, Slot = a.Slot, Key = Names.Of(a.Id), Name = a.Name, Note = a.Description, Price = a.Price, Owned = Profile.Parts.Contains(a.Id), On = Profile.Kits.TryGetValue(w.Id, out var kit) && kit.Contains(a.Id), Effects = Effects(a) }).ToList(),
+        }).ToList();
+        public bool BuyPart(AttachmentId id) { bool ok = ProfileRules.Buy(Profile, id); if (ok) ProfileRules.Store(_store, Profile); return ok; }
+        public bool FitPart(WeaponId gun, AttachmentId id, bool on) { bool ok = ProfileRules.Fit(Profile, gun, id, on); if (ok) ProfileRules.Store(_store, Profile); return ok; }
+
+        /// <summary>O que o acessório muda, primeiro o que ajuda.</summary>
+        private static List<PartEffect> Effects(AttachmentDef a)
+        {
+            var list = new List<PartEffect>(); void Add(string key, string value, bool good) => list.Add(new PartEffect { Key = key, Value = value, Good = good });
+            void Rate(string key, float k, bool more) { int p = Mathf.RoundToInt((k - 1) * 100); if (p != 0) Add(key, (p > 0 ? "+" : "−") + Mathf.Abs(p) + "%", p > 0 == more); }
+            if (a.Quiet > 0) Add("heard", a.Quiet.ToString("0") + " m", true); if (a.Butt > 0) Add("butt", "+" + a.Butt.ToString("0"), true);
+            Rate("damage", a.Damage, true); Rate("reach", a.Reach, true); Rate("capacity", a.Capacity, true); Rate("pierce", a.Pierce, true); Rate("speed", a.Mobility, true); Rate("recoil", a.Recoil, false); Rate("side", a.RecoilSide, false); Rate("brace", a.Brace, false);
+            Rate("spread", a.Spread, false); Rate("hip", a.HipSpread, false); Rate("aimed", a.AimSpread, false); Rate("aim", a.AimTime, false); Rate("reload", a.Reload, false); Rate("flash", a.Flash, false); return list.OrderBy(e => !e.Good).ToList();
+        }
+
         /// <summary>Soma a partida ao perfil. Só partida jogada por gente paga; robô de teste não.</summary>
         private int Earn(int outcome)
         {
@@ -110,7 +127,7 @@ namespace Deadlock.Game
         private IEnumerator Load(MatchSetup s)
         {
             while (!S.Common.Done) yield return null; yield return Resources.UnloadUnusedAssets();
-            int seed = Seed ?? Environment.TickCount & 0x7fffffff; var level = Setups.Level(s.Level); var rules = Task.Run(() => Setups.Begin(s, level, seed)); _stage = Stage.Create(transform, level); var steps = _stage.Build();
+            int seed = Seed ?? Environment.TickCount & 0x7fffffff; var level = Setups.Level(s.Level); var kits = new Dictionary<WeaponId, AttachmentId[]>(Profile.Kits); var rules = Task.Run(() => Setups.Begin(s, level, seed, kits)); _stage = Stage.Create(transform, level); var steps = _stage.Build();
             while (true) { bool more; try { more = steps.MoveNext(); } catch (Exception e) { Fail(e, s); yield break; } if (!more) break; S.Ui.LoadProgress(steps.Current * 0.7f); yield return null; }
             while (!rules.IsCompleted) yield return null; if (rules.IsFaulted) { Fail(rules.Exception, s); yield break; }
             try

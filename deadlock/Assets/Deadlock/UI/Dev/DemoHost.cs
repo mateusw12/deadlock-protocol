@@ -23,7 +23,7 @@ namespace Deadlock.UI
 
         public static readonly string[] Scenes =
         {
-            "splash", "menu", "setup-teams", "setup-bomb", "setup-elim", "setup-ffa", "setup-large", "setup-snow", "lan", "room", "credits", "outfits", "dialog", "settings-video", "settings-video-screen", "settings-game",
+            "splash", "menu", "setup-teams", "setup-bomb", "setup-elim", "setup-ffa", "setup-large", "setup-snow", "lan", "room", "credits", "outfits", "arsenal", "en-arsenal", "dialog", "settings-video", "settings-video-screen", "settings-game",
             "loading", "pause-teams", "pause-ffa", "hud-teams", "hud-bomb", "hud-elim", "hud-ffa", "scores-teams", "scores-ffa", "buy", "round-end", "round-draw", "swap",
             "end-teams", "end-ffa", "end-ffa-draw", "end-bomb", "end-elim-draw", "en-menu", "en-setup-bomb", "en-settings-video",
             "setup-conquest", "settings-keys", "settings-sound", "hud-down", "hud-low", "hud-conquest", "map-conquest", "deploy", "scores-conquest", "end-lose", "en-setup-teams", "en-deploy", "en-buy", "en-end-bomb",
@@ -86,6 +86,19 @@ namespace Deadlock.UI
         };
         public bool BuyOutfit(string id) { var o = Outfits.First(x => x.Id == id); if (o.Price > Coins) return false; Coins -= o.Price; return o.Owned = true; }
         public bool WearOutfit(string id) { var o = Outfits.First(x => x.Id == id); foreach (var x in Outfits) if (x.Squad == o.Squad) x.Worn = x == o; return true; }
+        static PartVm Part(AttachmentId id, AttachmentSlot slot, string key, string name, int price, bool owned, bool on, params PartEffect[] effects) => new PartVm { Id = id, Slot = slot, Key = key, Name = name, Note = "O que muda na arma e o que custa em troca.", Price = price, Owned = owned, On = on, Effects = effects };
+        public IReadOnlyList<GunVm> Arsenal { get; } = new[] { WeaponId.Carbine, WeaponId.Smg, WeaponId.Battle, WeaponId.Pump, WeaponId.Lmg, WeaponId.Dmr, WeaponId.Marksman, WeaponId.Pistol, WeaponId.Revolver }.Select(w => new GunVm
+        {
+            Id = w, Parts = new[]
+            {
+                Part(AttachmentId.Silencer, AttachmentSlot.Muzzle, "silencer", "Silenciador", 1200, true, w == WeaponId.Carbine, new PartEffect { Key = "heard", Value = "12 m", Good = true }, new PartEffect { Key = "flash", Value = "−95%", Good = true }, new PartEffect { Key = "reach", Value = "−15%" }),
+                Part(AttachmentId.Compensator, AttachmentSlot.Muzzle, "compensator", "Compensador", 700, false, false), Part(AttachmentId.FlashHider, AttachmentSlot.Muzzle, "flashHider", "Quebra-chamas", 400, true, false), Part(AttachmentId.LongBarrel, AttachmentSlot.Muzzle, "longBarrel", "Cano longo", 900, false, false),
+                Part(AttachmentId.Holographic, AttachmentSlot.Sight, "holographic", "Holográfica", 500, true, w == WeaponId.Carbine), Part(AttachmentId.Scope2, AttachmentSlot.Sight, "scope2", "Luneta 2×", 800, false, false), Part(AttachmentId.Scope4, AttachmentSlot.Sight, "scope4", "Luneta 4×", 2400, false, false),
+                Part(AttachmentId.VerticalGrip, AttachmentSlot.Under, "verticalGrip", "Empunhadura vertical", 600, false, false), Part(AttachmentId.Bipod, AttachmentSlot.Under, "bipod", "Bipé", 900, false, false), Part(AttachmentId.BigMag, AttachmentSlot.Magazine, "bigMag", "Carregador estendido", 1000, false, false),
+            },
+        }).ToList();
+        public bool BuyPart(AttachmentId id) { int price = Arsenal[0].Parts.First(p => p.Id == id).Price; if (price > Coins) return false; Coins -= price; foreach (var g in Arsenal) foreach (var p in g.Parts) if (p.Id == id) p.Owned = true; return true; }
+        public bool FitPart(WeaponId gun, AttachmentId id, bool on) { var g = Arsenal.First(x => x.Id == gun); var part = g.Parts.First(p => p.Id == id); foreach (var p in g.Parts) if (on && p.Slot == part.Slot) p.On = false; part.On = on; return true; }
         public PlanVm Plan(string levelId)
         {
             var l = _data.levels.First(x => x.id == levelId);
@@ -157,6 +170,7 @@ namespace Deadlock.UI
                 case "lan": _ui.OpenLan(); break;
                 case "room": ShowRoom(true); break;
                 case "outfits": _ui.ShowMenu(); _ui.OpenOutfits(); break;
+                case "arsenal": _ui.ShowMenu(); _ui.OpenArsenal(); break;
                 case "credits": _ui.ShowMenu(); _ui.OpenCredits(); break;
                 case "dialog": _ui.ShowMenu(); _ui.Confirm(Text.Get("menu.quit.title"), Text.Get("menu.quit.text"), Text.Get("menu.quit.yes"), null); break;
                 case "settings-video": case "settings-video-screen": _ui.ShowMenu(); _ui.OpenSettings("video"); break;

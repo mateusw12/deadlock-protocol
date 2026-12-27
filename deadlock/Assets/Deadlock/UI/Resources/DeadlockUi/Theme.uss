@@ -298,6 +298,24 @@
 .deadlock .card.later .card-tag { color: var(--soft); }
 .deadlock .card.later .card-name { opacity: 0.6; }
 .deadlock .outfit-name { font-size: 28px; white-space: normal; }
+.arsenal-guns { width: 330px; flex-shrink: 0; margin-right: 36px; min-height: 0; }
+.deadlock .arsenal-gun { height: 84px; flex-shrink: 0; margin-bottom: 4px; padding: 6px 14px; flex-direction: row; align-items: center; justify-content: space-between; background-color: rgba(38,42,46,0.72); border-width: 3px; border-color: rgba(0,0,0,0); }
+.deadlock .arsenal-gun:hover { background-color: var(--high); }
+.deadlock .arsenal-gun:focus { border-color: var(--text); }
+.deadlock .arsenal-gun.on { background-color: var(--lamp); }
+.deadlock .arsenal-gun.on .unity-label { color: var(--night); }
+.arsenal-shape { width: 110px; height: 56px; flex-shrink: 0; margin-right: 12px; -unity-background-scale-mode: scale-to-fit; }
+.arsenal-gun.on .arsenal-shape { -unity-background-image-tint-color: rgb(12,14,16); }
+.deadlock .arsenal-name { font-size: 22px; flex-grow: 1; flex-shrink: 1; white-space: normal; }
+.deadlock .arsenal-count { font-size: 20px; color: var(--money); }
+.deadlock .arsenal-card { height: 104px; }
+.deadlock .arsenal-card .card-name { font-size: 24px; }
+.deadlock .card.arsenal-blank { background-color: rgba(0,0,0,0); height: 104px; }
+.arsenal-photo { height: 170px; margin-bottom: 18px; -unity-background-scale-mode: scale-to-fit; }
+.arsenal-effects { margin: 18px 0; }
+.deadlock .fact-value.gain { color: var(--money); }
+.deadlock .fact-value.loss { color: var(--danger); }
+.deadlock .arsenal-how { color: var(--soft); }
 .deadlock .end-coins { color: var(--money); }
 .set-scroll .unity-scroll-view__content-container { padding-right: 24px; }
 .deadlock .part.group { margin: 22px 0 6px 0; font-size: 20px; }

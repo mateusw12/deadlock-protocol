@@ -54,13 +54,15 @@ namespace Deadlock.Core
             None = new AttachmentId[0],
             Pistol = { Quiet, Comp, Hider, Long, Dot, Laser, Big, Fast, Pierce },
             Lever = { Dot, X2, Light, Heavy },
-            Smg = { Quiet, Comp, Hider, Long, Dot, Holo, X2, Grip, Angled, Laser, Big, Fast, Pierce, Light, Heavy },
-            Rifle = { Quiet, Comp, Hider, Long, Dot, Holo, X2, X4, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
+            // Já vêm com ponto vermelho: as submetralhadoras, os fuzis Arraia-44 e Lince B3 e a Temporal.
+            Smg = { Quiet, Comp, Hider, Long, Holo, X2, Grip, Angled, Laser, Big, Fast, Pierce, Light, Heavy },
+            Rifle = { Quiet, Comp, Hider, Long, Holo, X2, X4, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
+            Battle = { Quiet, Comp, Hider, Long, Dot, Holo, X2, X4, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
             // Já vem com luneta própria.
             Scoped = { Quiet, Comp, Hider, Long, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
             Sniper = { Quiet, Comp, Hider, Long, Bipod, Big, Fast, Pierce, Light, Heavy },
             Shotgun = { Comp, Hider, Long, Dot, Holo, Grip, Angled, Laser, Light, Heavy },
-            Drum = { Comp, Hider, Long, Dot, Holo, Grip, Angled, Laser, Big, Fast, Light, Heavy },
+            Drum = { Comp, Hider, Long, Holo, Grip, Angled, Laser, Big, Fast, Light, Heavy },
             Lmg = { Comp, Hider, Long, Dot, Holo, X2, Bipod, Laser, Light, Heavy };
 
         /// <summary>O que cabe nesta arma, na ordem da tela.</summary>
@@ -72,7 +74,8 @@ namespace Deadlock.Core
                 case WeaponId.Revolver: return new[] { Dot };
                 case WeaponId.Lever: return Lever;
                 case WeaponId.Smg: case WeaponId.Pdw: return Smg;
-                case WeaponId.Carbine: case WeaponId.Bullpup: case WeaponId.Battle: return Rifle;
+                case WeaponId.Carbine: case WeaponId.Bullpup: return Rifle;
+                case WeaponId.Battle: return Battle;
                 case WeaponId.Scout: case WeaponId.Dmr: return Scoped;
                 case WeaponId.Marksman: case WeaponId.Precision: return Sniper;
                 case WeaponId.Shotgun: case WeaponId.Pump: return Shotgun;

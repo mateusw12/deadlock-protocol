@@ -53,7 +53,7 @@ namespace Deadlock.UI
             var setup = Host.Setup; var last = Host.LastMatch; var level = setup.Levels[Mathf.Clamp(last.Level, 0, setup.Levels.Count - 1)];
             Button Item(string key, Action run) => Kit.Item(Text.Get(key), run);
             First = Item("menu.play", () => Ui.ShowSetup()); var lan = Item("menu.lan", Ui.OpenLan); if (!setup.Lan) { lan.Add(Kit.Txt(Text.Get("mode.soon"), "item-soon")); lan.AddToClassList("soon"); lan.SetEnabled(false); }
-            var list = Kit.Box("menu-list", First, lan, Item("menu.outfits", Ui.OpenOutfits), Item("menu.settings", () => Ui.OpenSettings()), Item("menu.credits", Ui.OpenCredits),
+            var list = Kit.Box("menu-list", First, lan, Item("menu.arsenal", Ui.OpenArsenal), Item("menu.outfits", Ui.OpenOutfits), Item("menu.settings", () => Ui.OpenSettings()), Item("menu.credits", Ui.OpenCredits),
                 Item("menu.quit", () => Ui.Confirm(Text.Get("menu.quit.title"), Text.Get("menu.quit.text"), Text.Get("menu.quit.yes"), Host.QuitGame)));
 
             var row = Kit.Box("tiles"); row.Add(Tile(last.Mode, true, Text.LevelName(level) + ", " + Text.Sizes(last).ToLowerInvariant()));

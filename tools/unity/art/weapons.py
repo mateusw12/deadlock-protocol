@@ -1,6 +1,6 @@
 """Armas e itens a partir dos GLB da web: geometria sem textura, texturas WebP viradas em PNG, máscara do shader e versão leve com LOD.
-Uso: python tools/unity/art/weapons.py"""
-import json
+Uso: python tools/unity/art/weapons.py [armas: refaz só o modelo de primeira pessoa delas]"""
+import json, sys
 from io import BytesIO
 import numpy as np
 from PIL import Image
@@ -12,6 +12,61 @@ WEB = ph.ROOT/'public/assets/models'
 ART = ph.ROOT/'deadlock/Assets/Deadlock/Art'
 TEX, MAN = ART/'Textures/Weapons', ART/'Manifest'
 GUNS = 'pistol smg carbine shotgun marksman revolver bullpup drum dmr lmg autopistol pdw battle scout lever rotary minigun pump antimat precision knife karambit'.split()
+
+# Mira que já vem na arma: vira o nó `optic`, para sumir quando entra outra no lugar. Altura do topo do trilho.
+OPTIC = {'smg': .111, 'pdw': .107, 'carbine': .118, 'bullpup': .121, 'drum': .117, 'battle': .117}
+
+
+def optic(g, p, rail):
+    """Separa as peças soltas que formam a mira, acima do trilho e perto do nó `sight`. Devolve (resto, mira)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    s = point(g, 'sight'); q, inv = np.unique(np.round(p.pos, 5), axis=0, return_inverse=True); f = inv.ravel()[p.idx.astype(int)]; k = len(q)
+    n, lab = connected_components(coo_matrix((np.ones(len(f)*2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(k, k)), directed=False)
+    on = np.zeros(n, bool)
+    for i in range(n):
+        v = q[lab == i]; a, b = v.min(0), v.max(0); on[i] = a[1] >= rail-.002 and b[1] > s[1]-.03 and a[2] > s[2]-.12 and b[2] < s[2]+.12
+    m = on[lab[f[:, 0]]]; return [Part(p.pos, p.nor, p.uv, p.idx[t], p.mat, p.col) for t in (~m, m)]
+
+# Onde os acessórios encaixam, só pelo Z (cano para -Z): mira, embaixo e lado. A altura e a largura saem do próprio modelo.
+MOUNT = {
+    'pistol': (.035, None, -.085), 'autopistol': (.035, None, -.115), 'revolver': (-.055, None, None), 'lever': (-.03, None, None),
+    'smg': (-.03, -.245, -.225), 'pdw': (-.1, -.2, -.185), 'carbine': (-.045, -.275, -.27), 'bullpup': (-.03, -.2, -.19), 'battle': (-.03, -.31, -.33),
+    'scout': (None, -.33, -.3), 'dmr': (None, -.33, -.34), 'marksman': (None, -.37, None), 'precision': (None, -.37, None), 'antimat': (None, -.38, None),
+    'shotgun': (-.04, -.35, -.3), 'pump': (-.05, -.43, -.36), 'drum': (-.035, -.34, -.34), 'lmg': (-.1, -.4, -.34),
+}
+
+
+def hits(tris, axis, u, v):
+    """Coordenadas em que a reta paralela ao eixo, passando por (u, v) nos outros dois, corta os triângulos."""
+    o = [k for k in range(3) if k != axis]; a, b, c = (tris[:, i] for i in range(3))
+    d = (b[:, o[1]]-c[:, o[1]])*(a[:, o[0]]-c[:, o[0]])+(c[:, o[0]]-b[:, o[0]])*(a[:, o[1]]-c[:, o[1]]); ok = np.abs(d) > 1e-12; e = np.where(ok, d, 1)
+    s = ((b[:, o[1]]-c[:, o[1]])*(u-c[:, o[0]])+(c[:, o[0]]-b[:, o[0]])*(v-c[:, o[1]]))/e; t = ((c[:, o[1]]-a[:, o[1]])*(u-c[:, o[0]])+(a[:, o[0]]-c[:, o[0]])*(v-c[:, o[1]]))/e
+    m = ok & (s >= 0) & (t >= 0) & (s+t <= 1); return (s*a[:, axis]+t*b[:, axis]+(1-s-t)*c[:, axis])[m]
+
+
+def mounts(g, name):
+    """Nós vazios mount_sight, mount_under, mount_side e mount_mag, no espaço da arma."""
+    if name not in MOUNT: return []
+    sight, under, side = MOUNT[name]; body, mag = [], []
+    for chain, p in placed(g):
+        if chain[0] in ('body', 'bolt', 'pump'):
+            if chain[0] == 'body' and name in OPTIC: p = optic(g, p, OPTIC[name])[0]
+            body.append(p.pos[p.idx.astype(int)])
+        elif 'mag' in chain: mag.append(p.pos[p.idx.astype(int)])
+    T = np.concatenate(body).astype(float); out = []
+    # Mediana ao longo da peça: um parafuso ou uma ranhura não levanta o encaixe.
+    if sight is not None: out.append(('mount_sight', [0, float(np.median([max(hits(T, 1, .0011, sight+k*.004)) for k in range(-4, 5)])), sight]))
+    if under is not None: out.append(('mount_under', [0, float(np.median([min(hits(T, 1, .0011, under+k*.004)) for k in range(-4, 5)])), under]))
+    if side is not None:
+        # Na altura em que a peça é mais larga.
+        lo, hi = (f([f(hits(T, 1, .0011, side+k*.004)) for k in range(-2, 3)]) for f in (min, max)); at = {}
+        for y in np.linspace(lo+.008, hi-.008, 9):
+            x = [min(h) for k in range(-3, 4) if len(h := hits(T, 0, float(y)+.0007, side+k*.004))]
+            if len(x) > 4: at[float(y)] = float(np.median(x))
+        wide = min(at.values()); y = float(np.median([k for k, x in at.items() if x < wide+.002])); out.append(('mount_side', [wide, y, side]))
+    if mag: v = np.concatenate(mag).reshape(-1, 3); y = v[:, 1].min(); low = v[v[:, 1] < y+.012]; out.append(('mount_mag', [0, float(y), float((low[:, 2].min()+low[:, 2].max())/2)]))
+    return out
 
 
 def textures(g, name, side):
@@ -57,17 +112,23 @@ def with_tan(sim, p, targets):
     return out
 
 
-def copy(g, w, sim):
-    """A mesma árvore de nós, com as malhas inteiras."""
-    ids = [w.node(n.get('name', f'n{i}'), None, False, **{k: n[k] for k in ('translation', 'rotation', 'scale', 'matrix') if k in n}) for i, n in enumerate(g.j['nodes'])]; tri = 0
+def copy(g, w, sim, rail=None, marks=()):
+    """A mesma árvore de nós, com as malhas inteiras; com `rail`, a mira do corpo sai num nó próprio."""
+    ids = [w.node(n.get('name', f'n{i}'), None, False, **{k: n[k] for k in ('translation', 'rotation', 'scale', 'matrix') if k in n}) for i, n in enumerate(g.j['nodes'])]; tri, loose = 0, None
     for i, n in enumerate(g.j['nodes']):
         q = w.j['nodes'][ids[i]]
         if 'children' in n: q['children'] = [ids[c] for c in n['children']]
         if 'mesh' in n:
-            got = []
+            got, aim = [], []
             for p in prims(g, n['mesh']):
-                tri += len(p.idx); (t,) = with_tan(sim, p, [len(p.idx)]); got.append(t)
+                tri += len(p.idx); rest, own = optic(g, p, rail) if rail and n.get('name') == 'body' else (p, None)
+                for x, to in ((rest, got), (own, aim)):
+                    if x is not None and len(x.idx): (t,) = with_tan(sim, x, [len(x.idx)]); to.append(t)
             q['mesh'] = w.mesh_t(n.get('name', f'n{i}'), got)
+            if aim:
+                loose = (ids[i], w.node('optic', w.mesh_t('optic', aim), False))
+    if loose: next(q for q in w.j['nodes'] if loose[0] in q.get('children', []))['children'].append(loose[1])
+    for name, at in marks: next(q for q in w.j['nodes'] if 'children' in q and any(w.j['nodes'][k]['name'] == 'body' for k in q['children']))['children'].append(w.node(name, None, False, translation=at))
     kids = {c for n in g.j['nodes'] for c in n.get('children', [])}; w.j['scenes'][0]['nodes'] = [ids[i] for i in range(len(ids)) if i not in kids]
     return tri
 
@@ -114,11 +175,16 @@ def bounds(g):
     a = np.concatenate([p.pos[np.unique(p.idx)] for _, p in placed(g)]); return [round(float(x), 3) for x in a.max(0)-a.min(0)]
 
 
+def only(sim, names):
+    for name in names:
+        g = Gltf(WEB/f'weapons/{name}.glb'); w = Writer(); at = mounts(g, name); tri = copy(g, w, sim, OPTIC.get(name), at); w.save(ART/f'Models/Weapons/{name}.glb'); print(name, tri, {k: [round(x, 3) for x in v] for k, v in at})
+
+
 def build(sim):
     TEX.mkdir(parents=True, exist_ok=True); items = []
     jobs = [('Weapons', i, f'weapons/{i}.glb', 2048) for i in GUNS] + [('Items', 'arms', 'weapons/arms.glb', 2048)] + [('Items', f'grenades/{i}', f'grenades/{i}.glb', 1024) for i in ('frag', 'smoke', 'flash')] + [('Items', 'gear/shield', 'gear/shield.glb', 1024)]
     for folder, rid, src, side in jobs:
-        g = Gltf(WEB/src); name = rid.split('/')[-1]; maps = textures(g, name, side); mats = materials(g, name, maps); w = Writer(); tri0 = copy(g, w, sim)
+        g = Gltf(WEB/src); name = rid.split('/')[-1]; maps = textures(g, name, side); mats = materials(g, name, maps); w = Writer(); tri0 = copy(g, w, sim, OPTIC.get(name), mounts(g, name)) if folder == 'Weapons' else copy(g, w, sim)
         model = f'Models/{folder}/{name}.glb'; e = {'id': rid, 'folder': folder, 'model': model, 'size': bounds(g), 'tris': [tri0], 'side': side, 'materials': mats}
         if folder == 'Items' and name != 'arms':
             # Segundo nível: a peça inteira numa malha só.
@@ -133,4 +199,4 @@ def build(sim):
     (MAN/'weapons.json').write_text(json.dumps({'items': items}, indent=0), 'utf8')
 
 
-if __name__ == '__main__': build(Simplifier())
+if __name__ == '__main__': only(Simplifier(), sys.argv[1:]) if sys.argv[1:] else build(Simplifier())

@@ -125,6 +125,7 @@ namespace Deadlock.UI
         internal void OpenLan() => Open(new LanScreen());
         internal void OpenSettings(string tab = null) => Push(new SettingsScreen(tab));
         internal void OpenOutfits() => Push(new OutfitsScreen());
+        internal void OpenArsenal() => Push(new ArsenalScreen());
         internal void OpenCredits() => Push(new CreditsScreen());
 
         public void Problem(string title, string text, string yes, Action retry) => Push(new DialogScreen(title, text, yes, retry, false));

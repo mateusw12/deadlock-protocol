@@ -115,6 +115,13 @@ namespace Deadlock.UI
     public sealed class OutfitVm { public string Id; public SquadId Squad; public bool Owned, Worn; public OutfitLock Lock; public int Price; /// <summary>Objetivo: matches, wins, kills ou heads.</summary>
         public string Goal; public int Have, Need; }
 
+    /// <summary>Arma e os acessórios que cabem nela, na ordem da tela. Max é quantos ela leva ao mesmo tempo.</summary>
+    public sealed class GunVm { public WeaponId Id; public int Max = 3; public IReadOnlyList<PartVm> Parts = Array.Empty<PartVm>(); }
+    /// <summary>Key é o id da tradução; On é estar nesta arma.</summary>
+    public sealed class PartVm { public AttachmentId Id; public AttachmentSlot Slot; public string Key, Name, Note; public int Price; public bool Owned, On; public IReadOnlyList<PartEffect> Effects = Array.Empty<PartEffect>(); }
+    /// <summary>Uma mudança na arma, já escrita ("+20%"). Good é a favor de quem usa.</summary>
+    public struct PartEffect { public string Key, Value; public bool Good; }
+
     /// <summary>Fim de Equipes e de Cada um por si. Outcome: 1 vitória, 0 empate (Winner -1), -1 derrota.</summary>
     public sealed class MatchEndVm { public LevelVm Level; public ScoresVm Scores; public int Outcome; public int Place, People; public float Accuracy; /// <summary>Moedas ganhas na partida.</summary>
         public int Coins; }

@@ -14,7 +14,12 @@ namespace Deadlock.Game
     {
         private const float Shrink = 0.3f, PumpTravel = 0.055f, ShellNear = 0.03f, ShellFar = 0.17f, InspectTime = 1.9f, DrawTime = 0.45f;
 
-        private sealed class Gun { public GameObject Go; public Transform Mag, Bolt, Lever, Pump, Barrels, Muzzle, Eject; public Vector3 MagAt, BoltAt, PumpAt, Sight; public bool Reflex; }
+        private sealed class Gun
+        {
+            public GameObject Go; public Transform Mag, Bolt, Lever, Pump, Barrels, Muzzle, Eject; public Vector3 MagAt, BoltAt, PumpAt, Sight; public bool Reflex;
+            /// <summary>Acessórios montados, e a boca e a mira da arma sem eles.</summary>
+            public AttachmentId[] Kit; public readonly List<GameObject> Parts = new List<GameObject>(); public Transform Tip; public Vector3 Iron; public bool Own; public float Eye;
+        }
 
         private static readonly Dictionary<WeaponId, Vector3> Hip = new Dictionary<WeaponId, Vector3>
         {
@@ -66,7 +71,31 @@ namespace Deadlock.Game
         {
             if (_guns.TryGetValue(id, out var g)) return g; var prefab = ArtLibrary.Weapon(Names.Of(id)); g = new Gun(); _guns[id] = g; if (prefab == null) { g.Go = new GameObject(id + " sem modelo"); g.Go.transform.SetParent(_rig, false); g.Sight = new Vector3(0, 0.1f, 0); return g; }
             g.Go = Instantiate(prefab, _rig, false); g.Go.name = id.ToString(); Dress(g.Go); var t = g.Go.transform; g.Mag = t.Find("mag"); g.Bolt = t.Find("bolt"); g.Lever = t.Find("lever"); g.Pump = t.Find("pump"); g.Barrels = t.Find("barrels"); g.Muzzle = t.Find("muzzle"); g.Eject = t.Find("eject"); g.Reflex = t.Find("lens") != null;
-            if (g.Mag != null) g.MagAt = g.Mag.localPosition; if (g.Bolt != null) g.BoltAt = g.Bolt.localPosition; if (g.Pump != null) g.PumpAt = g.Pump.localPosition; var s = t.Find("sight"); g.Sight = s != null ? new Vector3(-s.localPosition.x, s.localPosition.y, s.localPosition.z) : new Vector3(0, 0.1f, 0); g.Go.SetActive(false); return g;
+            if (g.Mag != null) g.MagAt = g.Mag.localPosition; if (g.Bolt != null) g.BoltAt = g.Bolt.localPosition; if (g.Pump != null) g.PumpAt = g.Pump.localPosition; var s = t.Find("sight"); g.Sight = s != null ? new Vector3(-s.localPosition.x, s.localPosition.y, s.localPosition.z) : new Vector3(0, 0.1f, 0); g.Tip = g.Muzzle; g.Iron = g.Sight; g.Own = g.Reflex; g.Go.SetActive(false); return g;
+        }
+
+        /// <summary>Monta na arma os acessórios da ficha. Mira nova esconde a que já vinha; boca nova muda de onde saem clarão e traçante.</summary>
+        private static void Fit(Gun g, AttachmentId[] kit)
+        {
+            foreach (var p in g.Parts) Destroy(p); g.Parts.Clear(); g.Kit = kit; g.Muzzle = g.Tip; g.Sight = g.Iron; g.Reflex = g.Own; g.Eye = 0; var gun = g.Go.transform;
+            void Own(bool on) { foreach (var n in new[] { "optic", "lens" }) { var t = gun.Find(n); if (t != null) t.gameObject.SetActive(on); } }
+            Own(true); if (g.Mag != null) g.Mag.localScale = Vector3.one; if (kit == null) return;
+            foreach (var id in kit)
+            {
+                var slot = Attachments.Get(id).Slot; if (id == AttachmentId.BigMag && g.Mag != null) g.Mag.localScale = new Vector3(1, 1.28f, 1);
+                var at = slot switch { AttachmentSlot.Muzzle => g.Tip, AttachmentSlot.Sight => gun.Find("mount_sight"), AttachmentSlot.Under => gun.Find("mount_under"), AttachmentSlot.Side => gun.Find("mount_side"), AttachmentSlot.Magazine => gun.Find("mount_mag"), _ => null };
+                var prefab = at != null ? ArtLibrary.Item("attachments/" + Names.Of(id)) : null; if (prefab == null) continue;
+                // A mira anda com o ferrolho da pistola; o que é do carregador, com ele.
+                var go = Instantiate(prefab, gun, false); var t = go.transform; t.localPosition = at.localPosition; Dress(go); g.Parts.Add(go);
+                if (slot == AttachmentSlot.Side) t.localScale = new Vector3(-1, 1, 1);
+                if (slot == AttachmentSlot.Magazine && g.Mag != null) t.SetParent(g.Mag, true);
+                if (slot == AttachmentSlot.Muzzle && t.Find("muzzle") is Transform tip) g.Muzzle = tip;
+                if (slot == AttachmentSlot.Sight && t.Find("eye") is Transform eye)
+                {
+                    var c = at.localPosition + eye.localPosition; g.Sight = new Vector3(-c.x, c.y, c.z); g.Reflex = false; Own(false); g.Eye = id == AttachmentId.Scope2 || id == AttachmentId.Scope4 ? 0.055f : 0;
+                    if (g.Bolt != null && (g.Go.name == nameof(WeaponId.Pistol) || g.Go.name == nameof(WeaponId.Autopistol))) t.SetParent(g.Bolt, true);
+                }
+            }
         }
 
         public void SetWeapon(WeaponId id)
@@ -108,11 +137,11 @@ namespace Deadlock.Game
         /// <summary>`yaw` e `pitch` são o giro do jogador, no Core; `aimed` e `guard`, a mira e o escudo entre os dois últimos passos.</summary>
         public void Tick(float dt, Player p, float yaw, float pitch, float aimed, float guard, bool reduce)
         {
-            var g = Of(Current); float vm = Mathf.Lerp(54, 44, aimed); _wide = Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(vm * 0.5f * Mathf.Deg2Rad); _eye.localScale = new Vector3(Shrink * _wide, Shrink * _wide, Shrink);
+            var g = Of(Current); if (p.Weapon.Def.Id == Current && g.Kit != p.Weapon.Def.Kit) Fit(g, p.Weapon.Def.Kit); float vm = Mathf.Lerp(54, g.Eye > 0 ? 28 : 44, aimed); _wide = Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(vm * 0.5f * Mathf.Deg2Rad); _eye.localScale = new Vector3(Shrink * _wide, Shrink * _wide, Shrink);
             float aim = aimed * aimed * (3 - 2 * aimed), speed = Mathf.Sqrt(p.Vel.X * p.Vel.X + p.Vel.Z * p.Vel.Z), k = reduce ? 0.35f : 1; static float Damp(float a, float b, float l, float t) => GunMotionRules.Damp(a, b, l, t);
             _bob += dt * (p.Grounded ? 2.2f + speed * 1.55f : 0.5f); _pace = Damp(_pace, p.Grounded ? Mathf.Min(6, speed) : 0, 30, dt); float amp = Mathf.Min(1, _pace / 6) * (1 - aim * 0.88f) * k;
             _sway.Update(dt, yaw, pitch); _recoil.Update(dt); float rx = (float)_recoil.X; _roll = Damp(_roll, 0, 12, dt); _boltT = Mathf.Max(0, _boltT - dt * 14); _lower = Damp(_lower, p.Switching > 0.2f ? 1 : 0, 13, dt); _sprint = Damp(_sprint, p.Sprinting && _swingT < 0 ? 1 : 0, 9, dt); _land = Damp(_land, 0, 9, dt);
-            float breathe = Mathf.Sin(_bob * 0.35f) * 0.0018f * (1 - aim * 0.7f) * k; var hip = Hip[Current]; v = Vector3.Lerp(hip, new Vector3(-g.Sight.x, -g.Sight.y, -EyeOf(Current) - g.Sight.z), aim); float sw = (1 - aim * 0.8f) * k;
+            float breathe = Mathf.Sin(_bob * 0.35f) * 0.0018f * (1 - aim * 0.7f) * k; var hip = Hip[Current]; v = Vector3.Lerp(hip, new Vector3(-g.Sight.x, -g.Sight.y, -(g.Eye > 0 ? g.Eye : EyeOf(Current)) - g.Sight.z), aim); float sw = (1 - aim * 0.8f) * k;
             v.x += Mathf.Sin(_bob) * 0.011f * amp + _sway.X * 0.0035f * sw; v.y += -Mathf.Abs(Mathf.Cos(_bob)) * 0.012f * amp + breathe - _sway.Y * 0.003f * sw - _land * 0.05f; v.z += rx * 0.075f * (1 - aim * 0.35f);
             e = new Vector3(rx * 0.11f * (1 - aim * 0.75f) + _sway.Y * 0.012f * sw, _sway.X * 0.016f * sw, _roll + _sway.X * 0.012f * sw + Mathf.Sin(_bob) * 0.01f * amp);
             float s = _sprint * (1 - aim); v += new Vector3(-0.03f, -0.035f, 0.05f) * s; e += new Vector3(-0.28f, 0.62f, 0.16f) * s; v.y -= _lower * 0.24f; e.x -= _lower * 0.7f;

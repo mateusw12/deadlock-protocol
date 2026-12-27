@@ -93,9 +93,9 @@ namespace Deadlock.Game
         // ---------------------------------------------------------------- partida
 
         /// <summary>Só regras, sem motor: pode rodar fora da linha principal.</summary>
-        public static Simulation Begin(MatchSetup s, LevelDef level, int seed)
+        public static Simulation Begin(MatchSetup s, LevelDef level, int seed, IReadOnlyDictionary<WeaponId, AttachmentId[]> kits = null)
         {
-            var c = Config(s); var gear = new Loadout();
+            var c = Config(s); var gear = new Loadout { Kits = kits };
             if (c is RoundConfig) { var o = ArsenalRules.Outfit(new string[0]); gear.Primary = o.Primary; gear.Sidearm = o.Sidearm; gear.Vest = o.Vest; gear.Grenades = o.Grenades; gear.Stats.StartArmor = 0; return new Simulation(BombConfigRules.BombLevel(level, s.Skill, MatchConfigRules.TeamPlay(c)), gear, seed, c); }
             gear.Primary = WeaponId.Smg; return new Simulation(MatchConfigRules.FreeLevel(level, s.Skill, MatchConfigRules.TeamPlay(c)), gear, seed, c);
         }
