@@ -76,7 +76,7 @@ namespace Deadlock.Core
     public static class BombConfigRules
     {
         /// <summary>Cenários adaptados: Galpão 12 e Avenida do Relógio.</summary>
-        public static readonly IReadOnlyList<int> BombLevels = new[] { 0, 2, 6, 8 };
+        public static readonly IReadOnlyList<int> BombLevels = new[] { 0, 2, 6, 7, 8 };
         private const string Key = "bomb";
 
         public static BombConfig DefaultBomb() => new BombConfig();

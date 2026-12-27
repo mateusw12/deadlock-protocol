@@ -156,13 +156,13 @@ namespace Deadlock.Core
             l.Box(0, 0, 0.05, size * 1.13, size * 1.23, 0.06, "paintedSteel", 0xd9a520);
             Glyph(letter, size * 0.9, (w, h, sw, sh) => l.Box(w, h, 0.075, sw, sh, 0.04, "flat", 0x15181a));
         }
-        /// <summary>Pintura do ponto no chão: moldura falhada e a letra no meio.</summary>
-        public static void SiteFloor(LevelBuilder b, char letter, Area a, double at = 0.02)
+        /// <summary>Pintura do ponto no chão: moldura falhada e a letra no meio, ou deslocada (`dx`, `dz`) quando há algo em cima.</summary>
+        public static void SiteFloor(LevelBuilder b, char letter, Area a, double at = 0.02, double dx = 0, double dz = 0)
         {
             double y = a.Y + at; const int ink = 0xd9a520;
             for (double x = a.X0 + 0.5; x < a.X1 - 0.4; x += 1.6) foreach (double z in new double[] { a.Z0, a.Z1 }) b.Deco(V(x + 0.4, y, z), V(1, 0.02, 0.16), "flat", new SolidOpts { Tint = ink, CastShadow = false });
             for (double z = a.Z0 + 0.5; z < a.Z1 - 0.4; z += 1.6) foreach (double x in new double[] { a.X0, a.X1 }) b.Deco(V(x, y, z + 0.4), V(0.16, 0.02, 1), "flat", new SolidOpts { Tint = ink, CastShadow = false });
-            Glyph(letter, 2.6, (w, h, sw, sh) => b.Deco(V(a.Center.X + w, y, a.Center.Z - h), V(sw, 0.02, sh), "flat", new SolidOpts { Tint = ink, CastShadow = false }));
+            Glyph(letter, 2.6, (w, h, sw, sh) => b.Deco(V(a.Center.X + dx + w, y, a.Center.Z + dz - h), V(sw, 0.02, sh), "flat", new SolidOpts { Tint = ink, CastShadow = false }));
         }
 
         /// <summary>Fileira de barreiras de concreto.</summary>

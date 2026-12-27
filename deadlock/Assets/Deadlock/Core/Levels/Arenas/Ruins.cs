@@ -14,7 +14,16 @@ namespace Deadlock.Core
     {
         private static readonly int[] Sides = { -1, 1 }; private const int TRIM = RuinsKit.TRIM;
 
-        /// <summary>Só para medir e desenhar: a fase não serve ao modo Bomba, por isso fica fora de ArenaPlans.</summary>
+        /// <summary>
+        /// Modo Bomba, só na metade leste (da base oeste o ataque levaria mais de 30 s): o ataque nasce na praça, a defesa na base leste.
+        /// A na travessa do Banco Central, B no tanque do Posto. Áreas escolhidas por tempo de chegada, abrigo, linhas de visão e partidas só de bots:
+        /// pontos mais afastados um do outro (Banco e bombas do Posto) davam 7 a 8 vitórias do ataque em cada 10.
+        /// </summary>
+        public static readonly Arena Bomb = new Arena(
+            new BySite<Area>(new Area(33, -18.5f, 43, -9.5f), new Area(43, 19.5f, 53, 28.5f)),
+            new BySide<Area>(new Area(-12, 3, 0, 17), new Area(67.5f, -6, 77.5f, 10)));
+
+        /// <summary>Só para medir e desenhar a Conquista; as áreas da Bomba são as de Bomb, por isso fica fora de ArenaPlans.</summary>
         public static readonly ArenaPlan Plan = new ArenaPlan
         {
             Id = "ruins",
@@ -48,6 +57,7 @@ namespace Deadlock.Core
         {
             var b = new LevelBuilder();
             Ground(b); Borders(b); Blocks(b); Flags(b); Plaza(b); Bases(b); Cover(b); Screens(b); Lights(b); Street(b); Wires(b); Items(b);
+            SiteFloor(b, 'A', Bomb.Sites.A, 0.04, 3.7, -1.5); SiteFloor(b, 'B', Bomb.Sites.B, 0.04, 3.4, 2);
             var def = b.Build(new LevelDef
             {
                 Index = 7, Id = "ruins", Name = "Cidade Destruída", Place = "Centro velho · 17h40",
