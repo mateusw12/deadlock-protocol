@@ -132,10 +132,10 @@ namespace Deadlock.Game
                     break;
                 case PropBreak e:
                 {
-                    var t = _stage.Props[e.Prop]; if (t != null) t.gameObject.SetActive(false); var def = _stage.Level.Props[e.Prop]; var of = Breakable.Get(def.Id); var s = Core.Props.Get(def.Id).Size * def.Scale;
+                    _stage.Unstick(e.Prop); var t = _stage.Props[e.Prop]; if (t != null) t.gameObject.SetActive(false); var def = _stage.Level.Props[e.Prop]; var of = Breakable.Get(def.Id); var s = Core.Props.Get(def.Id).Size * def.Scale;
                     if (of != null) _fx.Break(Map.E(e.P), t != null ? t.rotation : Quaternion.identity, new Vector3(s.X, s.Y, s.Z), Map.E(e.Dir), of.Of, Map.Rgb(of.Tint)); break;
                 }
-                case PropGone e: if (_stage.Props[e.Prop] != null) _stage.Props[e.Prop].gameObject.SetActive(false); break;
+                case PropGone e: _stage.Unstick(e.Prop); if (_stage.Props[e.Prop] != null) _stage.Props[e.Prop].gameObject.SetActive(false); break;
             }
         }
 
@@ -167,7 +167,7 @@ namespace Deadlock.Game
 
             foreach (var o in _fix.Loose)
             {
-                if (!o.Moving) continue; var t = _stage.Props[o.Prop]; if (t == null) continue; var p = _phys.GetPose(o.Body); var q = Map.Q(p.Qx, p.Qy, p.Qz, p.Qw); var def = _stage.Level.Props[o.Prop];
+                if (!o.Moving) continue; _stage.Unstick(o.Prop); var t = _stage.Props[o.Prop]; if (t == null) continue; var p = _phys.GetPose(o.Body); var q = Map.Q(p.Qx, p.Qy, p.Qz, p.Qw); var def = _stage.Level.Props[o.Prop];
                 t.SetPositionAndRotation(Map.P(p.Pos) + q * new Vector3(0, -Core.Props.Get(def.Id).Size.Y * def.Scale / 2, 0), q);
             }
 

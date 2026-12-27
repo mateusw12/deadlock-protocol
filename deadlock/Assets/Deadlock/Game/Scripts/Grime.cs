@@ -27,6 +27,8 @@ namespace Deadlock.Game
             for (float x = a.x + Step / 2; x < b.x; x += Step) for (float z = a.z + Step / 2; z < b.z; z += Step) { g.Column(x + g.Roll(-0.5f, 0.5f) * Step, z + g.Roll(-0.5f, 0.5f) * Step, b.y + 1, b.y - a.y + 2); if (++n % Probe == 0) yield return true; }
             var root = new GameObject("Sujeira").transform; root.SetParent(stage.transform, false);
             foreach (var p in g._flat.Values) { var m = p.Bake(); owned.Add(m); MeshKit.Show("Sujeira", root, m, mat, false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
+            foreach (var p in g._free.Values) { var m = p.Bake(true); owned.Add(m); MeshKit.Show("Sombra solta", root, m, mat, false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
+            foreach (var s in g._spots) { var at = s.Value; stage.Shades[s.Key] = () => at.On.Wipe(at.From, at.To); }
             foreach (var kv in g._junk) { var m = kv.Value.Bake("lixo"); owned.Add(m); string id = kv.Key.Item3 ? "metalFlat" : "flat"; MeshKit.Show("Lixo", root, m, Paint.Shared(id, out var all) ? all : Paint.Of(id), false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
         }
 
@@ -69,12 +71,15 @@ namespace Deadlock.Game
             {
                 if (!s.Visible || s.Collider != SolidCollider.World || s.Model >= 0 || s.Shape != SolidShape.Box || s.Rx != 0 || s.Rz != 0 || s.S.Y < 0.25f || ((Core.Materials.Get(s.Mat).Transparent ?? 0) > 0)) continue;
                 float y = s.P.Y - s.S.Y / 2; var c = Map.P(s.P); if (At(new Vector3(c.x, y - 0.03f, c.z)) == null) { y = float.NaN; if (s.S.Y > 1) for (int k = 0; k < 4 && float.IsNaN(y); k++) { var o = Map.Turn(s.Ry) * new Vector3(k < 2 ? (k * 2 - 1) * (s.S.X / 2 + 0.1f) : 0, 0, k < 2 ? 0 : (k * 2 - 5) * (s.S.Z / 2 + 0.1f)); if (Physics.Raycast(new Vector3(c.x + o.x, c.y, c.z + o.z), Vector3.down, out var h, s.S.Y / 2 + 0.05f, Stage.Solid) && h.normal.y > 0.9f) y = h.point.y; } }
-                if (float.IsNaN(y)) continue; Skirt(c, y, s.S.X / 2, s.S.Z / 2, Map.Turn(s.Ry), Mathf.Clamp((s.P.Y + s.S.Y / 2 - y) * 0.3f, 0.12f, 0.42f), 0.5f, false);
+                if (float.IsNaN(y)) continue; float tall = s.P.Y + s.S.Y / 2 - y; Skirt(c, y, s.S.X / 2, s.S.Z / 2, Map.Turn(s.Ry), Mathf.Clamp(tall * 0.5f, 0.18f, 0.85f), 0.5f, false); Skirt(c, y, s.S.X / 2, s.S.Z / 2, Map.Turn(s.Ry), 0.09f, 0.65f, false);
             }
-            foreach (var p in _level.Props)
+            for (int n = 0; n < _level.Props.Count; n++)
             {
-                if (!Core.Props.Has(p.Id)) continue; var i = Core.Props.Get(p.Id); if (i.Mass > 0) continue; bool plant = p.Id.StartsWith("tree") || p.Id.StartsWith("pine") || p.Id.StartsWith("bush") || p.Id.StartsWith("shrub"); float k = p.Scale, h = i.Size.Y * k; if (h < 0.12f) continue;
-                var c = Map.P(p.P); if (At(c + Vector3.down * 0.03f) == null) continue; float x = i.Size.X * k * (plant ? 0.2f : 0.46f), z = i.Size.Z * k * (plant ? 0.2f : 0.46f); Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), plant ? x * 1.5f : Mathf.Clamp(h * 0.3f, 0.1f, 0.4f), plant ? 0.45f : 0.6f, true);
+                var p = _level.Props[n]; if (!Core.Props.Has(p.Id)) continue; var i = Core.Props.Get(p.Id); bool plant = p.Id.StartsWith("tree") || p.Id.StartsWith("pine") || p.Id.StartsWith("bush") || p.Id.StartsWith("shrub"); float k = p.Scale, h = i.Size.Y * k; if (h < 0.12f) continue;
+                var c = Map.P(p.P); if (At(c + Vector3.down * 0.03f) == null) continue; float x = i.Size.X * k * (plant ? 0.2f : 0.46f), z = i.Size.Z * k * (plant ? 0.2f : 0.46f); bool free = i.Mass > 0 || Breakable.Get(p.Id) != null;
+                if (free) { var at = (Mathf.FloorToInt(c.x / Region), Mathf.FloorToInt(c.z / Region)); if (!_free.TryGetValue(at, out _into)) _free[at] = _into = new Patch(); _spots[n] = (_into, _into.Count, 0); }
+                if (plant) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), x * 1.5f, 0.45f, true); else { Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), Mathf.Clamp(h * 0.55f, 0.14f, 0.7f), 0.6f, true); Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), 0.07f, 0.7f, false); }
+                if (free) { _spots[n] = (_into, _spots[n].From, _into.Count); _into = null; }
             }
         }
 
@@ -175,7 +180,9 @@ namespace Deadlock.Game
             else for (int k = _dice.Next(1, 3); k > 0; k--) { ry += Roll(-0.5f, 0.5f); o.Tint = Chance(0.5f) ? 0x7a6448 : 0x5c4a36; o.Add(S(Roll(-0.1f, 0.1f), 0.012f + k * 0.018f, Roll(-0.1f, 0.1f), Roll(0.5f, 1.1f), 0.022f, 0.09f, SolidShape.Box), 0, null); }
         }
 
-        private Patch Of(Vector3 p) { var k = (Mathf.FloorToInt(p.x / Region), Mathf.FloorToInt(p.z / Region)); if (!_flat.TryGetValue(k, out var m)) _flat[k] = m = new Patch(); return m; }
+        /// <summary>Sombras do que anda ou quebra: à parte, para sumirem com o objeto. _into: onde Of escreve enquanto não é nulo.</summary>
+        private readonly Dictionary<(int, int), Patch> _free = new Dictionary<(int, int), Patch>(); private readonly Dictionary<int, (Patch On, int From, int To)> _spots = new Dictionary<int, (Patch, int, int)>(); private Patch _into;
+        private Patch Of(Vector3 p) { if (_into != null) return _into; var k = (Mathf.FloorToInt(p.x / Region), Mathf.FloorToInt(p.z / Region)); if (!_flat.TryGetValue(k, out var m)) _flat[k] = m = new Patch(); return m; }
         private MeshKit Kit(Vector3 p, bool metal) { var k = (Mathf.FloorToInt(p.x / Region), Mathf.FloorToInt(p.z / Region), metal); if (!_junk.TryGetValue(k, out var m)) _junk[k] = m = new MeshKit(); return m; }
 
         /// <summary>Pedaço da célula, 0 a 1, com Y para baixo como na folha.</summary>
@@ -191,10 +198,13 @@ namespace Deadlock.Game
                 _uv.Add(U(r.X0, r.Y0)); _uv.Add(U(r.X1, r.Y0)); _uv.Add(U(r.X1, r.Y1)); _uv.Add(U(r.X0, r.Y1)); for (int k = 0; k < 4; k++) { _nor.Add(n); _look.Add(new Vector4(alpha, rough, 0, 0)); _dye.Add(dye); }
                 bool ok = Vector3.Dot(Vector3.Cross(b - a, c - a), n) > 0; _idx.Add(i); _idx.Add(ok ? i + 1 : i + 2); _idx.Add(ok ? i + 2 : i + 1); _idx.Add(i); _idx.Add(ok ? i + 2 : i + 3); _idx.Add(ok ? i + 3 : i + 2);
             }
-            public Mesh Bake()
+            public int Count => _pos.Count; private Mesh _live;
+            /// <summary>Some com um pedaço da malha solta.</summary>
+            public void Wipe(int from, int to) { if (_live == null) return; for (int i = from; i < to; i++) _pos[i] = _pos[from]; _live.SetVertices(_pos); }
+            public Mesh Bake(bool live = false)
             {
                 var m = new Mesh { name = "sujeira", hideFlags = HideFlags.DontSave, indexFormat = _pos.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-                m.SetVertices(_pos); m.SetNormals(_nor); m.SetUVs(0, _uv); m.SetUVs(3, _look); m.SetColors(_dye); m.SetTriangles(_idx, 0); m.RecalculateTangents(); m.RecalculateBounds(); m.UploadMeshData(true); return m;
+                m.SetVertices(_pos); m.SetNormals(_nor); m.SetUVs(0, _uv); m.SetUVs(3, _look); m.SetColors(_dye); m.SetTriangles(_idx, 0); m.RecalculateTangents(); m.RecalculateBounds(); if (live) _live = m; m.UploadMeshData(!live); return m;
             }
         }
     }

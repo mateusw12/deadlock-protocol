@@ -54,7 +54,7 @@ namespace Deadlock.Editor
                 {
                     so.FindProperty("m_Active").boolValue = t.Ao; var s = so.FindProperty("m_Settings");
                     s.FindPropertyRelative("Downsample").boolValue = t.AoHalf; s.FindPropertyRelative("Samples").intValue = t.AoSamples >= 12 ? 0 : t.AoSamples >= 8 ? 1 : 2; s.FindPropertyRelative("Source").intValue = 1;
-                    s.FindPropertyRelative("AfterOpaque").boolValue = false; s.FindPropertyRelative("Intensity").floatValue = 1.5f; s.FindPropertyRelative("Radius").floatValue = 0.55f; s.FindPropertyRelative("DirectLightingStrength").floatValue = 0.25f; s.FindPropertyRelative("Falloff").floatValue = 60;
+                    s.FindPropertyRelative("AfterOpaque").boolValue = false; s.FindPropertyRelative("Intensity").floatValue = 2.3f; s.FindPropertyRelative("Radius").floatValue = 0.7f; s.FindPropertyRelative("DirectLightingStrength").floatValue = 0.55f; s.FindPropertyRelative("Falloff").floatValue = 60;
                     s.FindPropertyRelative("BlurQuality").intValue = t.AoHalf ? 1 : 0;
                 }
                 so.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(f);

@@ -25,6 +25,9 @@ namespace Deadlock.Game
         /// <summary>Luzes de cada item de Level.Lights.</summary>
         public Light[] Lamps { get; private set; }
         public int Missing { get; private set; }
+        /// <summary>Apaga a sombra de contato do objeto; só dos que andam ou quebram.</summary>
+        internal readonly Dictionary<int, Action> Shades = new Dictionary<int, Action>();
+        public void Unstick(int prop) { if (Shades.TryGetValue(prop, out var wipe)) { Shades.Remove(prop); wipe(); } }
 
         private readonly List<Mesh> _meshes = new List<Mesh>(); private Bounce _bounce; private Transform[] _models; private GameObject[] _pickups; private readonly HashSet<string> _warned = new HashSet<string>();
 

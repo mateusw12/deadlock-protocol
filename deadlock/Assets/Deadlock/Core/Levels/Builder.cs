@@ -173,9 +173,11 @@ namespace Deadlock.Core
             double dy = (y1 - y0) / n, dz = run / n;
             double ux = dir == "+x" ? 1 : dir == "-x" ? -1 : 0, uz = dir == "+z" ? 1 : dir == "-z" ? -1 : 0;
             bool alongX = ux != 0;
+            // Degrau de grade é vazado; os outros têm espelho.
+            bool open = mat == "grate";
             for (int i = 0; i < n; i++)
             {
-                double d = (i + 0.5) * dz, top = y0 + (i + 1) * dy, h = o.Solid ? top - y0 : 0.07;
+                double d = (i + 0.5) * dz, top = y0 + (i + 1) * dy, h = o.Solid ? top - y0 : open ? 0.07 : dy + 0.03;
                 Deco(V(x + ux * d, top - h / 2, z + uz * d), alongX ? V(dz + 0.02, h, width) : V(width, h, dz + 0.02), mat, new SolidOpts { Tint = o.Tint });
             }
             // Rampa de colisão contínua sob os degraus: o topo passa pelas quinas.
@@ -183,6 +185,18 @@ namespace Deadlock.Core
             double cx = x + ux * run / 2, cz = z + uz * run / 2, cy = (y0 + y1) / 2 - th / 2 / Math.Cos(ang);
             double ry = dir == "-z" ? 0 : dir == "+z" ? Math.PI : dir == "-x" ? Math.PI / 2 : -Math.PI / 2;
             Box(V(cx, cy, cz), V(width, th, len), "flat", new SolidOpts { Rx = ang, Ry = ry, Visible = false, Unlit = true });
+            if (!o.Solid)
+            {
+                // Vigas dos lados e, com espelho, a laje por baixo: começam onde já não furam o piso.
+                double hyp = JsMath.Hypot(run, y1 - y0), cos = run / hyp;
+                void Lean(double low, double thick, double off, double wide)
+                {
+                    double t0 = Math.Min(0.6, low / (y1 - y0)), t = (1 + t0) / 2, y = y0 + (y1 - y0) * t - low + thick / 2 / cos;
+                    Deco(V(x + ux * run * t + (alongX ? 0 : off), y, z + uz * run * t + (alongX ? off : 0)), V(wide, thick, (1 - t0) * hyp), mat == "grate" ? "metalFlat" : mat, new SolidOpts { Rx = ang, Ry = ry, Tint = mat == "grate" ? 0x4a4d4c : o.Tint });
+                }
+                if (!open) Lean(dy + 0.12 / cos, 0.12, 0, width - 0.04);
+                foreach (int side in new[] { -1, 1 }) Lean(dy + 0.16 / cos, open ? 0.2 : 0.3, side * (width / 2 + 0.005), 0.05);
+            }
             if (!o.Rail) return this;
             foreach (int side in new[] { -1, 1 })
             {

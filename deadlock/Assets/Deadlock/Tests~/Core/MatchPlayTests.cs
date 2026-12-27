@@ -36,8 +36,8 @@ namespace Deadlock.Core.Tests
                 {
                     if (!e.Alive) continue;
                     up.Add(match.MemberOf(e.Id).Id);
-                    // Subindo um degrau a altura atrasa um instante; fora da área por duas leituras seguidas é erro.
-                    if (sim.Nav.Nearest(e.Pos.X, e.Pos.Y, e.Pos.Z, 0.5f, 0.7f) >= 0) astray.Remove(e.Id); else if (astray.Contains(e.Id)) off++; else astray.Add(e.Id);
+                    // Subindo um degrau a altura atrasa um instante, e quem pula janela está no peitoril de propósito; fora da área por duas leituras seguidas é erro.
+                    if (e.Climbing || sim.Nav.Nearest(e.Pos.X, e.Pos.Y, e.Pos.Z, 0.5f, 0.7f) >= 0) astray.Remove(e.Id); else if (astray.Contains(e.Id)) off++; else astray.Add(e.Id);
                     // Trocar tiros parado é escolha; preso é não sair do lugar sem adversário à vista.
                     if (!rest.TryGetValue(e.Id, out var r) || e.SeesTarget || Mathx.Hypot(r.x - e.Pos.X, r.z - e.Pos.Z) > 1) rest[e.Id] = (e.Pos.X, e.Pos.Z, sim.Time);
                     else still = MathF.Max(still, sim.Time - r.t);
