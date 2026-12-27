@@ -238,7 +238,7 @@ Shader "Hidden/Deadlock/Volumetrics"
                 float d = length(q);
                 float cover = smoothstep(1.0, 0.62, d) * alpha;
                 if (cover <= 0) return;
-                float gain = 1.0 + 0.3 * saturate(-q.y) * smoothstep(0.2, 0.75, d) - 0.38 * smoothstep(0.45, 1.0, d) * saturate(q.y + 0.45);
+                float gain = 1.0 + 0.75 * saturate(-q.y) * smoothstep(0.2, 0.75, d) - 0.6 * smoothstep(0.4, 1.0, d) * saturate(q.y + 0.45) + 0.9 * smoothstep(0.2, 0.06, length(q - float2(-0.28, 0.34)));
                 Keep(h, cover, c - (p - c) * power * (0.6 + 0.6 * d), gain, 0);
             }
 
@@ -268,7 +268,7 @@ Shader "Hidden/Deadlock/Volumetrics"
                 float3 a = Rand(float2(column, 17.0));
                 float life = _Lens.z / (5.0 + 6.0 * a.x) + a.y;
                 float3 b = Rand(float2(column * 3.1, floor(life)));
-                float show = smoothstep(b.x, b.x + 0.12, (amount - 0.2) * 0.75);
+                float show = smoothstep(b.x, b.x + 0.12, (amount - 0.2) * 0.95);
                 if (show <= 0) return;
                 float phase = frac(life), beats = 6.2831853 * (3.0 + floor(b.y * 3.0));
                 float gone = phase + 0.92 * sin(phase * beats) / beats; // avança aos arrancos e nunca volta
@@ -310,10 +310,10 @@ Shader "Hidden/Deadlock/Volumetrics"
                 float alpha = show * Clearance(c);
                 float melt = smoothstep(0.3, 0.62, phase);
                 float2 v = (p - c) / (radius * (1.0 - 0.25 * melt));
-                float d = length(v), turn = atan2(v.y, v.x) + a.x * 6.28;
-                // Seis braços, que somem conforme derrete.
-                float arm = 1.0 - (0.38 - 0.38 * melt) * (1.0 - abs(cos(turn * 3.0))) - 0.08 * sin(turn * 11.0 + b.y * 9.0);
-                float flake = smoothstep(arm, arm * 0.35, d) * alpha * (1.0 - melt) * smoothstep(0.0, 0.04, phase);
+                float d = length(v), turn = atan2(v.y, v.x);
+                // Floco fora de foco: um punhado de neve torto e macio, que encolhe conforme derrete.
+                float arm = 0.7 + 0.14 * sin(turn * 2.0 + a.x * 6.28) + 0.1 * sin(turn * 3.0 + b.y * 6.28) + 0.06 * sin(turn * 7.0 + a.y * 6.28);
+                float flake = smoothstep(arm, arm * 0.12, d) * alpha * (1.0 - melt) * smoothstep(0.0, 0.04, phase);
                 if (flake > 0) Keep(h, flake * 0.85, p + v * radius * 0.5, 1.0, 1);
                 Drop(h, p, c, float2(radius, radius) * 0.62, 1.6, alpha * melt * smoothstep(1.0, 0.78, phase));
             }
@@ -326,8 +326,8 @@ Shader "Hidden/Deadlock/Volumetrics"
                 Hit h; h.cover = 0; h.from = p; h.gain = 1; h.flake = 0;
                 if (_Lens.x > 0.01)
                 {
-                    Still(h, p, 0.105, _Lens.x * 0.55, 0.0);
-                    Still(h, p + 0.031, 0.047, _Lens.x * 0.35, 41.0);
+                    Still(h, p, 0.105, _Lens.x * 0.8, 0.0);
+                    Still(h, p + 0.031, 0.047, _Lens.x * 0.7, 41.0);
                     if (_Lens.w < 0.5) Running(h, p, _Lens.x);
                 }
                 if (_Lens.y > 0.01)
