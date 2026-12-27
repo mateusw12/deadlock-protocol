@@ -20,7 +20,7 @@ namespace Deadlock.Render
         {
             if (!RenderQuality.Lens) { rain = snow = 0; return; }
             float face = exposed ? 1 + up * (up > 0 ? 0.6f : 0.65f) : 0;
-            if (RenderQuality.Reduce) face *= 0.5f;
+            if (RenderQuality.Reduce || RenderQuality.Weather.Id == Core.QualityTier.Low) face *= 0.5f;
             rain = Toward(rain, Mathf.Clamp01(falling * face), dt);
             snow = Toward(snow, Mathf.Clamp01(flakes * face), dt);
             // Volta a zero de tempos em tempos para o relógio não perder precisão no shader.

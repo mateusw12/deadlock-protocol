@@ -13,11 +13,14 @@ namespace Deadlock.Game
         private const float LampTop = 1.35f, Thick = 0.045f;
 
         private sealed class Leaf { public Door Door; public DoorDef Def; public Transform T; public float At = -1; public int Side; public Transform[] Slats; public float[] Rest; }
-        private sealed class Hanging { public int Prop; public Transform T; public Vector3 Top, Base; public Quaternion Turn; public float X, Z, Vx, Vz, Spark, Scale; public bool Still; }
+        private sealed class Hanging { public int Lamp; public Light[] Lights; public Vector3[] LightAt; public Quaternion[] LightTurn; public Transform T; public Vector3 Top, Base; public Quaternion Turn; public float X, Z, Vx, Vz, Spark, Scale; public bool Still; }
+        /// <summary>Tubular que pisca antes de apagar; Cover é a peça escura por cima da acesa.</summary>
+        private sealed class Fading { public Lamp Lamp; public GameObject Cover; public float Left, Next; }
         private struct Jet { public Vector3 At, Dir; public float Left; }
 
         private Stage _stage; private Fixtures _fix; private IPhysicsWorld _phys; private Fx _fx;
         private readonly List<Leaf> _leaves = new List<Leaf>(); private readonly List<Hanging> _lamps = new List<Hanging>(); private readonly List<Jet> _jets = new List<Jet>(); private readonly List<(Belt Belt, Transform[] Bars)> _belts = new List<(Belt, Transform[])>();
+        private readonly List<Fading> _fading = new List<Fading>(); private readonly Dictionary<string, Shreds> _shreds = new Dictionary<string, Shreds>(); private readonly HashSet<int> _worn = new HashSet<int>(); private Debris _debris;
         private GameObject[] _panes; private readonly List<Mesh> _meshes = new List<Mesh>(); private readonly Dictionary<string, List<(Mesh, Material)>> _kits = new Dictionary<string, List<(Mesh, Material)>>();
 
         private static readonly Dictionary<DoorStyle, int[]> Skin = new Dictionary<DoorStyle, int[]>
@@ -32,7 +35,7 @@ namespace Deadlock.Game
             var go = new GameObject("Peças"); go.transform.SetParent(stage.transform, false); var v = go.AddComponent<FixtureView>(); v._stage = stage; v._fix = sim.Fixtures; v._phys = sim.Phys; v._fx = fx; v.Build(); return v;
         }
 
-        private void OnDestroy() { foreach (var m in _meshes) if (m != null) Destroy(m); }
+        private void OnDestroy() { foreach (var m in _meshes) if (m != null) Destroy(m); foreach (var s in _shreds.Values) s?.Free(); }
 
         private void Build()
         {
@@ -49,11 +52,14 @@ namespace Deadlock.Game
                 var d = _fix.Panes[i].Def; var r = MeshKit.Show("vidro", transform, box, glass, false); r.transform.SetPositionAndRotation(Map.P(d.P), Map.Turn(d.Ry)); r.transform.localScale = new Vector3(d.S.X, d.S.Y, d.S.Z); _panes[i] = r.gameObject;
             }
 
-            foreach (var l in _fix.Lamps)
+            for (int i = 0; i < _fix.Lamps.Count; i++)
             {
-                var o = _stage.Level.Props[l.Prop]; var t = _stage.Props[l.Prop]; if (t == null) continue;
-                _lamps.Add(new Hanging { Prop = l.Prop, T = t, Base = t.position, Turn = t.rotation, Top = t.position + Vector3.up * LampTop * o.Scale, Scale = o.Scale });
+                var l = _fix.Lamps[i]; if (l.Wire <= 0) continue; var o = _stage.Level.Props[l.Prop]; var t = _stage.Props[l.Prop]; if (t == null) continue; var on = l.Lights.ConvertAll(k => _stage.Lamps[k]).ToArray();
+                _lamps.Add(new Hanging { Lamp = i, Lights = on, LightAt = System.Array.ConvertAll(on, x => x.transform.position), LightTurn = System.Array.ConvertAll(on, x => x.transform.rotation), T = t, Base = t.position, Turn = t.rotation, Top = t.position + Vector3.up * LampTop * o.Scale, Scale = o.Scale });
             }
+
+            // Cortado antes da partida: no primeiro tiro daria um engasgo.
+            _debris = Debris.Create(transform); foreach (var o in _fix.Loose) { string id = _stage.Level.Props[o.Prop].Id; var of = Breakable.Get(id); if (of != null && !_shreds.ContainsKey(id) && _stage.Props[o.Prop] != null) _shreds[id] = Shreds.Of(_stage.Props[o.Prop], of); }
 
             foreach (var b in _fix.Belts)
             {
@@ -128,14 +134,72 @@ namespace Deadlock.Game
                 case GlassBreak e: { var d = _fix.Panes[e.Pane].Def; if (_panes[e.Pane] != null) _panes[e.Pane].SetActive(false); var turn = Map.Turn(d.Ry); _fx.GlassBreak(Map.P(d.P), turn * Vector3.right * d.S.X, Vector3.up * d.S.Y, Map.E(e.Dir)); break; }
                 case TyreBurst e: _jets.Add(new Jet { At = Map.E(e.P), Dir = Map.E(e.Out).normalized, Left = 2.4f }); break;
                 case LampHit e:
-                    foreach (var l in _lamps) if (l.Prop == e.Prop) { l.Vx += e.Dir.X * 3.4f; l.Vz += e.Dir.Z * 3.4f; l.Still = false; if (e.Broke) { l.Spark = 1.6f; _stage.Darken(e.Prop); } }
+                    foreach (var l in _lamps) if (l.Lamp == e.Lamp) { l.Vx += e.Dir.X * 3.4f; l.Vz += e.Dir.Z * 3.4f; l.Still = false; if (e.Broke) l.Spark = 1.6f; }
+                    if (e.Broke) Snuff(_fix.Lamps[e.Lamp], Map.E(e.Dir));
                     break;
+                case PropCrack e: Crack(e.Prop, Map.E(e.Dir)); break;
+                case GrenadeBurst e: if (e.Id != GrenadeId.Smoke && e.Id != GrenadeId.Flash) _debris.Blast(Map.E(e.P)); break;
                 case PropBreak e:
                 {
-                    _stage.Unstick(e.Prop); var t = _stage.Props[e.Prop]; if (t != null) t.gameObject.SetActive(false); var def = _stage.Level.Props[e.Prop]; var of = Breakable.Get(def.Id); var s = Core.Props.Get(def.Id).Size * def.Scale;
-                    if (of != null) _fx.Break(Map.E(e.P), t != null ? t.rotation : Quaternion.identity, new Vector3(s.X, s.Y, s.Z), Map.E(e.Dir), of.Of, Map.Rgb(of.Tint)); break;
+                    _stage.Unstick(e.Prop); var t = _stage.Props[e.Prop]; bool cut = t != null && Shatter(e.Prop, t, Map.E(e.Dir)); if (t != null) t.gameObject.SetActive(false); var def = _stage.Level.Props[e.Prop]; var of = Breakable.Get(def.Id); var s = Core.Props.Get(def.Id).Size * def.Scale;
+                    if (of != null) _fx.Break(Map.E(e.P), t != null ? t.rotation : Quaternion.identity, new Vector3(s.X, s.Y, s.Z), Map.E(e.Dir), of.Of, Map.Rgb(of.Tint), cut ? 0.4f : 1); break;
                 }
                 case PropGone e: _stage.Unstick(e.Prop); if (_stage.Props[e.Prop] != null) _stage.Props[e.Prop].gameObject.SetActive(false); break;
+            }
+        }
+
+        // ---------------------------------------------------------------- pedaços, marcas e luz
+
+        private static float R(float a, float b) => UnityEngine.Random.Range(a, b);
+
+        private bool Shatter(int prop, Transform t, Vector3 dir)
+        {
+            if (!_shreds.TryGetValue(_stage.Level.Props[prop].Id, out var s) || s == null) return false;
+            var mid = t.TransformPoint(Vector3.up * (Core.Props.Get(_stage.Level.Props[prop].Id).Size.Y / 2)); bool worn = _worn.Contains(prop);
+            foreach (var p in s.Pieces) if (!worn || !p.Lost) _debris.Emit(p, s.Mat, t, dir * R(0.6f, 2.6f) + (t.TransformPoint(p.At) - mid) * R(2, 5) + Vector3.up * R(0.5f, 1.8f));
+            return true;
+        }
+
+        /// <summary>Troca o desenho pelo estragado e solta as peças que faltam nele.</summary>
+        private void Crack(int prop, Vector3 dir)
+        {
+            var t = _stage.Props[prop]; if (t == null || !_shreds.TryGetValue(_stage.Level.Props[prop].Id, out var s) || s?.Worn == null || !_worn.Add(prop)) return;
+            if (t.TryGetComponent<LODGroup>(out var lod)) lod.enabled = false; foreach (var r in t.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            MeshKit.Show("estragado", t, s.Worn, s.Mat); foreach (var p in s.Pieces) if (p.Lost) _debris.Emit(p, s.Mat, t, dir * R(0.5f, 1.6f) + Vector3.up * R(1, 2.2f));
+        }
+
+        /// <summary>Quem leva a marca de um tiro: o objeto solto, a folha da porta ou a lâmina do portão. Nulo se a marca sobraria no ar.</summary>
+        public Transform Host(int prop) { var t = _stage.Props[prop]; return t != null && t.gameObject.activeSelf ? t : null; }
+        public Transform Host(Collider door, Vector3 at)
+        {
+            foreach (var l in _leaves)
+            {
+                if (door.transform != l.T) continue; if (l.Slats == null) return l.T; Transform best = null; float d = 0.12f;
+                foreach (var s in l.Slats) { float k = Mathf.Abs(s.position.y - at.y); if (s.gameObject.activeSelf && k < d) { d = k; best = s; } }
+                return best;
+            }
+            return null;
+        }
+
+        private void Snuff(Lamp l, Vector3 dir)
+        {
+            Vector3 at = Map.P(l.P), half = Map.P(l.Half); _fx.Spark(at); _stage.Light(l, false); GameObject cover = null; if (l.Wire > 0) return;
+            _fx.GlassBreak(at, half.sqrMagnitude > 0.01f ? half * 2 : Vector3.right * 0.16f, Vector3.up * 0.1f, (dir.normalized + Vector3.down) * 0.5f);
+            if (l.Glow.Count > 0)
+            {
+                // A peça acesa está na malha da região: uma escura, um pouco maior, cobre só ela.
+                var kit = new MeshKit(); foreach (int i in l.Glow) { var s = _stage.Level.Solids[i].Clone(); s.S = new Vec3(s.S.X + 0.012f, s.S.Y + 0.012f, s.S.Z + 0.012f); s.Mat = "flat"; s.Unlit = false; kit.Add(s, i, null); }
+                var mesh = kit.Bake("apagada"); _meshes.Add(mesh); cover = MeshKit.Show("apagada", transform, mesh, Paint.Of("flat", 0x2a2e30), false).gameObject;
+            }
+            if (half.sqrMagnitude > 0.1f) _fading.Add(new Fading { Lamp = l, Cover = cover, Left = R(0.5f, 1.1f) });
+        }
+
+        private void Fade(float dt)
+        {
+            for (int i = _fading.Count - 1; i >= 0; i--)
+            {
+                var f = _fading[i]; f.Left -= dt; bool over = f.Left <= 0; if (!over && (f.Next -= dt) > 0) continue; f.Next = R(0.03f, 0.14f);
+                bool on = !over && !RenderQuality.Reduce && UnityEngine.Random.value < 0.4f; _stage.Light(f.Lamp, on); if (f.Cover != null) f.Cover.SetActive(!on); if (over) _fading.RemoveAt(i);
             }
         }
 
@@ -176,10 +240,12 @@ namespace Deadlock.Game
                 var l = _lamps[i]; float breeze = Mathf.Sin(time * 0.7f + i * 2.1f) * 0.02f;
                 l.Vx += (-(l.X - breeze) * 8.2f - l.Vx * 0.45f) * dt; l.Vz += (-l.Z * 8.2f - l.Vz * 0.45f) * dt; l.X = Mathf.Clamp(l.X + l.Vx * dt, -1, 1); l.Z = Mathf.Clamp(l.Z + l.Vz * dt, -1, 1);
                 var q = Quaternion.Euler(-l.Z * Mathf.Rad2Deg, 0, l.X * Mathf.Rad2Deg); l.T.SetPositionAndRotation(l.Top + q * (l.Base - l.Top), q * l.Turn);
+                for (int k = 0; k < l.Lights.Length; k++) if (l.Lights[k].enabled) l.Lights[k].transform.SetPositionAndRotation(l.Top + q * (l.LightAt[k] - l.Top), q * l.LightTurn[k]);
                 if (l.Spark > 0) { l.Spark -= dt; if (UnityEngine.Random.value < dt * 9) _fx.Spark(l.Top + q * Vector3.down * 1.05f * l.Scale); }
             }
 
             foreach (var (belt, bars) in _belts) if (belt.On) Roll(belt, bars);
+            Fade(dt);
         }
 
         private static void Roll(Belt b, Transform[] bars)

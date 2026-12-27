@@ -255,12 +255,20 @@ namespace Deadlock.Audio
                     else Emit(_impact[(int)kind], Cat.World, Play.World(spot, 1f, Vary(0.1f) * 0.75f, 4f, 50f));
                     if (kind == SurfaceKind.Wood) Later(0.12f, _dropWood, Cat.World, Play.World(spot, 0.8f, Vary(0.12f), 3f, 35f));
                     break;
+                case PropCrack c:
+                    Emit(_impact[(int)(BreakOf?.Invoke(c.Prop) ?? SurfaceKind.Dirt)], Cat.World, Play.World(V(c.P), 0.8f, Vary(0.1f) * 0.85f, 3f, 40f));
+                    break;
                 case PropLand p:
                     Emit(p.Metal ? _dropMetal : _dropWood, Cat.World, Play.World(V(p.P), Mathf.Min(0.9f, p.Speed / 6f), Vary(0.15f), 3f, 26f));
                     break;
                 case BeltToggle b: Emit(_relay, Cat.World, Play.World(V(b.P), 0.9f, b.On ? 1.05f : 0.9f, 3f, 40f)); break;
 
                 case Pickup _: Emit(_pickup, Cat.Mech, Play.Flat(1f)); break;
+                case GunDropped d: Later(0.3f, _gear, Cat.World, Play.World(V(d.P), 0.8f, Vary(0.1f), 2f, 25f)); break;
+                case GunTaken t:
+                    if (t.By == LocalPlayerId) Emit(_pickup, Cat.Mech, Play.Flat(0.8f));
+                    else Emit(_gear, Cat.World, Play.World(V(t.P), 0.8f, Vary(0.08f), 2f, 20f));
+                    break;
                 case PurchaseDenied _: PlayUi(UiSound.Deny); break;
                 case LastMinute _: PlayUi(UiSound.Beep); break;
                 case MatchOver m:

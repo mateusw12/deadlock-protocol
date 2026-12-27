@@ -174,7 +174,7 @@ namespace Deadlock.Render
             Bolt(dt); Apply();
             if (view == null) return;
             var eye = view.transform.position; if (dt > 0) velocity = Vector3.Lerp(velocity, Vector3.ClampMagnitude((eye - lastEye) / dt, 20), 0.2f); lastEye = eye; Shader.SetGlobalVector(CamVelId, velocity);
-            var t = RenderQuality.Tier; float soft = RenderQuality.Reduce ? 0.6f : 1;
+            var t = RenderQuality.Weather; float soft = RenderQuality.Reduce ? 0.6f : 1;
             Fall(rain, rainP, t.RainDrops, now.Rain * soft, eye); Fall(splash, splashP, t.Splashes, now.Rain * soft, eye); Fall(mote, moteP, t.Motes, (1 - now.Rain) * (1 - now.Snow) * soft, eye); Fall(snow, snowP, t.RainDrops, now.Snow * soft, eye);
         }
 

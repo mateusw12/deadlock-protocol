@@ -50,6 +50,10 @@ namespace Deadlock.Core
         /// <summary>Porta ou esteira ao alcance; NearUse é o aviso em texto.</summary>
         public UseHint NearHint { get; internal set; }
         public string NearUse => FixturesRules.Text(NearHint);
+        /// <summary>Arma no chão que a tecla de usar pega agora; NearSwap é verdadeiro se outra fica no lugar.</summary>
+        public DroppedGun NearGun { get; internal set; }
+        public bool NearSwap { get; internal set; }
+        internal bool UseHeld, TookGun;
         internal float EmptyFor;
         /// <summary>Só na partida livre.</summary>
         public FreeShop Shop { get; internal set; }
@@ -57,7 +61,7 @@ namespace Deadlock.Core
     }
 
     /// <summary>Regras de uma partida, sem render, áudio ou motor. Roda igual no jogo, nos testes e em servidor.</summary>
-    public class Simulation
+    public partial class Simulation
     {
         private const float PickupRange = 1.1f;
         /// <summary>Faca acertando corpo ou parede só chama quem está ao lado.</summary>
@@ -85,6 +89,8 @@ namespace Deadlock.Core
         public readonly List<Enemy> Enemies = new List<Enemy>();
         public GrenadeSystem Grenades { get; }
         public Fixtures Fixtures { get; }
+        public Drops Drops { get; }
+        private int _round;
         public Climate Climate { get; }
         public Rng Rng { get; }
         public readonly bool[] PickupsTaken;
@@ -142,7 +148,7 @@ namespace Deadlock.Core
             _restockAt = new double[level.Pickups.Count];
             _ctx = new AIContext
             {
-                Phys = Phys, Nav = Nav, Rng = Rng, Level = level, Climate = Climate, Others = Enemies, Grenades = Grenades, Emit = _emit, Targets = _targets,
+                Phys = Phys, Nav = Nav, Rng = Rng, Level = level, Climate = Climate, Lamps = Fixtures, Others = Enemies, Grenades = Grenades, Emit = _emit, Targets = _targets,
                 Hurt = (id, a, head, from, at, dir, by) =>
                 {
                     var author = new Author(by, by.Def.Weapon);
@@ -197,6 +203,8 @@ namespace Deadlock.Core
                     default: throw new ArgumentException($"Modo sem regra: {mode.GetType().Name}");
                 }
             }
+            Drops = new Drops(Phys, level, Bomb != null ? float.PositiveInfinity : Drops.Life);
+            _ctx.Drops = Drops; _ctx.Take = BotTake;
             Phys.Step(SimulationRules.FixedDt);
         }
 
@@ -282,11 +290,14 @@ namespace Deadlock.Core
                 Noise(b.By.Who, float.PositiveInfinity, b.P, BurstLoud);
             }
             if (Match != null) Restock();
+            Drops.Update(dt);
             for (int i = 0; i < Humans.Count; i++)
             {
                 var h = Humans[i]; var p = h.Player; var input = _acts[i];
-                if (p.Alive) { Pickups(h); Fixtures.Use(p.Pos, p.Yaw, input.Interact, i); EmergencyAmmo(h, dt); }
-                h.NearHint = p.Alive ? Fixtures.Hint(p.Pos, p.Yaw) : UseHint.None;
+                if (p.Alive) { Pickups(h); UseKey(h, input, inputs[i].Interact, i); EmergencyAmmo(h, dt); }
+                var gun = p.Alive && !Busy(h) ? AimedGun(h) : null;
+                h.NearGun = gun; h.NearSwap = gun != null && p.Slots[Player.SlotOf(gun.Def)] is WeaponState held && held.Def.Id != gun.Def.Id;
+                h.NearHint = p.Alive && gun == null ? Fixtures.Hint(p.Pos, p.Yaw) : UseHint.None;
                 h.Me.Sync();
             }
             _ctx.Time = (float)_time;
@@ -295,6 +306,8 @@ namespace Deadlock.Core
             Phys.Step(dt);
             if (_rules != null) _rules.Update(dt, inputs);
             else Bomb?.Update(dt, inputs[0]);
+            // Rodada nova: o chão começa limpo.
+            if (Bomb != null && Bomb.Rules.Round != _round) { _round = Bomb.Rules.Round; Drops.Clear(); }
         }
 
         /// <summary>Entrega os eventos acumulados e esvazia a fila. A lista é reutilizada: consuma antes do próximo passo.</summary>
@@ -500,7 +513,7 @@ namespace Deadlock.Core
                 }
                 if (sx != 0 || sy != 0) continue;
                 Fixtures.Stab(at, f, h.Tag, author);
-                wall = new Impact { P = at, N = h.Normal, Surface = h.Tag.Surface, ByPlayer = true, Blade = true, Blunt = blunt };
+                wall = new Impact { P = at, N = h.Normal, Surface = h.Tag.Surface, Prop = h.Tag.Prop, ByPlayer = true, Blade = true, Blunt = blunt };
             }
             if (wall == null) return;
             m.Spend();
@@ -550,7 +563,7 @@ namespace Deadlock.Core
                     acc.Head |= head;
                     if (n >= 0) _wounds[n] = acc; else _wounds.Add(acc);
                 }
-                else Emit(new Impact { P = at, N = h.Normal, Surface = h.Tag.Surface, ByPlayer = true }, -2 - hu.Crew);
+                else Emit(new Impact { P = at, N = h.Normal, Surface = h.Tag.Surface, Prop = h.Tag.Prop, ByPlayer = true }, -2 - hu.Crew);
             }
             if (landed) p.Hits++;
             hu.Emit(new PlayerShot { Weapon = w.Def.Id, Dirs = dirs, Ends = ends, Quiet = w.Def.Quiet > 0 });
@@ -580,6 +593,7 @@ namespace Deadlock.Core
             Emit(new EnemyHit { Id = id, P = at, Head = head, Killed = res.Killed, Armored = armored, Blade = blade, Blunt = blunt, Dir = dir, Dealt = res.Dealt, By = by.Who.Id });
             // Bala de aliado dói, mas não vira briga.
             if (!res.Killed) { if (e.Team != by.Who.Team && by.Who.Id != SimulationRules.BombId) e.OnDamaged(by.Who); return; }
+            DropGun(e);
             e.Die(Phys);
             Fell(e, by, head);
             Reward(by.Who, e.Team, id);
@@ -619,6 +633,7 @@ namespace Deadlock.Core
             // Os outros aparelhos veem o corpo desta pessoa reagir como o de qualquer personagem.
             Vec3 spot = mark ?? at ?? new Vec3(p.Pos.X, p.Pos.Y + p.Height * 0.55f, p.Pos.Z); int id = h.Me.Id; bool blade = thrown == 1.2f;
             if (_net != null) Emit(new EnemyHit { Id = id, P = spot, Head = head, Killed = !p.Alive, Armored = armored, Blade = blade, Blunt = blunt, Dir = dir, Dealt = was - p.Health, By = by.Who.Id });
+            if (!p.Alive) DropGun(h);
             if (p.Alive || !InMode) return;
             if (_net != null) Emit(new EnemyDeath { Id = id, P = p.Pos, Dir = dir, Head = head, By = by.Who.Id, Power = thrown > 0 ? thrown : Mathx.Clamp(amount / 24, 1.5f, 4.5f), Blast = thrown > 1.2f });
             p.Fall();
@@ -647,7 +662,7 @@ namespace Deadlock.Core
             bool hit = Phys.Raycast(s.P, r, RicochetRange, G.Solid, out var h);
             Vec3 to = s.P + r * (hit ? h.Dist : RicochetRange);
             hu.Emit(new ShieldStruck { P = s.P, To = to, From = from, U = s.U, V = s.V, Raised = hu.Player.Guarding });
-            if (hit) Emit(new Impact { P = to, N = h.Normal, Surface = h.Tag.Surface });
+            if (hit) Emit(new Impact { P = to, N = h.Normal, Surface = h.Tag.Surface, Prop = h.Tag.Prop });
             return s.P;
         }
 

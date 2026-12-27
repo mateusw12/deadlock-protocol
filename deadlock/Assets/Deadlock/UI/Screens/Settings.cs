@@ -13,6 +13,8 @@ namespace Deadlock.UI
     {
         static readonly string[] Names = { "video", "sound", "controls", "keys", "game" };
         static readonly int[] Limits = { 0, 30, 45, 60, 75, 90, 120, 144, 165, 240 }; static readonly float[] Memory = { 0.85f, 1.7f, 2.6f, 4f };
+        /// <summary>Mapas de sombra de cada ShadowLevel, em MB: sol e lâmpadas, 16 bits por ponto.</summary>
+        static readonly float[] ShadowMb = { 0, 0, 2, 10, 40, 64 };
         static int _last;
         readonly List<Button> _tabs = new List<Button>(); readonly VisualElement _side = Kit.Box("mode-row"), _page = Kit.Box("set-page"), _info = Kit.Box("set-info").Ghost(), _mem = Kit.Box("mem"), _memFill = Kit.Box("mem-fill"); readonly Label _infoName = Kit.Txt("", "h2"), _infoText = Kit.Txt("", "body lead"), _memText = Kit.Txt("", "body"); bool _told; ScrollView _body; int _tab; Label _say; readonly List<(KeyRow row, int slot, Button b)> _caps = new List<(KeyRow, int, Button)>();
         GameSettings S => Host.Settings; UiKeys Keys => Ui.Keys;
@@ -68,15 +70,19 @@ namespace Deadlock.UI
             Head("set.screen"); var sizes = new List<ScreenMode> { default }; sizes.AddRange(v.Modes); int at = Mathf.Max(0, sizes.FindIndex(m => m.Width == S.Width && m.Height == S.Height));
             Line("size", new Stepper(sizes.Select(m => m.Width == 0 ? Text.Get("set.size.native") : m.Width + " × " + m.Height).ToArray(), at, i => Ui.Change(s => { s.Width = sizes[i].Width; s.Height = sizes[i].Height; })));
             Toggle("fullscreen", s => s.Fullscreen, (s, b) => s.Fullscreen = b); Slide("scale", 0.5f, 1, 0.05f, S.Resolution, Num.Pct, (s, x) => s.Resolution = x, false); Toggle("auto", s => s.AutoResolution, (s, b) => s.AutoResolution = b);
-            Head("set.image"); Slide("fov", 60, 100, 1, S.Fov, x => Mathf.RoundToInt(x) + "°", (s, x) => s.Fov = x); Details(); Toggle("shadows", s => s.Shadows, (s, b) => s.Shadows = b); Toggle("reflections", s => s.Reflections, (s, b) => s.Reflections = b); Toggle("lens", s => s.LensDrops, (s, b) => s.LensDrops = b); Toggle("reduce", s => s.ReduceEffects, (s, b) => s.ReduceEffects = b); Toggle("blood", s => s.Blood, (s, b) => s.Blood = b); Toggle("fps", s => s.ShowFps, (s, b) => s.ShowFps = b);
+            Head("set.image"); Slide("fov", 60, 100, 1, S.Fov, x => Mathf.RoundToInt(x) + "°", (s, x) => s.Fov = x); Details();
+            Line("shadows", new Stepper(Levels<ShadowLevel>(), (int)S.Shadows, i => { Ui.Change(s => s.Shadows = (ShadowLevel)i); Fill((int)S.Quality); })); Line("weather", new Stepper(Levels<WeatherLevel>(), (int)S.Weather, i => Ui.Change(s => s.Weather = (WeatherLevel)i))); Toggle("dynamic", s => s.DynamicWeather, (s, b) => s.DynamicWeather = b);
+            Toggle("reflections", s => s.Reflections, (s, b) => s.Reflections = b); Toggle("lens", s => s.LensDrops, (s, b) => s.LensDrops = b); Toggle("reduce", s => s.ReduceEffects, (s, b) => s.ReduceEffects = b); Toggle("blood", s => s.Blood, (s, b) => s.Blood = b); Toggle("fps", s => s.ShowFps, (s, b) => s.ShowFps = b);
         }
         void Details() => Line("detail", new Stepper(new[] { "low", "normal", "high" }.Select(k => Text.Get("set.detail." + k)).ToArray(), (int)S.Detail, i => Ui.Change(s => s.Detail = (DetailLevel)i)));
+        static string[] Levels<T>() => Enum.GetNames(typeof(T)).Select(n => Text.Get("set.level." + n.ToLowerInvariant())).ToArray();
         static string Gb(int tier) => Num.Dec(Memory[tier], tier == 0 ? 2 : 1);
         /// <summary>Quanto o nível usa da memória da placa; sem a placa conhecida, a barra vale 4 GB.</summary>
         void Fill(int tier)
         {
-            float gb = Host.Video.VramMb / 1024f; bool over = gb > 0 && Memory[tier] > gb; _memFill.style.width = Length.Percent(100 * Mathf.Min(1, Memory[tier] / (gb > 0 ? gb : 4))); _mem.EnableInClassList("over", over);
-            _memText.text = (gb > 0 ? Text.Get("set.quality.of", Gb(tier), Num.Dec(gb, 1)) : Text.Get("set.quality.use", Gb(tier))) + ".";
+            float gb = Host.Video.VramMb / 1024f, use = Memory[tier]; if (S.Shadows != ShadowLevel.Auto) use += (ShadowMb[(int)S.Shadows] - ShadowMb[tier + 2]) / 1024;
+            bool over = gb > 0 && use > gb; _memFill.style.width = Length.Percent(100 * Mathf.Min(1, use / (gb > 0 ? gb : 4))); _mem.EnableInClassList("over", over);
+            _memText.text = (gb > 0 ? Text.Get("set.quality.of", Num.Dec(use, 2), Num.Dec(gb, 1)) : Text.Get("set.quality.use", Num.Dec(use, 2))) + ".";
         }
         static void Mark(VisualElement row, VisualElement on) { foreach (var c in row.Children()) c.EnableInClassList("on", c == on); }
 

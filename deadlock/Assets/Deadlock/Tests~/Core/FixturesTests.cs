@@ -220,6 +220,82 @@ namespace Deadlock.Core.Tests
             }
         }
 
+        [TestCase("cardboard_box_01", 1, 2)] [TestCase("wooden_crate_01", 3, 4)] [TestCase("wooden_military_crate", 4, 6)]
+        public void FacaAbreACaixaEmPoucosGolpes(string id, int least, int most)
+        {
+            var a = new TestArena(build: Box(id)); var f = a.Sim.Fixtures; int prop = f.Loose[0].Prop, blows = 0; var tag = ColliderTag.Default; tag.Prop = prop;
+            while (blows < 12 && f.LooseOf(prop) != null) { blows++; f.Stab(a.Sim.Phys.GetPose(f.LooseOf(prop).Body).Pos, new Vec3(0, 0, -1), tag, default); }
+            a.Run(0.05);
+            Assert.That(blows, Is.InRange(least, most)); Assert.That(a.Of<PropBreak>().Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CaixaGastaAvisaUmaVezAntesDeQuebrar()
+        {
+            var a = new TestArena(build: Box("wooden_crate_01")); var f = a.Sim.Fixtures; var tag = ColliderTag.Default; tag.Prop = 0;
+            for (int i = 0; i < 3; i++) f.Stab(a.Sim.Phys.GetPose(f.LooseOf(0).Body).Pos, new Vec3(0, 0, -1), tag, default);
+            a.Run(0.05);
+            Assert.That(a.Of<PropCrack>().Count, Is.EqualTo(1)); Assert.That(a.Of<PropBreak>(), Is.Empty); Assert.That(f.LooseOf(0).Worn, Is.True);
+        }
+
+        [Test]
+        public void TiroNoObjetoSoltoDizQualObjeto()
+        {
+            var a = new TestArena(build: Box("wooden_crate_01")); a.Run(0.4); a.Events.Clear(); Shoot(a, 1);
+            Assert.That(a.Of<Impact>().Any(e => e.Prop == 0), Is.True);
+        }
+
+        private static bool Aim(TestArena a, Vec3 from, Vec3 to) { Vec3 d = to - from; return a.Sim.Fixtures.Shot(from, d * (1 / d.Length), 30, G.PlayerShot, out _, 30, default); }
+
+        [Test]
+        public void TuboApagaComTiroEmQualquerPontaEUmaVezSo()
+        {
+            var a = new TestArena(build: b => b.Tube(0, 2.8, -4, true), lights: true); var f = a.Sim.Fixtures;
+            Assert.That(f.Lamps.Count, Is.EqualTo(1)); Assert.That(f.Lamps[0].Glow.Count, Is.EqualTo(2)); Assert.That(f.Lamps[0].Lights, Is.EqualTo(new[] { 0 }));
+            Aim(a, new Vec3(1.6f, 1.6f, 0), new Vec3(1.6f, 2.7f, -4)); a.Run(0.02); Assert.That(a.Of<LampHit>(), Is.Empty);
+            Aim(a, new Vec3(0.8f, 1.6f, 0), new Vec3(0.8f, 2.7f, -4)); Aim(a, new Vec3(0, 1.6f, 0), new Vec3(0, 2.7f, -4)); a.Run(0.02);
+            Assert.That(a.Of<LampHit>().Count, Is.EqualTo(1)); Assert.That(a.Of<LampHit>()[0].Broke, Is.True); Assert.That(f.Lamps[0].Broken, Is.True);
+        }
+
+        [Test]
+        public void TiroNoFioSoBalancaENaLampadaApaga()
+        {
+            var a = new TestArena(build: b => b.HangingLamp(0, 4, -4), lights: true); var l = a.Sim.Fixtures.Lamps[0];
+            Assert.That(l.Lights.Count, Is.EqualTo(2));
+            Aim(a, new Vec3(0, 1.6f, 0), new Vec3(0, 3.6f, -4)); a.Run(0.02);
+            Assert.That(a.Of<LampHit>().Count, Is.EqualTo(1)); Assert.That(l.Broken, Is.False);
+            Aim(a, new Vec3(0, 1.6f, 0), l.P); a.Run(0.02);
+            Assert.That(l.Broken, Is.True);
+        }
+
+        [Test]
+        public void FogoELuzSemPecaNaoViramLuminaria()
+        {
+            var fire = new SolidOpts { Unlit = true, CastShadow = false };
+            var a = new TestArena(build: b => { b.Deco(new Vec3(0, 0.9f, -4), new Vec3(0.4f, 0.1f, 0.4f), "glowAmber", fire); b.Light(new Vec3(0, 1.4f, -4), 0xff8830, 40, new LightOpts { Flicker = true }); b.Light(new Vec3(4, 3, -4), 0xffffff, 40); }, lights: true);
+            Assert.That(a.Sim.Fixtures.Lamps, Is.Empty);
+        }
+
+        [Test]
+        public void SalaApagadaEncurtaAVisaoSoOndeALuzAlcancava()
+        {
+            var a = new TestArena(build: b => { b.Tube(0, 2.8, -4, true); b.Tube(30, 2.8, -4, true); }, lights: true); var f = a.Sim.Fixtures; Vec3 near = new Vec3(0, 0, -4), far = new Vec3(30, 0, -4);
+            Assert.That(f.Gloom(near, false), Is.EqualTo(1));
+            Aim(a, new Vec3(0, 1.6f, 0), new Vec3(0, 2.7f, -4));
+            Assert.That(f.Gloom(near, false), Is.LessThan(0.6f)); Assert.That(f.Gloom(near, true), Is.GreaterThan(f.Gloom(near, false))); Assert.That(f.Gloom(far, false), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TodaFaseComLuzDentroTemLuminariaQueQuebra()
+        {
+            foreach (var l in Levels.All())
+            {
+                var f = new Simulation(l, new Loadout(), 1).Fixtures; int lit = f.Lamps.Sum(x => x.Lights.Count);
+                TestContext.Progress.WriteLine($"{l.Id}: {f.Lamps.Count} luminárias, {lit} de {l.Lights.Count} luzes");
+                foreach (var x in f.Lamps) Assert.That(x.R, Is.LessThan(0.5f), l.Id);
+            }
+        }
+
         private static float Through(string mat, double thick, int walls = 1)
         {
             var a = new TestArena(new[] { TestArena.Foe(0, -8) }, build: b => { for (int i = 0; i < walls; i++) b.Block(-2, 0, -4 - i - thick, 2, 3, -4 - i, mat); });

@@ -52,6 +52,8 @@ namespace Deadlock.Core
         public GrenadeSystem Grenades;
         public LevelDef Level;
         public Climate Climate;
+        /// <summary>Luzes quebradas escurecem a sala e encurtam a visão.</summary>
+        public Fixtures Lamps;
         public float Time;
         /// <summary>Fogo amigo ligado: aliado no caminho também se fere.</summary>
         public bool Friendly;
@@ -76,5 +78,9 @@ namespace Deadlock.Core
         public Func<Enemy, LiveGrenade> Threat;
         /// <summary>Solta a granada da mão.</summary>
         public TossFn Toss;
+        /// <summary>Armas no chão; nulo é nenhuma.</summary>
+        public Drops Drops;
+        /// <summary>Troca a arma da mão pela do chão.</summary>
+        public Action<Enemy, DroppedGun> Take;
     }
 }

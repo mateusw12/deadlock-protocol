@@ -44,13 +44,13 @@ namespace Deadlock.Game
         /// <summary>Câmera livre para captura: posição, guinada, inclinação e campo de visão, no Unity.</summary>
         public (Vector3 At, float Yaw, float Pitch, float Fov)? Free;
 
-        private FixtureView _fixtures; private LooseView _loose; private VisorView _visor; private readonly CameraMotion _motion = new CameraMotion(); private readonly Daze _daze = new Daze(); private readonly List<(float At, Action Run)> _later = new List<(float, Action)>();
+        private FixtureView _fixtures; private LooseView _loose; private DropView _drops; private VisorView _visor; private readonly CameraMotion _motion = new CameraMotion(); private readonly Daze _daze = new Daze(); private readonly List<(float At, Action Run)> _later = new List<(float, Action)>();
         private float _acc, _aim0, _guard0, _kickP, _kickY, _fovEase, _hurt, _endIn, _clock, _flashT, _flash; private Vector3 _eye0, _eye1, _chase; private Vector2 _kick0; private bool _aimCut, _down; private int _chased = -1;
 
         public static MatchRun Create(Transform parent, Services s, MatchSetup setup, Stage stage, Simulation sim)
         {
             var go = new GameObject("Partida"); go.transform.SetParent(parent, false); var m = go.AddComponent<MatchRun>(); m.S = s; m.Setup = setup; m.Stage = stage; m.Sim = sim; Current = m;
-            m._fixtures = FixtureView.Create(stage, sim, s.Fx); m._loose = LooseView.Create(go.transform, sim, s.Audio); m.Actors = Actors.Create(go.transform, sim, s.Common); m.Gun = GunView.Create(s.Camera); m._visor = VisorView.Create(s.Camera, m.Gun); m.Feed = new HudFeed(m); return m;
+            m._fixtures = FixtureView.Create(stage, sim, s.Fx); m._loose = LooseView.Create(go.transform, sim, s.Audio); m._drops = DropView.Create(go.transform, sim); m.Actors = Actors.Create(go.transform, sim, s.Common); m.Gun = GunView.Create(s.Camera); m._visor = VisorView.Create(s.Camera, m.Gun); m.Feed = new HudFeed(m); return m;
         }
 
         public bool Started { get; private set; }
@@ -116,7 +116,7 @@ namespace Deadlock.Game
             if (Free.HasValue) { var c = Free.Value; at = c.At; turn = Quaternion.Euler(c.Pitch, c.Yaw, 0); fov = c.Fov; }
             cam.transform.SetPositionAndRotation(at, turn); cam.fieldOfView = fov;
 
-            _fixtures.Tick(dt, _clock); Actors.Tick(dt, k, at); _loose.Tick(dt, k); Stage.ShowPickups(Sim.PickupsTaken);
+            _fixtures.Tick(dt, _clock); Actors.Tick(dt, k, at); _loose.Tick(dt, k); _drops.Tick(dt); Stage.ShowPickups(Sim.PickupsTaken);
             Gun.Show(!Free.HasValue && !down); if (!down && !Free.HasValue) Gun.Tick(dt, p, Input.Yaw, Input.Pitch, aim, _guard0 + (p.Guard - _guard0) * k, reduce);
             _visor.Tick(dt, p, !down && !Free.HasValue && !Over, reduce);
 
@@ -153,7 +153,7 @@ namespace Deadlock.Game
                     fx.Muzzle(from, dir, gun, e.Id < Sim.Enemies.Count ? Sim.Enemies[e.Id].Def.Flash : 1); fx.Tracer(from, to); fx.Shell(from - dir * 0.4f, Vector3.Cross(Vector3.up, dir), gun); break;
                 }
                 case Impact e: Hit(e, cam.position); break;
-                case SwingStart e: Gun.Swing(e.Kind, e.SwingSide, e.Seconds, e.Windup); break;
+                case SwingStart e: _swing = e.SwingSide; Gun.Swing(e.Kind, e.SwingSide, e.Seconds, e.Windup); break;
                 case Inspect _: Gun.Inspect(); break;
                 case ReloadStart e: Gun.Reload(e.Seconds); break;
                 case ReloadEnd e: Gun.StopReload(); if (p.Weapon.Def.PerShell && !e.Cut) Gun.Rack(); break;
@@ -179,11 +179,14 @@ namespace Deadlock.Game
             _fixtures.On(ev); _loose.On(ev); Actors.On(ev, Map.P(p.Pos)); Feed.On(ev); Happened?.Invoke(ev);
         }
 
+        private int _swing;
         private void Hit(Impact e, Vector3 eye)
         {
-            // Marca só fica em peça fixa: em porta, vidro ou objeto solto ela sobraria no ar.
-            Vector3 at = Map.E(e.P), n = Map.E(e.N); bool mark = Physics.Raycast(at + n * 0.06f, -n, out var hit, 0.16f, Stage.Solid) && hit.collider.GetComponentInParent<FixtureView>() == null; if (e.Blade && e.ByPlayer) Gun.Jolt();
-            S.Fx.Impact(at, n, e.Surface, e.ByPlayer ? (at - eye).normalized : default, e.Blade, mark && !e.Blunt);
+            Vector3 at = Map.E(e.P), n = Map.E(e.N); Transform host = null; bool mark;
+            if (e.Prop >= 0) mark = (host = _fixtures.Host(e.Prop)) != null;
+            else if (mark = Physics.Raycast(at + n * 0.06f, -n, out var hit, 0.16f, Stage.Solid)) { if (hit.collider.GetComponentInParent<FixtureView>() != null) mark = (host = _fixtures.Host(hit.collider, at)) != null; }
+            if (e.Blade && e.ByPlayer) Gun.Jolt();
+            S.Fx.Impact(at, n, e.Surface, e.ByPlayer ? (at - eye).normalized : default, e.Blade, mark && !e.Blunt, host, e.ByPlayer ? _swing : 0);
         }
     }
 }

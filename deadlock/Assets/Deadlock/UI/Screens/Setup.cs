@@ -56,7 +56,7 @@ namespace Deadlock.UI
             int max = Map.MaxPerTeam; _m.PerTeam = Fit(PerTeam, Mathf.Min(_m.PerTeam, max), 5); _m.Rivals = Fit(PerTeam, Mathf.Min(_m.Rivals > 0 ? _m.Rivals : _m.PerTeam, max), _m.PerTeam); _m.Players = Fit(People, Mathf.Min(_m.Players, max * 2), 8);
             _m.Minutes = Fit(_mode.Minutes, _m.Minutes, 5); _m.KillLimit = Fit(_mode.KillLimits, _m.KillLimit, 0); _m.WinRounds = Fit(_mode.WinRounds, _m.WinRounds, 7); _m.RoundTime = Fit(_mode.RoundTimes, _m.RoundTime, 105); _m.StartMoney = Fit(_mode.StartMoney, _m.StartMoney, 800); _m.Points = Fit(_mode.Points, _m.Points, 500);
             if (!Rounds && _m.Mode != PlayMode.Conquest && _m.Minutes == 0 && _m.KillLimit == 0 && _mode.Minutes != null) _m.Minutes = System.Array.Find(_mode.Minutes, n => n > 0);
-            if (_m.Weather != MatchWeather.Dynamic && !Map.Weathers.Contains(_m.Weather)) _m.Weather = MatchWeather.Dynamic;
+            if (_m.Weather == MatchWeather.Dynamic ? !Host.Settings.DynamicWeather : !Map.Weathers.Contains(_m.Weather)) _m.Weather = Host.Settings.DynamicWeather ? MatchWeather.Dynamic : Map.Weathers[0];
         }
 
         void Build()
@@ -124,7 +124,7 @@ namespace Deadlock.UI
         /// <summary>Dinâmico e os climas fixos que o mapa aceita, cada um com o que muda na partida.</summary>
         void Sky()
         {
-            var kinds = new List<MatchWeather> { MatchWeather.Dynamic }; foreach (var w in Map.Weathers) if (!kinds.Contains(w)) kinds.Add(w);
+            var kinds = new List<MatchWeather>(); if (Host.Settings.DynamicWeather) kinds.Add(MatchWeather.Dynamic); foreach (var w in Map.Weathers) if (!kinds.Contains(w)) kinds.Add(w);
             var note = Kit.Txt("", "sky-note"); void Say() => note.text = Text.Get("weather." + _m.Weather + ".note"); Say(); _sky.Clear();
             _sky.With(Kit.Box("sky-top", Kit.Txt(Text.Get("setup.weather"), "part"), note).Ghost(), new Segment(kinds.Select(w => Text.Get("weather." + w)).ToArray(), kinds.IndexOf(_m.Weather), i => { _m.Weather = kinds[i]; Say(); }, "full weather", kinds.Select(w => "w-" + w).ToArray()) { Leaves = true });
         }

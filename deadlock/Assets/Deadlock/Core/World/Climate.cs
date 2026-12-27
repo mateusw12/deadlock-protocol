@@ -38,6 +38,8 @@ namespace Deadlock.Core
         private Sky _before;
         private float _blend = 1, _next, _bolt, _roar;
         private readonly bool _shifting;
+        /// <summary>Segura o tempo como está; solto, a contagem continua de onde parou.</summary>
+        public bool Held;
         private readonly IReadOnlyList<Sky> _options;
         private readonly Rng _rng;
         private readonly IPhysicsWorld _phys;
@@ -59,7 +61,7 @@ namespace Deadlock.Core
         {
             _blend = MathF.Min(1, _blend + dt / Turn);
             _roar = MathF.Max(0, _roar - dt);
-            if (_shifting && (_next -= dt) <= 0)
+            if (_shifting && !Held && (_next -= dt) <= 0)
             {
                 _next = _rng.Range(Every, Every + Spread);
                 Sky to; do to = Pick(); while (to == Now); // toda virada muda o tempo de verdade

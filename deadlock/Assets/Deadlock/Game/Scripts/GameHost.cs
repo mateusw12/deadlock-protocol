@@ -114,13 +114,13 @@ namespace Deadlock.Game
         }
         public PlanVm Plan(string levelId) => PlanPainter.Of(Setups.Level(levelId));
 
-        public void ApplySettings(GameSettings s) { Settings = SettingsStore.Validate(s); SettingsStore.Store(_store, Settings); S.Graphics.Apply(Settings); S.Audio.Apply(Settings); }
+        public void ApplySettings(GameSettings s) { Settings = SettingsStore.Validate(s); SettingsStore.Store(_store, Settings); S.Graphics.Apply(Settings); S.Audio.Apply(Settings); if (Run != null) Run.Sim.Climate.Held = !Settings.DynamicWeather; }
 
         // ---------------------------------------------------------------- partida
 
         public void StartMatch(MatchSetup s)
         {
-            s = s.Clone(); _last[s.Mode] = s; _lastMode = s.Mode; Setups.Save(_store, s); LeaveGame(); var level = Setup.Levels[s.Level];
+            s = s.Clone(); if (s.Weather == MatchWeather.Dynamic && !Settings.DynamicWeather) s.Weather = Setup.Levels[s.Level].Weathers[0]; _last[s.Mode] = s; _lastMode = s.Mode; Setups.Save(_store, s); LeaveGame(); var level = Setup.Levels[s.Level];
             S.Ui.ShowLoading(new LoadingVm { Level = level, Match = s, SwapAfter = s.WinRounds - 1, DefuseTime = (int)BombRules.DefuseTime, KitTime = (int)BombRules.KitTime, AutoStart = Player != null }); _loading = StartCoroutine(Load(s));
         }
 

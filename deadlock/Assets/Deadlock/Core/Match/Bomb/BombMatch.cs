@@ -121,6 +121,18 @@ namespace Deadlock.Core
             return list;
         }
         private Fighter Of(int id) => id >= 0 && id < _crew.Count ? _crew[id] : null;
+        /// <summary>Arma recolhida do chão: entra no lugar da que era do mesmo espaço. A principal vai por último, que é a que os bots usam.</summary>
+        public void Carry(int id, WeaponId gun)
+        {
+            Fighter m = Of(id);
+            if (m == null) return;
+            var slot = Weapons.Get(gun).Slot;
+            var items = new List<string>(m.Items);
+            items.RemoveAll(i => Names.TryParse(i, out WeaponId w) && Weapons.Get(w).Slot == slot);
+            if (slot == WeaponSlot.Primary) items.Add(Names.Of(gun)); else if (gun != WeaponId.Pistol) items.Insert(0, Names.Of(gun));
+            m.Items = items;
+        }
+
         private static bool Has(Fighter m, string item) { foreach (string i in m.Items) if (i == item) return true; return false; }
 
         /// <summary>Compra um item; falso fora da fase de compra, sem saldo ou se o item não é do lado dele.</summary>

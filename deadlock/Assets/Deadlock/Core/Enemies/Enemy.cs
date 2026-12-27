@@ -23,7 +23,7 @@ namespace Deadlock.Core
         public Vec3 Pos; public float Yaw, Pitch, Vx, Vz; public AIState State; public bool Crouched; public float Reel; public bool Seen; public float Aware; public WeaponId Held; public Gear Gear;
     }
 
-    public sealed class Enemy : IVitals, ISafeTarget
+    public sealed partial class Enemy : IVitals, ISafeTarget
     {
         private const float ThinkNear = 0.12f, ThinkFar = 0.35f;
         /// <summary>Distância em que percebe alguém fora do campo de visão: de pé e agachado.</summary>
@@ -71,7 +71,7 @@ namespace Deadlock.Core
 
         public int Id { get; }
         public EnemySpawn Spawn { get; }
-        public EnemyDef Def { get; }
+        public EnemyDef Def { get; private set; }
         public int Team { get; }
         private Vec3 _pos, _vel;
         /// <summary>Pés. Quem move por fora chama Sync depois.</summary>
@@ -396,7 +396,7 @@ namespace Deadlock.Core
             float d = Vec3.Flat(at, _pos);
             bool engaged = Engaged;
             c.Seen = false;
-            float reach = Def.SightRange * ctx.Climate.Sight(_pos, at);
+            float reach = Def.SightRange * ctx.Climate.Sight(_pos, at) * (ctx.Lamps != null && ctx.Lamps.Dark ? ctx.Lamps.Gloom(at, !ctx.Climate.Sheltered(at)) : 1);
             if (d < reach)
             {
                 float half = (engaged ? 100 : Def.SightHalfAngle) * Mathx.Pi / 180, a = Mathx.WrapAngle(Face(_pos, at) - Yaw);
@@ -463,6 +463,7 @@ namespace Deadlock.Core
             {
                 case AIState.Patrol:
                 {
+                    if (Scavenge(dt, ctx)) break;
                     if (Def.Roams) { Roam(dt, ctx); break; }
                     List<Vec3> pts = Spawn.Patrol;
                     if (pts.Count == 0) break;
@@ -872,10 +873,10 @@ namespace Deadlock.Core
             Vec3? stop = ctx.Deflect(from, dir, dist, this);
             ctx.Emit(new EnemyShot { Id = Id, From = from, To = stop ?? to, Hit = struck || stop != null, Quiet = Def.Quiet > 0 });
             if (stop == null && struck) ctx.Hurt(hit.Tag.EnemyId, Def.Damage * (1 - hit.Lost) * (d > 25 && Def.Kind != EnemyKind.Marksman ? 0.7f : 1) * (foe && hit.Tag.Head ? ShieldRules.HeadBonus : 1), hit.Tag.Head, from, to, dir, this);
-            else if (stop == null && got) ctx.Emit(new Impact { P = to, N = hit.Normal, Surface = hit.Tag.Surface });
+            else if (stop == null && got) ctx.Emit(new Impact { P = to, N = hit.Normal, Surface = hit.Tag.Surface, Prop = hit.Tag.Prop });
             ctx.Heard(this);
             Firing = 0.12f;
-            _burstLeft--;
+            _burstLeft--; _fired++;
             _nextShot = _burstLeft > 0 ? Def.ShotInterval : ctx.Rng.Range(Def.BurstPause[0], Def.BurstPause[1]);
         }
 
@@ -936,7 +937,7 @@ namespace Deadlock.Core
             if (Climb(dt, ctx)) return;
             bool going = _pathI < _path.Count, flee = Fleeing > 0;
             Vec3 wp = going ? _path[_pathI] : default;
-            bool run = State == AIState.Chase || (State == AIState.Attack && !Crouched) || (State == AIState.Patrol && (_calledFor > 0 || (Orders != null && Orders.Run)));
+            bool run = _loot != null || State == AIState.Chase || (State == AIState.Attack && !Crouched) || (State == AIState.Patrol && (_calledFor > 0 || (Orders != null && Orders.Run)));
             float max = flee ? Def.RunSpeed * 1.1f : State == AIState.Attack ? Def.RunSpeed * 0.62f : run ? Def.RunSpeed : State == AIState.Search ? Def.WalkSpeed * 1.4f : Def.WalkSpeed;
             float dx = 0, dz = 0, want = 0;
             if (going)

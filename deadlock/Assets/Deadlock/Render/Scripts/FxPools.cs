@@ -117,7 +117,8 @@ namespace Deadlock.Render
     /// <summary>Marcas projetadas: furos, riscos, queimados e sangue, com limite por nível.</summary>
     internal sealed class MarkPool
     {
-        public struct M { public Matrix4x4 At; public Vector3 P, N; public Vector4 Cell, Edge; public float Slant; public Color Dye; public float Size, Opacity, Heat, Cool, Grow, Born, Dying; public bool On, Large, Blood; public int Seq; public Quaternion Q; public float Depth; }
+        public struct M { public Matrix4x4 At; public Vector3 P, N; public Vector4 Cell, Edge; public float Slant; public Color Dye; public float Size, Opacity, Heat, Cool, Grow, Born, Dying; public bool On, Large, Blood; public int Seq; public Quaternion Q; public float Depth; /// <summary>Objeto que carrega a marca, e o lugar dela nele.</summary>
+            public Transform Host; public Vector3 HostP; public Quaternion HostQ; public bool Hosted; }
         private readonly M[] s = new M[Batch.Max]; private int seq;
         public int Count { get; private set; }
         public int Limit = 128;
@@ -161,6 +162,12 @@ namespace Deadlock.Render
             {
                 ref var m = ref s[i]; if (!m.On) continue; float o = m.Opacity;
                 if (m.Dying > 0) { m.Dying -= dt; if (m.Dying <= 0) { m.On = false; continue; } o *= m.Dying * 2; }
+                if (m.Hosted)
+                {
+                    // Some junto com o objeto quebrado; quem já estava saindo não conta mais no total.
+                    if (m.Host == null || !m.Host.gameObject.activeInHierarchy) { m.On = false; if (m.Dying <= 0) Count--; continue; }
+                    m.P = m.Host.TransformPoint(m.HostP); m.Q = m.Host.rotation * m.HostQ; m.At = Matrix4x4.TRS(m.P, m.Q, new Vector3(m.Size, m.Size, m.Depth));
+                }
                 if (m.Heat > 0) m.Heat = Mathf.Max(0, m.Heat - dt / Mathf.Max(m.Cool, 0.01f));
                 if (m.Grow > 0)
                 {

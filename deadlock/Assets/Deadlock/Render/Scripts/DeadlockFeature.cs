@@ -43,11 +43,12 @@ namespace Deadlock.Render
             if (mat == null || (type != CameraType.Game && type != CameraType.SceneView) || data.cameraData.renderType == CameraRenderType.Overlay) return;
             FxLights.Upload();
             UnityEngine.Shader.SetGlobalFloat(FrameId, Temporal(data.cameraData.antialiasing) ? 1 + (Time.frameCount & 31) : 0);
-            if (Cloud != null && Volumetrics.Wanted(Air))
+            bool air = Application.isPlaying ? RenderQuality.Weather.Air : Air;
+            if (Cloud != null && Volumetrics.Wanted(air))
             {
                 Volumetrics.Upload(data.cameraData.camera.transform.position);
                 UnityEngine.Shader.SetGlobalTexture(CloudId, Cloud);
-                march.Setup(mat, Divisor, Air);
+                march.Setup(mat, Divisor, air);
                 march.ConfigureInput(ScriptableRenderPassInput.Depth);
                 renderer.EnqueuePass(march);
             }

@@ -159,11 +159,12 @@ namespace Deadlock.Render
         private static Vector4 Cell(int col, int row) => new Vector4(0.125f, 0.125f, col * 0.125f, 1 - (0.5f + (row + 1) * 0.125f));
         private static Vector4 Scorch(int i) => new Vector4(0.5f, 0.5f, i * 0.5f, 0.5f);
 
-        private void Mark(Vector3 p, Vector3 n, float size, Vector4 cell, Color dye, float opacity, float turn, bool large = false, bool blood = false, float heat = 0, float cool = 1, float grow = 0, float depth = 0)
+        private void Mark(Vector3 p, Vector3 n, float size, Vector4 cell, Color dye, float opacity, float turn, bool large = false, bool blood = false, float heat = 0, float cool = 1, float grow = 0, float depth = 0, Transform host = null)
         {
             var q = Quaternion.LookRotation(-n, Mathf.Abs(n.y) > 0.9f ? Vector3.forward : Vector3.up) * Quaternion.Euler(0, 0, turn); if (depth <= 0) depth = large ? size * 0.35f : Mathf.Max(0.05f, size * 0.5f);
             var m = new MarkPool.M { P = p, N = n, Q = q, Size = size, Depth = depth, At = Matrix4x4.TRS(p, q, new Vector3(size, size, depth)), Cell = cell, Dye = dye, Opacity = opacity, Large = large, Blood = blood, Heat = heat, Cool = cool, Grow = grow, Edge = Whole };
-            if (!large && grow <= 0) Rim(p, n, size, q, out m.Edge, out m.Slant);
+            if (host != null) { m.Host = host; m.Hosted = true; m.HostP = host.InverseTransformPoint(p); m.HostQ = Quaternion.Inverse(host.rotation) * q; }
+            else if (!large && grow <= 0) Rim(p, n, size, q, out m.Edge, out m.Slant);
             marks.Add(m, eye, look, cosHalf);
         }
 
@@ -246,9 +247,9 @@ namespace Deadlock.Render
 
         /// <summary>
         /// Bala ou lâmina no cenário. `n` sai da superfície; `incoming` é o sentido da bala (zero se não souber): raspando em metal ou concreto, ricocheteia.
-        /// `mark` falso não deixa furo: porta, vidro e objeto solto, onde a marca ficaria no ar.
+        /// `mark` falso não deixa furo: vidro, onde a marca ficaria no ar. `host` é a porta ou o objeto solto que leva a marca com ele; `swing`, o lado do golpe de faca.
         /// </summary>
-        public void Impact(Vector3 p, Vector3 n, SurfaceKind surface, Vector3 incoming = default, bool blade = false, bool mark = true)
+        public void Impact(Vector3 p, Vector3 n, SurfaceKind surface, Vector3 incoming = default, bool blade = false, bool mark = true, Transform host = null, int swing = 0)
         {
             bool soft = RenderQuality.Reduce; float f = blade ? 0.45f : 1; var o = p + n * 0.02f; var dust = DustOf(surface);
             bool hard = surface == SurfaceKind.Metal || surface == SurfaceKind.Glass; float floor = float.NaN; float Floor() => float.IsNaN(floor) ? floor = FloorUnder(o) : floor;
@@ -276,15 +277,15 @@ namespace Deadlock.Render
             }
             if (!mark) return;
             float roll = R(0, 360);
-            if (blade) { Mark(p, n, R(0.2f, 0.3f), Cell(7, 2), surface == SurfaceKind.Wood ? new Color(0.8f, 0.62f, 0.42f) : Color.white, 0.9f, (Random.value < 0.5f ? -1 : 1) * R(15, 50), depth: 0.08f); return; }
+            if (blade) { Mark(p, n, R(0.2f, 0.3f), Cell(7, 2), surface == SurfaceKind.Wood ? new Color(0.8f, 0.62f, 0.42f) : Color.white, 0.9f, (swing != 0 ? swing : Random.value < 0.5f ? -1 : 1) * R(15, 50), depth: 0.08f, host: host); return; }
             switch (surface)
             {
-                case SurfaceKind.Metal: Mark(p, n, R(0.075f, 0.1f), Cell(Random.Range(0, 6), 1), Color.white, 1, roll, heat: soft ? 0 : 1, cool: 1.1f); break;
-                case SurfaceKind.Glass: Mark(p, n, R(0.2f, 0.32f), Cell(6 + Random.Range(0, 2), Random.Range(0, 2)), Color.white, 0.95f, roll); break;
-                case SurfaceKind.Wood: Mark(p, n, R(0.13f, 0.18f), Cell(Random.Range(0, 4), 2), Color.white, 1, Random.value < 0.5f ? 0 : 180); break;
-                case SurfaceKind.Snow: Mark(p, n, R(0.14f, 0.22f), Cell(4 + Random.Range(0, 3), 2), Color.white, 0.4f, roll); break;
-                case SurfaceKind.Dirt: Mark(p, n, R(0.2f, 0.32f), Cell(4 + Random.Range(0, 3), 2), Color.white, 0.9f, roll); break;
-                default: Mark(p, n, R(0.11f, 0.17f), Cell(Random.Range(0, 6), 0), new Color(0.95f, 0.93f, 0.88f), 1, roll); break;
+                case SurfaceKind.Metal: Mark(p, n, R(0.075f, 0.1f), Cell(Random.Range(0, 6), 1), Color.white, 1, roll, heat: soft ? 0 : 1, cool: 1.1f, host: host); break;
+                case SurfaceKind.Glass: Mark(p, n, R(0.2f, 0.32f), Cell(6 + Random.Range(0, 2), Random.Range(0, 2)), Color.white, 0.95f, roll, host: host); break;
+                case SurfaceKind.Wood: Mark(p, n, R(0.13f, 0.18f), Cell(Random.Range(0, 4), 2), Color.white, 1, Random.value < 0.5f ? 0 : 180, host: host); break;
+                case SurfaceKind.Snow: Mark(p, n, R(0.14f, 0.22f), Cell(4 + Random.Range(0, 3), 2), Color.white, 0.4f, roll, host: host); break;
+                case SurfaceKind.Dirt: Mark(p, n, R(0.2f, 0.32f), Cell(4 + Random.Range(0, 3), 2), Color.white, 0.9f, roll, host: host); break;
+                default: Mark(p, n, R(0.11f, 0.17f), Cell(Random.Range(0, 6), 0), new Color(0.95f, 0.93f, 0.88f), 1, roll, host: host); break;
             }
         }
 
@@ -328,10 +329,10 @@ namespace Deadlock.Render
         }
 
         /// <summary>Objeto solto que se desfez: ripas, cacos ou retalhos na cor dele, do tamanho dele.</summary>
-        public void Break(Vector3 p, Quaternion turn, Vector3 size, Vector3 dir, SurfaceKind of, Color tint)
+        public void Break(Vector3 p, Quaternion turn, Vector3 size, Vector3 dir, SurfaceKind of, Color tint, float amount = 1)
         {
             float floor = FloorUnder(p), big = Mathf.Clamp(Mathf.Max(size.x, Mathf.Max(size.y, size.z)), 0.2f, 1.2f); var dye = tint.linear; var pool = of == SurfaceKind.Glass ? shards : chips;
-            for (int i = N(16 + 14 * big); i > 0; i--)
+            for (int i = N((16 + 14 * big) * amount); i > 0; i--)
             {
                 var at = p + turn * new Vector3(R(-0.5f, 0.5f) * size.x, R(-0.5f, 0.5f) * size.y, R(-0.5f, 0.5f) * size.z); float z = R(0.03f, 0.1f) * big;
                 var shape = of == SurfaceKind.Wood ? new Vector3(z * 0.5f, z * 0.3f, z * R(2.5f, 5)) : of == SurfaceKind.Glass ? new Vector3(z, z * R(0.6f, 1.1f), z * 0.25f) : new Vector3(z * 1.4f, z * 0.12f, z * 1.1f);

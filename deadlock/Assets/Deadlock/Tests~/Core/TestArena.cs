@@ -18,7 +18,7 @@ namespace Deadlock.Core.Tests
         public static EnemySpawn Foe(float x, float z, float yaw = 0, EnemyKind kind = EnemyKind.Scout, params Vec3[] patrol)
             => new EnemySpawn { Kind = kind, P = new Vec3(x, 0, z), Yaw = yaw, Patrol = patrol.ToList() };
 
-        public TestArena(EnemySpawn[] spawns = null, Action<Loadout> loadout = null, Action<LevelBuilder> build = null, float health = 1)
+        public TestArena(EnemySpawn[] spawns = null, Action<Loadout> loadout = null, Action<LevelBuilder> build = null, float health = 1, bool lights = false)
         {
             spawns ??= new EnemySpawn[0];
             var b = new LevelBuilder();
@@ -27,7 +27,7 @@ namespace Deadlock.Core.Tests
             var level = Levels.Get(0).Clone();
             b.Build(level);
             level.Solids = b.Solids; level.Props = b.Props; level.Fixtures = b.Fixtures;
-            level.Lights = new List<LevelLight>(); level.Shafts = new List<LightShaft>(); level.Pickups = new List<PickupDef>();
+            if (!lights) level.Lights = new List<LevelLight>(); level.Shafts = new List<LightShaft>(); level.Pickups = new List<PickupDef>();
             level.BoundsMin = new Vec3(-20, -2, -20); level.BoundsMax = new Vec3(20, 6, 20);
             level.StartP = Vec3.Zero; level.StartYaw = 0;
             level.Difficulty = new Difficulty { Reaction = 1, Accuracy = 1, Health = health };

@@ -40,12 +40,27 @@ namespace Deadlock.Core
         public bool Dirty;
     }
     public sealed class Belt { public BeltDef Def; public bool On = true; public float Shift; }
-    public sealed class Lamp { public int Prop; public Vec3 P; public bool Broken; }
+    /// <summary>Luminária que quebra: a pendente do acervo, o poste ou uma peça acesa perto de uma luz da fase.</summary>
+    public sealed class Lamp
+    {
+        /// <summary>Objeto em LevelDef.Props, ou -1 quando a peça é feita de sólidos.</summary>
+        public int Prop = -1;
+        /// <summary>Meio da parte acesa e metade do comprimento dela, para as tubulares.</summary>
+        public Vec3 P, Half;
+        public float R;
+        /// <summary>Altura do fio acima de P; 0 não balança.</summary>
+        public float Wire;
+        /// <summary>O que apaga: luzes em LevelDef.Lights e sólidos acesos em LevelDef.Solids.</summary>
+        public readonly List<int> Lights = new List<int>(), Glow = new List<int>();
+        public bool Broken;
+    }
     public sealed class LooseItem
     {
         public BodyId Body; public int Prop; public float Mass, Vy; public bool Moving; public float Half, Quiet;
         /// <summary>Quanto ainda aguenta; infinito não quebra.</summary>
         public float Left = float.PositiveInfinity;
+        /// <summary>Já aparece estragado.</summary>
+        public bool Worn;
         internal bool Gone;
     }
     /// <summary>Tambor que estourou neste passo.</summary>
@@ -91,7 +106,7 @@ namespace Deadlock.Core
         public readonly List<Belt> Belts = new List<Belt>();
         /// <summary>Objetos soltos, na ordem de LevelDef.Props.</summary>
         public readonly List<LooseItem> Loose = new List<LooseItem>();
-        /// <summary>Luminárias penduradas, pelo índice em Props.</summary>
+        /// <summary>Luminárias que apagam; a posição na lista é a de LampHit.</summary>
         public readonly List<Lamp> Lamps = new List<Lamp>();
         private readonly List<Charge> _charges = new List<Charge>();
         private readonly List<FixtureSignal> _out = new List<FixtureSignal>();
@@ -136,6 +151,7 @@ namespace Deadlock.Core
                 var tag = ColliderTag.Default; tag.Surface = SurfaceKind.Glass; tag.Pane = Panes.Count;
                 Panes.Add(new Pane { Def = def, Body = phys.CreateBox(def.P, def.S, 0, MathF.Sin(def.Ry / 2), 0, MathF.Cos(def.Ry / 2), G.Glass, tag) });
             }
+            FindLamps();
             var made = new List<Vehicle>();
             foreach (var v in f.Vehicles)
             {
@@ -165,13 +181,98 @@ namespace Deadlock.Core
             for (int i = 0; i < level.Props.Count; i++)
             {
                 var p = level.Props[i];
-                if (p.Id == "hanging_industrial_lamp") Lamps.Add(new Lamp { Prop = i, P = new Vec3(p.P.X, p.P.Y + 0.3f, p.P.Z) });
                 var body = phys.Loose(i);
                 if (!body.Valid) continue;
                 var info = Props.Get(p.Id);
                 Loose.Add(new LooseItem { Body = body, Prop = i, Mass = info.Mass, Half = info.Size.Y * p.Scale / 2, Left = Breakable.Get(p.Id)?.Health ?? float.PositiveInfinity });
                 if (Props.Explosive.Contains(p.Id)) _charges.Add(new Charge { Prop = i, Left = 45, Fuse = -1 });
             }
+        }
+
+        // ---------------------------------------------------------------- luminárias
+
+        /// <summary>Alcance de uma peça acesa até a luz dela e o quanto a sala escura reduz a visão de um bot.</summary>
+        private const float GlowReach = 0.6f, DarkSight = 0.45f, WireR = 0.07f;
+        /// <summary>Alguma luz já foi quebrada.</summary>
+        public bool Dark => _dark;
+        private bool _dark;
+
+        /// <summary>Junta cada luz da fase à peça que se vê acesa. Fogo e luz sem peça (a que só preenche) ficam de fora.</summary>
+        private void FindLamps()
+        {
+            var taken = new bool[_level.Lights.Count];
+            for (int i = 0; i < _level.Props.Count; i++)
+            {
+                var p = _level.Props[i]; bool hung = p.Id == "hanging_industrial_lamp", post = p.Id == "street_lamp_01";
+                if (!hung && !post) continue;
+                var l = new Lamp { Prop = i, P = new Vec3(p.P.X, p.P.Y + (hung ? 0.3f : 3.6f * p.Scale), p.P.Z), R = LampR, Wire = hung ? 1.35f * p.Scale - 0.3f : 0 };
+                for (int k = 0; k < taken.Length; k++)
+                {
+                    Vec3 at = _level.Lights[k].P; float dx = at.X - p.P.X, dz = at.Z - p.P.Z;
+                    if (!taken[k] && dx * dx + dz * dz < 0.5f && MathF.Abs(at.Y - (hung ? p.P.Y : l.P.Y)) < 1.8f) { taken[k] = true; l.Lights.Add(k); }
+                }
+                // Poste sem luz já está apagado: a cidade está sem energia.
+                if (hung || l.Lights.Count > 0) Lamps.Add(l);
+            }
+            var glow = new List<int>();
+            for (int i = 0; i < _level.Solids.Count; i++) { var s = _level.Solids[i]; if (s.Visible && s.Unlit && !s.CastShadow && (s.Mat == "glowWhite" || s.Mat == "glowWarm" || s.Mat == "glowRed" || s.Mat == "glowAmber" || s.Mat == "flat") && MathF.Max(s.S.X, s.S.Z) < 3.2f && s.S.Y < 0.7f) glow.Add(i); }
+            var owner = new Dictionary<int, Lamp>();
+            for (int k = 0; k < taken.Length; k++)
+            {
+                if (taken[k]) continue;
+                var light = _level.Lights[k]; Lamp l = null; Vec3 lo = default, hi = default;
+                foreach (int i in glow)
+                {
+                    var s = _level.Solids[i]; Vec3 d = light.P - s.P; float c = MathF.Abs(MathF.Cos(s.Ry)), n = MathF.Abs(MathF.Sin(s.Ry)), hx = (s.S.X * c + s.S.Z * n) / 2, hy = s.S.Y / 2, hz = (s.S.X * n + s.S.Z * c) / 2;
+                    if (light.Flicker && s.Mat == "glowAmber") continue; // brasa
+                    float gx = MathF.Max(0, MathF.Abs(d.X) - hx), gy = MathF.Max(0, MathF.Abs(d.Y) - hy), gz = MathF.Max(0, MathF.Abs(d.Z) - hz);
+                    if (gx * gx + gy * gy + gz * gz > GlowReach * GlowReach) continue;
+                    if (owner.TryGetValue(i, out var other)) { if (!other.Lights.Contains(k)) other.Lights.Add(k); taken[k] = true; continue; }
+                    if (taken[k]) continue; // a luz já é de uma peça vizinha
+                    Vec3 a = new Vec3(s.P.X - hx, s.P.Y - hy, s.P.Z - hz), b = new Vec3(s.P.X + hx, s.P.Y + hy, s.P.Z + hz);
+                    if (l == null) { l = new Lamp(); l.Lights.Add(k); lo = a; hi = b; }
+                    else { lo = new Vec3(MathF.Min(lo.X, a.X), MathF.Min(lo.Y, a.Y), MathF.Min(lo.Z, a.Z)); hi = new Vec3(MathF.Max(hi.X, b.X), MathF.Max(hi.Y, b.Y), MathF.Max(hi.Z, b.Z)); }
+                    l.Glow.Add(i);
+                }
+                if (l == null) continue;
+                foreach (int i in l.Glow) owner[i] = l;
+                Vec3 size = hi - lo; l.P = (lo + hi) * 0.5f; bool alongX = size.X >= size.Z; float wide = MathF.Max(MathF.Min(size.X, size.Z), size.Y) / 2; l.R = MathF.Max(0.09f, wide + 0.03f);
+                float half = MathF.Max(0, MathF.Max(size.X, size.Z) / 2 - wide); l.Half = alongX ? new Vec3(half, 0, 0) : new Vec3(0, 0, half);
+                Lamps.Add(l);
+            }
+        }
+
+        /// <summary>Distância entre o trecho de tiro `o` a `o + d * len` e o segmento `a`-`b`; `t` é onde, no tiro.</summary>
+        private static float Apart(Vec3 o, Vec3 d, float len, Vec3 a, Vec3 b, out float t)
+        {
+            Vec3 u = b - a, w = o - a; float uu = u.LengthSq, du = Vec3.Dot(d, u), dw = Vec3.Dot(d, w), uw = Vec3.Dot(u, w), den = uu - du * du;
+            float s = uu < 1e-8f ? 0 : den > 1e-6f ? Mathx.Clamp((uw - du * dw) / den, 0, 1) : 0.5f;
+            t = Mathx.Clamp(Vec3.Dot(a + u * s - o, d), 0, len);
+            if (uu >= 1e-8f) { s = Mathx.Clamp(Vec3.Dot(o + d * t - a, u) / uu, 0, 1); }
+            return Vec3.Distance(o + d * t, a + u * s);
+        }
+
+        private void HitLamp(int i, Vec3 dir, bool broke) { var l = Lamps[i]; if (broke) l.Broken = _dark = true; _emit(new LampHit { Lamp = i, P = l.P, Dir = dir, Broke = broke }); }
+
+        /// <summary>
+        /// Fração do alcance de visão de um bot até quem está em `p`: 1 com as luzes inteiras, menos quando as que alcançavam o lugar foram quebradas.
+        /// `open` é a céu aberto, onde ainda há a luz do céu.
+        /// </summary>
+        public float Gloom(Vec3 p, bool open)
+        {
+            if (!_dark) return 1;
+            float all = 0, lost = 0;
+            foreach (var l in Lamps) foreach (int k in l.Lights) if (l.Broken) lost += Reaching(k, p);
+            if (lost <= 0) return 1;
+            for (int k = 0; k < _level.Lights.Count; k++) all += Reaching(k, p);
+            float dim = lost / MathF.Max(all, 1e-4f) * MathF.Min(1, lost * 2);
+            return 1 - (1 - DarkSight) * (open ? 0.4f : 1) * dim;
+        }
+        private float Reaching(int k, Vec3 p)
+        {
+            var l = _level.Lights[k]; Vec3 d = new Vec3(p.X, p.Y + 1, p.Z) - l.P; float r = d.Length;
+            if (r >= l.Range) return 0;
+            float edge = 1 - r / l.Range; return l.Intensity * edge * edge / (1 + r * r);
         }
 
         public LooseItem LooseOf(int prop) { foreach (var o in Loose) if (o.Prop == prop && !o.Gone) return o; return null; }
@@ -237,19 +338,19 @@ namespace Deadlock.Core
                 if (hit.Tag.Prop >= 0) Strike(hit.Tag.Prop, p, d, power, by);
                 if (!Mirror)
                 {
-                    _emit(new Impact { P = p, N = hit.Normal, Surface = hit.Tag.Surface });
-                    _emit(new Impact { P = p + d * thick, N = exit, Surface = hit.Tag.Surface });
+                    _emit(new Impact { P = p, N = hit.Normal, Surface = hit.Tag.Surface, Prop = hit.Tag.Prop });
+                    _emit(new Impact { P = p + d * thick, N = exit, Surface = hit.Tag.Surface, Prop = hit.Tag.Prop });
                 }
                 lost = 1 - (1 - lost) * (1 - cut); power *= 1 - cut; from = hit.Dist + thick + 0.005f; got = false;
             }
             hit.Lost = lost;
             float end = got ? hit.Dist : max;
-            if (!Mirror) foreach (var l in Lamps)
+            if (!Mirror) for (int i = 0; i < Lamps.Count; i++)
             {
-                float t = Vec3.Dot(l.P - o, d);
-                if (t < 0 || t > end || Vec3.Distance(o + d * t, l.P) > LampR) continue;
-                _emit(new LampHit { Prop = l.Prop, P = l.P, Dir = d, Broke = !l.Broken });
-                l.Broken = true;
+                var l = Lamps[i];
+                if (Apart(o, d, end, l.P - l.Half, l.P + l.Half, out _) <= l.R) { if (!l.Broken || l.Wire > 0) HitLamp(i, d, !l.Broken); }
+                // No fio ou no suporte, só balança.
+                else if (l.Wire > 0 && Apart(o, d, end, l.P, new Vec3(l.P.X, l.P.Y + l.Wire, l.P.Z), out _) <= WireR) HitLamp(i, d, false);
             }
             if (!got) return false;
             Vec3 at = o + d * hit.Dist;
@@ -271,7 +372,8 @@ namespace Deadlock.Core
                         if (!t.Flat) { t.Flat = true; t.Speed = 0.6f; _emit(e); }
                         break;
                     }
-                case LampHit e: { foreach (var l in Lamps) if (l.Prop == e.Prop) l.Broken = true; _emit(e); break; }
+                case LampHit e: { if (e.Lamp >= 0 && e.Lamp < Lamps.Count) { if (e.Broke) Lamps[e.Lamp].Broken = _dark = true; _emit(e); } break; }
+                case PropCrack e: { var o = LooseOf(e.Prop); if (o != null && !o.Worn) { o.Worn = true; _emit(e); } break; }
                 case PropBreak e: { var o = LooseOf(e.Prop); if (o != null) { Drop(o); Sweep(); _emit(e); } break; }
                 case PropGone e: { var o = LooseOf(e.Prop); if (o != null) { Drop(o); Sweep(); _emit(e); } break; }
                 case BeltToggle e: { foreach (var b in Belts) if (Vec3.Flat(b.Def.Panel, e.P) < 0.1f) { b.On = e.On; break; } _emit(e); break; }
@@ -290,7 +392,7 @@ namespace Deadlock.Core
         public void Stab(Vec3 at, Vec3 d, ColliderTag tag, Author by)
         {
             if (tag.Pane >= 0) Shatter(tag.Pane, at, d);
-            else if (tag.Prop >= 0) Strike(tag.Prop, at, d, 12, by);
+            else if (tag.Prop >= 0) Strike(tag.Prop, at, d, 12, by, Breakable.Blade);
             else Puncture(at, 0.09f);
         }
 
@@ -302,14 +404,15 @@ namespace Deadlock.Core
             _emit(new GlassBreak { Pane = i, P = at, Dir = dir });
         }
 
-        private void Strike(int prop, Vec3 at, Vec3 d, float power, Author by)
+        /// <param name="wear">Desgaste, quando não é o próprio dano.</param>
+        private void Strike(int prop, Vec3 at, Vec3 d, float power, Author by, float wear = 0)
         {
             var o = LooseOf(prop);
             if (o == null) return;
             float k = MathF.Min(power * 0.3f, o.Mass * 4);
             _phys.Impulse(o.Body, new Vec3(d.X * k, d.Y * k + k * 0.25f, d.Z * k), at);
             o.Moving = true; o.Quiet = 0;
-            if (Wear(o, power, d)) { Sweep(); return; }
+            if (Wear(o, wear > 0 ? wear : power, d)) { Sweep(); return; }
             var b = ChargeOf(prop);
             if (b == null || b.Fuse >= 0 || Mirror) return;
             b.Left -= power;
@@ -319,7 +422,15 @@ namespace Deadlock.Core
         /// <summary>Tira resistência; verdadeiro se o objeto se desfez. Quem chama limpa a lista com Sweep.</summary>
         private bool Wear(LooseItem o, float power, Vec3 dir)
         {
-            if (Mirror || (o.Left -= power) > 0) return false;
+            if (Mirror) return false;
+            o.Left -= power;
+            if (o.Left > 0)
+            {
+                if (o.Worn || float.IsPositiveInfinity(o.Left)) return false;
+                var of = Breakable.Get(_level.Props[o.Prop].Id);
+                if (of.Cracks && o.Left < of.Health * Breakable.Worn) { o.Worn = true; _emit(new PropCrack { Prop = o.Prop, P = _phys.GetPose(o.Body).Pos, Dir = dir }); }
+                return false;
+            }
             Vec3 p = _phys.GetPose(o.Body).Pos;
             Drop(o);
             _emit(new PropBreak { Prop = o.Prop, P = p, Dir = dir });
@@ -372,13 +483,13 @@ namespace Deadlock.Core
             }
             foreach (var d in Doors) if (d.Kind == DoorKind.Swing && !d.Open && Vec3.Distance(new Vec3(d.P.X, d.P.Y + 1, d.P.Z), at) < 5) { Toggle(d, at); d.Speed = 9; }
             Puncture(at, 2.4f);
-            foreach (var l in Lamps)
+            for (int i = 0; i < Lamps.Count; i++)
             {
-                Vec3 v = l.P - at; float d = v.Length;
+                var l = Lamps[i]; Vec3 v = l.P - at; float d = v.Length;
                 if (d >= 12) continue;
-                bool near = d < 6 && !l.Broken; float k = (1 - d / 14) * 2 / MathF.Max(1e-6f, d);
-                _emit(new LampHit { Prop = l.Prop, P = l.P, Dir = new Vec3(v.X * k, 0, v.Z * k), Broke = near });
-                l.Broken |= near;
+                // A pendente balança e quebra como antes; as outras só com caminho livre até a explosão.
+                bool near = d < 6 && !l.Broken && (l.Wire > 0 || Reaches(at, l.P, d)); float k = (1 - d / 14) * 2 / MathF.Max(1e-6f, d);
+                if (near || l.Wire > 0) HitLamp(i, new Vec3(v.X * k, 0, v.Z * k), near);
             }
         }
         /// <summary>Giro puro, como dois impulsos opostos em volta do centro.</summary>

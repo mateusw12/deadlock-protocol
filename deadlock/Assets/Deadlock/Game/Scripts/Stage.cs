@@ -116,6 +116,12 @@ namespace Deadlock.Game
                 var info = Core.Props.Get(p.Id); if (info.Collider == SolidCollider.None || info.Mass > 0) continue; float k = info.Shrink * p.Scale; var size = new Vector3(info.Size.X * k, info.Size.Y * p.Scale, info.Size.Z * k);
                 Add(Map.P(p.P) + Vector3.up * size.y / 2, size, Map.Turn(p.Ry));
             }
+            // Piso de enfeite fica acima da laje e não tem colisão nas regras: só os pedaços de objeto quebrado o sentem, para não pararem afundados nele.
+            foreach (var s in Level.Solids)
+            {
+                if (s.Collider != SolidCollider.None || !s.Visible || s.Shape != SolidShape.Box || s.Rx != 0 || s.Rz != 0 || s.S.Y > 0.2f || s.S.X < 1 || s.S.Z < 1 || Painted(s, out _)) continue;
+                var go = new GameObject("piso") { layer = Debris.Floor }; go.transform.SetParent(root.transform, false); go.transform.SetPositionAndRotation(Map.P(s.P), Map.Euler(0, s.Ry, 0)); go.AddComponent<BoxCollider>().size = new Vector3(s.S.X, s.S.Y, s.S.Z);
+            }
         }
 
         // ---------------------------------------------------------------- objetos
@@ -184,10 +190,7 @@ namespace Deadlock.Game
             LampShadows.Create(root.gameObject, Lamps);
         }
 
-        /// <summary>Apaga as luzes de uma luminária quebrada.</summary>
-        public void Darken(int prop)
-        {
-            var at = Map.P(Level.Props[prop].P); foreach (var l in Lamps) { var d = l.transform.position - at; if (d.x * d.x + d.z * d.z < 0.5f && Mathf.Abs(d.y) < 1.8f) l.enabled = false; }
-        }
+        /// <summary>Acende ou apaga as luzes de uma luminária.</summary>
+        public void Light(Lamp lamp, bool on) { foreach (int i in lamp.Lights) Lamps[i].enabled = on; }
     }
 }

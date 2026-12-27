@@ -124,6 +124,7 @@ float3 Bump(float3 n, float3 p, float h, float amount)
 }
 
 /// Anéis de gota em duas grades. Devolve a inclinação em xz.
+float4 _DL_Puddles; // x força das ondas da chuva, y até onde aparecem (m), z tamanho das poças
 float2 Ripples(float2 xz, float rain)
 {
     float2 s = 0;
@@ -318,14 +319,15 @@ Look Shade(Varyings i, bool front)
         s.albedo *= lerp(1.0, 0.6, wet * porous);
         s.rough = lerp(s.rough, min(s.rough, 0.28 + 0.22 * nB.g), wet);
         float flat = smoothstep(0.93, 0.985, ng.y);
-        float fill = flat * smoothstep(1.02 - _Puddles * wet * 0.55, 1.12 - _Puddles * wet * 0.55, nA.r * 0.62 + nB.g * 0.23 + (1.0 - h) * 0.30);
+        float fill = flat * smoothstep(1.02 - _Puddles * wet * 0.55 * _DL_Puddles.z, 1.12 - _Puddles * wet * 0.55 * _DL_Puddles.z, nA.r * 0.62 + nB.g * 0.23 + (1.0 - h) * 0.30);
         s.albedo *= lerp(1.0, 0.62, fill); s.rough = lerp(s.rough, 0.035, fill); s.metal *= 1.0 - fill; s.ao = lerp(s.ao, 1.0, fill);
         float3 calm = ng;
-    #if defined(DL_DETAIL)
-        float2 r = _DL_Weather.y > 0.01 ? Ripples(p.xz, _DL_Weather.y) * smoothstep(22.0, 6.0, distance(p, _WorldSpaceCameraPos)) : 0;
-        calm = normalize(ng + float3(r.x, 0, r.y) * 0.35);
-        s.normal = normalize(lerp(s.normal, normalize(s.normal + float3(r.x, 0, r.y) * 0.12 * flat), wet));
-    #endif
+        [branch] if (_DL_Puddles.x > 0 && _DL_Weather.y > 0.01)
+        {
+            float2 r = Ripples(p.xz, _DL_Weather.y) * smoothstep(_DL_Puddles.y, _DL_Puddles.y * 0.27, distance(p, _WorldSpaceCameraPos)) * _DL_Puddles.x;
+            calm = normalize(ng + float3(r.x, 0, r.y) * 0.35);
+            s.normal = normalize(lerp(s.normal, normalize(s.normal + float3(r.x, 0, r.y) * 0.12 * flat), wet));
+        }
         s.normal = normalize(lerp(s.normal, calm, saturate(fill + wet * 0.25)));
     }
 

@@ -42,7 +42,7 @@ namespace Deadlock.Core
         public static int MoveMask(int team) => team == Teams.Player ? Solid | G.Enemy | G.Rival : Solid | G.Ally | G.Player;
     }
 
-    public sealed class Player : IVitals
+    public sealed partial class Player : IVitals
     {
         private const float Gravity = 16, JumpSpeed = 5.4f;
         /// <summary>Segundos em que o pulo pedido antes de tocar o chão ainda vale.</summary>
@@ -467,6 +467,7 @@ namespace Deadlock.Core
         /// <summary>Troca o equipamento no meio da partida. Só muda o que for diferente, e a arma nova vem para a mão.</summary>
         public void Equip(Outfit o, Action<SimEvent> emit)
         {
+            if (!Alive) GiveBack();
             bool armor = o.Vest != Loadout.Vest; int fresh = -1;
             var next = Loadout.Clone();
             next.Primary = o.Primary; next.Sidearm = o.Sidearm; next.Vest = o.Vest; next.Grenades = o.Grenades; next.Nvg = o.Nvg;
@@ -478,6 +479,7 @@ namespace Deadlock.Core
                 var id = i == 0 ? o.Primary : o.Sidearm;
                 if (id == (Slots[i]?.Def.Id ?? WeaponId.None)) continue;
                 Slots[i] = id != WeaponId.None ? Arm(id) : null;
+                _borrowed[i] = false; _own[i] = null;
                 if (id != WeaponId.None && fresh < 0) fresh = i;
             }
             Belt.Set(o.Grenades);
@@ -510,6 +512,7 @@ namespace Deadlock.Core
         /// <summary>Volta ao jogo em outro ponto, com o equipamento que tem.</summary>
         public void Respawn(Vec3 at, float yaw)
         {
+            if (!Alive) GiveBack();
             Pos = new Vec3(at.X, at.Y + 0.02f, at.Z);
             _safe = Pos;
             Vel = Vec3.Zero;

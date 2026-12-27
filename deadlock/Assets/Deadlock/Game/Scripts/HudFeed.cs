@@ -4,6 +4,7 @@ using Deadlock.Core;
 using Deadlock.UI;
 using UnityEngine;
 using PlayMode = Deadlock.UI.PlayMode;
+using Text = Deadlock.UI.Text;
 
 namespace Deadlock.Game
 {
@@ -122,9 +123,18 @@ namespace Deadlock.Game
             _s.Alive = p.Alive; _s.Pos = watch ? Map.P(ally.Pos) : Map.P(p.Pos); _s.Yaw = Map.Yaw(_run.Input.Yaw); _s.Health = Mathf.Max(0, p.Health); _s.MaxHealth = p.Loadout.Stats.MaxHealth; _s.Armor = p.Armor; _s.Visor = p.Loadout.Nvg; _s.VisorOn = p.VisorOn; _s.MaxArmor = p.MaxArmor;
             _s.Weapon = w.Def.Id; _s.Primary = p.Slots[0]?.Def.Id ?? WeaponId.None; _s.Sidearm = p.Slots[1]?.Def.Id ?? WeaponId.None; _s.Melee = p.Slots[2]?.Def.Id ?? WeaponId.None; _s.Ammo = w.Ammo; _s.Reserve = w.Reserve; _s.Capacity = w.Capacity; _s.Reload = w.Reloading > 0 ? Mathf.Clamp01(1 - w.Reloading / w.ReloadTime) : 0;
             _s.Slot = p.Active; _s.Shield = p.Shield; _s.Guarding = p.Guarding; _s.HoldingGrenade = p.Holding; _s.Grenade = p.Belt.Selected; _s.Frags = p.Belt.Count.Frag; _s.Smokes = p.Belt.Count.Smoke; _s.Flashes = p.Belt.Count.Flash; _s.Spread = p.Spread; _s.Aim = p.Alive ? p.Aim : 0; _s.Power = GunView.ScopePower(w.Def); _s.Scope = p.Alive && (w.Def.Scope || _s.Power > 0); _s.Sprinting = p.Sprinting;
-            _s.Squad = MySquad; _s.FriendlyFire = _run.Setup.FriendlyFire; _s.PerTeam = _run.Setup.PerTeam; _s.Act = PromptKind.None; _s.Prompt = PromptKind.None; _s.PromptProgress = 0; if (Sim.NearHint != UseHint.None) { _s.Prompt = PromptKind.Tap; _s.PromptLabel = Sim.NearUse; }
+            _s.Squad = MySquad; _s.FriendlyFire = _run.Setup.FriendlyFire; _s.PerTeam = _run.Setup.PerTeam; _s.Act = PromptKind.None; _s.Prompt = PromptKind.None; _s.PromptProgress = 0; if (Sim.NearHint != UseHint.None) { _s.Prompt = PromptKind.Tap; _s.PromptLabel = Sim.NearUse; } else if (Sim.Humans[0].NearGun != null) { _s.Prompt = PromptKind.Tap; _s.PromptLabel = GunPrompt(Sim.Humans[0]); }
             if (Play != null) Rounds(p, ally); else Free(p);
             Marks(dt, p, ally); if (_s.ShowScores) { _scoresIn -= dt; if (!_tableOn || _scoresIn <= 0) { _scoresIn = 0.5f; _hud.SetScores(Scores(true)); } } _tableOn = _s.ShowScores; _hud.Set(in _s);
+        }
+
+        private (WeaponId, bool, Language) _gunKey = (WeaponId.None, false, default); private string _gunLabel;
+        /// <summary>O texto é guardado: a tela só o redesenha quando o objeto muda.</summary>
+        private string GunPrompt(Human h)
+        {
+            var key = (h.NearGun.Def.Id, h.NearSwap, Text.Language);
+            if (!key.Equals(_gunKey)) { _gunKey = key; _gunLabel = Text.Get(h.NearSwap ? "hud.gun.swap" : "hud.gun.take", Text.Name(h.NearGun.Def.Id)); }
+            return _gunLabel;
         }
 
         private static readonly string[] Letters = { "A", "B", "C", "D", "E", "F", "G" };

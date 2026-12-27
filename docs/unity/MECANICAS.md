@@ -12,5 +12,6 @@ Aprovadas pelo dono em 24/12/2026. Uma de cada vez, com regra no Core, teste, us
 | 6 | Granada incendiária | Fecha passagem e queima objetos de madeira | Depois |
 | 7 | Socorrer aliado caído | Alguns segundos para levantar o colega. Só em Equipes e Conquista | Depois |
 | 8 | Deslizar e inclinar | Movimento mais ágil e tiro de canto | Depois |
-| 9 | Luz que apaga a tiro | Escurece a sala e reduz a visão dos bots | Depois |
+| 9 | Luz que apaga a tiro | Escurece a sala e reduz a visão dos bots | Regras, bots e desenho prontos; vista no Galpão e no Mercado |
 | 10 | Veículos, drones e modo online | Cada um é quase um projeto à parte | Bem depois |
+| 11 | Pegar a arma de quem caiu | Quem cai deixa a arma no chão; a tecla de usar pega ou troca. Bots com arma fraca vão buscar as melhores | Regras, bots, tela e testes prontos; no jogo, vistos a queda, o aviso e a troca em Equipes. Falta ver bot pegando, as rodadas e o som |

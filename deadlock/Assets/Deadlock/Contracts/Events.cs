@@ -18,7 +18,8 @@ namespace Deadlock.Core
     public sealed class Inspect : SimEvent { }
     /// <summary>Visor noturno: as mãos começam a baixar (On) ou levantar; Done é o fim do movimento.</summary>
     public sealed class VisorMove : SimEvent { public bool On, Done; }
-    public sealed class Impact : SimEvent { public Vec3 P, N; public SurfaceKind Surface; public bool ByPlayer, Blade; /// <summary>Com Blade: coronhada, e não lâmina.</summary>
+    public sealed class Impact : SimEvent { public Vec3 P, N; public SurfaceKind Surface; /// <summary>Objeto solto atingido, em LevelDef.Props; -1 é nenhum.</summary>
+        public int Prop = -1; public bool ByPlayer, Blade; /// <summary>Com Blade: coronhada, e não lâmina.</summary>
         public bool Blunt; }
     public sealed class DryFire : SimEvent { }
     public sealed class SpinUp : SimEvent { }
@@ -54,11 +55,14 @@ namespace Deadlock.Core
     public sealed class DoorStop : SimEvent { public DoorKind Kind; public bool Open; public Vec3 P; }
     public sealed class GlassBreak : SimEvent { public int Pane; public Vec3 P, Dir; }
     public sealed class TyreBurst : SimEvent { public int Vehicle, Tyre; public Vec3 P, Out; }
-    public sealed class LampHit : SimEvent { public int Prop; public Vec3 P, Dir; public bool Broke; }
+    /// <summary>Luminária atingida, pela posição em Fixtures.Lamps: Broke apaga; sem ele, só balança.</summary>
+    public sealed class LampHit : SimEvent { public int Lamp; public Vec3 P, Dir; public bool Broke; }
     public sealed class PropLand : SimEvent { public Vec3 P; public float Speed; public bool Metal; }
     public sealed class PropGone : SimEvent { public int Prop; }
     /// <summary>Objeto solto desfeito: P é o meio dele e Dir, o sentido do golpe.</summary>
     public sealed class PropBreak : SimEvent { public int Prop; public Vec3 P, Dir; }
+    /// <summary>Objeto solto gasto pela metade: aparece estragado e ainda segura.</summary>
+    public sealed class PropCrack : SimEvent { public int Prop; public Vec3 P, Dir; }
     public sealed class BeltToggle : SimEvent { public bool On; public Vec3 P; }
     public sealed class Jump : SimEvent { }
     /// <summary>Alguém começou a vencer um obstáculo com as mãos.</summary>
@@ -69,6 +73,10 @@ namespace Deadlock.Core
     public sealed class Pickup : SimEvent { public PickupKind Kind; public int Index; }
     public sealed class PurchaseDenied : SimEvent { public WeaponId Primary, Sidearm; public GearId Vest; }
     public sealed class PickupTaken : SimEvent { public int Index; }
+    /// <summary>Uma arma caiu no chão. FromHand: era a que estava na mão de Body.</summary>
+    public sealed class GunDropped : SimEvent { public int Body; public bool FromHand; public Vec3 P; }
+    /// <summary>Alguém recolheu uma arma do chão.</summary>
+    public sealed class GunTaken : SimEvent { public WeaponId Weapon; public int By; public Vec3 P; }
     public sealed class Restock : SimEvent { public int Index; }
 
     // Modo com bomba (BombEvent de src/match/bomb/BombMatch.ts): aqui já são SimEvent, sem invólucro.

@@ -6,6 +6,10 @@ namespace Deadlock.Core
     public enum PerfMode { Quality, Performance }
     /// <summary>A que distância os objetos perdem detalhe, por cima do que o nível gráfico já define.</summary>
     public enum DetailLevel { Low, Normal, High }
+    /// <summary>Quanto a chuva, a neve e a névoa se detalham; Auto segue o nível gráfico. Só muda o desenho, nunca as regras.</summary>
+    public enum WeatherLevel { Auto, Low, Medium, High, Ultra }
+    /// <summary>Nitidez, distância e suavidade das sombras; Auto segue o nível gráfico.</summary>
+    public enum ShadowLevel { Auto, Off, Low, Medium, High, Ultra }
     public enum Language { Pt, En }
 
     /// <summary>Configurações do jogador. Só dados: gravar, ler e validar fica no Core; aplicar, em Render, Audio e Game.</summary>
@@ -21,7 +25,10 @@ namespace Deadlock.Core
         public float Resolution = 1f;
         public bool AutoResolution = true;
         public int Width, Height; public bool Fullscreen = true;
-        public DetailLevel Detail = DetailLevel.Normal; public bool Shadows = true, Reflections = true;
+        public DetailLevel Detail = DetailLevel.Normal; public bool Reflections = true;
+        public ShadowLevel Shadows = ShadowLevel.Auto; public WeatherLevel Weather = WeatherLevel.Auto;
+        /// <summary>Desligado, o tempo não muda no meio da partida.</summary>
+        public bool DynamicWeather = true;
         /// <summary>Chuva e neve na câmera em primeira pessoa.</summary>
         public bool LensDrops = true;
         /// <summary>Menos clarões, tremor e raios.</summary>

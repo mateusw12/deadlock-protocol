@@ -17,7 +17,7 @@ namespace Deadlock.Game
         }
 
         private Simulation _sim; private Common _common; private readonly Dictionary<int, Actor> _live = new Dictionary<int, Actor>(); private readonly List<Actor> _bodies = new List<Actor>();
-        private static readonly Dictionary<(SquadId, EnemyKind), bool> Has = new Dictionary<(SquadId, EnemyKind), bool>(); private Actor _me; private Vector3 _hitDir = Vector3.forward;
+        private static readonly Dictionary<(SquadId, EnemyKind), bool> Has = new Dictionary<(SquadId, EnemyKind), bool>(); private Actor _me; private Vector3 _hitDir = Vector3.forward; private bool _meEmpty;
 
         public static Actors Create(Transform parent, Simulation sim, Common common) { var go = new GameObject("Personagens"); go.transform.SetParent(parent, false); var a = go.AddComponent<Actors>(); a._sim = sim; a._common = common; return a; }
 
@@ -28,7 +28,9 @@ namespace Deadlock.Game
         }
 
         private CharacterRig Take((SquadId, EnemyKind) k) => _common.Take(k);
-        private void Give(CharacterRig r, (SquadId, EnemyKind) k) => _common.Give(r, k);
+        private void Give(CharacterRig r, (SquadId, EnemyKind) k) { Hand(r, true); _common.Give(r, k); }
+        /// <summary>A arma que caiu no chão não fica também na mão de quem a soltou.</summary>
+        private static void Hand(CharacterRig r, bool on) { if (r.Weapon != null && r.Weapon.gameObject.activeSelf != on) r.Weapon.gameObject.SetActive(on); }
 
         /// <summary>Fim da partida: todos os corpos voltam para a reserva comum.</summary>
         public void Release() { foreach (var a in _live.Values) Give(a.Rig, a.Kind); _live.Clear(); foreach (var a in _bodies) Give(a.Rig, a.Kind); _bodies.Clear(); Stand(); }
@@ -48,14 +50,14 @@ namespace Deadlock.Game
             {
                 var e = _sim.Enemies[i]; _live.TryGetValue(e.Id, out var a);
                 // Combatente novo no lugar de um vivo é começo de rodada: o mesmo corpo serve. No lugar de um caído, o corpo fica no chão.
-                if (a != null && a.Who != e) { if (a.DeadFor < 0 && e.Alive && a.Kind == KindOf(e)) { a.Who = e; a.From = a.To = Map.P(e.Pos); a.Rig.Revive(); } else { Rest(a); _live.Remove(e.Id); a = null; } }
+                if (a != null && a.Who != e) { if (a.DeadFor < 0 && e.Alive && a.Kind == KindOf(e)) { a.Who = e; a.From = a.To = Map.P(e.Pos); a.Rig.Revive(); Hand(a.Rig, true); } else { Rest(a); _live.Remove(e.Id); a = null; } }
                 if (a == null)
                 {
                     if (!e.Alive) continue; var kind = KindOf(e); var rig = Take(kind); if (rig == null) continue;
                     a = new Actor { Rig = rig, Who = e, Kind = kind, From = Map.P(e.Pos), To = Map.P(e.Pos) }; _live[e.Id] = a; Pose(a); rig.transform.position = a.To; Dress(a); continue;
                 }
                 a.From = a.To; a.To = Map.P(e.Pos); if ((a.To - a.From).sqrMagnitude > 9) a.From = a.To;
-                if (e.Alive && a.DeadFor >= 0) { a.Rig.Revive(); a.DeadFor = -1; a.Held = (WeaponId)(-1); a.From = a.To; }
+                if (e.Alive && a.DeadFor >= 0) { a.Rig.Revive(); Hand(a.Rig, true); a.DeadFor = -1; a.Held = (WeaponId)(-1); a.From = a.To; }
                 if (e.Alive) { Pose(a); Dress(a); }
             }
         }
@@ -90,6 +92,8 @@ namespace Deadlock.Game
                 case EnemyHit e: { if (_live.TryGetValue(e.Id, out var a) && a.DeadFor < 0) a.Rig.Hit(Map.E(e.Dir), Mathf.Clamp01(e.Dealt / 60), e.Head); if (e.Blade && !e.Blunt && _live.TryGetValue(e.By, out var by)) by.Rig.Swing(MeleeKind.Slash, 0.5f); break; }
                 case EnemyDeath e: { if (_live.TryGetValue(e.Id, out var a)) { a.Rig.Die(Map.E(e.Dir), e.Head, e.Blast); a.DeadFor = 0; } break; }
                 case PlayerHit e: _hitDir = me - Map.E(e.From); break;
+                case PlayerSpawn _: _meEmpty = false; break;
+                case GunDropped e when e.FromHand: { if (e.Body == Teams.PlayerId) _meEmpty = true; else if (_live.TryGetValue(e.Body, out var a)) Hand(a.Rig, false); break; }
                 // Na troca de lado muda a farda.
                 case BombSides _: foreach (var a in _live.Values) Give(a.Rig, a.Kind); _live.Clear(); break;
             }
@@ -98,7 +102,7 @@ namespace Deadlock.Game
         /// <summary>Corpo do jogador, visto por quem assiste.</summary>
         public void Fall(Player p, SquadId squad, string outfit = null)
         {
-            Stand(); var k = (squad, EnemyKind.Scout); var rig = Take(k); if (rig == null) return; rig.Wear(outfit, k.Item2); rig.transform.SetPositionAndRotation(Map.P(p.Pos), Quaternion.Euler(0, Map.Yaw(p.Yaw), 0)); rig.Drive(new MoveState { Yaw = Map.Yaw(p.Yaw), Grounded = true, Crouched = p.Crouched }); rig.Equip(p.Weapon.Def.Id); rig.Tick(0.02f);
+            Stand(); var k = (squad, EnemyKind.Scout); var rig = Take(k); if (rig == null) return; rig.Wear(outfit, k.Item2); rig.transform.SetPositionAndRotation(Map.P(p.Pos), Quaternion.Euler(0, Map.Yaw(p.Yaw), 0)); rig.Drive(new MoveState { Yaw = Map.Yaw(p.Yaw), Grounded = true, Crouched = p.Crouched }); rig.Equip(p.Weapon.Def.Id); Hand(rig, !_meEmpty); rig.Tick(0.02f);
             rig.Die(_hitDir.sqrMagnitude > 0.01f ? _hitDir : -rig.transform.forward); _me = new Actor { Rig = rig, Kind = k, DeadFor = 0 };
         }
         /// <summary>O próprio corpo some enquanto a câmera está caindo dentro dele.</summary>

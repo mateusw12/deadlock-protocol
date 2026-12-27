@@ -87,8 +87,8 @@ namespace Deadlock.Core
             I("utility_box_02", 0.92f, 1.12f, 0.432f),
             I("wetfloorsign_01", 0.3f, 0.63f, 0.359f, SolidCollider.None, mass: 2),
             I("wooden_crate_01", 0.825f, 0.35f, 0.409f, mass: 8),
-            I("wooden_crate_02", 0.529f, 0.464f, 1.166f),
-            I("wooden_military_crate", 1.242f, 0.465f, 0.52f),
+            I("wooden_crate_02", 0.529f, 0.464f, 1.166f, mass: 16),
+            I("wooden_military_crate", 1.242f, 0.465f, 0.52f, mass: 22),
             I("worn_metal_rack", 0.915f, 1.9f, 0.6f),
             // Vila na montanha.
             I("boulder_a", 1.272f, 1.004f, 1.83f),

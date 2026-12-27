@@ -21,7 +21,7 @@ namespace Deadlock.Render
         private GraphicsLibrary lib;
         private GameSettings settings;
         private UniversalRenderPipelineAsset live;
-        private QualityTier liveTier;
+        private QualityTier liveTier; private TierDef liveShadow;
         private readonly List<Camera> cameras = new List<Camera>();
         private readonly List<ScriptableRendererFeature> aoOff = new List<ScriptableRendererFeature>();
         private readonly List<Cut> offered = new List<Cut>();
@@ -94,7 +94,8 @@ namespace Deadlock.Render
             QualitySettings.lodBias = t.LodBias * (s.Detail == DetailLevel.Low ? 0.6f : s.Detail == DetailLevel.High ? 1.5f : 1f); QualitySettings.skinWeights = t.BoneWeights == 2 ? SkinWeights.TwoBones : SkinWeights.FourBones;
             QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; Texture.SetGlobalAnisotropicFilteringLimits(t.Aniso, t.Aniso);
             Keyword("DL_MED", t.Id == QualityTier.Medium); Keyword("DL_HIGH", t.Id >= QualityTier.High);
-            RenderQuality.Set(t, s.ReduceEffects, s.Blood, s.Reflections, s.LensDrops);
+            var shadow = TierDef.Of(s.Shadows, s.Quality); if (shadow != null && shadow != liveShadow) Shade(shadow);
+            RenderQuality.Set(t, TierDef.Of(s.Weather, s.Quality), shadow, s.ReduceEffects, s.Blood, s.Reflections, s.LensDrops);
             foreach (var c in cameras) if (c != null) Dress(c);
             Pace(); Look();
             // Mexer no volume com o jogo pausado não refaz a busca pela resolução.
@@ -112,9 +113,18 @@ namespace Deadlock.Render
         private void Swap(TierDef t)
         {
             SetAo(true); var old = live;
-            live = Instantiate(lib.Pipelines[(int)t.Id]); live.name = "Deadlock " + t.Id; liveTier = t.Id;
+            live = Instantiate(lib.Pipelines[(int)t.Id]); live.name = "Deadlock " + t.Id; liveTier = t.Id; liveShadow = t;
             QualitySettings.renderPipeline = live;
             if (old != null) Destroy(old);
+        }
+
+        /// <summary>Sombras de outro nível por cima do asset em uso. Metade destes campos só tem escrita interna no URP, daí o JSON com os nomes gravados; os mesmos de GraphicsSetup.</summary>
+        private void Shade(TierDef t)
+        {
+            liveShadow = t; int lamp = Mathf.Max(256, t.LampShadowMap / 4);
+            JsonUtility.FromJsonOverwrite($"{{\"m_MainLightShadowmapResolution\":{t.ShadowMap},\"m_ShadowCascadeCount\":{t.Cascades},\"m_SoftShadowsSupported\":{(t.SoftShadows > 0 ? "true" : "false")},\"m_SoftShadowQuality\":{Mathf.Max(1, t.SoftShadows)},"
+                + $"\"m_AdditionalLightShadowsSupported\":{(t.LampShadowMap > 0 ? "true" : "false")},\"m_AdditionalLightsShadowmapResolution\":{(t.LampShadowMap > 0 ? t.LampShadowMap : 512)},"
+                + $"\"m_AdditionalLightsShadowResolutionTierLow\":{lamp / 4},\"m_AdditionalLightsShadowResolutionTierMedium\":{lamp / 2},\"m_AdditionalLightsShadowResolutionTierHigh\":{lamp}}}", live);
         }
 
         private void Dress(Camera cam)
@@ -167,7 +177,7 @@ namespace Deadlock.Render
             offered.Clear();
             if (RenderQuality.Tier.Ao) offered.Add(Cut.Ao);
             if (RenderQuality.Tier.Bloom && !settings.ReduceEffects) offered.Add(Cut.Bloom);
-            if (settings.Shadows) offered.Add(Cut.Shadows);
+            if (RenderQuality.Shadow != null) offered.Add(Cut.Shadows);
             Governor.Reset(settings.AutoResolution, offered.ToArray(), keepScale, GoalOf(settings, Hz));
             Scale(); Cuts();
         }
@@ -191,7 +201,7 @@ namespace Deadlock.Render
             SetAo(!Governor.Has(Cut.Ao));
             if (bloom != null) bloom.active = RenderQuality.Tier.Bloom && !Governor.Has(Cut.Bloom);
             // Menos objetos na sombra; o mapa e as cascatas não mudam, para não refazer alvo nem trocar de variante.
-            if (live != null) live.shadowDistance = !settings.Shadows ? 0 : RenderQuality.Tier.ShadowDistance * (Governor.Has(Cut.Shadows) ? 0.55f : 1f);
+            if (live != null) live.shadowDistance = RenderQuality.Shadow == null ? 0 : RenderQuality.Shadow.ShadowDistance * (Governor.Has(Cut.Shadows) ? 0.55f : 1f);
         }
 
         private void SetAo(bool on)

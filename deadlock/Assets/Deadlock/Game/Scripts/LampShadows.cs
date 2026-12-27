@@ -30,7 +30,7 @@ namespace Deadlock.Game
 
         private void Choose()
         {
-            var cam = Camera.main; if (cam == null) return; var eye = cam.transform; int most = QualitySettings.shadowDistance > 0 ? RenderQuality.Tier.LampShadows : 0; _order.Clear();
+            var cam = Camera.main; if (cam == null) return; var eye = cam.transform; int most = RenderQuality.Shadow?.LampShadows ?? 0; _order.Clear();
             for (int i = 0; i < _lamps.Length; i++)
             {
                 var l = _lamps[i]; _want[i] = false; if (!l.isActiveAndEnabled || l.intensity <= 0.01f) continue; var d = l.transform.position - eye.position; float far = d.magnitude; if (far > Reach + l.range) continue;

@@ -30,7 +30,7 @@ namespace Deadlock.Core.Tests
         {
             var s = new GameSettings
             {
-                Quality = QualityTier.Ultra, Mode = PerfMode.Performance, FpsLimit = 144, VSync = true, Resolution = 0.85f, AutoResolution = false, Width = 1920, Height = 1080, Fullscreen = false, Detail = DetailLevel.High, Shadows = false, Reflections = false, LensDrops = false, ReduceEffects = true, Blood = false,
+                Quality = QualityTier.Ultra, Mode = PerfMode.Performance, FpsLimit = 144, VSync = true, Resolution = 0.85f, AutoResolution = false, Width = 1920, Height = 1080, Fullscreen = false, Detail = DetailLevel.High, Shadows = ShadowLevel.High, Weather = WeatherLevel.Low, DynamicWeather = false, Reflections = false, LensDrops = false, ReduceEffects = true, Blood = false,
                 Fov = 92.5f, Sensitivity = 1.37f, InvertY = true, VolMaster = 0.1f, VolSfx = 0.2f, VolAmbience = 0.3f, VolUi = 0.4f, VolMusic = 0.55f, Subtitles = true, Minimap = false, ShowFps = true, Language = Language.En, Bindings = "{\"bindings\":[]}",
             };
             var store = new Memory();
@@ -52,6 +52,8 @@ namespace Deadlock.Core.Tests
             var s = SettingsStore.Parse("{\"version\":2,\"resolution\":0.1,\"fov\":500,\"sensitivity\":-1,\"volMaster\":9,\"fpsLimit\":7,\"width\":12,\"height\":99999,\"quality\":\"high\"}");
             Assert.That((s.Resolution, s.Fov, s.Sensitivity, s.VolMaster, s.FpsLimit, s.Width, s.Height, s.Quality), Is.EqualTo((0.5f, 100f, 0.1f, 1f, 30, 0, 0, QualityTier.High)));
         }
+        [TestCase("true", ShadowLevel.Auto)] [TestCase("false", ShadowLevel.Off)] [TestCase("\"ultra\"", ShadowLevel.Ultra)] [TestCase("\"x\"", ShadowLevel.Auto)]
+        public void SombraAntigaDeLigaEDesligaContinuaValendo(string saved, ShadowLevel want) => Assert.That(SettingsStore.Parse("{\"version\":2,\"shadows\":" + saved + "}").Shadows, Is.EqualTo(want));
         [Test] public void SangueVemLigadoEGuardaAEscolha()
         {
             Assert.That(new GameSettings().Blood, Is.True);

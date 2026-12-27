@@ -76,6 +76,16 @@ namespace Deadlock.Core.Tests
             Assert.That(Climate.Of(Yard("snow", "snow")), Has.No.Member(Sky.HeavyRain));
         }
 
+        [Test]
+        public void TempoSeguradoNaoMudaESoltoVoltaAMudar()
+        {
+            var c = Of(null, Yard("concrete"), 7); int turns = 0; c.Held = true;
+            for (int i = 0; i < 1200; i++) c.Update(1, e => { if (e is SkyChange) turns++; });
+            Assert.That(turns, Is.EqualTo(0)); c.Held = false;
+            for (int i = 0; i < 1200; i++) c.Update(1, e => { if (e is SkyChange) turns++; });
+            Assert.That(turns, Is.GreaterThan(0));
+        }
+
         private static float Run(string floor, Sky sky, int stop, out float slide)
         {
             var sim = new Simulation(Yard(floor), new Loadout(), 1, new MatchConfig { PerTeam = 1, Sky = sky });
