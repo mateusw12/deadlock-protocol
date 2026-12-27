@@ -278,7 +278,7 @@ Look Shade(Varyings i, bool front)
         // Cristais: um pontinho por célula, cada um virado para um lado. A célula cresce com a distância para não cintilar.
         float size = 0.009 * exp2(floor(log2(max(away * 0.7, 1.0)))); float2 g = wuv / size, id = floor(g); float3 r = DLHash3(dot(fmod(id, 811.0), float2(12.71, 31.17)));
         float3 face = normalize(ng + float3(r.x - 0.5, r.z - 0.5, r.y - 0.5) * 1.3), hv = normalize(_MainLightPosition.xyz + GetWorldSpaceNormalizeViewDir(p));
-        s.glint = smoothstep(0.42, 0.1, length(g - id - 0.5)) * smoothstep(0.975, 0.998, dot(face, hv)) * smoothstep(26.0, 6.0, away);
+        s.glint = step(r.y, 0.3) * smoothstep(0.34, 0.05, length(g - id - 0.5)) * smoothstep(0.975, 0.998, dot(face, hv)) * smoothstep(26.0, 6.0, away);
     #endif
     }
 #endif

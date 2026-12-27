@@ -86,6 +86,7 @@ namespace Deadlock.Game
         /// <summary>Faixa escura em volta da base. `whole`: também debaixo, para o que tem pés. Lado comprido vai em pedaços, só onde há piso.</summary>
         private void Skirt(Vector3 c, float y, float hx, float hz, Quaternion turn, float m, float dark, bool whole)
         {
+            var under = At(new Vector3(c.x, y - 0.03f, c.z)); if (under != null && Kind(under.Mat) == Ground.Snow) dark *= 0.4f; // neve devolve luz: a sombra de contato quase some
             y += 0.004f; Vector3 W(float x, float z) { var o = turn * new Vector3(x, 0, z); return new Vector3(c.x + o.x, y, c.z + o.z); } bool Ok(Vector3 p) => Floor(p.x, y - 0.004f, p.z);
             void Cell(float x0, float x1, float z0, float z1, float u0, float u1, float v0, float v1, bool sure) { if (sure || Ok(W((x0 + x1) / 2, (z0 + z1) / 2))) Of(c).Quad(W(x0, z0), W(x1, z0), W(x1, z1), W(x0, z1), Vector3.up, Contact, new Rect4(u0, v0, u1, v1), dark, 1, 0xffffff); }
             if (whole) Cell(-hx, hx, -hz, hz, 0.25f, 0.75f, 0.25f, 0.75f, true);

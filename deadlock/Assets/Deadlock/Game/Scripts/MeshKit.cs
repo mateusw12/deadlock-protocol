@@ -64,6 +64,18 @@ namespace Deadlock.Game
                 int mid = _pos.Count; Put(0, sy / 2, 0, 0, 1, 0, s.P.X, -s.P.Z, 0, 0, 99, 99, false); for (int i = 0; i < round; i++) Tri(mid, first + i * 4 + 3, first + i * 4 + 7);
                 return;
             }
+            if (s.Shape == SolidShape.Cyl && s.Collider == SolidCollider.None && (s.Rx != 0 || s.Rz != 0) && s.Mat.StartsWith("snow", StringComparison.Ordinal))
+            {
+                // Lombada de neve: oval e com as pontas caindo, no lugar do rolo de tampa reta.
+                const int Around = 10, Along = 8; int first = _pos.Count;
+                for (int j = 0; j <= Along; j++) for (int i = 0; i <= Around; i++)
+                {
+                    float t = -1 + 2f * j / Along, a = i % Around * Mathf.PI * 2 / Around, wave = 1 + 0.12f * Mathf.Sin((s.P.X + s.P.Z) * 3.1f + t * 4 + a * 2), k = Mathf.Sqrt(Mathf.Max(0, 1 - Mathf.Pow(Mathf.Abs(t), 2.6f))) * wave, x = Mathf.Sin(a) * sx / 2 * k, z = Mathf.Cos(a) * sz / 2 * k, y = t * sy / 2;
+                    var n = new Vector3(Mathf.Sin(a) / Mathf.Max(sx, 0.02f), Mathf.Sign(t) * Mathf.Pow(Mathf.Abs(t), 3) / Mathf.Max(sx, 0.02f), Mathf.Cos(a) / Mathf.Max(sz, 0.02f)).normalized; Put(x, y, z, n.x, n.y, n.z, a / 6.28f * (sx + sz), y, 0, 0, 99, 99, false);
+                    if (i < Around && j < Along) { int p = first + j * (Around + 1) + i, q = p + Around + 1; Tri(p, p + 1, q + 1); Tri(p, q + 1, q); }
+                }
+                return;
+            }
             if (s.Shape == SolidShape.Box)
             {
                 Vec3 o = world ? s.P : new Vec3(index * 0.37f % 64, 0, index * 0.61f % 64);
@@ -79,7 +91,7 @@ namespace Deadlock.Game
                         cuts.Add(wu / 2);
                         for (int k = 0; k < cuts.Count; k++)
                         {
-                            float x = cuts[k], back = half - (clad ? Clad(mid + x) * CladDeep : Rib(mid + x) * RibDeep);
+                            float x = cuts[k]; if (clad && (k == 0 || k == cuts.Count - 1)) x += k == 0 ? -0.003f : 0.003f; /* sobrepõe o trecho vizinho: a emenda deixava passar luz */ float back = half - (clad ? Clad(mid + x) * CladDeep : Rib(mid + x) * RibDeep);
                             for (int e = -1; e <= 1; e += 2) Put(n.X * back + fu.X * x, e * wv / 2, n.Z * back + fu.Z * x, n.X, n.Y, n.Z, mid + x, low + e * wv / 2, x, e * wv / 2, wu / 2, wv / 2, true);
                             if (k > 0) { int q = b + k * 2; Tri(q - 2, q, q + 1); Tri(q - 2, q + 1, q - 1); }
                         }

@@ -126,7 +126,7 @@ Shader "Deadlock/FxWeather"
                 a = saturate(a) * 0.6 * _Tint.a;
                 return half4(i.c.rgb * a, a * 0.5) * SoftFade(i.sp, i.eye, 0.02, 0.2);
             #elif defined(_KIND_ASH)
-                a = smoothstep(1.0, 0.55, length(p) + 0.35 * sin(p.x * 5 + p.y * 3));
+                a = _Size.z > 0.5 ? smoothstep(1.0, 0.25, length(p) * (1.08 + 0.10 * sin(p.x * p.y * 9.0 + 1.0))) : smoothstep(1.0, 0.55, length(p) + 0.35 * sin(p.x * 5 + p.y * 3)); // neve é redonda e macia; cinza, torta
             #else
                 a = smoothstep(1.0, 0.1, length(p)); a *= a;
             #endif
