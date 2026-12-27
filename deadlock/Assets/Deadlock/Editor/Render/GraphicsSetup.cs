@@ -54,8 +54,8 @@ namespace Deadlock.Editor
                 {
                     so.FindProperty("m_Active").boolValue = t.Ao; var s = so.FindProperty("m_Settings");
                     s.FindPropertyRelative("Downsample").boolValue = t.AoHalf; s.FindPropertyRelative("Samples").intValue = t.AoSamples >= 12 ? 0 : t.AoSamples >= 8 ? 1 : 2; s.FindPropertyRelative("Source").intValue = 1;
-                    s.FindPropertyRelative("AfterOpaque").boolValue = false; s.FindPropertyRelative("Intensity").floatValue = 2.3f; s.FindPropertyRelative("Radius").floatValue = 0.7f; s.FindPropertyRelative("DirectLightingStrength").floatValue = 0.55f; s.FindPropertyRelative("Falloff").floatValue = 60;
-                    s.FindPropertyRelative("BlurQuality").intValue = t.AoHalf ? 1 : 0;
+                    s.FindPropertyRelative("AfterOpaque").boolValue = false; s.FindPropertyRelative("Intensity").floatValue = 2; s.FindPropertyRelative("Radius").floatValue = 0.5f; s.FindPropertyRelative("DirectLightingStrength").floatValue = 0.35f; s.FindPropertyRelative("Falloff").floatValue = 60;
+                    s.FindPropertyRelative("BlurQuality").intValue = 0; s.FindPropertyRelative("AOMethod").intValue = 1; // Ruído em grade: o desfoque apaga. O azul deixava a sombra granulada.
                 }
                 so.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(f);
             }

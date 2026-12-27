@@ -87,15 +87,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Active: 0
   m_Settings:
-    AOMethod: 0
+    AOMethod: 1
     Downsample: 1
     AfterOpaque: 0
     Source: 1
     NormalSamples: 1
-    Intensity: 2.3
-    DirectLightingStrength: 0.55
-    Radius: 0.7
+    Intensity: 2
+    DirectLightingStrength: 0.35
+    Radius: 0.5
     Samples: 2
-    BlurQuality: 1
+    BlurQuality: 0
     Falloff: 60
     SampleCount: -1
