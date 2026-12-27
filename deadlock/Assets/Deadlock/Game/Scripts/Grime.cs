@@ -120,10 +120,11 @@ namespace Deadlock.Game
             if (!snow && !soil && Chance(street ? 0.05f : 0.075f)) { int k = _dice.Next(4); Lay(p, Roll(0.8f, 2.3f), 1, Stain, Sub(2, k), Roll(0.3f, 0.75f), k == 0 ? 0.35f : 0.85f, 0xffffff); }
             if (!snow && Chance(edge * 0.2f + (roofed ? 0.015f : 0.05f))) Lay(Lean(p, foot, wall, by), Roll(0.7f, 1.5f), 1, Gravel, Rect4.All, 0.95f, 0.9f, soil ? 0xb8a888 : 0xd0ccc4);
             if (!roofed && !snow) { if (Chance(edge * 0.16f + 0.02f)) Lay(Lean(p, foot, wall, by), Roll(0.9f, 1.9f), 1, Leaves, Rect4.All, 1, 0.8f, 0xffffff); if (Chance(soil ? 0.2f : 0.1f)) Lay(p, Roll(1.1f, 2f), 1, Sparse, Rect4.All, 1, 0.8f, 0xffffff); }
+            else if (snow && !roofed && Chance(edge * 0.05f + 0.012f)) Lay(Lean(p, foot, wall, by), Roll(0.5f, 1.1f), 1, Leaves, Rect4.All, 0.9f, 0.8f, 0xb8a894);
             else if (roofed && Chance(edge * 0.03f)) Lay(Lean(p, foot, wall, by), Roll(0.7f, 1.1f), 1, Sparse, Rect4.All, 1, 0.8f, 0xffffff);
-            if (Chance(0.055f + edge * 0.05f)) for (int k = _dice.Next(1, 4); k > 0; k--) Lay(p + new Vector3(Roll(-0.5f, 0.5f), 0, Roll(-0.5f, 0.5f)), Roll(0.3f, 0.42f), 1, Sheet, Sub(4, _dice.Next(16)), 1, 0.8f, 0xe8e4dc);
-            if (Chance(0.02f + edge * 0.05f)) Lay(Lean(p, foot, wall, by), Roll(0.35f, 0.7f), 1, Card, Sub(4, _dice.Next(16)), 1, 0.9f, 0xffffff);
-            if (Chance(0.025f + edge * 0.07f)) Junk(Lean(p, foot, wall, by), street || soil || !roofed);
+            if (!snow && Chance(0.055f + edge * 0.05f)) for (int k = _dice.Next(1, 4); k > 0; k--) Lay(p + new Vector3(Roll(-0.5f, 0.5f), 0, Roll(-0.5f, 0.5f)), Roll(0.3f, 0.42f), 1, Sheet, Sub(4, _dice.Next(16)), 1, 0.8f, 0xe8e4dc);
+            if (!snow && Chance(0.02f + edge * 0.05f)) Lay(Lean(p, foot, wall, by), Roll(0.35f, 0.7f), 1, Card, Sub(4, _dice.Next(16)), 1, 0.9f, 0xffffff);
+            if (!snow && Chance(0.025f + edge * 0.07f)) Junk(Lean(p, foot, wall, by), street || soil || !roofed);
         }
 
         private static Rect4 Sub(int n, int k) => new Rect4(k % n / (float)n, k / n / (float)n, (k % n + 1) / (float)n, (k / n + 1) / (float)n);

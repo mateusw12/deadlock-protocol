@@ -29,11 +29,22 @@ namespace Deadlock.Core
                 if (floor == 0 || Hash(c, line) < 0.45) continue;
                 Bar(0, lo - 0.16, w - 0.1, 0.2, 0.62, "wood", 0x8a5a3a);
                 foreach (int face in new[] { -1, 1 })
-                    for (int i = 0; i < 7; i++)
+                    for (int i = 0; i < 4; i++)
                     {
-                        double o = -w / 2 + 0.18 + i * (w - 0.36) / 6, h = 0.08 + Hash(i, c) * 0.14;
+                        double o = -w / 2 + 0.18 + i * (w - 0.36) / 3, h = 0.08 + Hash(i, c) * 0.14;
                         b.Deco(ax ? V(c + o, lo - 0.06 + h / 2, line + face * 0.24) : V(line + face * 0.24, lo - 0.06 + h / 2, c + o), V(0.05, h, 0.05), "flat", Flat(i % 3 == 0 ? 0xa02c24 : 0x4a5a34));
                     }
+            }
+        }
+
+        /// <summary>Pingentes espaçados num beiral.</summary>
+        public static void Icicles(LevelBuilder b, double x0, double z0, double x1, double z1, double y)
+        {
+            bool ax = Math.Abs(x1 - x0) >= Math.Abs(z1 - z0); double len = ax ? x1 - x0 : z1 - z0;
+            for (double o = 0.3; o < len - 0.2; o += 0.75)
+            {
+                double at = (ax ? x0 : z0) + o + Hash(o, y) * 0.3, x = ax ? at : x0, z = ax ? z0 : at, h = 0.12 + Hash(at, x0 + z0) * 0.3;
+                b.Cyl(V(x, y - h / 2, z), 0.045, h, "ice", new SolidOpts { Collider = SolidCollider.None, CastShadow = false, Tint = 0xd8ecf4 });
             }
         }
 
@@ -64,7 +75,7 @@ namespace Deadlock.Core
 
         private static bool Wintry(string m) => m.StartsWith("snow", StringComparison.Ordinal) || m == "ice";
 
-        /// <summary>Neve em cima de muros, degraus, caixas e barris que estão a céu aberto.</summary>
+        /// <summary>Neve em cima de muros, degraus, caixas e barris a céu aberto: lombadas arredondadas, de altura variada, com falhas.</summary>
         private static void Caps(LevelBuilder b, Solid[] solids, Cover covered)
         {
             foreach (var s in solids)
@@ -72,9 +83,17 @@ namespace Deadlock.Core
                 if (!s.Visible || s.Collider == SolidCollider.None || s.Shape != SolidShape.Box || s.Rx != 0 || s.Rz != 0 || Wintry(s.Mat)) continue;
                 double top = s.P.Y + s.S.Y / 2, thin = Math.Min(s.S.X, s.S.Z), len = Math.Max(s.S.X, s.S.Z);
                 if (top < 0.3 || top > 9 || thin < 0.2 || len > 12.5 || s.S.Y < 0.12 || covered(s.P.X, s.P.Z, top, s)) continue;
-                double h = 0.09 + Hash(s.P.X, s.P.Z) * 0.06;
-                b.Deco(V(s.P.X, top + h / 2 + 0.004, s.P.Z), V(s.S.X + 0.07, h, s.S.Z + 0.07), "snow", new SolidOpts { Ry = s.Ry });
-                if (thin > 0.3) b.Deco(V(s.P.X, top + h + 0.04, s.P.Z), V(s.S.X * 0.7, 0.07, s.S.Z * 0.7), "snow", new SolidOpts { Ry = s.Ry, CastShadow = false });
+                bool alongX = s.S.X >= s.S.Z;
+                if (thin > 1.4 || s.Ry != 0) { b.Deco(V(s.P.X, top + 0.05, s.P.Z), V(s.S.X + 0.04, 0.09, s.S.Z + 0.04), "snow", new SolidOpts { Ry = s.Ry }); if (s.Ry != 0) continue; }
+                int n = (int)Math.Max(1, JsMath.Round(len / 0.8));
+                double part = len / n, wide = Math.Min(thin, 1.3);
+                for (int i = 0; i < n; i++)
+                {
+                    double o = -len / 2 + (i + 0.5) * part, x = s.P.X + (alongX ? o : 0), z = s.P.Z + (alongX ? 0 : o), r = Hash(x, z + top);
+                    if (n > 2 && r < 0.13) continue;
+                    double h = 0.05 + Hash(z, x) * 0.1, w = wide * (0.86 + r * 0.22), l = Math.Min(part * (1.02 + r * 0.25), len);
+                    b.Deco(V(x, top, z), alongX ? V(2 * h, l, w) : V(w, l, 2 * h), "snow", new SolidOpts { Shape = SolidShape.Cyl, Rz = alongX ? Math.PI / 2 : 0, Rx = alongX ? 0 : Math.PI / 2 });
+                }
             }
             foreach (var p in b.Props.ToArray())
             {
@@ -82,7 +101,8 @@ namespace Deadlock.Core
                 var info = Props.Get(p.Id); double top = p.P.Y + info.Size.Y * p.Scale;
                 if (covered(p.P.X, p.P.Z, top + 0.1)) continue;
                 double d = Math.Min(info.Size.X, info.Size.Z) * p.Scale * 0.86;
-                b.Deco(V(p.P.X, top + 0.035, p.P.Z), V(d, 0.07, d), "snow", new SolidOpts { Shape = SolidShape.Cyl });
+                b.Deco(V(p.P.X, top + 0.02, p.P.Z), V(d, 0.05, d), "snow", new SolidOpts { Shape = SolidShape.Cyl });
+                b.Deco(V(p.P.X + d * 0.08, top + 0.06, p.P.Z), V(d * 0.6, 0.05, d * 0.66), "snow", new SolidOpts { Shape = SolidShape.Cyl });
             }
         }
 
@@ -106,15 +126,24 @@ namespace Deadlock.Core
             }
         }
 
-        /// <summary>Neve juntada ao pé da parede: rampa baixa e contínua, com um segundo trecho mais alto para quebrar a linha.</summary>
+        /// <summary>Neve juntada ao pé da parede: rampa baixa e contínua, torrões ao longo dela e montes mais altos nos cantos.</summary>
         private static void Heap(LevelBuilder b, double x, double y, double z, double len, bool alongX, double h, double d, char face)
         {
-            double r = Hash(x, z);
+            double ox = face == 'e' ? 1 : face == 'w' ? -1 : 0, oz = face == 's' ? 1 : face == 'n' ? -1 : 0;
             Lift(b, y, () =>
             {
-                Polar.Drift(b, x, z, len, face, h * 0.34, d * 0.5);
-                double part = len * (0.35 + r * 0.25), o = (r - 0.5) * (len - part);
-                Polar.Drift(b, x + (alongX ? o : 0), z + (alongX ? 0 : o), part, face, h * 0.55, d * 0.42);
+                Polar.Drift(b, x, z, len, face, h * 0.34, d * 0.55);
+                for (double o = -len / 2; o <= len / 2; o += 0.95)
+                {
+                    bool corner = Math.Abs(o) > len / 2 - 0.9;
+                    double px = x + (alongX ? o : 0), pz = z + (alongX ? 0 : o), r = Hash(px, pz);
+                    if (!corner && r < 0.45) continue;
+                    double tall = corner ? 0.2 + r * 0.16 : 0.07 + r * 0.1, part = 0.55 + Hash(pz, px) * 0.7, deep = corner ? 0.42 + r * 0.2 : 0.22 + r * 0.22;
+                    double cx = x + (alongX ? Math.Max(-len / 2 + part / 2, Math.Min(len / 2 - part / 2, o)) : 0), cz = z + (alongX ? 0 : Math.Max(-len / 2 + part / 2, Math.Min(len / 2 - part / 2, o)));
+                    Polar.Drift(b, cx, cz, part, face, tall, deep);
+                    b.Deco(V(px + ox * deep * 0.45, 0, pz + oz * deep * 0.45), alongX ? V(tall * 0.9, part * 0.8, deep * 0.9) : V(deep * 0.9, part * 0.8, tall * 0.9), "snow",
+                        new SolidOpts { Shape = SolidShape.Cyl, Rz = alongX ? Math.PI / 2 : 0, Rx = alongX ? 0 : Math.PI / 2, CastShadow = false });
+                }
             });
         }
 
@@ -127,10 +156,10 @@ namespace Deadlock.Core
                 {
                     Vec3 a = lane.Via[i - 1], c = lane.Via[i]; if (Math.Abs(a.Y - c.Y) > 0.1) continue;
                     double len = Vec3.Flat(a, c), ux = (c.X - a.X) / len, uz = (c.Z - a.Z) / len, turn = Math.Atan2(ux, uz);
-                    for (double t = 0; t < len; t += 0.42)
+                    for (double t = 0; t < len; t += 0.85)
                     {
                         // Duas fileiras de passos, pé direito e esquerdo.
-                        foreach (var (side, wander) in new[] { (0.0, 0.7), (1.3, -0.5) })
+                        foreach (var (side, wander) in new[] { (0.0, 0.7) })
                         {
                             double foot = side + (n % 2 == 0 ? 0.11 : -0.11) + Math.Sin(t * 0.45 + side) * wander, x = a.X + ux * t + uz * foot, z = a.Z + uz * t - ux * foot;
                             n++;
@@ -143,7 +172,9 @@ namespace Deadlock.Core
             foreach (var (from, to) in new[] { (-66.0, -24.0), (-9.0, 17.5), (24.5, 66.0) })
                 for (double x = from; x < to; x += 0.7)
                 {
-                    foreach (double z in new[] { 13.1, 14.9 }) b.Deco(V(x + 0.35, 0.021 + (n++ % 5) * 0.0004, z + Math.Sin(x * 0.21) * 0.25), V(0.74, 0.004, 0.26), "snowPacked", Flat(0xe0dcd8));
+                    // Sulcos em trechos longos, para não virar centenas de peças.
+                    if ((int)Math.Round((x - from) / 0.7) % 4 == 0 && x + 2.8 < to + 0.7)
+                        foreach (double z in new[] { 13.1, 14.9 }) b.Deco(V(x + 1.4, 0.021 + (n++ % 5) * 0.0004, z + Math.Sin(x * 0.21) * 0.25), V(2.84, 0.004, 0.26), "snowPacked", Flat(0xe0dcd8));
                     foreach (double edge in new[] { 11.5, 16.5 })
                         for (int k = 0; k < 2; k++)
                         {
@@ -156,13 +187,13 @@ namespace Deadlock.Core
         /// <summary>Pedras e capim seco saindo da neve.</summary>
         private static void Scatter(LevelBuilder b, Cover covered)
         {
-            for (int i = 0; i < 520; i++)
+            for (int i = 0; i < 380; i++)
             {
                 double x = -78 + Hash(i, 3.3) * 156, z = -58 + Hash(7.1, i) * 116;
                 double y = x < -24 && z < -14 || x > 34 && z < -14 ? 1.4 : 0;
                 if (x > 16 && x < 26 || z > 10.5 && z < 17.5 || x > -20 && x < 14 && z < -10 && z > -52 || covered(x, z, y + 0.25)) continue;
                 if (i % 6 == 0) { b.Prop(i % 12 == 0 ? "rock_d" : "rock_e", x, y - 0.08, z, i * 47, 0.2 + Hash(x, z) * 0.28); continue; }
-                for (int k = 0; k < 6; k++)
+                for (int k = 0; k < 4; k++)
                 {
                     double a = k * 1.05 + Hash(i, k), h = 0.16 + Hash(k, i) * 0.26;
                     b.Deco(V(x + Math.Cos(a) * 0.09, y + h * 0.42, z + Math.Sin(a) * 0.09), V(0.015, h, 0.015), "flat", new SolidOpts { Rx = Math.Sin(a) * 0.45, Rz = -Math.Cos(a) * 0.45, Tint = k % 2 == 0 ? 0xa89058 : 0x8a7444, CastShadow = false });

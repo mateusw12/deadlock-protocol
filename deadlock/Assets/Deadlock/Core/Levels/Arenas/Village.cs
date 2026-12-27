@@ -31,10 +31,10 @@ namespace Deadlock.Core
             // Tirados de ArenaSurvey.Scatter.
             Solo = new[]
             {
-                V(43.75, 1.4, -56.75), V(-33.25, 1.4, -55.75), V(27.75, 0, -22.75), V(70.25, 1.4, -21.75), V(-43.25, 0, -10.25), V(59.75, 0, 23.25), V(10.25, 0, 24.75), V(-57.25, 0, 42.25),
-                V(-25.25, 3, 21.75), V(31.75, 3, 53.25), V(-17.75, 0, 56.75), V(4.75, 0, -57.75), V(-75.25, 1.4, -51.75), V(-77.75, 0, -5.75), V(77.25, 0, 58.75), V(-11.25, 0, -18.25),
-                V(47.25, 3, -1.75), V(-61.75, 4.4, -27.75), V(11.75, 3, -2.75), V(68.25, 4.4, -50.75), V(-44.25, 0, 18.25), V(38.25, 3, 26.75), V(10.75, 0, 57.75), V(30.25, 0, 2.25),
-                V(78.25, 0, 5.25), V(56.75, 0, 47.75), V(5.25, 2.4, -34.75), V(22.75, -2.1, -44.75), V(-25.25, 3, -5.25), V(-11.25, 0, 34.25), V(-76.75, 0, 58.75), V(-27.75, 1.4, -26.75),
+                V(-42.25, 1.4, -56.75), V(50.75, 1.4, -56.25), V(-4.25, 0, -20.75), V(-45.75, 0, -9.75), V(30.75, 0, -0.75), V(70.75, 0, 5.75), V(-5.75, 0, 23.75), V(-67.25, 0, 28.75),
+                V(47.25, 0, 42.75), V(11.25, 0, -57.25), V(-64.75, 4.4, -32.25), V(10.25, 0, 57.75), V(74.75, 1.4, -29.25), V(-41.75, 0, 56.75), V(20.75, -2.1, 32.25), V(31.25, 0, -32.25),
+                V(-78.75, 1.4, -57.75), V(77.75, 0, 56.75), V(-76.25, 0, -5.75), V(-21.75, 3, -3.75), V(-76.75, 0, 58.75), V(-28.25, 1.4, -31.75), V(-17.75, 0, -56.75), V(-47.25, 3, 19.25),
+                V(41.75, 3, 22.75), V(11.75, 3, -6.25), V(-25.25, 0, 39.25), V(29.75, 3, 52.75), V(58.75, 4.4, -38.25), V(50.25, 1.4, -17.75), V(8.25, 3, 35.25), V(77.25, 1.4, -56.75),
             },
             Callouts = new[]
             {
@@ -54,8 +54,11 @@ namespace Deadlock.Core
             var b = new LevelBuilder();
             Terrain(b); Borders(b); Creek(b); Roads(b);
             Church(b); Plaza(b); Barn(b); Sawmill(b); Inn(b); Bridge(b);
-            Town(b); Bases(b); Woods(b); Cover(b); Screens(b); Lights(b); Items(b);
+            Town(b); Bases(b); Woods(b); Cover(b); Screens(b); Ruin(b, -54.5, -30.8, T, false); Lights(b); Items(b);
+            AlpineStreet.Dress(b);
+            AlpineRooms.Dress(b);
             AlpineSnow.Dress(b);
+            Hidden(b);
             var def = b.Build(new LevelDef
             {
                 Index = 5, Id = "village", Name = "Vila na Montanha", Place = "Alto da serra · 16h50",
@@ -76,6 +79,14 @@ namespace Deadlock.Core
             def.Sectors.Add(Sector(b, "bridge", "Ponte Velha", 30, 0, 16, 9, 27, 19, 37, 28, 16));
             def.Sectors.Add(Sector(b, "base-defense", "Base leste", 73, 0, 17, 8, 69, 7, 77.5, 27, 24));
             return def;
+        }
+
+        /// <summary>Tira o desenho sem colisão que ficou inteiro dentro de um bloco maciço: ninguém vê.</summary>
+        private static void Hidden(LevelBuilder b)
+        {
+            var mass = b.Solids.FindAll(s => s.Visible && s.Collider != SolidCollider.None && s.Shape == SolidShape.Box && s.Model < 0 && s.Ry == 0 && s.Rx == 0 && s.Rz == 0 && s.S.X * s.S.Y * s.S.Z > 0.2f);
+            b.Solids.RemoveAll(s => s.Collider == SolidCollider.None && s.Model < 0 && s.Ry == 0 && s.Rx == 0 && s.Rz == 0 && mass.Exists(m =>
+                Math.Abs(s.P.X - m.P.X) + s.S.X / 2 <= m.S.X / 2 && Math.Abs(s.P.Y - m.P.Y) + s.S.Y / 2 <= m.S.Y / 2 && Math.Abs(s.P.Z - m.P.Z) + s.S.Z / 2 <= m.S.Z / 2));
         }
 
         private static SectorDef Sector(LevelBuilder b, string id, string name, double x, double y, double z, float radius, double x0, double z0, double x1, double z1, int spawns) =>

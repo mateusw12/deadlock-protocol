@@ -19,7 +19,7 @@ namespace Deadlock.Core
             bool longX = x1 - x0 >= z1 - z0;
             // Escada encostada numa parede comprida sem porta.
             char stair = floors < 2 ? ' ' : longX ? (doors.IndexOf('n') < 0 ? 'n' : 's') : (doors.IndexOf('w') < 0 ? 'w' : 'e');
-            b.Deco(V((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2), V(x1 - x0 - 0.3, 0.03, z1 - z0 - 0.3), "woodFloor");
+            b.Deco(V((x0 + x1) / 2, y + 0.015, (z0 + z1) / 2), V(x1 - x0 - 0.3, 0.03, z1 - z0 - 0.3), "woodFloor", new SolidOpts { Tint = 0x9c9ca8 });
             for (int f = 0; f < floors; f++)
             {
                 double at = y + f * Story, h = f == floors - 1 ? Story + 0.2 : Story;
@@ -33,10 +33,8 @@ namespace Deadlock.Core
             foreach (double x in new[] { x0, x1 }) foreach (double z in new[] { z0, z1 }) b.Deco(V(x, y + floors * Story / 2, z), V(0.38, floors * Story, 0.38), "woodDark");
             if (floors == 2) { foreach (double z in new[] { z0, z1 }) b.Deco(V((x0 + x1) / 2, y + Story - 0.1, z), V(x1 - x0 + 0.4, 0.2, 0.36), "woodDark"); foreach (double x in new[] { x0, x1 }) b.Deco(V(x, y + Story - 0.1, (z0 + z1) / 2), V(0.36, 0.2, z1 - z0 + 0.4), "woodDark"); }
             Roof(b, x0, z0, x1, z1, y + floors * Story + 0.2, mat, tint);
-            if (!light) return;
-            double top = y + Story - 0.35;
-            b.Deco(V((x0 + x1) / 2, top + 0.02, (z0 + z1) / 2), V(0.5, 0.06, 0.5), "glowWarm", new SolidOpts { Unlit = true, CastShadow = false });
-            b.Light(V((x0 + x1) / 2, top - 0.2, (z0 + z1) / 2), 0xffb060, 30, new LightOpts { Range = 9 });
+            AlpineStreet.House(b, x0, z0, x1, z1, y, floors, doors);
+            if (light) AlpineRooms.Furnish(b, x0, z0, x1, z1, y, floors, stair);
         }
 
         private static void Face(LevelBuilder b, double x0, double z0, double x1, double z1, double y, double h, string mat, int tint, int floor, bool door, bool blind)
@@ -115,8 +113,8 @@ namespace Deadlock.Core
             {
                 double edge = k * (span + 0.02);
                 b.Box(longX ? V(cx, low + 0.13, cz + edge) : V(cx + edge, low + 0.13, cz), longX ? V(len + 0.08, 0.24, 0.22) : V(0.22, 0.24, len + 0.08), "snow", new SolidOpts { Collider = SolidCollider.None });
-                if (longX) Polar.Icicles(b, cx - len / 2 + 0.2, cz + edge, cx + len / 2 - 0.2, cz + edge, low + 0.02);
-                else Polar.Icicles(b, cx + edge, cz - len / 2 + 0.2, cx + edge, cz + len / 2 - 0.2, low + 0.02);
+                if (longX) AlpineSnow.Icicles(b, cx - len / 2 + 0.2, cz + edge, cx + len / 2 - 0.2, cz + edge, low + 0.02);
+                else AlpineSnow.Icicles(b, cx + edge, cz - len / 2 + 0.2, cx + edge, cz + len / 2 - 0.2, low + 0.02);
             }
             const int Steps = 6;
             double peak = low + rise - y - 0.12, sh = peak / Steps;
