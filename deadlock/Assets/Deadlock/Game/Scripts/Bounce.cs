@@ -10,7 +10,7 @@ namespace Deadlock.Game
     /// </summary>
     internal sealed class Bounce
     {
-        private const int Rays = 32, Turns = 3, MaxCells = 600000;
+        private const int Rays = 32, Turns = 3, Groups = 8, MaxCells = 600000;
         /// <summary>Canais que viajam: lâmpadas RGB, céu, sol RGB.</summary>
         private const int C = 7;
         private readonly float _cell; private readonly int _nx, _ny, _nz; private readonly Vector3 _min;
@@ -35,13 +35,23 @@ namespace Deadlock.Game
         private void Solve()
         {
             Fill(); Parallel.For(0, _nz, Direct); if (_toSun.y > 0.02f) Sweep(-_toSun, 0, true);
+            // Uma tarefa por grupo de direções, com a soma própria. Dividir cada fatia entre os núcleos dava milhares de esperas, e com a máquina ocupada cada uma parava a conta.
+            var nexts = new float[Groups][]; var flows = new float[Groups][]; for (int g = 0; g < Groups; g++) { nexts[g] = new float[_mean.Length]; flows[g] = new float[_flow.Length]; }
             for (int t = 0; t < Turns; t++)
             {
-                var next = new float[_mean.Length]; System.Array.Clear(_flow, 0, _flow.Length);
-                for (int i = 0; i < Rays; i++) { float y = 1 - (i + 0.5f) * 2 / Rays, r = Mathf.Sqrt(1 - y * y), a = i * 2.3999632f + 0.3f; Sweep(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r), 1f / Rays, false, next); }
-                System.Array.Copy(next, _mean, next.Length);
+                Parallel.For(0, Groups, g =>
+                {
+                    System.Array.Clear(nexts[g], 0, nexts[g].Length); System.Array.Clear(flows[g], 0, flows[g].Length);
+                    for (int i = g; i < Rays; i += Groups) { float y = 1 - (i + 0.5f) * 2 / Rays, r = Mathf.Sqrt(1 - y * y), a = i * 2.3999632f + 0.3f; Sweep(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r), 1f / Rays, false, nexts[g], flows[g]); }
+                });
+                Sum(nexts, _mean); Sum(flows, _flow);
             }
         }
+
+        private static void Sum(float[][] parts, float[] into) => Parallel.For(0, Groups, k =>
+        {
+            for (int i = (int)((long)into.Length * k / Groups), end = (int)((long)into.Length * (k + 1) / Groups); i < end; i++) { float v = 0; for (int g = 0; g < Groups; g++) v += parts[g][i]; into[i] = v; }
+        });
 
         // ---------------------------------------------------------------- cena
 
@@ -110,7 +120,7 @@ namespace Deadlock.Game
         /// Leva a claridade pela grade no sentido `d`, fatia por fatia. Cada célula lê as quatro de trás; se uma é sólida, recebe o que aquela superfície rebate.
         /// `sun`: só mede quanto do sol chega.
         /// </summary>
-        private void Sweep(Vector3 d, float weight, bool sun, float[] next = null)
+        private void Sweep(Vector3 d, float weight, bool sun, float[] next = null, float[] flow = null)
         {
             var ad = new Vector3(Mathf.Abs(d.x), Mathf.Abs(d.y), Mathf.Abs(d.z)); int m = ad.x >= ad.y && ad.x >= ad.z ? 0 : ad.y >= ad.z ? 1 : 2, u = m == 0 ? 1 : 0, v = m == 2 ? 1 : 2; int[] n = { _nx, _ny, _nz }, st = { 1, _nx, _nx * _ny };
             int nu = n[u], nv = n[v], nm = n[m], su = st[u], sv = st[v], sm = st[m], wide = nu + 2, back = d[m] > 0 ? -sm : sm; float ou = Mathf.Clamp(-d[u] / ad[m], -0.999f, 0.999f), ov = Mathf.Clamp(-d[v] / ad[m], -0.999f, 0.999f); int iu = Mathf.FloorToInt(ou), iv = Mathf.FloorToInt(ov); float fu = ou - iu, fv = ov - iv;
@@ -120,7 +130,7 @@ namespace Deadlock.Game
             for (int s = 0; s < nm; s++)
             {
                 int at = d[m] > 0 ? s : nm - 1 - s; bool edge = s == 0; var from = prev; var into = cur;
-                Parallel.For(0, nv, q =>
+                for (int q = 0; q < nv; q++)
                 {
                     for (int p = 0; p < nu; p++)
                     {
@@ -148,9 +158,9 @@ namespace Deadlock.Game
                         into[o] = r; into[o + 1] = g; into[o + 2] = b; into[o + 3] = y; into[o + 4] = sr; into[o + 5] = sg; into[o + 6] = sb;
                         if (sun) { _sun[cell] = y; continue; }
                         int j = cell * C; next[j] += r * weight; next[j + 1] += g * weight; next[j + 2] += b * weight; next[j + 3] += y * weight; next[j + 4] += sr * weight; next[j + 5] += sg * weight; next[j + 6] += sb * weight;
-                        float glow = (r + g + b) / 3 * weight; int h = cell * 6; y *= weight; _flow[h] -= d.x * glow; _flow[h + 1] -= d.y * glow; _flow[h + 2] -= d.z * glow; _flow[h + 3] -= d.x * y; _flow[h + 4] -= d.y * y; _flow[h + 5] -= d.z * y;
+                        float glow = (r + g + b) / 3 * weight; int h = cell * 6; y *= weight; flow[h] -= d.x * glow; flow[h + 1] -= d.y * glow; flow[h + 2] -= d.z * glow; flow[h + 3] -= d.x * y; flow[h + 4] -= d.y * y; flow[h + 5] -= d.z * y;
                     }
-                });
+                }
                 (prev, cur) = (cur, prev); if (edge) for (int i = 0; i < cur.Length; i++) cur[i] = i % C == 3 ? sky : 0;
             }
         }
