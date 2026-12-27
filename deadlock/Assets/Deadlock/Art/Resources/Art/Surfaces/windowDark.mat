@@ -74,6 +74,7 @@ Material:
     - _Smoothness: 0.88
     - _Tile: 1
     - _Translucency: 1
+    - _VertexTint: 0
     - _WearMode: 0
     - _WetResponse: 0.5
     - _WindAmount: 0

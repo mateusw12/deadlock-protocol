@@ -686,29 +686,39 @@
 },
 {
 "id": "flat",
-"tile": 1,
+"tile": 1.2,
 "tint": 16777215,
-"bump": 1,
+"bump": 0.6,
 "alpha": 0,
 "emissive": 0,
-"wear": [],
-"slug": "",
+"wear": [
+0.55,
+0.55,
+0.3
+],
+"slug": "beige_wall_001",
 "metal": 0,
-"rough": 0.75,
-"hasWear": false
+"rough": 1.2,
+"hasWear": true,
+"c": "concrete_floor_painted_pale30_c.jpg",
+"n": "beige_wall_001_n.jpg",
+"m": "beige_wall_001_r120_k0_m.png"
 },
 {
 "id": "metalFlat",
-"tile": 1,
+"tile": 1.4,
 "tint": 16777215,
-"bump": 1,
+"bump": 0.7,
 "alpha": 0,
 "emissive": 0,
 "wear": [],
-"slug": "",
+"slug": "blue_metal_plate",
 "metal": 0.7,
-"rough": 0.45,
-"hasWear": false
+"rough": 1.5,
+"hasWear": false,
+"c": "blue_metal_plate_pale75_c.jpg",
+"n": "blue_metal_plate_n.jpg",
+"m": "blue_metal_plate_r150_k70s_m.png"
 },
 {
 "id": "windowDark",

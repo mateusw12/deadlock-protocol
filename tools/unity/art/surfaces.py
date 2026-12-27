@@ -9,6 +9,9 @@ import ph
 OUT, MAN = ph.ROOT/'deadlock/Assets/Deadlock/Art/Textures/Surfaces', ph.ROOT/'deadlock/Assets/Deadlock/Art/Manifest'
 # Superfícies novas: id -> (textura, metros por repetição ou None para a medida da fonte, extras)
 NEW = {
+    # Cor lisa dos móveis e das peças de ferro: a tinta (cor do vértice) entra por cima de uma textura quase branca com marcas de uso ('scuff': fonte, contraste).
+    'flat': ('beige_wall_001', 1.2, {'scuff': ('concrete_floor_painted', .3), 'metal': 0, 'rough': 1.2, 'normal': .6, 'wear': [.55, .55, .3]}),
+    'metalFlat': ('blue_metal_plate', 1.4, {'scuff': ('blue_metal_plate', .75), 'metal': .7, 'solid': True, 'rough': 1.5, 'normal': .7}),
     'asphaltCracked': ('road_damaged_2', 4, {}), 'cobble': ('cobblestone_floor_08', None, {}), 'cobbleLarge': ('cobblestone_large_01', None, {}),
     'stoneRustic': ('rustic_stone_wall', None, {}), 'stoneStacked': ('stacked_stone_wall', None, {}), 'stoneBlocks': ('medieval_blocks_02', None, {}), 'stoneFloor': ('monastery_stone_floor', None, {}),
     'plasterBroken': ('rough_plaster_broken', None, {}), 'plasterWhitewash': ('whitewashed_brick', None, {}), 'plasterMossy': ('worn_mossy_plasterwall', None, {}),
@@ -35,6 +38,10 @@ def gray(a, slug):
     l = a @ np.array([.299, .587, .114]) / 255; return (np.clip(np.clip((l/l.mean()-1)*1.15+1, 0, 1.6)*(.86 if slug == 'beige_wall_001' else .62), 0, 1)*255).astype(np.uint8)
 
 
+def pale(a, k):
+    l = a @ np.array([.299, .587, .114]); return (np.clip((l/l.mean()-1)*k+.93, 0, 1)*255).astype(np.uint8)
+
+
 def save_jpg(im, p): im.save(p, quality=94, subsampling=0)
 
 
@@ -43,15 +50,16 @@ def build(job):
     metal = d.get('metal', 1 if d['tex'] else 0); rough = d.get('rough', 1); e['metal'], e['rough'] = metal, rough; e['hasWear'] = 'wear' in d
     if not d['tex']: return e
     s = d['tex']; two, one = ph.tex(s, '2k', 'cn'), ph.tex(s, '1k', ('arm',))
-    g = d.get('gray'); c = OUT/f'{s}{"_gray" if g else ""}_c.jpg'; n = OUT/f'{s}_n.jpg'
+    g = d.get('gray'); w = d.get('scuff'); c = OUT/(f'{w[0]}_pale{round(w[1]*100)}_c.jpg' if w else f'{s}{"_gray" if g else ""}_c.jpg'); n = OUT/f'{s}_n.jpg'
+    if w and not c.exists(): save_jpg(Image.fromarray(pale(np.asarray(Image.open(ph.tex(w[0], '2k', 'c')['c']).convert('RGB').resize((1024, 1024), Image.LANCZOS)).astype(float), w[1])).convert('RGB'), c)
     if not c.exists():
         if g: save_jpg(Image.fromarray(gray(np.asarray(Image.open(two['c']).convert('RGB')).astype(float), s)).convert('RGB'), c)
         else: c.write_bytes(two['c'].read_bytes())
     if not n.exists(): n.write_bytes(two['n'].read_bytes())
-    m = OUT/f'{s}_r{round(rough*100)}_k{round(metal*100)}_m.png'
+    m = OUT/f'{s}_r{round(rough*100)}_k{round(metal*100)}{"s" if d.get("solid") else ""}_m.png'
     if not m.exists():
         a = np.asarray(Image.open(one['arm']).convert('RGB')); o = np.zeros((*a.shape[:2], 4), np.uint8)
-        o[..., 0] = np.clip(a[..., 2]*metal, 0, 255); o[..., 1] = a[..., 0]; o[..., 3] = 255-np.clip(a[..., 1]*rough, 0, 255); Image.fromarray(o).save(m)
+        o[..., 0] = 255*metal if d.get('solid') else np.clip(a[..., 2]*metal, 0, 255); o[..., 1] = a[..., 0]; o[..., 3] = 255-np.clip(a[..., 1]*rough, 0, 255); Image.fromarray(o).save(m)
     e.update(c=c.name, n=n.name, m=m.name); return e
 
 
@@ -60,7 +68,7 @@ if __name__ == '__main__':
     dims = {k: (v.get('dimensions') or [2000])[0]/1000 for k, v in json.loads((ph.ROOT/'tools/_cache/api/_textures.json').read_text('utf8')).items()}
     jobs = web()
     for k, (slug, tile, x) in NEW.items(): jobs[k] = {'tex': slug, 'tile': tile or round(dims[slug], 2), 'tint': 0xffffff, **x}
-    slugs = {d['tex'] for d in jobs.values() if d['tex']}
+    slugs = {d['tex'] for d in jobs.values() if d['tex']} | {d['scuff'][0] for d in jobs.values() if d.get('scuff')}
     with cf.ThreadPoolExecutor(8) as ex: list(ex.map(lambda a: ph.tex(*a), [(s, *r) for s in slugs for r in (('1k', ('arm',)), ('2k', 'cn'))]))
     res = [build(j) for j in jobs.items()]
     (MAN/'surfaces.json').write_text(json.dumps({'items': res}, indent=0), 'utf8')
