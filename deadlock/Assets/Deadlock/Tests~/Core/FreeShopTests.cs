@@ -142,5 +142,48 @@ namespace Deadlock.Core.Tests
             p.Run(4.2);
             Assert.That(Belt(p.Me), Is.EqualTo((1, 0, 0)));
         }
+
+        // ------------------------------------------------ bots
+        private static string Bag(WeaponId wish, int money, params string[] items) => string.Join(" ", RosterRules.Shopping(wish, money, items).Select(p => p.Id));
+
+        [TestCase(WeaponId.Carbine, 1799, "smg", "")]
+        [TestCase(WeaponId.Carbine, 1800, "smg", "carbine")]
+        [TestCase(WeaponId.Carbine, 650, "smg carbine", "vest")]
+        [TestCase(WeaponId.Carbine, 2450, "smg", "carbine vest")]
+        [TestCase(WeaponId.Carbine, 3900, "smg", "carbine military")]
+        [TestCase(WeaponId.Carbine, 9000, "smg vest carbine military", "")]
+        [TestCase(WeaponId.Smg, 800, "smg", "vest")]
+        [TestCase(WeaponId.Smg, 2100, "smg vest", "military")]
+        // Quem quer arma pouco mais cara que o fuzil junta para ela; quem quer uma bem mais cara passa pelo fuzil.
+        [TestCase(WeaponId.Marksman, 2500, "smg", "")]
+        [TestCase(WeaponId.Lmg, 1800, "smg", "carbine")]
+        [TestCase(WeaponId.Lmg, 3500, "smg vest carbine", "")]
+        [TestCase(WeaponId.Lmg, 3600, "smg vest carbine", "lmg")]
+        public void OBotCompraAArmaDeleEDepoisOColeteMelhor(WeaponId wish, int money, string items, string bought) => Assert.That(Bag(wish, money, items.Split(' ')), Is.EqualTo(bought));
+
+        [Test]
+        public void OBotComecaComoOJogadorECompraQuandoVolta()
+        {
+            var p = new Play(friendlyFire: true); var match = (TeamMatch)p.Sim.Match;
+            foreach (var e in p.Sim.Enemies) Assert.That(e.Def.Weapon, Is.EqualTo(RosterRules.Starter));
+            // O primeiro do time rival quer o fuzil e junta para ele.
+            var buyer = p.Sim.Enemies.First(e => e.Team == 1); int who = match.MemberOf(buyer.Id).Id;
+            void Slay(Enemy by, Enemy victim) { by.Safe = victim.Safe = false; p.Sim.HurtEnemy(victim.Id, 9999, false, victim.Pos, new Vec3(0, 0, 1), false, new Author(by, by.Def.Weapon)); }
+            Enemy Up(int team) => p.Sim.Enemies.First(e => e.Alive && e.Team == team && e.Id != buyer.Id);
+            int before = match.MoneyOf(who);
+            Assert.That((before, buyer.Armor), Is.EqualTo((BombRules.StartMoney, 0f)));
+            Slay(buyer, Up(0));
+            Assert.That(match.MoneyOf(who), Is.EqualTo(before + BombRules.KillPrize));
+            Slay(buyer, Up(1));
+            Assert.That(match.MoneyOf(who), Is.EqualTo(before));
+            int kills = (Weapons.Get(WeaponId.Carbine).Cost - before + BombRules.KillPrize - 1) / BombRules.KillPrize;
+            for (int i = 0; i < kills; i++) { while (!p.Sim.Enemies.Any(e => e.Alive && e.Team == 0)) { p.Run(); foreach (var e in p.Sim.Enemies) e.Frozen = true; } Slay(buyer, Up(0)); }
+            Assert.That(buyer.Def.Weapon, Is.EqualTo(RosterRules.Starter), "só compra ao voltar");
+            int saved = match.MoneyOf(who);
+            Slay(Up(0), buyer);
+            p.Run(TeamMatchRules.Respawn + 0.1);
+            var back = p.Sim.Enemies[buyer.Id];
+            Assert.That((back.Alive, back.Def.Weapon, back.Armor, match.MoneyOf(who)), Is.EqualTo((true, WeaponId.Carbine, 0f, saved - Weapons.Get(WeaponId.Carbine).Cost)));
+        }
     }
 }

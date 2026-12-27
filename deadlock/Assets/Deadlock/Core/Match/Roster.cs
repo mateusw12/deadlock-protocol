@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Deadlock.Core
 {
@@ -63,6 +64,32 @@ namespace Deadlock.Core
             d.Weapon = weapon;
             d.Temper = own != null ? Tempers[Array.IndexOf(Profiles, own)] : Temper.Drifter;
             return d;
+        }
+
+        /// <summary>Arma com que os bots começam a partida livre, a mesma do jogador.</summary>
+        public const WeaponId Starter = WeaponId.Smg;
+        /// <summary>Quem quer arma bem mais cara que esta passa por ela antes.</summary>
+        private const WeaponId Step = WeaponId.Carbine;
+
+        /// <summary>
+        /// Compras de um bot ao entrar em campo na partida livre: junta para a arma do jeito dele e só depois gasta com colete;
+        /// o militar, só já com a arma que queria.
+        /// </summary>
+        public static List<Purchase> Shopping(WeaponId wish, int money, IReadOnlyList<string> items)
+        {
+            var o = new List<Purchase>(); var has = new HashSet<string>(items);
+            bool Take(string id, int price)
+            {
+                if (has.Contains(id) || price > money) return false;
+                has.Add(id); o.Add(new Purchase(id, price)); money -= price;
+                return true;
+            }
+            int cost = Weapons.Get(wish).Cost, step = Weapons.Get(Step).Cost;
+            string gun = Names.Of(wish), military = Names.Of(GearId.Military);
+            if (!has.Contains(gun) && !Take(gun, cost) && cost >= step * 2) Take(Names.Of(Step), step);
+            if (has.Contains(gun)) Take(military, Gears.Get(GearId.Military).Cost);
+            if (!has.Contains(military) && (has.Contains(gun) || has.Contains(Names.Of(Step)))) Take(Names.Of(GearId.Vest), Gears.Get(GearId.Vest).Cost);
+            return o;
         }
     }
 }

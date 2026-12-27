@@ -52,6 +52,8 @@ Nomes públicos dos arquivos de `data`, `combat`, `persistence`, `match` (config
 
 **Eliminação** roda em `sim.Bomb` (`BombPlay.Config` é `RoundConfig`), em qualquer cenário. `Bomb.Rules.HasBomb` falso: `Bomb.Arena` é nulo, `Sites` não vale, `BombRound.Carrier` é -1, a loja não oferece o kit. Rodada: vence quem elimina o outro time; no fim do tempo, quem tem mais vivos; igual (ou queda dupla) é empate, `BombRoundEnd.Winner` -1, ninguém pontua e os dois times recebem `LossPrize`. A partida tem no máximo `MaxRounds` (2 × vitórias − 1) rodadas; acabando, leva quem tem mais, e igual dá `BombMatchEnd.Winner` -1.
 
+**Bots na loja da Partida Livre** (Equipes, Conquista e Cada um por si): começam com `RosterRules.Starter` e `BombRules.StartMoney`; `RosterRules.Shopping(wish, money, items)` diz o que compram ao voltar a campo, e `TeamMatch.MoneyOf(member)` quanto têm. A arma do bot, e com ela `Def.Kind`, pode mudar de uma vida para outra. Granadas continuam vindo da dificuldade.
+
 **Cada um por si** é `FreeForAllConfig : MatchConfig` em `sim.Match`: `Players` 2 a 16 (**8**), `Minutes` 5, **10**, 15, 0, `KillLimit` 10, 20, **30**, 50, 0 (um dos dois obrigatório); `FreeForAllConfigRules`. Fogo amigo sempre ligado. Cada participante tem `Team` igual ao número dele (jogador 0): `Board.Score` tem uma posição por participante, `Board.Winner`/`MatchOver.Winner` é o participante (nulo no empate), `Board.Ranking()` ordena todos, `Board.Solo` é verdadeiro. Cor e roupa: `Board.SideOf(member)`, nunca `Sides[team]`.
 
 ## Som (Deadlock.Audio)

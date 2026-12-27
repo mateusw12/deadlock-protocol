@@ -74,16 +74,8 @@ namespace Deadlock.Core.Tests
         [TestCase(SquadId.Rust, SquadId.Police)]
         public void EscolhaDeTimeAliadosVestemOMesmo(SquadId mine, SquadId other)
         {
-            var f = new Field(8, squad: mine); var board = f.Match.Board; var bodies = new[] { new HashSet<string>(), new HashSet<string>() };
-            foreach (var e in f.Sim.Enemies)
-            {
-                Assert.That(e.Def.Body, Is.EqualTo(SquadsRules.BodyOf(e.Team == 0 ? mine : other, e.Def.Kind)));
-                bodies[e.Team].Add(e.Def.Body);
-            }
-            Assert.That(bodies.Select(b => b.Count), Is.EqualTo(new[] { 3, 3 }));
-            List<WeaponId> Armed(int team) => f.Sim.Enemies.Where(e => e.Team == team).Select(e => e.Def.Weapon).ToList();
-            var police = Armed(mine == SquadId.Police ? 0 : 1); var rust = Armed(mine == SquadId.Police ? 1 : 0);
-            Assert.That((police.Contains(WeaponId.Minigun), police.Contains(WeaponId.Pump), rust.Contains(WeaponId.Minigun), rust.Contains(WeaponId.Pump)), Is.EqualTo((true, false, false, true)));
+            var f = new Field(8, squad: mine); var board = f.Match.Board;
+            foreach (var e in f.Sim.Enemies) Assert.That(e.Def.Body, Is.EqualTo(SquadsRules.BodyOf(e.Team == 0 ? mine : other, e.Def.Kind)));
             Assert.That(board.Sides.Select(s => s.Id), Is.EqualTo(new[] { mine, other }));
             Assert.That((board.Members[0].Human, board.Members[0].Team), Is.EqualTo((true, 0)));
             foreach (var m in board.Members) if (!m.Human) Assert.That(board.Sides[m.Team].Names, Does.Contain(m.Name));

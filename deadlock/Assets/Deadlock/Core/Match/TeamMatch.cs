@@ -35,7 +35,7 @@ namespace Deadlock.Core
         /// <summary>Com adversário para todo lado, achar um lugar escondido pede mais tentativas.</summary>
         private const int SoloTries = 400;
 
-        private sealed class Seat { public Member Member; public ISafeTarget Body; public float DownFor, SafeFor; public Vec3? Last; public int Slot = -1; }
+        private sealed class Seat { public Member Member; public ISafeTarget Body; public float DownFor, SafeFor; public Vec3? Last; public int Slot = -1; public readonly List<string> Items = new List<string> { Names.Of(RosterRules.Starter) }; }
 
         public Scoreboard Board { get; }
         /// <summary>Cópia da escolha do jogador; o fogo amigo pode mudar no meio da partida.</summary>
@@ -49,6 +49,8 @@ namespace Deadlock.Core
         private readonly List<Seat> _seats = new List<Seat>();
         private readonly Dictionary<int, Seat> _byBody = new Dictionary<int, Seat>();
         private readonly SquadPlay _squads;
+        /// <summary>Dinheiro dos bots; o das pessoas fica na FreeShop de cada uma.</summary>
+        private readonly Wallet _cash;
         private readonly MatchWorld _w;
         private bool _warned;
         // Listas reaproveitadas.
@@ -76,6 +78,7 @@ namespace Deadlock.Core
             }
             Killers = new Killer[crew.Count];
             foreach (Member m in Board.Members) _seats.Add(new Seat { Member = m });
+            _cash = new Wallet(Board.Members.ConvertAll(m => m.Team));
             // Sem times não há base nem avanço em grupo: cada um nasce longe dos outros.
             if (solo != null) { foreach (Seat s in _seats) Enter(s, Pick(s)); return; }
             if (War != null) { foreach (Seat s in _seats) Enter(s, War.Spawn(s.Member.Team, 0)); return; }
@@ -95,6 +98,8 @@ namespace Deadlock.Core
         public float WaitOf(int crew) { Seat s = SeatOf(crew); return s.Body != null ? 0 : MathF.Max(0, RespawnTime - s.DownFor); }
         public Killer Killer => Killers.Length > 0 ? Killers[0] : null;
         public Member MemberOf(int body) => _byBody.TryGetValue(body, out Seat s) ? s.Member : null;
+        /// <summary>Dinheiro de um bot, pelo número no placar.</summary>
+        public int MoneyOf(int member) => _cash.Of(member);
         private Seat SeatOf(int crew) { foreach (Seat s in _seats) if (s.Member.Crew == crew) return s; return null; }
 
         /// <summary>Longe dos adversários de pé e fora da vista deles.</summary>
@@ -122,7 +127,12 @@ namespace Deadlock.Core
             }
             else
             {
-                EnemyDef def = RosterRules.ProfileOf(m.Seat, Board.SideOf(m).Id);
+                SquadId squad = Board.SideOf(m).Id;
+                EnemyDef own = RosterRules.ProfileOf(m.Seat, squad);
+                // O que ele compra fica até o fim da partida, como na loja das pessoas.
+                foreach (Purchase p in RosterRules.Shopping(own.Weapon, _cash.Of(m.Id), s.Items)) if (_cash.Spend(m.Id, p.Price)) s.Items.Add(p.Id);
+                EnemyDef def = ArsenalRules.FighterDef(s.Items, squad);
+                def.Temper = own.Temper;
                 Enemy e = _w.Spawn(new EnemySpawn { Kind = def.Kind, P = at, Yaw = yaw }, m.Team, def, s.Slot);
                 s.Slot = e.Id;
                 e.Safe = true;
@@ -151,6 +161,7 @@ namespace Deadlock.Core
             _w.Targets.Remove(victim);
             War?.Forget(victim.Id);
             Board.Kill(k?.Id, s.Member.Id);
+            if (k != null) _cash.Kill(k.Id, s.Member.Id);
             if (s.Member.Human) Killers[s.Member.Crew] = k != null ? new Killer { Name = k.Name, Team = k.Team, Weapon = by.Weapon } : null;
             _w.Emit(new Kill { By = k?.Id, Victim = s.Member.Id, Weapon = by.Weapon, Head = head });
         }

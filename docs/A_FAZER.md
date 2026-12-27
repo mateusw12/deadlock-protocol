@@ -68,5 +68,5 @@ A bomba começa com um atacante. Se ele cai, ela fica no chão e qualquer atacan
 
 ## 2. Pendências menores
 
-- Loja da Partida Livre (`FreeShop.ts`, tecla B, também em rede): começa com 800, cada abate rende 300 e abater aliado custa 300. Os bots ainda não compram. Valores a ajustar jogando.
+- Loja da Partida Livre (`FreeShop.ts`, tecla B, também em rede): começa com 800, cada abate rende 300 e abater aliado custa 300. Na versão Unity (`FreeShop.cs`) os bots também compram, desde 27/12/2026: começam com a submetralhadora e 800, juntam para a arma do jeito deles e depois compram colete, sempre ao voltar a campo. Em partidas de 5 min só de bots, metade troca de arma por volta dos 3 min. Falta ajustar os valores jogando. Nesta versão web os bots não compram.
 - Partida Livre 8 contra 8 é pesada em vídeo integrado. Medido em 23/12/2026 na Avenida do Relógio, 1920x1080, Intel UHD 770, resolução automática desligada: 73 FPS em baixa, 30 em média e 13 em alta. Falta medir em placa dedicada.
