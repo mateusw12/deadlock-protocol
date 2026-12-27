@@ -21,6 +21,7 @@ Nomes iguais aos do URP Lit: trocar `material.shader` conserva texturas e valore
 | `_WearMode` (`_WEAR_FACE`, `_WEAR_COLOR`) | 0: altura medida do pivô do objeto (origem no pé), sem quinas. 1: por face, no UV3. 2: máscara na cor do vértice, R quina, G sujeira, B abrigo da chuva (1 = seco), A queimado |
 | `_WetResponse` | Quanto o material reage à chuva: 1 concreto e asfalto, 0,5 metal, 0 interior sempre seco |
 | `_Puddles` | 0 a 1: poças nas faces viradas para cima |
+| `_Snow` (`_SNOW`) | Neve: ondas do vento, covas azuladas, cristais ao sol (Médio em diante) e luz atravessando. O ArtBuilder liga em todo material `snow*` |
 | `_Burn` | 0 a 1: queimado do objeto inteiro. Explosões queimam sozinhas o que está no raio |
 | `_Cutoff`, `_AlphaClip` (`_ALPHATEST_ON`), `_Cull` | Recorte e face dupla |
 
@@ -38,7 +39,7 @@ A tabela é `Render/Scripts/TierDef.cs`. O menu **Deadlock/Render/Montar recurso
 | Sombra de lâmpada | não | 1024 | 2048 | 4096 |
 | Textura | um mipmap a menos, 350 MB | 900 MB | 1500 MB | 2200 MB |
 | Anisotropia | 2 | 4 | 8 | 16 |
-| SSAO | não | meia resolução | cheia | cheia, mais amostras |
+| SSAO | não | meia resolução, 8 amostras | cheia, 8 | cheia, 12 |
 | Fumaça volumosa | 1/3 da resolução | 1/2, com sol na poeira | 1/2 | cheia |
 | Marcas no cenário | 48 | 128 | 256 | 440 |
 | Partículas | 0,35 | 0,65 | 1 | 1,3 |
