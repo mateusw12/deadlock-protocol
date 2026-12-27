@@ -37,7 +37,7 @@ def tri3(v, names):
 
 
 class Human:
-    def __init__(self, muscle=.7, weight=.5, height=.5, age='young', proportions=.7, extra=(), race=(('caucasian', 1.),), stature=1.80):
+    def __init__(self, muscle=.7, weight=.5, height=.5, age='young', proportions=.7, extra=(), race=(('caucasian', 1.),), head_race=None, stature=1.80):
         V, VT, G = load_obj(os.path.join(DATA, '3dobjs', 'base.obj'))
         M, W = ('minmuscle', 'averagemuscle', 'maxmuscle'), ('minweight', 'averageweight', 'maxweight')
         for r, w in race: target(V, f'macrodetails/{r}-male-{age}', w)
@@ -46,6 +46,10 @@ class Human:
                 target(V, f'macrodetails/universal-male-{age}-{m}-{k}', a * b)
                 if height != .5: target(V, f"macrodetails/height/male-{age}-{m}-{k}-{'max' if height > .5 else 'min'}height", a * b * abs(2 * height - 1))
                 if proportions != .5: target(V, f"macrodetails/proportions/male-{age}-{m}-{k}-{'ideal' if proportions > .5 else 'uncommon'}proportions", a * b * abs(2 * proportions - 1))
+        if head_race:                # só a cabeça muda; o corpo continua o da simulação de roupa
+            D = np.zeros_like(V); target(D, f'macrodetails/{head_race}-male-{age}', 1.)
+            for r, w in race: target(D, f'macrodetails/{r}-male-{age}', -w)
+            y = V[np.unique([i for f in G['joint-neck'] for i in f[0]]), 1].mean(); k = np.clip((V[:, 1] - y - .1) / .7, 0, 1)[:, None]; near = np.abs(V[:, 1] - y - .1) < .25; V += (D - np.median(D[near], 0)) * k * k * (3 - 2 * k)
         for rel, w in extra: target(V, rel, w)
         body = [f for f in G['body']]
         vi = np.unique(np.concatenate([f[0] for f in body]))

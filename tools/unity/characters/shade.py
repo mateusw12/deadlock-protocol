@@ -52,7 +52,7 @@ def uber(texdir, skin=None):
         ti = [n('ShaderNodeTexImage', image=i, extension='EXTEND') for i in skin]
         for t in ti: L.new(uv.outputs[0], t.inputs[0])
         col = mix(face, col, ti[0].outputs[0])
-    clothy = sub(1., face)
+    clothy = sub(1., face); flat = mix(face, at('col').outputs['Color'], (1., 0., 1.)); vm = n('ShaderNodeVectorMath', operation='ADD'); vm.inputs[1].default_value = (2., 2., 2.); L.new(rest, vm.inputs[0])
     val = add(1., mul(clothy, add(add(mul(sub(big, .5), .34), mul(sub(mid, .5), .18)), add(mul(sub(fine, .5), .16), mul(tint, .34)))))
     val = add(val, mul(sub(cav, .5), add(.20, mul(clothy, .75)))); val = mul(val, add(.62, mul(ao, .38)))
     vv = n('ShaderNodeCombineColor')
@@ -73,5 +73,5 @@ def uber(texdir, skin=None):
     def mode(k):
         for l in list(out.inputs[0].links) + list(e.inputs[0].links): L.remove(l)
         if k == 'normal': L.new(bs.outputs[0], out.inputs[0])
-        else: L.new({'color': c, 'orm': orm.outputs[0]}[k], e.inputs[0]); L.new(e.outputs[0], out.inputs[0])
+        else: L.new({'color': c, 'orm': orm.outputs[0], 'base': flat, 'rest': vm.outputs[0]}[k], e.inputs[0]); L.new(e.outputs[0], out.inputs[0])
     return m, mode

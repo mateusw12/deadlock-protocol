@@ -10,7 +10,7 @@ namespace Deadlock.EditorTools
     /// <summary>Regras de importação de Characters/Models e montagem dos prefabs em Characters/Resources/Characters.</summary>
     public sealed class CharacterImportRules : AssetPostprocessor
     {
-        private const string Models = "Assets/Deadlock/Characters/Models/", Mats = "Assets/Deadlock/Characters/Materials/", Prefabs = "Assets/Deadlock/Characters/Resources/Characters/";
+        private const string Models = "Assets/Deadlock/Characters/Models/", Mats = "Assets/Deadlock/Characters/Materials/", Prefabs = "Assets/Deadlock/Characters/Resources/Characters/", Outfits = Prefabs + "Outfits/";
         public override uint GetVersion() => 1;
         private bool Mine => assetPath.StartsWith(Models);
 
@@ -24,7 +24,7 @@ namespace Deadlock.EditorTools
 
         private void OnPreprocessTexture()
         {
-            if (!Mine) return;
+            if (!Mine && !assetPath.StartsWith(Outfits)) return;
             var t = (TextureImporter)assetImporter; bool normal = assetPath.EndsWith("_normal.png"), mask = assetPath.EndsWith("_mask.png");
             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default; t.sRGBTexture = !normal && !mask; t.mipmapEnabled = true; t.streamingMipmaps = true; t.anisoLevel = 4; t.wrapMode = TextureWrapMode.Clamp; t.alphaSource = mask ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Standalone", overridden = true, maxTextureSize = mask ? 1024 : 2048, format = normal ? TextureImporterFormat.BC5 : TextureImporterFormat.BC7, compressionQuality = 50 });

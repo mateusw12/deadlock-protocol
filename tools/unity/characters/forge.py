@@ -249,8 +249,8 @@ def distant(LO, V, T, W, shell, imgs, res):
     # assa da versão de perto, já texturizada, e copia só a faixa
     m = bpy.data.materials.new('perto'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); ou, em, df, nm, t = (N.new('ShaderNode' + k) for k in ('OutputMaterial', 'Emission', 'BsdfDiffuse', 'NormalMap', 'TexImage')); L.new(t.outputs[0], em.inputs[0]); L.new(nm.outputs[0], df.inputs['Normal']); L.new(t.outputs[0], nm.inputs['Color'])
     old = LO.data.materials[0]; LO.data.materials.clear(); LO.data.materials.append(m); tm = bpy.data.materials.new('longe'); tm.use_nodes = True; nd = tm.node_tree.nodes.new('ShaderNodeTexImage'); tm.node_tree.nodes.active = nd; s.data.materials.append(tm)
-    for k in ('color', 'orm', 'normal'):
-        t.image = imgs[k]; L.new((df if k == 'normal' else em).outputs[0], ou.inputs[0]); im = bpy.data.images.new('far_' + k, res, res, alpha=False); im.colorspace_settings.name = imgs[k].colorspace_settings.name; nd.image = im; select([LO, s], s)
+    for k in ('color', 'orm', 'normal', 'base', 'rest'):
+        t.image = imgs[k]; L.new((df if k == 'normal' else em).outputs[0], ou.inputs[0]); im = bpy.data.images.new('far_' + k, res, res, alpha=False, float_buffer=k in ('base', 'rest')); im.colorspace_settings.name = imgs[k].colorspace_settings.name; nd.image = im; select([LO, s], s)
         bpy.ops.object.bake(type='NORMAL' if k == 'normal' else 'EMIT', use_selected_to_active=True, cage_extrusion=.03, max_ray_distance=.08, margin=4, margin_type='EXTEND', use_clear=True, target='IMAGE_TEXTURES'); a, b = pixels(imgs[k]), pixels(im); c = int(res * (1 - STRIP)) + 1; h = int(res * STRIP * 4) + 8; a[:h, c:] = b[:h, c:]; imgs[k].pixels.foreach_set(a.ravel()); imgs[k].update()
     LO.data.materials.clear(); LO.data.materials.append(old); s.data.materials.clear(); s.data.materials.append(old); log('casca', len(s.data.polygons)); return s, Ws
 
@@ -283,9 +283,9 @@ def bake(H, L, off, mode, res):
     tm = bpy.data.materials.new('soldier'); tm.use_nodes = True; nd = tm.node_tree.nodes.new('ShaderNodeTexImage'); tm.node_tree.nodes.active = nd; L.data.materials.clear(); L.data.materials.append(tm)
     cg = L.copy(); cg.data = L.data.copy(); cg.name = 'cage'; sc.collection.objects.link(cg); V, T = arrays(cg); V += vnormals(V, T) * off[:, None]; cg.data.vertices.foreach_set('co', V.ravel()); cg.data.update(); cg.hide_render = True
     r = {}
-    for k in ('color', 'orm', 'normal'):
-        im = bpy.data.images.new(k, res, res, alpha=False); im.colorspace_settings.name = 'sRGB' if k == 'color' else 'Non-Color'
-        im.generated_color = dict(normal=(.5, .5, 1, 1), color=(.3, .3, .3, 1), orm=(.8, .8, 0, 1))[k]; nd.image = im; mode(k); select([H, L], L)
+    for k in ('color', 'orm', 'normal', 'base', 'rest'):
+        im = bpy.data.images.new(k, res, res, alpha=False, float_buffer=k in ('base', 'rest')); im.colorspace_settings.name = 'sRGB' if k == 'color' else 'Non-Color'
+        im.generated_color = dict(normal=(.5, .5, 1, 1), color=(.3, .3, .3, 1), orm=(.8, .8, 0, 1), base=(0, 0, 0, 1), rest=(0, 0, 0, 1))[k]; nd.image = im; mode(k); select([H, L], L)
         bpy.ops.object.bake(type='NORMAL' if k == 'normal' else 'EMIT', use_selected_to_active=True, use_cage=True, cage_object='cage', max_ray_distance=.07, margin=8, margin_type='EXTEND', use_clear=False, target='IMAGE_TEXTURES')
         r[k] = im; log('bake', k)
     bpy.data.objects.remove(cg); return r
@@ -326,6 +326,8 @@ def finish(cid, H, L0, W, imgs, out, lods, shell=None, info=None):
     c, o, n = pixels(imgs['color']), pixels(imgs['orm']), pixels(imgs['normal'])
     mask = np.stack([o[..., 2], o[..., 0], np.zeros_like(o[..., 0]), 1 - o[..., 1]], -1)
     c[..., 3] = imgs['detail']; n = outward(n)
+    # para as fardas: cor lisa do material (pele em magenta) e posição no corpo (+2 m)
+    np.savez_compressed(f'{out}/{cid}_skin.npz', base=pixels(imgs['base'])[..., :3].astype(np.float16), rest=pixels(imgs['rest'])[..., :3].astype(np.float16))
     ims = dict(color=save('c', c, f'{out}/{cid}_color.png', True), mask=save('m', mask, f'{out}/{cid}_mask.png', False), normal=save('n', n, f'{out}/{cid}_normal.png', False))
     m = L0.data.materials[0]; m.name = cid; nt = m.node_tree; nt.nodes.clear(); N, L = nt.nodes, nt.links; ou = N.new('ShaderNodeOutputMaterial'); b = N.new('ShaderNodeBsdfPrincipled'); L.new(b.outputs[0], ou.inputs[0])
     def tex(k): t = N.new('ShaderNodeTexImage'); t.image = ims[k]; return t
