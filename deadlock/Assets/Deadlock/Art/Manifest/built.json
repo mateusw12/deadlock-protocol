@@ -545,7 +545,7 @@
 "id": "attachments/redDot",
 "model": "Models/Built/attachments/redDot.glb",
 "tris": [
-2044
+3080
 ],
 "materials": [
 "glowRed#ffffff"
@@ -586,7 +586,7 @@
 "id": "attachments/holographic",
 "model": "Models/Built/attachments/holographic.glb",
 "tris": [
-900
+920
 ],
 "materials": [
 "glowRed#ffffff"
@@ -627,11 +627,9 @@
 "id": "attachments/scope2",
 "model": "Models/Built/attachments/scope2.glb",
 "tris": [
-3492
+10308
 ],
-"materials": [
-"glowRed#ffffff"
-],
+"materials": [],
 "levels": 1,
 "maps": [
 {
@@ -651,16 +649,16 @@
 "bump": 1
 },
 {
-"name": "attachGlass",
-"kind": "glass",
+"name": "attachLens",
+"kind": "darkglass",
 "color": [
-0.55,
-0.72,
-0.78,
-0.07
+1,
+1,
+1,
+1
 ],
 "metal": 0,
-"rough": 0.04
+"rough": 0.1
 }
 ]
 },
@@ -668,11 +666,9 @@
 "id": "attachments/scope4",
 "model": "Models/Built/attachments/scope4.glb",
 "tris": [
-3528
+10308
 ],
-"materials": [
-"glowRed#ffffff"
-],
+"materials": [],
 "levels": 1,
 "maps": [
 {
@@ -692,16 +688,16 @@
 "bump": 1
 },
 {
-"name": "attachGlass",
-"kind": "glass",
+"name": "attachLens",
+"kind": "darkglass",
 "color": [
-0.55,
-0.72,
-0.78,
-0.07
+1,
+1,
+1,
+1
 ],
 "metal": 0,
-"rough": 0.04
+"rough": 0.1
 }
 ]
 },
@@ -830,6 +826,745 @@
 "c": "dl_attach_c.jpg",
 "n": "dl_attach_n.jpg",
 "m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "street_tires",
+"model": "Models/Built/street_tires.glb",
+"tris": [
+3000,
+900,
+260
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_tires",
+"kind": "opaque",
+"c": "dl_tires_c.jpg",
+"n": "dl_tires_n.jpg",
+"m": "dl_tires_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "street_shelter",
+"model": "Models/Built/street_shelter.glb",
+"tris": [
+3356,
+900,
+260
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_shelter",
+"kind": "opaque",
+"c": "dl_shelter_c.jpg",
+"n": "dl_shelter_n.jpg",
+"m": "dl_shelter_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "street_junk",
+"model": "Models/Built/street_junk.glb",
+"tris": [
+5000,
+1300,
+430
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_junk",
+"kind": "opaque",
+"c": "dl_junk_c.jpg",
+"n": "dl_junk_n.jpg",
+"m": "dl_junk_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_mound_a",
+"model": "Models/Built/rubble_mound_a.glb",
+"tris": [
+21960,
+7051,
+1602
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_mound_b",
+"model": "Models/Built/rubble_mound_b.glb",
+"tris": [
+24539,
+8434,
+1147
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+},
+{
+"name": "dl_slabs",
+"kind": "opaque",
+"c": "dl_slabs_c.jpg",
+"n": "dl_slabs_n.jpg",
+"m": "dl_slabs_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_low_a",
+"model": "Models/Built/rubble_low_a.glb",
+"tris": [
+10845,
+3457,
+748
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_low_b",
+"model": "Models/Built/rubble_low_b.glb",
+"tris": [
+13607,
+4926,
+374
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+},
+{
+"name": "dl_slabs",
+"kind": "opaque",
+"c": "dl_slabs_c.jpg",
+"n": "dl_slabs_n.jpg",
+"m": "dl_slabs_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_tall_a",
+"model": "Models/Built/rubble_tall_a.glb",
+"tris": [
+11514,
+3704,
+818
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_tall_b",
+"model": "Models/Built/rubble_tall_b.glb",
+"tris": [
+14035,
+5101,
+402
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+},
+{
+"name": "dl_slabs",
+"kind": "opaque",
+"c": "dl_slabs_c.jpg",
+"n": "dl_slabs_n.jpg",
+"m": "dl_slabs_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_bits_a",
+"model": "Models/Built/rubble_bits_a.glb",
+"tris": [
+3252,
+1048,
+190
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_bits_b",
+"model": "Models/Built/rubble_bits_b.glb",
+"tris": [
+3258,
+1048,
+190
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_bits_c",
+"model": "Models/Built/rubble_bits_c.glb",
+"tris": [
+3252,
+1048,
+190
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_foot_a",
+"model": "Models/Built/rubble_foot_a.glb",
+"tris": [
+7530,
+2371,
+516
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_foot_b",
+"model": "Models/Built/rubble_foot_b.glb",
+"tris": [
+7519,
+2376,
+511
+],
+"materials": [
+"rubbleFine#cfc6ba"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "rubble_crater",
+"model": "Models/Built/rubble_crater.glb",
+"tris": [
+1750,
+974,
+428
+],
+"materials": [
+"soil#6e6256"
+],
+"levels": 3,
+"maps": [
+{
+"name": "dl_rubble",
+"kind": "opaque",
+"c": "dl_rubble_c.jpg",
+"n": "dl_rubble_n.jpg",
+"m": "dl_rubble_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "wreck_car_a",
+"model": "Models/Built/wreck_car_a.glb",
+"tris": [
+1957,
+900,
+260
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_wreck_a",
+"kind": "opaque",
+"c": "dl_wreck_a_c.jpg",
+"n": "dl_wreck_a_n.jpg",
+"m": "dl_wreck_a_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "wreck_car_b",
+"model": "Models/Built/wreck_car_b.glb",
+"tris": [
+1494,
+899,
+260
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_wreck_b",
+"kind": "opaque",
+"c": "dl_wreck_b_c.jpg",
+"n": "dl_wreck_b_n.jpg",
+"m": "dl_wreck_b_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "wreck_car_c",
+"model": "Models/Built/wreck_car_c.glb",
+"tris": [
+6500,
+1600,
+380
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_wreck_c",
+"kind": "opaque",
+"c": "dl_wreck_c_c.jpg",
+"n": "dl_wreck_c_n.jpg",
+"m": "dl_wreck_c_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "wreck_car_d",
+"model": "Models/Built/wreck_car_d.glb",
+"tris": [
+6500,
+1600,
+380
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_wreck_c",
+"kind": "opaque",
+"c": "dl_wreck_c_c.jpg",
+"n": "dl_wreck_c_n.jpg",
+"m": "dl_wreck_c_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "wreck_truck_a",
+"model": "Models/Built/wreck_truck_a.glb",
+"tris": [
+6142,
+1700,
+420
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_truck_a",
+"kind": "opaque",
+"c": "dl_truck_a_c.jpg",
+"n": "dl_truck_a_n.jpg",
+"m": "dl_truck_a_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "wreck_truck_b",
+"model": "Models/Built/wreck_truck_b.glb",
+"tris": [
+6042,
+1700,
+419
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_truck_b",
+"kind": "opaque",
+"c": "dl_truck_b_c.jpg",
+"n": "dl_truck_b_n.jpg",
+"m": "dl_truck_b_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "wreck_bus",
+"model": "Models/Built/wreck_bus.glb",
+"tris": [
+6258,
+2000,
+460
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_bus",
+"kind": "opaque",
+"c": "dl_bus_c.jpg",
+"n": "dl_bus_n.jpg",
+"m": "dl_bus_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "wreck_ambulance",
+"model": "Models/Built/wreck_ambulance.glb",
+"tris": [
+13000,
+3199,
+600
+],
+"materials": [],
+"levels": 3,
+"maps": [
+{
+"name": "dl_ambulance",
+"kind": "opaque",
+"c": "dl_ambulance_c.jpg",
+"n": "dl_ambulance_n.jpg",
+"m": "dl_ambulance_m.png",
 "color": [
 1,
 1,

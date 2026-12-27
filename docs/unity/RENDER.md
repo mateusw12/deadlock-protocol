@@ -54,6 +54,9 @@ Em jogo, `GraphicsDirector` usa uma cópia do asset do nível: mudar escala e so
 - Folhas de fumaça (`puff`, `jet`, `boom`) têm luz de seis direções; `_a` guarda direita, cima, frente e alfa, `_b` esquerda, baixo, trás e calor. São dados lineares. Geradas por `tools/unity/fx/sim.py`.
 - `marks_a/b` é a folha de marcas (`marks.py`), `muzzle` a chama de cano (`muzzle.py`), `glow` o halo (`glow.py`).
 - Fumaça e fogo são Shuriken com `FxSmoke`. Faísca, traçante, clarão, caco, cápsula e marca são lotes instanciados desenhados por `Fx`.
+- Coluna de fumaça no horizonte (`Plumes`, `Plume.shader`): uma fita por coluna que toca uma de três folhas de 64 quadros, em laço de 8 s, com luz da direita, da esquerda e de cima. Para refazer: `smoke.py sim` no Blender e `smoke.py bake`.
+- Faces de peças diferentes no mesmo plano piscam. `Planes.Apart` separa as peças em degraus de 2 mm só no desenho, e `FlickerTests` cobra isso de toda fase.
+- `LevelEnv.Shade` é o ganho da luz do céu na sombra. Objeto com menos de 2,6 m não faz sombra no último nível de detalhe.
 - Regra de importação nova em `RenderImporter` só vale para o que entrar depois. Mude o `Stamp` e rode **Montar recursos**: ele reimporta o que ficou com a regra velha. Normal lida como cor vira parede sem sol.
 - O reflexo do céu vem de uma sonda própria do `Weather`, refeita a cada troca de clima. Sonda assada na fase tem prioridade e não muda com o clima.
 

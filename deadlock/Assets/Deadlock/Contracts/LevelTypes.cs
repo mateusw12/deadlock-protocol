@@ -50,6 +50,8 @@ namespace Deadlock.Core
         public string Hdri, Sky; public float SkyRotation, SkyIntensity, EnvIntensity;
         public bool HasSun; public Vec3 SunDir; public int SunColor; public float SunIntensity;
         public int FogColor; public float FogNear, FogFar; public int Background; public float Exposure, Fill;
+        /// <summary>Ganho da luz do céu, a que enche a sombra: rua larga e poeira no ar pedem mais que 1.</summary>
+        public float Shade = 1;
         /// <summary>dust, rain, ash, none.</summary>
         public string Particles = "none"; public float Reverb; public string Ambience;
     }

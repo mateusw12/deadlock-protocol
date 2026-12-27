@@ -42,12 +42,12 @@ namespace Deadlock.Core
             return this;
         }
 
-        /// <summary>As peças criadas em `draw` colidem, mas quem aparece é o modelo `id`.</summary>
-        public void Model(string id, Vec3 p, Action draw)
+        /// <summary>As peças criadas em `draw` colidem, mas quem aparece é o modelo `id`. Sem `draw`, é só desenho. `ry` em radianos.</summary>
+        public void Model(string id, Vec3 p, Action draw = null, double ry = 0, double scale = 1)
         {
-            int from = Solids.Count; draw();
+            int from = Solids.Count; draw?.Invoke();
             for (int i = from; i < Solids.Count; i++) Solids[i].Model = Models.Count;
-            Models.Add(new PropInstance { Id = id, P = p });
+            Models.Add(new PropInstance { Id = id, P = p, Ry = (float)ry, Scale = (float)scale });
         }
 
         /// <summary>Caixa por cantos opostos.</summary>

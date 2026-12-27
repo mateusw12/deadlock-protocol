@@ -3,7 +3,7 @@ using static Deadlock.Core.Dsl;
 
 namespace Deadlock.Core
 {
-    /// <summary>Entorno da Cidade destruída: quadras de prédios partidos, uma torre tombada, guindaste, viaduto quebrado e colunas de fumaça parada.</summary>
+    /// <summary>Entorno da Cidade destruída: quadras de prédios partidos, uma torre tombada, guindaste, viaduto quebrado e colunas de fumaça.</summary>
     public static class RuinsYard
     {
         private static readonly int[] Walls = { 0x9a8e7c, 0x8a8076, 0xa09484, 0x7c746a, 0x94786a, 0x8c8a82, 0xa89a82 };
@@ -55,11 +55,7 @@ namespace Deadlock.Core
             for (int i = 0; i < 5; i++) { double s = 1 - i * 0.16; y.Add("box", "plain", x + y.Rnd(-0.2, 0.2) * w, -0.6, z + y.Rnd(-0.2, 0.2) * d, w * s * 0.6, 1.2 + i * 0.7, d * s * 0.6, y.Pick(Walls), y.Rnd(0, 3), y.Rnd(-0.3, 0.3)); }
         }
 
-        /// <summary>Coluna de fumaça parada: tufos que engordam, clareiam e são levados pelo vento conforme sobem.</summary>
-        private static void Smoke(Yard y, double x, double z, double h, double s)
-        {
-            int n = (int)(h / (4.2 * s)); int[] ink = { 0x3a352f, 0x4c4640, 0x605950, 0x746c61, 0x887f72, 0x9a9082 };
-            for (int i = 0; i < n; i++) { double t = i / (double)n, d = (7 + t * 28) * s * y.Rnd(0.7, 1.15); y.Add("blob", "plain", x + t * t * h * 0.42 + y.Rnd(-1, 1) * d * 0.34, t * h, z + t * t * h * 0.12 + y.Rnd(-1, 1) * d * 0.34, d, d * 0.86, d, ink[(int)(t * ink.Length)], y.Rnd(0, 6)); }
-        }
+        /// <summary>Coluna de fumaça: uma peça só, desenhada por Render/Plumes. Rz leva a inclinação pelo vento.</summary>
+        private static void Smoke(Yard y, double x, double z, double h, double s) => y.Add("blob", "smoke", x, 0, z, h * (0.6 + s * 0.07), h, h * 0.3, 0x8a8076, 0, 0.42);
     }
 }

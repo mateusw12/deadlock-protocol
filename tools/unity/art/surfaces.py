@@ -21,6 +21,7 @@ NEW = {
     'brickFactory': ('factory_brick', None, {}), 'brickBroken': ('broken_brick_wall', None, {}),
     'woodFloor': ('wood_floor_worn', None, {}), 'woodDark': ('dark_wooden_planks', None, {}), 'woodSiding': ('weathered_plank_siding', None, {}),
     'terrazzo': ('terrazzo_tiles', None, {}), 'tilesSquare': ('square_tiled_wall', None, {}), 'linoleum': ('old_linoleum_flooring_01', None, {}), 'ceilingPanels': ('ceiling_interior', None, {}),
+    'rubble': ('rubble', 2.2, {}), 'rubbleFine': ('concrete_debris', 1.8, {}), 'streetBroken': ('concrete_debris', 3.4, {}),
     'rock': ('rock_wall_10', None, {}), 'soilDry': ('dry_ground_rocks', None, {}), 'forestFloor': ('forest_leaves_02', None, {}), 'grassLush': ('leafy_grass', None, {}),
     'rustPainted': ('rusty_painted_metal', None, {'metal': .6}), 'metalPlate': ('metal_plate', None, {'metal': .8}), 'shutterPainted': ('painted_metal_shutter', None, {'metal': .6}), 'canvas': ('rough_linen', None, {'gray': True}),
     'snow': ('snow_02', None, {}), 'snowRoad': ('asphalt_snow', None, {}), 'snowPacked': ('snow_02', None, {'tint': 0xc9d2e0, 'tile': 1.3}), 'snowDirty': ('asphalt_snow', None, {'tint': 0xb8a894, 'tile': 1.6}), 'ice': (None, 1, {'tint': 0xc4d4dc, 'rough': .08, 'metal': .05, 'wear': [.15, 0, 0]}),

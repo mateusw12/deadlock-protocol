@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Deadlock.Art;
 using Deadlock.Core;
+using Deadlock.Render;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -48,6 +49,7 @@ namespace Deadlock.Game
                 s.At = Map.P(p.P); s.Turn = Map.Euler(0, (float)p.Ry, (float)p.Rz); s.Tint = p.Tint; s.Seed = (float)p.Seed; var size = new Vector3(p.S.X, p.S.Y, p.S.Z); bool lifted = p.P.Y - p.S.Y / 2 > yard.Y + 0.5;
                 switch (p.Form)
                 {
+                    case "blob" when p.Look == "smoke": Plumes.Add(root, new Vector3(s.At.x, s.At.y - size.y / 2, s.At.z), size.y, size.x, (float)p.Rz, Map.Rgb(p.Tint), (float)p.Seed, owned); break;
                     case "blob": s.Blob(size, far < Near ? 2 : far < Middle ? 1 : 0); break;
                     case "cyl": s.Cylinder(size, p.Look == "shed" ? Kind.Shed : Kind.Plain); break;
                     case "gable": Gable(s, p, size, wall); break;

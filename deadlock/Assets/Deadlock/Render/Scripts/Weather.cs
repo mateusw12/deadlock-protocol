@@ -113,7 +113,7 @@ namespace Deadlock.Render
             if (flareData == null)
             {
                 flareData = ScriptableObject.CreateInstance<LensFlareDataSRP>(); flareData.hideFlags = HideFlags.DontSave;
-                flareData.elements = new[] { Ghost(0, 5, 0.5f, 1), Ghost(0.55f, 0.5f, 0.05f, 0.5f), Ghost(1.25f, 0.9f, 0.035f, 0.4f), Ghost(1.7f, 0.35f, 0.06f, 0.3f), Ghost(2.2f, 1.6f, 0.025f, 0.5f) };
+                flareData.elements = new[] { Ghost(0, 5, 0.5f, 1), Ghost(1.25f, 0.9f, 0.035f, 0.4f), Ghost(2.2f, 1.6f, 0.025f, 0.5f) };
             }
             if (flare == null || flare.gameObject != air.Sun.gameObject)
             {
@@ -124,7 +124,7 @@ namespace Deadlock.Render
 
         private static LensFlareDataElementSRP Ghost(float at, float size, float power, float fall) => new LensFlareDataElementSRP
         {
-            visible = true, flareType = at > 0 ? SRPLensFlareType.Polygon : SRPLensFlareType.Circle, position = at, uniformScale = size, localIntensity = power, fallOff = fall, edgeOffset = at > 0 ? 0.35f : 1, sideCount = 7,
+            visible = true, flareType = SRPLensFlareType.Circle, position = at, uniformScale = size, localIntensity = power, fallOff = fall, edgeOffset = 1, sideCount = 7,
             blendMode = SRPLensFlareBlendMode.Additive, modulateByLightColor = true, tint = at > 0 ? new Color(0.75f, 0.9f, 1) : Color.white,
         };
 

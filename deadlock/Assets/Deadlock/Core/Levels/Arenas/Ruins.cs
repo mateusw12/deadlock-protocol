@@ -47,7 +47,7 @@ namespace Deadlock.Core
         public static LevelDef Ruins()
         {
             var b = new LevelBuilder();
-            Ground(b); Borders(b); Blocks(b); Flags(b); Plaza(b); Bases(b); Cover(b); Screens(b); Lights(b); Wires(b); Items(b);
+            Ground(b); Borders(b); Blocks(b); Flags(b); Plaza(b); Bases(b); Cover(b); Screens(b); Lights(b); Street(b); Wires(b); Items(b);
             var def = b.Build(new LevelDef
             {
                 Index = 7, Id = "ruins", Name = "Cidade Destruída", Place = "Centro velho · 17h40",
@@ -55,8 +55,8 @@ namespace Deadlock.Core
                 BoundsMin = V(-83, -1, -63), BoundsMax = V(83, 17, 63),
                 Env = new LevelEnv
                 {
-                    Hdri = "kloofendal_48d_partly_cloudy_puresky", Sky = "kloofendal_48d_partly_cloudy_puresky", SkyIntensity = 0.9f, EnvIntensity = 1.6f, HasSun = true, SunDir = V(-0.62, -0.46, -0.3),
-                    SunColor = 0xffd6a8, SunIntensity = 4.8f, FogColor = 0xb0a494, FogNear = 45, FogFar = 240, Background = 0xb0a494, Exposure = 1.05f, Fill = 0.42f, Particles = "ash", Reverb = 0.8f, Ambience = "city",
+                    Hdri = "kloofendal_48d_partly_cloudy_puresky", Sky = "kloofendal_48d_partly_cloudy_puresky", SkyIntensity = 0.9f, EnvIntensity = 2.4f, HasSun = true, SunDir = V(-0.62, -0.46, -0.3),
+                    SunColor = 0xffd6a8, SunIntensity = 4.8f, FogColor = 0xb2aa9e, FogNear = 45, FogFar = 240, Background = 0xb0a494, Exposure = 1.14f, Fill = 0.6f, Shade = 2.6f, Particles = "ash", Reverb = 0.8f, Ambience = "city",
                 },
                 StartP = V(-73, 0, 0), StartYaw = (float)(-Math.PI / 2),
             });
@@ -79,13 +79,12 @@ namespace Deadlock.Core
         {
             b.Block(-80, -1, -60, 80, 0, 60, "asphalt", Tint(0xb8b2a8));
             ArenaFinish.Patches(b, -78, -58, 78, 58, -0.002, "concreteWorn", 0x8f887c, 60);
-            for (int i = 0; i < 70; i++) { double d = 0.5 + Hash(i, 5.5) * 0.9; b.Deco(V(-77 + Hash(i, 8.8) * 154, 0.012 + i % 4 * 0.0008, -57 + Hash(7.7, i) * 114), V(d, 0.004, d), "gravel", new SolidOpts { Shape = SolidShape.Cyl, Tint = 0xa89c88, CastShadow = false }); }
             // Faixas gastas das duas avenidas e da travessa do meio.
             foreach (double z in new[] { -34.6, 33.6 }) for (double x = -72; x < 74; x += 9) CityStreets.Stripe(b, x, z, 3.4, 0.16);
             foreach (int s in Sides) foreach (double z in new[] { -37.5, -36.6, -35.7, 35, 35.9, 36.8 }) CityStreets.Stripe(b, s * 29.6, z, 2.6, 0.42);
             for (double z = -52; z < 56; z += 9) if (Math.Abs(z) > 14) CityStreets.Stripe(b, 0, z, 0.16, 3.2);
             foreach (var (x, z, r) in new[] { (-52.0, -31.5, 1.9), (-24.5, -40.5, 1.5), (9.5, -31.0, 1.8), (30.5, -41.5, 1.6), (53.0, -31.0, 1.4), (-34.0, -7.0, 1.7), (-13.0, 5.5, 1.3), (12.5, -5.5, 1.6), (35.0, 7.5, 1.4), (48.5, 16.0, 1.8), (-47.5, 18.0, 1.5), (-57.0, 29.5, 1.8), (-10.0, 37.0, 1.6), (12.0, 31.5, 1.4), (29.0, 38.5, 1.7), (57.0, 35.5, 1.9), (-36.0, 50.5, 1.6), (36.5, -49.0, 1.5), (72.0, -44.0, 1.8), (-71.0, 44.0, 1.7) }) RuinsKit.Crater(b, x, z, r);
-            for (int i = 0; i < 46; i++) RuinsKit.Bits(b, -77 + Hash(i, 1.7) * 154, -57 + Hash(2.3, i) * 114, 5, 0.9, 0.24);
+            for (int i = 0; i < 46; i++) RuinsKit.Bits(b, -77 + Hash(i, 1.7) * 154, -57 + Hash(2.3, i) * 114, 0.9);
             // Mato nas rachaduras.
             for (int i = 0; i < 60; i++) { double h = Hash(i, 9.1); b.Prop(h < 0.2 ? "shrub_low" : "grass_tuft", -78 + Hash(i, 4.4) * 156, 0, -58 + Hash(6.2, i) * 116, h * 360, 0.6 + h * 0.6); }
             foreach (var (x, z) in new[] { (-55.0, -40.0), (-20.0, 30.0), (18.0, -38.0), (46.0, 8.0), (-44.0, 10.0), (12.0, 56.0), (64.0, -20.0), (-64.0, 26.0) }) ArenaFinish.Drain(b, x, z);
@@ -102,10 +101,11 @@ namespace Deadlock.Core
                 for (int i = 0; i < 24; i++)
                 {
                     double o = -76 + i * 6.6, h = Hash(i, k); b.Deco(V(o, 3, k * 59.82), V(0.6, 6, 0.24), "brickPale", Tint(0x9a8e82)); if (h > 0.2) b.Deco(V(o + 3.3, 6.12, k * 60.2), V(5.4 + h, 0.24, 0.86), "concrete", new SolidOpts { Tint = TRIM, Rz = (h - 0.6) * 0.02 });
-                    if (h < 0.6) { b.Deco(V(o + 2 + h * 2, 2.2 + h * 3, k * 59.895), V(1.7, 0.9, 0.012), "plaster", new SolidOpts { Tint = 0xb0a48e, Rz = h }); b.Deco(V(o + 2.6 + h * 2, 2.9 + h * 3, k * 59.894), V(1.2, 0.8, 0.012), "plaster", new SolidOpts { Tint = 0xb0a48e, Rz = -h * 1.4 }); }
-                    if (i % 3 == 1) RuinsKit.Slope(b, o + 3, k * 59.8, 3.6, k > 0 ? 'n' : 's', 0.6 + h * 0.5, 1.2, 4);
+                    // Reboco que sobrou no muro: placa grossa de borda quebrada.
+                    if (h < 0.6) RuinsKit.Flake((q, y, d, w, hh, t, m, c) => b.Deco(V(q, y, k * (59.9 - d)), V(w, hh, t), m, Tint(c)), o + 2.3 + h * 2, 2.5 + h * 3, 1.9, 0.75 + h * 0.8, 0.015, "plaster", 0xb0a48e, h * 9, null, 0, 0.035);
+                    if (i % 3 == 1) RuinsKit.Slope(b, o + 3, k * 59.8, 3.6, k > 0 ? 'n' : 's');
                     if (i > 16) continue; double q = -55 + i * 6.6; b.Deco(V(k * 79.82, 3, q), V(0.24, 6, 0.6), "brickPale", Tint(0x9a8e82)); if (h > 0.25) b.Deco(V(k * 80.2, 6.12, q + 3.3), V(0.86, 0.24, 5.4 + h), "concrete", new SolidOpts { Tint = TRIM, Rx = (h - 0.6) * 0.02 });
-                    if (h > 0.5) b.Deco(V(k * 79.895, 1.6 + h * 2, q + 3), V(0.012, 1.0, 1.9), "plaster", new SolidOpts { Tint = 0xb0a48e, Rx = h }); if (i % 3 == 0) RuinsKit.Slope(b, k * 79.8, q + 3, 3.4, k > 0 ? 'w' : 'e', 0.6 + h * 0.4, 1.2, 4);
+                    if (h > 0.5) RuinsKit.Flake((p, y, d, w, hh, t, m, c) => b.Deco(V(k * (79.9 - d), y, p), V(t, hh, w), m, Tint(c)), q + 3, 1.6 + h * 2, 2, 1.1, 0.015, "plaster", 0xb0a48e, h * 9, null, 0, 0.035); if (i % 3 == 0) RuinsKit.Slope(b, k * 79.8, q + 3, 3.4, k > 0 ? 'w' : 'e');
                 }
             }
             // Fachadas partidas encostadas no muro; dali para fora é o entorno (RuinsYard).
@@ -129,7 +129,7 @@ namespace Deadlock.Core
                 void Solid(double a0, double z0, double a1, double z1, int floors, string mat, int tint, bool shops = false, string faces = "nsew")
                 {
                     double x0 = Math.Min(s * a0, s * a1), x1 = Math.Max(s * a0, s * a1); RuinsKit.Hulk(b, x0, z0, x1, z1, floors, mat, tint, faces, shops); RuinsKit.Walk(b, x0, z0, x1, z1);
-                    RuinsKit.Slope(b, (x0 + x1) / 2 + 1.5, z1 + 0.05, 4.2, 's', 0.7, 1.3, 7); RuinsKit.Slope(b, x0 - 0.05, (z0 + z1) / 2 - 1, 3.4, 'w', 0.6, 1.1, 5); RuinsKit.Slope(b, x1 + 0.05, (z0 + z1) / 2 + 1.4, 3.2, 'e', 0.55, 1.1, 5);
+                    RuinsKit.Slope(b, (x0 + x1) / 2 + 1.5, z1 + 0.05, 4.2, 's'); RuinsKit.Slope(b, x0 - 0.05, (z0 + z1) / 2 - 1, 3.4, 'w'); RuinsKit.Slope(b, x1 + 0.05, (z0 + z1) / 2 + 1.4, 3.2, 'e');
                 }
                 void Open(double a0, double z0, double a1, double z1, string mat, int tint, RuinUse use) { double x0 = Math.Min(s * a0, s * a1), x1 = Math.Max(s * a0, s * a1); RuinsRooms.Shell(b, x0, z0, x1, z1, mat, tint, use); RuinsKit.Walk(b, x0, z0, x1, z1); }
                 Solid(50, -58, 62, -46, 4, s < 0 ? "plaster" : "concrete", 0xb4aa9a, s > 0, "sew");
@@ -153,11 +153,11 @@ namespace Deadlock.Core
         private static void Flags(LevelBuilder b)
         {
             // Hospital: o prédio atrás, marquise com a cruz, tenda de triagem com macas e ambulâncias.
-            RuinsKit.Hulk(b, -47, -57.5, -34.5, -48, 4, "plaster", 0xccc8bc, "sew"); RuinsKit.Walk(b, -47, -57.5, -34.5, -48, 1.2); RuinsKit.Slope(b, -44.6, -47.9, 3.4, 's', 0.8, 1.4, 7);
+            RuinsKit.Hulk(b, -47, -57.5, -34.5, -48, 4, "plaster", 0xccc8bc, "sew"); RuinsKit.Walk(b, -47, -57.5, -34.5, -48, 1.2); RuinsKit.Slope(b, -44.6, -47.9, 3.4, 's');
             b.Block(-43, 2.9, -48, -38.4, 3.2, -46.2, "concrete", Tint(0xb0aca0)); foreach (double x in new[] { -42.7, -38.7 }) b.Block(x - 0.16, 0, -46.6, x + 0.16, 2.9, -46.28, "concrete", Tint(0xa8a498)); b.Deco(V(-40.7, 1.35, -47.97), V(3, 2.7, 0.05), "flat", Tint(RuinsKit.DARK)); b.Deco(V(-41.7, 1.2, -47.7), V(1.1, 2.3, 0.05), "paintedSteel", new SolidOpts { Tint = 0x9aa29c, Ry = 0.5 });
             b.Deco(V(-40.7, 3.7, -46.35), V(4.4, 0.85, 0.12), "paintedSteel", new SolidOpts { Tint = 0xc4c2b6, Rz = 0.04 }); foreach (bool up in new[] { true, false }) b.Deco(V(-42.2, 3.66, -46.27), up ? V(0.17, 0.6, 0.03) : V(0.6, 0.17, 0.03), "paintedSteel", Tint(0xa82a22)); foreach (double x in new[] { -41.2, -40.7, -40.2, -39.7, -39.2 }) b.Deco(V(x, 3.7, -46.27), V(0.3, 0.42, 0.03), "flat", Tint(0x3a4a5a));
             Canopy(b, -46, -41.5, -36, -38, 2.8, 0xc8c4ba, 4); foreach (double x in new[] { -46.0, -36.0 }) b.Deco(V(x, 1.75, -39.3), V(0.03, 2.1, 1.7), "canvas", new SolidOpts { Tint = 0xa8a898, Rz = 0.05 });
-            RuinsKit.Wreck(b, -34.2, -27, true, 2, 0xb0aaa0); RuinsKit.Wreck(b, -46, -26, false, 2, 0xb0aaa0);
+            RuinsKit.Wreck(b, -34.2, -27, true, 2); RuinsKit.Wreck(b, -46, -26, false, 2);
             foreach (double x in new[] { -44.5, -42.0, -39.5 }) { b.Deco(V(x, 0.5, -39.8), V(0.8, 0.1, 2), "canvas", Tint(0x8a9a8a)); b.Deco(V(x, 0.6, -40.55), V(0.6, 0.14, 0.4), "canvas", Tint(0xb0b4a8)); foreach (int k in Sides) { b.Deco(V(x + k * 0.38, 0.44, -39.8), V(0.04, 0.04, 2.1), "metalFlat", Tint(0x8a9092)); b.Deco(V(x, 0.22, -39.8 + k * 0.8), V(0.7, 0.44, 0.04), "metalFlat", Tint(0x5a5f62)); } b.Deco(V(x + 0.55, 0.95, -40.5), V(0.03, 1.9, 0.03), "metalFlat", Tint(0x8a9092)); b.Deco(V(x + 0.55, 1.75, -40.44), V(0.13, 0.22, 0.05), "canvas", Tint(0xc4ccc0)); }
             b.Prop("medical_box", -37, 0, -39.5).Prop("medical_box", -37.2, 0.1, -39.4, 40).Prop("medical_box", -43.3, 0, -40.6, 70);
             // Metrô: boca da estação com cobertura partida, escada, catracas, totem e mapa.
@@ -168,10 +168,10 @@ namespace Deadlock.Core
             b.Deco(V(-44.05, 1.75, 38.9), V(0.06, 1.2, 1.7), "paintedSteel", Tint(0xb8b4a6)); b.Deco(V(-44.1, 1.75, 38.9), V(0.02, 1.0, 1.5), "flat", Tint(0x9aa8a0)); foreach (var (h, c) in new[] { (0.25, 0xa83a2a), (-0.05, 0x2a5a8a), (-0.3, 0x3a7a4a) }) b.Deco(V(-44.115, 1.75 + h, 38.9), V(0.01, 0.05, 1.3), "flat", new SolidOpts { Tint = c, Rx = h });
             b.Cyl(V(-34.9, 1.9, 40.6), 0.16, 3.8, "paintedSteel", new SolidOpts { Collider = SolidCollider.None, Tint = 0x3f4a48, Rz = 0.09 }); b.Deco(V(-35.1, 3.9, 40.6), V(1.1, 1.1, 0.16), "paintedSteel", new SolidOpts { Tint = 0x2a4a7a, Rz = 0.09 }); foreach (int f in Sides) { foreach (int k in Sides) { b.Deco(V(-35.1 + k * 0.32, 3.9, 40.6 + f * 0.09), V(0.13, 0.76, 0.02), "flat", new SolidOpts { Tint = 0xd8d4c4, Rz = 0.09 }); b.Deco(V(-35.1 + k * 0.15, 4.02, 40.6 + f * 0.092), V(0.12, 0.5, 0.02), "flat", new SolidOpts { Tint = 0xd8d4c4, Rz = 0.09 + k * -0.55 }); } }
             // Banco: o prédio atrás, colunata com frontão partido, uma coluna no chão e cofres arrombados.
-            RuinsKit.Hulk(b, 34.5, -57.5, 47, -48, 3, "stoneBlocks", 0xc8c0b0, "sew"); RuinsKit.Walk(b, 34.5, -57.5, 47, -48, 1.2); RuinsKit.Slope(b, 44.4, -47.9, 3.4, 's', 0.8, 1.4, 7); b.Deco(V(40.6, 1.6, -47.96), V(2.6, 3.1, 0.06), "flat", Tint(RuinsKit.DARK)); b.Deco(V(39.6, 1.5, -47.6), V(1.2, 2.9, 0.1), "woodDark", new SolidOpts { Tint = 0x9a7a5a, Ry = -0.6 });
-            foreach (double x in new[] { 34.0, 37.0, 43.0, 46.0 }) { b.Cyl(V(x, 1.9, -41.5), 0.9, 3.8, "stoneBlocks", Tint(0xd8d0c0)); b.Block(x - 0.6, 3.8, -42.1, x + 0.6, 4.1, -40.9, "stoneBlocks", Tint(0xd8d0c0)); b.Deco(V(x, 0.12, -41.5), V(1.2, 0.24, 1.2), "stone", Tint(0xc8c0b0)); b.Cyl(V(x, 0.32, -41.5), 1.04, 0.16, "stone", new SolidOpts { Collider = SolidCollider.None, Tint = 0xc8c0b0 }); }
-            foreach (var (x, w, t) in new[] { (35.5, 4.2, 0.0), (44.5, 4.2, 0.02) }) { b.Deco(V(x, 4.45, -41.5), V(w, 0.7, 1.1), "stone", new SolidOpts { Tint = 0xc8c0b0, Rz = t }); b.Deco(V(x, 4.86, -41.5), V(w + 0.3, 0.14, 1.4), "stone", new SolidOpts { Tint = 0xb8b0a0, Rz = t }); } b.Deco(V(40.2, 0.5, -43.2), V(3.0, 0.7, 1.1), "stone", new SolidOpts { Tint = 0xc8c0b0, Rz = 0.18, Ry = 0.3 });
-            b.Cyl(V(40, 0.45, -41), 0.9, 4, "stoneBlocks", new SolidOpts { Rz = Math.PI / 2, Tint = 0xc8c0b0 });
+            RuinsKit.Hulk(b, 34.5, -57.5, 47, -48, 3, "plasterClean", 0xc8c0b0, "sew"); RuinsKit.Walk(b, 34.5, -57.5, 47, -48, 1.2); RuinsKit.Slope(b, 44.4, -47.9, 3.4, 's'); b.Deco(V(40.6, 1.6, -47.96), V(2.6, 3.1, 0.06), "flat", Tint(RuinsKit.DARK)); b.Deco(V(39.6, 1.5, -47.6), V(1.2, 2.9, 0.1), "woodDark", new SolidOpts { Tint = 0x9a7a5a, Ry = -0.6 });
+            foreach (double x in new[] { 34.0, 37.0, 43.0, 46.0 }) { b.Cyl(V(x, 1.9, -41.5), 0.9, 3.8, "plasterClean", Tint(0xd8d0c0)); b.Block(x - 0.6, 3.8, -42.1, x + 0.6, 4.1, -40.9, "plasterClean", Tint(0xd8d0c0)); b.Deco(V(x, 0.12, -41.5), V(1.2, 0.24, 1.2), "concrete", Tint(0xc8c0b0)); b.Cyl(V(x, 0.32, -41.5), 1.04, 0.16, "concrete", new SolidOpts { Collider = SolidCollider.None, Tint = 0xc8c0b0 }); }
+            foreach (var (x, w, t) in new[] { (35.5, 4.2, 0.0), (44.5, 4.2, 0.02) }) { b.Deco(V(x, 4.45, -41.5), V(w, 0.7, 1.1), "concrete", new SolidOpts { Tint = 0xc8c0b0, Rz = t }); b.Deco(V(x, 4.86, -41.5), V(w + 0.3, 0.14, 1.4), "concrete", new SolidOpts { Tint = 0xb8b0a0, Rz = t }); } b.Deco(V(40.2, 0.5, -43.2), V(3.0, 0.7, 1.1), "concrete", new SolidOpts { Tint = 0xc8c0b0, Rz = 0.18, Ry = 0.3 });
+            b.Cyl(V(40, 0.45, -41), 0.9, 4, "plasterClean", new SolidOpts { Rz = Math.PI / 2, Tint = 0xc8c0b0 });
             b.Block(48, 0, -40, 49, 1.6, -38.4, "paintedSteel", Tint(0x3a4246)); b.Deco(V(47.96, 0.85, -39.2), V(0.04, 1.3, 1.3), "flat", Tint(RuinsKit.DARK)); b.Deco(V(47.6, 0.85, -40.1), V(0.7, 1.3, 0.12), "paintedSteel", new SolidOpts { Tint = 0x4a5458, Ry = 0.4 }); b.Cyl(V(47.5, 0.95, -40.2), 0.3, 0.08, "metalFlat", new SolidOpts { Collider = SolidCollider.None, Rx = Math.PI / 2, Tint = 0xa8a49a }); for (int i = 0; i < 12; i++) b.Deco(V(46.2 + Hash(i, 3) * 2, 0.026 + i * 0.0006, -39.6 + Hash(3, i) * 2.2), V(0.16, 0.003, 0.08), "flat", new SolidOpts { Tint = 0x8a9a7a, Ry = i * 1.7, CastShadow = false });
             // Posto: cobertura com um lado no chão, bombas, totem de preços e um tanque.
             Canopy(b, 32, 37.5, 44, 41.5, 3.6, 0xb85a20, 4); b.Deco(V(38, 3.66, 37.46), V(12.2, 0.55, 0.1), "paintedSteel", Tint(0xc8c0b0)); b.Deco(V(38, 3.66, 37.4), V(12.2, 0.16, 0.03), "paintedSteel", Tint(0xb84a1e)); b.Deco(V(42.6, 2.9, 39.5), V(2.6, 0.08, 3.6), "sheet", new SolidOpts { Tint = 0x9a5a34, Rz = -0.62 });
@@ -201,17 +201,17 @@ namespace Deadlock.Core
         {
             b.Deco(V(0, 0.022, 0), V(31, 0.008, 27), "pavers", new SolidOpts { Tint = 0xa8a094, CastShadow = false });
             // Monumento partido.
-            b.Block(-2.2, 0, -2.2, 2.2, 0.6, 2.2, "stoneBlocks"); b.Block(-1.5, 0.6, -1.5, 1.5, 1.9, 1.5, "stoneBlocks"); b.Block(-0.65, 1.9, -0.65, 0.65, 4.6, 0.65, "stone");
-            b.Box(V(3.6, 0.5, 2.6), V(3.4, 0.9, 1.0), "stone", new SolidOpts { Ry = 0.5 });
-            RuinsKit.Bits(b, 2.8, -3, 8, 1, 0.34); RuinsKit.Bits(b, -3, 2.8, 7, 1, 0.3); RuinsKit.Bits(b, 5.2, 3.6, 9, 1.2, 0.4);
+            b.Block(-2.2, 0, -2.2, 2.2, 0.6, 2.2, "plasterClean"); b.Block(-1.5, 0.6, -1.5, 1.5, 1.9, 1.5, "plasterClean"); b.Block(-0.65, 1.9, -0.65, 0.65, 4.6, 0.65, "concrete");
+            b.Box(V(3.6, 0.5, 2.6), V(3.4, 0.9, 1.0), "concrete", new SolidOpts { Ry = 0.5 });
+            RuinsKit.Bits(b, 2.8, -3, 1); RuinsKit.Bits(b, -3, 2.8, 1); RuinsKit.Bits(b, 5.2, 3.6, 1.2);
             // Pedestal com placa e degraus partidos; bancos da praça revirados e chafariz seco.
-            foreach (int k in Sides) { b.Deco(V(0, 1.25, k * 1.52), V(1.5, 0.7, 0.05), "metalFlat", Tint(0x6a5a3a)); b.Deco(V(k * 1.52, 1.3, 0), V(0.05, 0.9, 2.2), "stone", Tint(0xb0a898)); b.Deco(V(0, 1.95, k * 1.5), V(3.2, 0.14, 0.2), "stone", Tint(0xc0b8a8)); b.Deco(V(k * 1.5, 1.95, 0), V(0.2, 0.14, 2.8), "stone", Tint(0xc0b8a8)); b.Deco(V(0, 0.16, k * 2.45), V(5.4, 0.32, 0.5), "stone", Tint(0xb0a898)); }
-            b.Deco(V(0.05, 4.75, 0), V(0.9, 0.5, 0.8), "stone", new SolidOpts { Rz = 0.35, Ry = 0.4 }); RuinsKit.Rebars(b, 0, 4.7, 0, 0.5, 0.6, 3, 0.8); b.Deco(V(5.3, 0.35, 3.5), V(0.8, 0.7, 0.8), "stone", new SolidOpts { Ry = 0.9, Rx = 0.4 });
+            foreach (int k in Sides) { b.Deco(V(0, 1.25, k * 1.52), V(1.5, 0.7, 0.05), "metalFlat", Tint(0x6a5a3a)); b.Deco(V(k * 1.52, 1.3, 0), V(0.05, 0.9, 2.2), "concrete", Tint(0xb0a898)); b.Deco(V(0, 1.95, k * 1.5), V(3.2, 0.14, 0.2), "concrete", Tint(0xc0b8a8)); b.Deco(V(k * 1.5, 1.95, 0), V(0.2, 0.14, 2.8), "concrete", Tint(0xc0b8a8)); b.Deco(V(0, 0.16, k * 2.45), V(5.4, 0.32, 0.5), "concrete", Tint(0xb0a898)); }
+            b.Deco(V(0.05, 4.75, 0), V(0.9, 0.5, 0.8), "concrete", new SolidOpts { Rz = 0.35, Ry = 0.4 }); RuinsKit.Rebars(b, 0, 4.7, 0, 0.5, 0.6, 3, 0.8); b.Deco(V(5.3, 0.35, 3.5), V(0.8, 0.7, 0.8), "concrete", new SolidOpts { Ry = 0.9, Rx = 0.4 });
             foreach (int s in Sides)
             {
-                RuinsKit.Slope(b, s * 10 + 0.18, -6.5, 2.6, 'e', 0.4, 0.8, 4); RuinsKit.Slope(b, s * 10 - 0.18, 6.2, 2.4, 'w', 0.4, 0.8, 4); for (int i = 0; i < 3; i++) b.Deco(V(s * (8.6 - i * 0.03), 0.08 + i * 0.1, -s * 11.4), V(1.7, 0.05, 0.13), "wood", new SolidOpts { Tint = RuinsKit.WOOD, Ry = 0.5 + i * 0.1, Rx = 0.4 * i });
-                LowWall(b, s * 10, -9, s * 10, -4, "stoneBlocks"); LowWall(b, s * 10, 4, s * 10, 9, "stoneBlocks");
-                LowWall(b, s * 3, s * 11, s * 7, s * 11, "stoneBlocks");
+                RuinsKit.Slope(b, s * 10 + 0.18, -6.5, 2.6, 'e'); RuinsKit.Slope(b, s * 10 - 0.18, 6.2, 2.4, 'w'); for (int i = 0; i < 3; i++) b.Deco(V(s * (8.6 - i * 0.03), 0.08 + i * 0.1, -s * 11.4), V(1.7, 0.05, 0.13), "wood", new SolidOpts { Tint = RuinsKit.WOOD, Ry = 0.5 + i * 0.1, Rx = 0.4 * i });
+                LowWall(b, s * 10, -9, s * 10, -4, "concreteWorn"); LowWall(b, s * 10, 4, s * 10, 9, "concreteWorn");
+                LowWall(b, s * 3, s * 11, s * 7, s * 11, "concreteWorn");
                 b.Prop("tree_a", s * 12.5, 0, s * 11.5, s * 70, 0.9).Prop("planter_box_02", s * 7, 0, -s * 7).Prop("bench", s * 6, 0, s * 6, s * 45);
             }
         }
@@ -230,7 +230,7 @@ namespace Deadlock.Core
                     foreach (int f in Sides) { double o = m + f * len * 0.24; b.Deco(V(wall + f * 0.306, 2.5, o), V(0.012, 0.7, 0.9), "brick", new SolidOpts { Tint = 0xa89484, Rx = 0.4 + Hash(o, k) }); b.Deco(V(wall + f * 0.306, 1.1, o + 0.7), V(0.012, 0.5, 0.6), "brick", new SolidOpts { Tint = 0xa89484, Rx = Hash(k, o) }); }
                     foreach (double h in new[] { 3.7, 3.95 }) b.Deco(V(wall, h, m), V(0.02, 0.02, len), "metalFlat", Tint(0x4a4640)); for (double o = a + 0.3; o < c; o += 2.6) b.Deco(V(wall, 3.75, o), V(0.05, 0.6, 0.05), "metalFlat", new SolidOpts { Tint = 0x4a4640, Rz = k * 0.2 });
                 }
-                RuinsKit.Slope(b, wall - k * 0.35, -5, 3.6, k > 0 ? 'w' : 'e', 0.6, 1.2, 5); RuinsKit.Slope(b, wall - k * 0.35, 13.4, 3, k > 0 ? 'w' : 'e', 0.7, 1.2, 5);
+                RuinsKit.Slope(b, wall - k * 0.35, -5, 3.6, k > 0 ? 'w' : 'e'); RuinsKit.Slope(b, wall - k * 0.35, 13.4, 3, k > 0 ? 'w' : 'e');
                 // Mesa de comando debaixo da lona, com mapa e rádio.
                 foreach (double z in new[] { -9.0, 9.0 }) Barriers(b, k * 62.5, z, 4, false);
                 LowWall(b, k * 62.8, -3.5, k * 62.8, 3.5, "concrete", 2.4);
@@ -253,7 +253,7 @@ namespace Deadlock.Core
                 {
                     // Escombro alto, carro queimado ou escombro baixo; caixotes só perto das bases, onde alguém os trouxe.
                     bool tall = Hash(x, z) > 0.5, ax = Hash(z, x) > 0.5;
-                    if (x > 69) Crates(b, s * x, z, tall, 0, ax); else if (tall || Hash(x + z, 3) < 0.4) RuinsKit.Pile(b, s * x, z, ax, tall); else RuinsKit.Car(b, s * x, z, ax, new[] { 0x7a5a48, 0x6a6a64, 0x8a6a44 }[(int)(Hash(z, 5) * 3)]);
+                    if (x > 69) Crates(b, s * x, z, tall, 0, ax); else if (tall || Hash(x + z, 3) < 0.4) RuinsKit.Pile(b, s * x, z, ax, tall); else RuinsKit.Car(b, s * x, z, ax);
                 }
                 foreach (var (x, z) in new[] { (33.0, -2.0), (47.0, -2.0), (9.0, -56.0), (9.0, 56.0), (68.0, -52.0), (68.0, 48.0), (36.0, 13.0), (48.0, -16.0), (70.0, -24.0), (70.0, 24.0) })
                     Barriers(b, s * x, z, 2, Hash(x, z) > 0.5);
@@ -298,7 +298,7 @@ namespace Deadlock.Core
                 {
                     case 0: RuinsKit.Mound(b, x, z, ax); break;
                     case 1: RuinsKit.Facade(b, x, z, ax, "brickPale", 0xc0b0a0); break;
-                    case 2: RuinsKit.Wreck(b, x, z, ax, i / 4 % 2, new[] { 0x8a6a4c, 0x6a5a50, 0x7a7468, 0x5f6a68 }[i / 4 % 4]); break;
+                    case 2: RuinsKit.Wreck(b, x, z, ax, i / 4 % 2); break;
                     default: RuinsKit.Facade(b, x, z, ax, "concrete", 0xa8a298); break;
                 }
             }
@@ -306,12 +306,37 @@ namespace Deadlock.Core
 
         private static void Lights(LevelBuilder b)
         {
-            foreach (var (x, z) in new[] { (-56.0, -38.0), (-18.0, -38.0), (18.0, -30.0), (56.0, -38.0), (-56.0, 33.0), (-18.0, 36.0), (18.0, 31.0), (56.0, 33.0), (-13.0, -10.0), (13.0, 10.0) }) Lamp(b, x, z, 0xffb468, 110);
+            foreach (var (x, z) in new[] { (-56.0, -38.0), (-18.0, -38.0), (18.0, -30.0), (56.0, -38.0), (-56.0, 33.0), (-18.0, 36.0), (18.0, 31.0), (56.0, 33.0), (-13.0, -10.0), (13.0, 10.0) }) b.Prop("street_lamp_01", x, 0, z); // sem luz: a cidade está sem energia
             // Tambores com fogo nos cantos da praça.
             foreach (var (x, z) in new[] { (-12.0, 8.0), (12.0, -8.0) })
             {
                 b.Prop("barrel_01", x, 0, z); b.Deco(V(x, 0.92, z), V(0.36, 0.1, 0.36), "glowAmber", new SolidOpts { Unlit = true, CastShadow = false });
                 b.Light(V(x, 1.4, z), 0xff8830, 40, new LightOpts { Range = 9, Flicker = true });
+            }
+        }
+
+        /// <summary>Pontos de ônibus, pilhas de pneu e sucata encostados nos prédios fechados, só onde sobra lugar. Iguais nos dois lados, para a cobertura não pender.</summary>
+        private static void Street(LevelBuilder b)
+        {
+            bool Free(double x, double z, double w, double d) => !b.Solids.Exists(s => s.Collider != SolidCollider.None && s.P.Y + s.S.Y / 2 > 0.1 && s.P.Y - s.S.Y / 2 < 2.5 && Math.Abs(s.P.X - x) < (s.S.X + w) / 2 && Math.Abs(s.P.Z - z) < (s.S.Z + d) / 2) && !b.Props.Exists(p => Math.Abs(p.P.X - x) < w / 2 + 0.4 && Math.Abs(p.P.Z - z) < d / 2 + 0.4);
+            // Lugar pedido (lado leste), giro e o quanto pode correr rente à parede.
+            foreach (var (id, x, z, alongX) in new[]
+            {
+                ("street_shelter", 22.0, 6.4, true), ("street_shelter", 9.0, -38.6, true), ("street_shelter", 56.0, 25.4, true), ("street_tires", 63.0, 15.0, false), ("street_tires", 15.0, -4.5, false), ("street_tires", 49.0, -55.0, false), ("street_tires", 3.0, 42.0, false), ("street_tires", 63.0, 43.0, false),
+                ("street_junk", 11.0, 38.0, true), ("street_junk", 54.0, -45.0, true), ("street_junk", 29.2, -4.0, false), ("street_junk", 26.0, 41.0, true), ("street_junk", 63.2, -26.0, false), ("street_junk", 48.8, 21.0, false),
+            })
+            {
+                double len = id == "street_shelter" ? 3.5 : id == "street_junk" ? 2.4 : 1.5, wide = id == "street_shelter" ? 1.9 : id == "street_junk" ? 1.7 : 1.5, w = alongX ? len : wide, d = alongX ? wide : len;
+                for (int i = 0; i < 9; i++)
+                {
+                    double o = (i % 2 == 0 ? 1 : -1) * (i + 1) / 2 * 0.9, px = x + (alongX ? o : 0), pz = z + (alongX ? 0 : o); if (!Free(px, pz, w + 0.1, d + 0.1) || !Free(-px, pz, w + 0.1, d + 0.1)) continue;
+                    foreach (int s in Sides)
+                    {
+                        // As costas do abrigo ficam para a parede, que está do lado de menor z.
+                        b.Model(id, V(s * px, 0, pz), () => { if (id == "street_shelter") b.Box(V(s * px, 1.2, pz - 0.8), V(3.4, 2.4, 0.16), "rustSteel"); else b.Box(V(s * px, 0.42, pz), V(w - 0.3, 0.84, d - 0.3), "rubber"); }, (alongX ? 0 : Math.PI / 2) + (id != "street_shelter" && Hash(s * px, pz) < 0.5 ? Math.PI : 0));
+                    }
+                    break;
+                }
             }
         }
 

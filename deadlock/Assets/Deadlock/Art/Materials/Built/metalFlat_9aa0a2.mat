@@ -11,7 +11,9 @@ Material:
   m_Shader: {fileID: 4800000, guid: 872fa6c1c8f0f9649ab6aaec1ac5825c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _METALLICSPECGLOSSMAP
+  - _NORMALMAP
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -24,11 +26,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 8aaa17b124e239548b8976a743ecc4e4, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 27f2b2c90a7eb8c40b91d24c1a56c6e5, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
@@ -36,7 +38,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: b16fa3d2ad8268e429aa7b95275c54ba, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _OcclusionMap:
@@ -59,7 +61,7 @@ Material:
     m_Floats:
     - _AlphaClip: 0
     - _Breakup: 0
-    - _BumpScale: 1
+    - _BumpScale: 0.7
     - _Burn: 0
     - _Cull: 2
     - _Cutoff: 0.5
@@ -67,13 +69,16 @@ Material:
     - _GrimeHeight: 1
     - _LeafCard: 1
     - _MetalScale: 1
-    - _Metallic: 0.7
+    - _Metallic: 0
     - _OcclusionStrength: 1
     - _Puddles: 0
     - _RoughScale: 1
-    - _Smoothness: 0.55
-    - _Tile: 1
+    - _Rust: 0
+    - _Smoothness: 0.3
+    - _Snow: 0
+    - _Tile: 1.4
     - _Translucency: 1
+    - _VertexTint: 0
     - _WearMode: 0
     - _WetResponse: 0.5
     - _WindAmount: 0
@@ -81,6 +86,6 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.6039216, g: 0.62745106, b: 0.63529414, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _Wear: {r: 0.35, g: 0.45, b: 0.5, a: 1}
+    - _Wear: {r: 0.6, g: 0.7, b: 0.9, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

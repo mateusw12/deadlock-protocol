@@ -153,7 +153,7 @@ namespace Deadlock.Editor.Art
                     if (levels.Count > 1)
                     {
                         var lod = root.AddComponent<LODGroup>();
-                        float[] at = levels.Count == 2 ? new[] { 0.12f, 0.006f } : new[] { 0.25f, 0.08f, 0.006f };
+                        float[] at = levels.Count == 2 ? new[] { 0.12f, 0.006f } : new[] { 0.25f, 0.08f, root.name.StartsWith("rubble_bits") || root.name.StartsWith("rubble_foot") ? 0.025f : 0.006f }; // resto miúdo some de longe
                         lod.SetLODs(levels.Select((l, i) => new LOD(at[Mathf.Min(i, at.Length - 1)], l.Cast<Renderer>().ToArray())).ToArray());
                         lod.RecalculateBounds();
                     }

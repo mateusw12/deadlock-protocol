@@ -25,6 +25,7 @@ namespace Deadlock.Editor
         {
             if (assetPath.StartsWith("Assets/Deadlock/Render/")) assetImporter.userData = Stamp;
             if (assetPath.StartsWith("Assets/Deadlock/Render/Dev/Textures/")) { Demo(); return; }
+            if (assetPath.Contains("/dl_plume_")) { Plume(); return; }
             if (!assetPath.StartsWith("Assets/Deadlock/Render/Textures/")) return;
             var t = (TextureImporter)assetImporter;
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
@@ -44,6 +45,13 @@ namespace Deadlock.Editor
                 t.wrapMode = name == "noise" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 var p = t.GetPlatformTextureSettings("Standalone"); p.overridden = true; p.maxTextureSize = 2048; p.format = TextureImporterFormat.BC7; p.compressionQuality = 50; t.SetPlatformTextureSettings(p);
             }
+        }
+
+        // Animação da fumaça: luz por lado e opacidade, sem cor.
+        private void Plume()
+        {
+            var t = (TextureImporter)assetImporter; t.sRGBTexture = false; t.alphaIsTransparency = false; t.streamingMipmaps = false; t.mipmapEnabled = true; t.anisoLevel = 1; t.wrapMode = TextureWrapMode.Clamp; t.npotScale = TextureImporterNPOTScale.None; t.maxTextureSize = 4096;
+            var p = t.GetPlatformTextureSettings("Standalone"); p.overridden = true; p.maxTextureSize = 4096; p.format = TextureImporterFormat.BC7; p.compressionQuality = 50; t.SetPlatformTextureSettings(p);
         }
 
         // Superfícies da cena de demonstração: _c cor, _n normal, _m máscara.

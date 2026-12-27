@@ -47,16 +47,19 @@ namespace Deadlock.Core
                     if (r > 0.6) b.Deco(At(m, 2.75, -T / 2 - 0.008), Size(w + 0.4, 0.8, 0.012), "flat", Flat(SOOT));
                 }
                 // Reboco caído por fora e por dentro.
-                foreach (int k in Sides) { double o = len / 2 + k * (len * 0.5 - 0.62), r = Hash(o, line, start); if (r < 0.65) b.Deco(At(o, 1.5 + r * 1.6, -T / 2 - 0.006), Size(0.9, 0.7 + r, 0.012), "brick", Flat(0xa89484)); if (r > 0.3) b.Deco(At(o, 1.2 + r, T / 2 + 0.046), Size(0.7, 0.9, 0.012), "brick", Flat(0xa08c7c)); }
+                foreach (int k in Sides)
+                {
+                    double o = len / 2 + k * (len * 0.5 - 0.7), r = Hash(o, line, start); void Out(double q, double u, double d, double w, double hh, double t, string mm, int c) => b.Deco(At(q, u, -T / 2 - d), Size(w, hh, t), mm, Flat(c)); void In(double q, double u, double d, double w, double hh, double t, string mm, int c) => b.Deco(At(q, u, T / 2 + 0.04 + d), Size(w, hh, t), mm, Flat(c));
+                    if (r < 0.65 && !mat.StartsWith("brick")) Flake(Out, o, 1.5 + r * 1.2, 0.95, 0.7 + r, 0.006, "brick", 0xa89484, r * 9, mat, tint); if (r > 0.3) Flake(In, o, 1.45 + r * 0.8, 0.9, 0.9, 0.006, "brick", 0xa08c7c, r * 5);
+                }
                 Ragged(b, alongX, line, start - (alongX ? T / 2 : -T / 2), start + len + (alongX ? T / 2 : -T / 2), mat, tint);
-                if (inward > 0) { var out1 = At(len * 0.5 + (Hash(line, start) < 0.5 ? -1 : 1) * len * 0.34, 0, -T / 2); Slope(b, out1.X, out1.Z, 2.4, alongX ? (inward > 0 ? 'n' : 's') : (inward > 0 ? 'w' : 'e'), 0.5, 0.95, 4); }
+                if (inward > 0) { var out1 = At(len * 0.5 + (Hash(line, start) < 0.5 ? -1 : 1) * len * 0.34, 0, -T / 2); Slope(b, out1.X, out1.Z, 2.4, alongX ? (inward > 0 ? 'n' : 's') : (inward > 0 ? 'w' : 'e')); }
             }
             Slabs(b, x0, z0, x1, z1, mat, tint, paper);
             string floor = new[] { "woodFloor", "tilesOld", "tilesFloor", "concreteWorn", "tilesWhite", "tilesOld", "concreteWorn", "woodFloor" }[kind];
             b.Deco(V(cx, 0.014, cz), V(lx - T, 0.012, lz - T), floor, new SolidOpts { Tint = 0x9c948a, CastShadow = false });
-            // Pó e cacos no chão, mais grossos debaixo do rombo.
-            foreach (var (u, v, w) in new[] { (0.26, 0.4, 1.2), (0.7, 0.74, 1.6), (0.64, 0.8, 1.0) }) b.Deco(V(x0 + lx * u, 0.0225 + u * 0.002, z0 + lz * v), V(w, 0.004, w), "gravel", new SolidOpts { Shape = SolidShape.Cyl, Tint = 0xa89c88, CastShadow = false });
-            Bits(b, cx + lx * 0.2, cz + lz * 0.24, 7, 1.1, 0.3); Bits(b, cx - lx * 0.24, cz - lz * 0.1, 5, 0.8, 0.2);
+            // Cacos no chão, mais debaixo do rombo.
+            Bits(b, cx + lx * 0.2, cz + lz * 0.24, 1.1); Bits(b, cx - lx * 0.24, cz - lz * 0.1, 0.8);
             Furnish(b, x0 + T / 2 + 0.06, z0 + T / 2 + 0.06, x1 - T / 2 - 0.06, z1 - T / 2 - 0.06, use);
             // Luz do céu pelo rombo e uma lâmpada pendurada pelo fio sob a laje.
             b.Shaft(V(cx + lx * 0.15, 4.2, cz + lz * 0.1), V(-0.45, -0.85, -0.25), 4.6, 1.6, 2.6, 0xffdcb0, 0.07);
@@ -64,17 +67,18 @@ namespace Deadlock.Core
             b.Light(V(cx, 2.3, lamp), 0xffc890, 15, new LightOpts { Range = 7.5, Flicker = kind % 2 == 0 });
         }
 
-        /// <summary>Alto quebrado de uma parede: pedaços de 2 m em alturas diferentes, alguns com vão de janela, topo em degraus de tijolo.</summary>
+        /// <summary>Alto quebrado de uma parede: pedaços de 2 m em alturas diferentes, alguns com vão de janela, topo quebrado por Jag.</summary>
         private static void Ragged(LevelBuilder b, bool alongX, double line, double a, double z, string mat, int tint)
         {
-            int n = (int)Math.Max(1, (z - a) / 2); double w = (z - a) / n;
+            int n = (int)Math.Max(1, (z - a) / 2); double w = (z - a) / n; var tops = new double[n];
             for (int i = 0; i < n; i++)
             {
-                double o = a + (i + 0.5) * w, h = Hash(o, line) * 3.6; if (h < 0.7) { Piece(o - w * 0.2, w * 0.5, H, H + 0.3 + h * 0.4, false); continue; }
-                void Piece(double at, double len, double y0, double y1, bool hard = true) => b.Box(alongX ? V(at, (y0 + y1) / 2, line) : V(line, (y0 + y1) / 2, at), alongX ? V(len, y1 - y0, T) : V(T, y1 - y0, len), hard ? mat : "brick", new SolidOpts { Tint = hard ? tint : 0xa89888, Collider = hard ? SolidCollider.World : SolidCollider.None });
+                double o = a + (i + 0.5) * w, h = Hash(o, line) * 3.6; tops[i] = h < 0.7 ? H : H + h; if (h < 0.7) continue;
+                void Piece(double at, double len, double y0, double y1) => b.Box(alongX ? V(at, (y0 + y1) / 2, line) : V(line, (y0 + y1) / 2, at), alongX ? V(len, y1 - y0, T) : V(T, y1 - y0, len), mat, Tint(tint));
                 if (i % 2 == 1 && h > 2.3) { Piece(o - w * 0.36, w * 0.28, H, H + h); Piece(o + w * 0.36, w * 0.28, H, H + h); Piece(o, w * 0.44, H, H + 0.9); Piece(o, w * 0.44, H + 2.2, H + h); b.Deco(alongX ? V(o, H + 0.92, line) : V(line, H + 0.92, o), alongX ? V(w * 0.52, 0.08, T + 0.16) : V(T + 0.16, 0.08, w * 0.52), "concrete", Tint(TRIM)); }
-                else { Piece(o, w, H, H + h); Piece(o - w * 0.18, w * 0.42, H + h, H + h + 0.34, false); }
+                else Piece(o, w, H, H + h);
             }
+            Jag(b, alongX, line, a, z, tops, T, mat, tint, 0.6, 0.5);
             b.Deco(alongX ? V((a + z) / 2, H - 0.06, line) : V(line, H - 0.06, (a + z) / 2), alongX ? V(z - a + 0.06, 0.16, T + 0.1) : V(T + 0.1, 0.16, z - a + 0.06), "concrete", Tint(TRIM));
         }
 

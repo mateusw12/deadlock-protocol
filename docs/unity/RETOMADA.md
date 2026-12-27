@@ -8,10 +8,8 @@ Branch `feat/unity-migration`, sem push; a `main` local acompanha. A lista compl
 |---|---|---|
 | Neve | Relevo, cristais e luz no shader; beirada arredondada; pingentes afinados | Conferir nas fotos da Vila e da Base na neve |
 | Vila na montanha | Ruas, fachadas, interiores e fumaça nas chaminés | FPS em jogo; reduzir a quantidade de sólidos |
-| Cidade destruída | Prédios, interiores, entorno; testes passam | Fotos e FPS (na Unity agora). O modo Bomba ainda não tem pontos neste mapa |
+| Cidade destruída | Veículos, entulho, pneus, sucata e pontos de ônibus com modelo; três fumaças simuladas; sombra mais clara; 20 luzes. No Alto, no Editor: 1.300 a 5.900 draws e 8 a 16 ms de placa | Interiores ainda escuros; marca no capô da ambulância; draws das ruas abertas. O modo Bomba ainda não tem pontos neste mapa |
 | Base na neve | Regras e planta; testes passam | 8 objetos, fotos e FPS |
-| Lunetas | Pedido do dono: vidro, retículo e metal reais | Em andamento |
-| Visor noturno | Pedido do dono: equipamento, animação de pôr e tirar, imagem na tela | Em andamento |
 | Acessórios de arma | Regras, bots, compra, 13 modelos na arma em primeira pessoa e tela Arsenal | Mostrar na arma dos outros soldados; modelo das coronhas; ficha com acessórios na loja da partida |
 
 ## Escrito, mas ainda não visto em jogo
