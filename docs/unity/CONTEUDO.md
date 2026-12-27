@@ -1,0 +1,132 @@
+# Conteúdo a fazer: cenários, armas e acessórios
+
+Mapeado em 27/12/2026. **Proposta: falta o dono escolher.** Nomes, números e preços são ponto de partida e se ajustam nos testes. A ordem dentro de cada tabela é a ordem sugerida.
+
+## 1. Cenários
+
+### Situação dos já aprovados
+
+| Mapa | Tamanho | Situação |
+|---|---|---|
+| Galpão 12, Estação Lameiro, Avenida do Relógio, Complexo Ícaro, Cais Morto | variados | No jogo. Falta revisar os interiores no padrão novo; Avenida e Galpão 12 já foram |
+| Mercado e Becos | Pequeno | No jogo |
+| Vila na Montanha | Grande | No jogo; neve sendo refeita e mapa sendo detalhado |
+| Cidade Destruída | Grande | Em construção |
+| Base na Neve | Pequeno | Em construção |
+| Campo e trincheiras, Porto industrial | Grande | Aprovados, não começados |
+| Fábrica abandonada, Hospital ou presídio | Médio | Aprovados, não começados |
+
+### Novos propostos
+
+Cada um traz um jeito de jogar que nenhum outro mapa tem.
+
+| Mapa | Tamanho | O que tem de diferente | Clima e luz | Melhor em | Peças prontas que servem | Falta modelar |
+|---|---|---|---|---|---|---|
+| Presídio e Hospital separados | Médio | Em vez de escolher um: presídio com galerias de celas em três andares e pátio com torres; hospital com alas, centro cirúrgico e heliponto | Presídio com holofotes à noite; hospital com luz falhando | Bomba, Eliminação | Portas de aço, câmeras, holofotes, cadeira de rodas, dutos | Grades, beliches, macas, monitores |
+| Barragem | Grande | Travessia longa e exposta por cima, casa de máquinas e túneis por baixo | Fim de tarde, névoa da água | Conquista, Bomba | Tubos, válvulas, dutos, painéis, ponte rolante | Comportas, turbinas, queda-d'água |
+| Aeroporto | Grande | Saguão com mezanino, esteira de malas, pista aberta e hangar | Manhã clara ou chuva | Conquista, Equipes | Malas, bancos, câmeras, reboques | Avião, esteiras, escada de embarque |
+| Mina a céu aberto | Grande | Degraus em espiral, túneis com trilho e britador no fundo | Sol forte e poeira | Conquista, Equipes | Rochas, penhascos, reboques, gerador, trilhos | Escavadeira, vagonetas, escoras |
+| Mata e garimpo | Grande | Vegetação fechada, rio raso, palafitas e pista de terra: esconder vale mais que correr | Raios de sol entre as copas, chuva pesada | Equipes, Conquista | Árvores, arbustos, samambaias, troncos, geradores | Árvores tropicais, cipós, palafitas, balsa |
+| Centro histórico | Médio | Ladeiras de pedra, sobrados coloridos, igreja e quintais ligados por dentro | Fim de tarde dourado | Bomba, Equipes | Portas e janelas da Vila, postes, vasos, mesas de café | Telha colonial, sacadas de ferro, calçamento |
+| Shopping abandonado | Médio | Três andares em volta de um vão com claraboia quebrada e escadas rolantes paradas | Luz pela claraboia, mato crescendo dentro | Equipes, Eliminação | Portas de enrolar, vasos, mesas, carrinhos | Escada rolante, vitrines, manequins |
+| Morro | Médio | Casas coladas, vielas, lajes e escadarias: luta em três alturas | Sol da tarde ou noite com luz das casas | Todos | Tijolo, portas, fiação, botijões, cadeiras | Caixa-d'água, laje, escadaria |
+| Navio cargueiro | Pequeno | Corredores estreitos, porão, casa de máquinas e convés com contêineres | Noite com chuva, balanço só na luz | Eliminação, Cada um por si | Contêineres, tubos, boias, coletes, portas de aço | Casco, ponte de comando, escotilhas |
+| Plataforma de petróleo | Pequeno | Passarelas de grade sobre o mar: quem cai morre | Tempestade ou pôr do sol | Cada um por si, Eliminação | Tubos, válvulas, tanques, corrimão, holofotes | Torre, guindaste, heliponto |
+| Agência bancária | Pequeno | Saguão, cofre no subsolo e duas rotas de invasão, feita para a Bomba | Dia, interior de mármore | Bomba, Eliminação | Mesas, computadores, câmeras, vasos | Porta do cofre, guichês, caixas |
+| Pátio de trens | Pequeno | Vagões abertos como corredor e cobertura, dá para passar por baixo | Noite com névoa e holofotes | Equipes, Cada um por si | Trilhos, vagões da Estação, holofotes | Vagão de carga, torre de sinal |
+| Mansão | Pequeno | Escada dupla, biblioteca, adega e jardim; quase tudo quebra | Noite de lua, luz quente dentro | Eliminação, Bomba | Estantes, garrafas, vasos, arbustos | Móveis finos, lustre, lareira |
+| Campo de treino | Pequeno | Alvos, circuito cronometrado e bancada para testar arma e acessório | Dia limpo | Treino, sem modo novo | Quase tudo | Alvos móveis |
+
+**Ordem sugerida, depois dos mapas em andamento:** Porto industrial, Presídio, Campo e trincheiras, Navio cargueiro, Fábrica, Barragem, Centro histórico, Agência bancária. Alterna tamanho e clima e aproveita antes as peças que já existem.
+
+Campo de treino vale adiantar quando os acessórios entrarem: serve para experimentar cada um.
+
+## 2. Armas
+
+Hoje são 20 armas de fogo e 2 lâminas. As lacunas: arma silenciosa, rajada de três, pistola pesada e barata, explosivo de longe e corpo a corpo pesado.
+
+| Arma | Tipo | Para que serve | Dano · tiros/min · carga · preço | Regra nova |
+|---|---|---|---|---|
+| Tamanduá | Pistola pesada | Entre a Faísca-7 e a Sentença | 40 · 270 · 9 · 800 | Nenhuma |
+| Mutuca | Submetralhadora lenta | Barata, bate forte e tem pouco recuo | 26 · 560 · 25 · 1300 | Nenhuma |
+| Bacamarte | Cano duplo serrado, na vaga da pistola | Dois tiros de emergência de perto | 12 × 10 · 200 · 2 · 1100 | Nenhuma |
+| Queixada | Fuzil de apoio | Entre a Arraia-44 e o Colosso, com carregador comum | 28 · 620 · 45 · 3000 | Nenhuma |
+| Coral | Submetralhadora silenciada | Flanco: bots só ouvem de perto e o tiro não aparece no mapa | 23 · 650 · 30 · 1700 | Silenciador |
+| Corisco | Fuzil de rajada | Três tiros por clique; premia a mira | 33 · 3 por rajada · 30 · 2400 | Rajada |
+| Curare | Besta | Silenciosa, um tiro por vez, a flecha cai com a distância | 105 · 30 · 1 · 1900 | Projétil com queda |
+| Formigão | Lança-granadas | Tira gente de trás de cobertura e quebra cenário | Explosão de 5 m · 1 tiro · 4 de reserva · 3800 | Projétil; usa a explosão da granada |
+| Trovão-Rei | Lança-foguetes | Só na Conquista, caixa rara no mapa | Explosão de 6 m · 1 tiro · 2 de reserva | Projétil; só nesse modo |
+| Terçado | Facão | Mais alcance e dano que a faca, mais lento | 55 · alcance 2,2 m · 1100 | Nenhuma |
+| Bate-Estaca | Marreta | Abre porta e quebra parede fina e caixa num golpe | 90 · lenta · 1600 | Golpe que quebra |
+
+Granadas e explosivos:
+
+| Item | Efeito | Preço |
+|---|---|---|
+| Candeeiro (já aprovada) | Fogo por 7 s, fecha passagem e queima madeira | 180 |
+| Carrapato | Explosivo que gruda e estoura por controle | 260 |
+| Arapuca | Mina com fio esticado; dá para ver e desarmar | 220 |
+| Coruja | Sensor que mostra ao time quem passa por perto, por 15 s | 150 |
+
+**Ordem sugerida:** primeiro as quatro que não pedem regra nova e o Terçado; depois Coral, junto com o silenciador; depois Corisco; por último as de projétil.
+
+## 3. Acessórios
+
+**Regras propostas**
+- Até **três por arma**, um por encaixe.
+- Todo acessório dá uma vantagem e cobra um preço: quem joga há mais tempo tem mais opções, não uma arma melhor.
+- Libera com moedas e fica para sempre; escolhe no Arsenal, por arma. Nunca com dinheiro de verdade.
+- Na Bomba, vai junto com a arma comprada, sem custo na rodada.
+- Aparece no modelo, para quem usa e para os outros.
+- Bots também usam: poucos no Fácil, mais no Difícil.
+
+| Encaixe | Acessório | Ganha | Perde | Moedas |
+|---|---|---|---|---|
+| Boca | Silenciador | Bots só ouvem até 12 m, sem clarão, não aparece no mapa | Alcance −15% | 1200 |
+| Boca | Compensador | Recuo para cima −20% | Clarão maior, dispersão parado +10% | 700 |
+| Boca | Quebra-chamas | Clarão quase some | Recuo lateral +8% | 400 |
+| Boca | Cano longo | Alcance +20% | Velocidade −3%, demora mais a mirar | 900 |
+| Mira | Ponto vermelho | Mira limpa, abre 10% mais rápido | Sem ampliação | 300 |
+| Mira | Holográfica | Visão mais aberta em volta da mira | Ampliação um pouco menor que a de ferro | 500 |
+| Mira | Luneta 2× | Alvo médio mais fácil | Mirar 12% mais lento | 800 |
+| Mira | Luneta 4× | Longa distância em fuzil | Mirar 25% mais lento, reflexo visível | 1400 |
+| Embaixo | Empunhadura vertical | Recuo −12% | Mirar 8% mais lento | 600 |
+| Embaixo | Empunhadura angular | Mira abre 12% mais rápido | Recuo +6% | 600 |
+| Embaixo | Bipé | Agachado e parado: recuo −45% | Velocidade −5% | 900 |
+| Lateral | Laser | Dispersão sem mirar −25% | O ponto entrega sua posição | 700 |
+| Lateral | Lanterna | Ilumina sala escura e ofusca de perto | Entrega sua posição | 300 |
+| Carregador | Estendido | Carga +33% | Recarga +15%, velocidade −2% | 1000 |
+| Carregador | Rápido | Recarga −20% | Carga −15% | 800 |
+| Carregador | Munição perfurante | Atravessa material mais grosso, melhor contra colete | Dano na carne −8% | 1300 |
+| Coronha | Leve | Velocidade +4% | Recuo +10% | 600 |
+| Coronha | Pesada | Recuo −10%, coronhada +10 de dano | Velocidade −3% | 600 |
+
+**Onde cabe**
+
+| Classe | Boca | Mira | Embaixo | Lateral | Carregador | Coronha |
+|---|---|---|---|---|---|---|
+| Pistolas | sim | ponto vermelho | não | sim | sim | não |
+| Revólver, Mandacaru | não | ponto vermelho, 2× | não | não | não | só Mandacaru |
+| Submetralhadoras | sim | até 2× | empunhaduras | sim | sim | sim |
+| Fuzis | sim | até 4× | sim | sim | sim | sim |
+| Escopetas | sem silenciador | ponto vermelho, holográfica | empunhaduras | sim | só Temporal | sim |
+| Precisão com luneta | sim | já tem a sua | bipé | não | sim | sim |
+| Metralhadoras | sem silenciador | até 2× | bipé | sim | não | sim |
+| Giratórias, Harpia, lâminas | não | não | só bipé na Harpia | não | não | não |
+
+**O que já ajuda no código**
+- Os 20 modelos de arma têm pontos separados de boca, mira e carregador (`muzzle`, `sight`, `mag`): esses três encaixes entram sem refazer arma. Faltam os pontos de baixo, da lateral e da coronha.
+- A ficha da arma (`WeaponDef`) já tem recuo, dispersão, alcance, ampliação, recarga e velocidade. O acessório só multiplica esses campos. Faltam o tempo de mirar e o clarão.
+- O barulho dos tiros já tem distância na regra de audição dos bots, então o silenciador é um valor menor.
+- As moedas já existem no perfil.
+
+**Etapas:** 1) regras, testes e bots · 2) silenciador, ponto vermelho, luneta 2× e carregador estendido, com modelo · 3) tela de escolha no Arsenal · 4) os demais.
+
+## Ordem geral sugerida
+
+1. Terminar Vila, Cidade Destruída e Base na Neve.
+2. Acessórios, etapas 1 a 3: é o que mais muda a partida com menos trabalho.
+3. Armas sem regra nova, junto com Coral.
+4. Porto industrial e Presídio.
+5. Campo de treino.
+6. O restante, alternando um mapa e um grupo de armas.
