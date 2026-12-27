@@ -32,7 +32,7 @@ namespace Deadlock.Editor
             lib.Splash = Drops("FxSplash", "SPLASH", new Color(0.85f, 0.9f, 0.95f, 0.8f), new Vector4(26, 1, 26, 0), 0, new Vector4(0.11f, 0.06f, 0, 0));
             lib.Mote = Drops("FxMote", "MOTE", new Color(1, 0.95f, 0.86f, 0.5f), new Vector4(14, 6, 14, 0), 0.02f, new Vector4(0.007f, 0.007f, 0, 0));
             lib.Ash = Drops("FxAsh", "ASH", new Color(0.16f, 0.16f, 0.16f, 0.9f), new Vector4(20, 9, 20, 0), 0.35f, new Vector4(0.018f, 0.018f, 0, 0));
-            lib.Snow = Drops("FxSnow", "ASH", new Color(0.95f, 0.97f, 1, 0.9f), new Vector4(20, 10, 20, 0), 1.3f, new Vector4(0.022f, 0.022f, 1, 0));
+            lib.Snow = Drops("FxSnow", "ASH", new Color(0.95f, 0.97f, 1, 0.9f), new Vector4(16, 9, 16, 0), 1.3f, new Vector4(0.02f, 0.02f, 1, 0));
             lib.Sky = M("Sky", "Deadlock/Sky"); Save(lib.Sky); Save(lib);
             foreach (var p in lib.Pipelines) log.AppendLine(Describe(p));
             return log.ToString();

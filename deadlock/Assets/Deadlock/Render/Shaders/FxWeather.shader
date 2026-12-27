@@ -81,7 +81,7 @@ Shader "Deadlock/FxWeather"
                 #else
                     float sp = t * (0.6 + h2.x * 1.8) + h.x * 30; float2 cs = float2(cos(sp), sin(sp));
                     X = UNITY_MATRIX_V[0].xyz; Y = UNITY_MATRIX_V[1].xyz;
-                    float2 c = (q - 0.5) * _Size.xy * (0.5 + h2.y);
+                    float2 c = (q - 0.5) * _Size.xy * (0.5 + h2.y * (1 + _Size.z * h2.y)); // neve: poucos flocos grandes entre muitos miúdos
                     #if defined(_KIND_ASH)
                     c.y *= 0.35 + 0.65 * abs(cs.x); c = float2(c.x * cs.x - c.y * cs.y, c.x * cs.y + c.y * cs.x);
                     #else

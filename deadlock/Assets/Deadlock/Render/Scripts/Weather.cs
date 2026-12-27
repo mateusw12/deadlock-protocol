@@ -67,7 +67,7 @@ namespace Deadlock.Render
         private static readonly int CloudsId = Shader.PropertyToID("_DL_Clouds");
         private static readonly int WeatherId = Shader.PropertyToID("_DL_Weather"), WindId = Shader.PropertyToID("_DL_Wind"), AmountId = Shader.PropertyToID("_DL_WeatherAmount"), CamVelId = Shader.PropertyToID("_DL_CamVel"), SpecId = Shader.PropertyToID("_DL_SpecOcc"),
             ShelterId = Shader.PropertyToID("_DL_Shelter"), ShelterMinId = Shader.PropertyToID("_DL_ShelterMin"), ShelterScaleId = Shader.PropertyToID("_DL_ShelterScale"),
-            TexId = Shader.PropertyToID("_Tex"), ExposureId = Shader.PropertyToID("_Exposure"), RotationId = Shader.PropertyToID("_Rotation"), CloudId = Shader.PropertyToID("_Cloud"), HazeId = Shader.PropertyToID("_HazeAmount");
+            TexId = Shader.PropertyToID("_Tex"), ExposureId = Shader.PropertyToID("_Exposure"), RotationId = Shader.PropertyToID("_Rotation"), CloudId = Shader.PropertyToID("_Cloud"), HazeId = Shader.PropertyToID("_HazeAmount"), HazeTopId = Shader.PropertyToID("_Haze");
 
         public static Weather Create(Transform parent) { var go = new GameObject("Weather"); go.transform.SetParent(parent, false); return go.AddComponent<Weather>(); }
         public void SetView(Camera cam) => view = cam;
@@ -214,7 +214,7 @@ namespace Deadlock.Render
             drift -= heading * (Time.deltaTime * (3 + 9 * now.Wind)); Shader.SetGlobalVector(CloudsId, new Vector4(drift.x, drift.y, 1 - now.Cloud, CloudHeight));
             if (flare != null) { flare.intensity = (1 - now.Cloud) * Mathf.Clamp01(air.Sun.intensity); flare.enabled = flare.intensity > 0.02f && !RenderQuality.Reduce; }
             flash.enabled = z > 0.01f; flash.intensity = z * 1.6f;
-            sky.SetFloat(ExposureId, air.SkyExposure * now.Sky); sky.SetFloat(CloudId, now.Cloud); sky.SetFloat(HazeId, now.Haze);
+            sky.SetFloat(ExposureId, air.SkyExposure * now.Sky); sky.SetFloat(CloudId, now.Cloud); sky.SetFloat(HazeId, now.Haze); sky.SetFloat(HazeTopId, 0.12f + 0.24f * Mathf.Clamp01((now.Haze - 0.35f) / 0.65f)); // tempo fechado: a bruma sobe até o topo da serra
             float amb = now.Ambient + z * 0.6f; float tint = now.Cloud * 0.7f; Color up = Flat(air.Up, tint) * amb, side = Flat(air.Side, tint) * amb, down = Flat(air.Down, tint) * amb;
             RenderSettings.ambientSkyColor = up.gamma; RenderSettings.ambientEquatorColor = side.gamma; RenderSettings.ambientGroundColor = down.gamma; mirror.intensity = RenderSettings.reflectionIntensity = RenderQuality.Reflections ? 1 : 0.25f; // zerar deixaria os metais pretos
             // A cor da neblina acompanha a luz do nublado: a mesma do horizonte.
