@@ -68,7 +68,7 @@ Material:
     - _Flicker: 0
     - _GrimeHeight: 1
     - _LeafCard: 1
-    - _MetalScale: 1
+    - _MetalScale: 0.2
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Puddles: 0
