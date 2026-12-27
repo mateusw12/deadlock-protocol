@@ -10,8 +10,8 @@ namespace Deadlock.Core.Tests
     [TestFixtureSource(nameof(Plans))]
     public class ConquestLayoutTests
     {
-        public static IEnumerable<string> Plans => new[] { ArenaVillage.Plan.Id };
-        private static ArenaPlan PlanOf(string id) => ArenaVillage.Plan;
+        public static IEnumerable<string> Plans => new[] { ArenaVillage.Plan.Id, ArenaRuins.Plan.Id };
+        private static ArenaPlan PlanOf(string id) => id == ArenaRuins.Plan.Id ? ArenaRuins.Plan : ArenaVillage.Plan;
 
         private readonly string _id;
         private ArenaSurvey _s;
@@ -191,7 +191,7 @@ namespace Deadlock.Core.Tests
         {
             if (Environment.GetEnvironmentVariable("ARENA_PERF") != "1") return;
             var sw = new System.Diagnostics.Stopwatch(); long Mem() => GC.GetTotalMemory(true);
-            long m0 = Mem(); sw.Restart(); var level = MatchConfigRules.FreeLevel(ArenaVillage.Village(), BotSkill.Normal); double plan = sw.Elapsed.TotalMilliseconds; long m1 = Mem();
+            long m0 = Mem(); sw.Restart(); var level = MatchConfigRules.FreeLevel(Levels.All().First(l => l.Id == _id), BotSkill.Normal); double plan = sw.Elapsed.TotalMilliseconds; long m1 = Mem();
             sw.Restart(); var phys = new ManagedPhysics(level); double tp = sw.Elapsed.TotalMilliseconds; long m2 = Mem();
             sw.Restart(); var nav = new NavGrid(phys, level); double tn = sw.Elapsed.TotalMilliseconds; long m3 = Mem();
             TestContext.Out.WriteLine($"perf fase {plan:0} ms {(m1 - m0) / 1048576.0:0.0} MB; física {tp:0} ms {(m2 - m1) / 1048576.0:0.0} MB; malha {tn:0} ms {(m3 - m2) / 1048576.0:0.0} MB, {nav.Nx}x{nav.Nz}, {nav.Size} nós, {nav.Open.Length} livres");
@@ -282,7 +282,7 @@ namespace Deadlock.Core.Tests
             var cands = new List<(float X, float Y, float Z, bool Ax)>();
             for (float x = -75; x <= 75; x += 3) for (float z = -58; z <= 58; z += 2) foreach (bool ax in new[] { true, false })
             {
-                if (x > 13 && x < 28 || z > 9 && z < 19 || Sectors.Any(s => Vec3.Flat(s.P, new Vec3(x, 0, z)) < 4.5f)) continue;
+                if (_id == "village" && (x > 13 && x < 28 || z > 9 && z < 19) || Sectors.Any(s => Vec3.Flat(s.P, new Vec3(x, 0, z)) < 4.5f)) continue;
                 int n = _s.Nav.Nearest(new Vec3(x, 0.7f, z), 0.6f, 2.2f); if (n < 0) continue; float y = _s.Nav.Py[n];
                 bool free = true;
                 for (float o = -4.1f; o <= 4.1f && free; o += 0.5f) for (float w = -1.05f; w <= 1.05f && free; w += 0.7f)

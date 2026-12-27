@@ -28,7 +28,7 @@ namespace Deadlock.Core
     /// <summary>Desenho de cada fase nova, por id.</summary>
     public static class ArenaPlans
     {
-        public static readonly IReadOnlyList<ArenaPlan> All = new[] { ArenaWarehouse.Plan, ArenaMarket.Plan };
+        public static readonly IReadOnlyList<ArenaPlan> All = new[] { ArenaWarehouse.Plan, ArenaMarket.Plan, ArenaSnowBase.Plan };
         /// <summary>Nulo se a fase não tem desenho registrado.</summary>
         public static ArenaPlan Get(string id) { foreach (var p in All) if (p.Id == id) return p; return null; }
     }

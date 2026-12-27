@@ -199,6 +199,7 @@ namespace Deadlock.Core
                 case "warehouse": return WarehouseYard();
                 case "village": return VillageYard();
                 case "market": return OldTown();
+                case "snowbase": return ArenaSnowBase.Around();
                 case "city": return CityBlocks();
                 case "port": return PortLand();
                 default: return null;
