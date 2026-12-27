@@ -79,6 +79,7 @@ Maiúscula só na letra pesada (`Kit.Caps`). Nada abaixo de 18 em 1080p. As duas
 - **Montar a partida:** foto do mapa cheia. Modos no alto (Q/E ou LB/RB), mapas à esquerda, planta, nome e **clima** no meio, time e regras à direita. A planta fica sobre a foto, em traço claro.
 - **Abertura:** a arte do menu com a marca embaixo. Qualquer tecla passa.
 - **Loja:** a tela toda, uma coluna por tipo, silhueta grande, preço em verde. Dois números compram. O que não dá para comprar fica apagado, com o motivo.
+- **Arsenal:** armas à esquerda, acessórios por encaixe no meio e, à direita, o que o acessório em foco muda: verde ajuda, vermelho custa. Escolher compra, põe ou tira.
 - **Placar, fim de rodada e troca de lado:** retrato, nome e número do time; a sua linha é a placa clara. O fim de rodada é uma faixa de ponta a ponta na cor de quem venceu, com a linha das rodadas e o dinheiro embaixo. O resto do HUD sai de trás.
 - **Pausa e fim de partida:** a mesma lista do menu, na borda esquerda. A pausa mostra a planta; o fim, o placar.
 - **Configurações:** abas no alto (Q/E ou LB/RB). À direita, o que faz a opção em foco ou sob o mouse e quanto o nível gráfico usa da memória da placa.

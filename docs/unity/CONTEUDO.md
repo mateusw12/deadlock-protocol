@@ -107,20 +107,20 @@ Granadas e explosivos:
 |---|---|---|---|---|---|---|
 | Pistolas | sim | ponto vermelho | não | sim | sim | não |
 | Revólver, Mandacaru | não | ponto vermelho, 2× | não | não | não | só Mandacaru |
-| Submetralhadoras | sim | até 2× | empunhaduras | sim | sim | sim |
-| Fuzis | sim | até 4× | sim | sim | sim | sim |
-| Escopetas | sem silenciador | ponto vermelho, holográfica | empunhaduras | sim | só Temporal | sim |
+| Submetralhadoras (já têm ponto vermelho) | sim | holográfica, 2× | empunhaduras | sim | sim | sim |
+| Fuzis (Arraia-44 e Lince B3 já têm ponto vermelho) | sim | até 4× | sim | sim | sim | sim |
+| Escopetas (Temporal já tem ponto vermelho) | sem silenciador | ponto vermelho, holográfica | empunhaduras | sim | só Temporal | sim |
 | Precisão com luneta | sim | já tem a sua | bipé | não | sim | sim |
 | Metralhadoras | sem silenciador | até 2× | bipé | sim | não | sim |
 | Giratórias, Harpia, lâminas | não | não | só bipé na Harpia | não | não | não |
 
 **O que já ajuda no código**
-- Os 20 modelos de arma têm pontos separados de boca, mira e carregador (`muzzle`, `sight`, `mag`): esses três encaixes entram sem refazer arma. Faltam os pontos de baixo, da lateral e da coronha.
-- A ficha da arma (`WeaponDef`) já tem recuo, dispersão, alcance, ampliação, recarga e velocidade. O acessório só multiplica esses campos. O tempo de mirar, o clarão e a audição já entraram na ficha; clarão e som do silenciador ainda não aparecem no jogo.
+- Os modelos de arma em primeira pessoa têm os pontos de encaixe `mount_sight`, `mount_under`, `mount_side` e `mount_mag`, além de `muzzle`, `sight` e `mag`; a mira que já vem na arma é a peça `optic`, que some quando entra outra. Falta o ponto da coronha.
+- A ficha da arma (`WeaponDef`) já tem recuo, dispersão, alcance, ampliação, recarga e velocidade. O acessório só multiplica esses campos. O tempo de mirar, o clarão e a audição já entraram na ficha; som e clarão do silenciador estão ligados.
 - O barulho dos tiros já tem distância na regra de audição dos bots, então o silenciador é um valor menor.
 - As moedas já existem no perfil.
 
-**Etapas:** 1) regras, testes e bots (**feito**: `Core/Data/Attachments.cs`, compra e escolha em `ProfileRules`; falta ver no jogo) · 2) silenciador, ponto vermelho, luneta 2× e carregador estendido, com modelo · 3) tela de escolha no Arsenal · 4) os demais.
+**Etapas:** 1) regras, testes e bots (**feito**: `Core/Data/Attachments.cs`, compra e escolha em `ProfileRules`; falta ver no jogo) · 2) modelos (**feitos 13**, em `tools/unity/art/attachments.py`; o carregador estendido usa o da própria arma, mais comprido; falta ver no jogo) · 3) tela Arsenal no menu (**escrita**; falta ver no jogo) · 4) coronha leve e pesada com modelo, lanterna e acessórios na arma dos outros soldados.
 
 ## Ordem geral aprovada
 

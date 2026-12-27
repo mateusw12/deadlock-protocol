@@ -146,6 +146,7 @@ rig.Hit(sentidoDaBala, forca, cabeca); rig.Die(sentido, cabeca, explosao); rig.R
 - `Setup`: cenários (`LevelVm`, `Bomb` diz se aceita o modo) e um `ModeVm` por modo, com as listas copiadas das regras (`MatchConfigRules`, `RoundConfigRules`, `FreeForAllConfigRules`). Lista nula: o modo não tem a opção. Conquista vai com `Available = false`.
 - `LastMatch` e `LastOf(mode)` devolvem `MatchSetup` (chaves `match`, `bomb`, `elimination`, `ffa`). `StartMatch(MatchSetup)` serve a todos os modos: `PerTeam`, `Rivals`, `Players`, `Minutes`, `KillLimit`, `WinRounds`, `RoundTime`, `StartMoney`, `Skill`, `FriendlyFire`, `Squad` (Equipes), `Side` (rodadas).
 - `Items`: id da web e nome de armas, granadas e proteções (HUD e compra).
+- `Arsenal`: uma `GunVm` por arma que aceita acessório, com `PartVm` (nome e nota em português; o inglês está em `TextsContent`, chaves `part.<id>.name` e `.note`) e os efeitos já escritos. `BuyPart` compra para todas as armas; `FitPart` põe ou tira de uma. `Setups.Begin(..., kits)` leva a escolha para a partida.
 - Telas: `ShowSetup(mode?)`, `ShowLoading`, `ShowPause`, `ShowEnd(MatchEndVm)` (Equipes e Cada um por si), `ShowEnd(RoundsEndVm)` (Bomba e Eliminação).
 - `HudState`: `Mode`, `Timed` (`Scoreboard.Timed`; falso esconde o relógio), `KillLimit`. No Cada um por si, `Ours`/`Theirs` são os meus abates e os do melhor dos outros, com `Place`, `People`, `LeaderName`, `LeaderSquad`; `Squad` é `Board.SideOf(eu)`; `MapBlip.Squad` e `KillNote.BySquad/VictimSquad` vêm de `Board.SideOf(m)`.
 - `ScoresVm.Mode`; no Cada um por si, `OursRows` é `Board.Ranking()` com `ScoreRow.Squad`.
@@ -154,10 +155,10 @@ rig.Hit(sentidoDaBala, forca, cabeca); rig.Die(sentido, cabeca, explosao); rig.R
 
 ## Arte (Deadlock.Art)
 
-- Tudo por `ArtLibrary`: `Prop`, `Weapon`, `WeaponWorld`, `Item` (`bomb` com o filho `led`, `kit`, `arms`, `grenades/frag|smoke|flash`, `gear/shield`), `Surface`.
+- Tudo por `ArtLibrary`: `Prop`, `Weapon`, `WeaponWorld`, `Item` (`bomb` com o filho `led`, `kit`, `arms`, `grenades/frag|smoke|flash`, `gear/shield`, `attachments/<id>`), `Surface`.
 - `Surface(id)` usa UV0 em metros. A tinta do `Solid` multiplica `_BaseColor` (em linear); quem monta a fase cria a variante. `glass` é `Deadlock/Glass`.
 - Objetos sem colisor. `Weapon` e `arms` sem LOD; `WeaponWorld`, granadas e escudo com LOD.
-- Gerar de novo: `python tools/unity/art/weapons.py`, `rail.py` (Blender), `arena.py <ids>`; no Editor, `u.sh script run --file ../tools/unity/art/Art.cs --entry Art.Run --args '["textures",0,40]'` e depois os passos `surfaces`, `props`, `built`, `weapons`. Conferência: `ArtCheck.cs`; fotos: `ArtShots.cs` e `sheets.py`.
+- Gerar de novo: `python tools/unity/art/weapons.py`, `attachments.py`, `rail.py` (Blender), `arena.py <ids>`; no Editor, `u.sh script run --file ../tools/unity/art/Art.cs --entry Art.Run --args '["textures",0,40]'` e depois os passos `surfaces`, `props`, `built`, `weapons`. Conferência: `ArtCheck.cs`; fotos: `ArtShots.cs` e `sheets.py`.
 
 ### Modelos que substituem caixas do Galpão 12
 
