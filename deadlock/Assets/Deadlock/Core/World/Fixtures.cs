@@ -188,6 +188,7 @@ namespace Deadlock.Core
                 var info = Props.Get(p.Id);
                 Loose.Add(new LooseItem { Body = body, Prop = i, Mass = info.Mass, Half = info.Size.Y * p.Scale / 2, Left = Breakable.Get(p.Id)?.Health ?? float.PositiveInfinity });
                 if (Props.Explosive.Contains(p.Id)) _charges.Add(new Charge { Prop = i, Left = 45, Fuse = -1 });
+                if (CanisterDef.Get(p.Id) is CanisterDef can) Canisters.Add(new Canister { Prop = i, Def = can, Left = can.Health, Charge = can.Seconds });
             }
         }
 
@@ -415,6 +416,8 @@ namespace Deadlock.Core
             _phys.Impulse(o.Body, new Vec3(d.X * k, d.Y * k + k * 0.25f, d.Z * k), at);
             o.Moving = true; o.Quiet = 0;
             if (Wear(o, wear > 0 ? wear : power, d)) { Sweep(); return; }
+            // Faca e pancada não furam o cilindro.
+            if (CanisterOf(prop) is Canister can) { if (wear <= 0) Pierce(can, at, d, power, by); return; }
             var b = ChargeOf(prop);
             if (b == null || b.Fuse >= 0 || Mirror) return;
             b.Left -= power;
@@ -460,17 +463,20 @@ namespace Deadlock.Core
         // ---------------------------------------------------------------- explosões
 
         /// <summary>Onda de choque: empurra, estilhaça, abre portas, fura pneus e detona o que explode.</summary>
-        public void Blast(Vec3 at, Author by)
+        /// <param name="s">Tamanho dela; 1 é a granada.</param>
+        public void Blast(Vec3 at, Author by, float s = 1)
         {
+            float reach = BlastReach * s;
             foreach (var o in Loose)
             {
                 if (o.Gone || o.Held) continue;
                 Vec3 p = _phys.GetPose(o.Body).Pos, v = p - at; float d = v.Length;
-                if (d > BlastReach) continue;
+                if (d > reach) continue;
                 var b = ChargeOf(o.Prop);
-                if (b != null && b.Fuse < 0 && d < 4.2f && !Mirror && Reaches(at, p, d)) { b.Fuse = _rng.Range(0.12f, 0.38f); b.By = by; }
-                float k = o.Mass * 9 * MathF.Pow(1 - d / BlastReach, 1.5f) * MathF.Min(1, 14 / o.Mass);
-                if (Wear(o, BlastWear * (1 - d / BlastReach), v * (1 / (d > 0 ? d : 1)))) continue;
+                if (b != null && b.Fuse < 0 && d < 4.2f * s && !Mirror && Reaches(at, p, d)) { b.Fuse = _rng.Range(0.12f, 0.38f); b.By = by; }
+                if (CanisterOf(o.Prop) is Canister can && can.Fuse < 0 && can.Charge > 0 && d < 3.2f * s && !Mirror && Reaches(at, p, d)) { can.Fuse = _rng.Range(0.1f, 0.3f); can.By = by; }
+                float k = o.Mass * 9 * s * MathF.Pow(1 - d / reach, 1.5f) * MathF.Min(1, 14 / o.Mass);
+                if (Wear(o, BlastWear * s * (1 - d / reach), v * (1 / (d > 0 ? d : 1)))) continue;
                 Vec3 push = v * (k / (d > 0 ? d : 1)); push.Y += k * 0.55f;
                 _phys.Impulse(o.Body, push, p);
                 Twist(o.Body, p, new Vec3(_rng.Range(-1, 1) * k * 0.06f, _rng.Range(-1, 1) * k * 0.06f, _rng.Range(-1, 1) * k * 0.06f));
@@ -481,16 +487,16 @@ namespace Deadlock.Core
             for (int i = 0; i < Panes.Count; i++)
             {
                 Vec3 v = Panes[i].Def.P - at; float d = v.Length;
-                if (!Panes[i].Broken && d < BlastReach) Shatter(i, Panes[i].Def.P, v * (1 / (d > 0 ? d : 1)));
+                if (!Panes[i].Broken && d < reach) Shatter(i, Panes[i].Def.P, v * (1 / (d > 0 ? d : 1)));
             }
-            foreach (var d in Doors) if (d.Kind == DoorKind.Swing && !d.Open && Vec3.Distance(new Vec3(d.P.X, d.P.Y + 1, d.P.Z), at) < 5) { Toggle(d, at); d.Speed = 9; }
-            Puncture(at, 2.4f);
+            foreach (var d in Doors) if (d.Kind == DoorKind.Swing && !d.Open && Vec3.Distance(new Vec3(d.P.X, d.P.Y + 1, d.P.Z), at) < 5 * s) { Toggle(d, at); d.Speed = 9; }
+            Puncture(at, 2.4f * s);
             for (int i = 0; i < Lamps.Count; i++)
             {
                 var l = Lamps[i]; Vec3 v = l.P - at; float d = v.Length;
-                if (d >= 12) continue;
+                if (d >= 12 * s) continue;
                 // A pendente balança e quebra como antes; as outras só com caminho livre até a explosão.
-                bool near = d < 6 && !l.Broken && (l.Wire > 0 || Reaches(at, l.P, d)); float k = (1 - d / 14) * 2 / MathF.Max(1e-6f, d);
+                bool near = d < 6 * s && !l.Broken && (l.Wire > 0 || Reaches(at, l.P, d)); float k = (1 - d / 14) * 2 / MathF.Max(1e-6f, d);
                 if (near || l.Wire > 0) HitLamp(i, new Vec3(v.X * k, 0, v.Z * k), near);
             }
         }
@@ -591,6 +597,8 @@ namespace Deadlock.Core
                 if (g.Vel.LengthSq <= 9) continue;
                 for (int i = 0; i < Panes.Count; i++) if (!Panes[i].Broken && Crosses(Panes[i].Def, g.Pos)) Shatter(i, g.Pos, g.Vel);
             }
+            foreach (var c in Canisters) { c.Venting = c.Hosed || c.Venting && c.Pierced; c.Hosed = false; }
+            Leaks(dt);
             bool spent = false;
             for (int i = 0; i < _charges.Count; i++)
             {

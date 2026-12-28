@@ -137,6 +137,8 @@ namespace Deadlock.Game
                     foreach (var l in _lamps) if (l.Lamp == e.Lamp) { l.Vx += e.Dir.X * 3.4f; l.Vz += e.Dir.Z * 3.4f; l.Still = false; if (e.Broke) l.Spark = 1.6f; }
                     if (e.Broke) Snuff(_fix.Lamps[e.Lamp], Map.E(e.Dir));
                     break;
+                case CanisterHiss e: if (!e.Cold && _fix.CanisterOf(e.Prop) is Canister can) _fx.Settle(Map.E(e.P), Map.P(can.Way), e.Left); break;
+                case CanisterBurst e: _fx.Burst(Map.E(e.P), e.Cold); _debris.Blast(Map.E(e.P)); break;
                 case PropCrack e: Crack(e.Prop, Map.E(e.Dir)); break;
                 case GrenadeBurst e: if (e.Id != GrenadeId.Smoke && e.Id != GrenadeId.Flash) _debris.Blast(Map.E(e.P)); break;
                 case PropBreak e:
@@ -240,12 +242,21 @@ namespace Deadlock.Game
                 if (l.Spark > 0) { l.Spark -= dt; if (UnityEngine.Random.value < dt * 9) _fx.Spark(l.Top + q * Vector3.down * 1.05f * l.Scale); }
             }
 
+            foreach (var c in _fix.Canisters)
+            {
+                if (!c.Venting) continue; float left = c.Charge / c.Def.Seconds;
+                // Uns 45 sopros por segundo, em qualquer taxa de quadros.
+                for (float n = dt * 45; n > 0; n--) if (UnityEngine.Random.value < n) { var (at, way) = c.Prop == InHand && Nozzle != null ? Nozzle.Value : (Map.P(c.At), Map.P(c.Way)); _fx.Powder(at, way, 0.45f + 0.55f * left, c.Def.Cold); }
+            }
+
             foreach (var (belt, bars) in _belts) if (belt.On) Roll(belt, bars);
             Fade(dt);
         }
 
         /// <summary>Objeto nas mãos de quem joga: quem o desenha é CarryView. -1 é nenhum.</summary>
         public int InHand = -1;
+        /// <summary>De onde sai o jato do extintor que está nas mãos de quem joga, e para onde: a boca do bico na tela.</summary>
+        public (Vector3 At, Vector3 Way)? Nozzle;
         public void Put(int prop) { foreach (var o in _fix.Loose) if (o.Prop == prop) { Put(o); return; } }
         private void Put(LooseItem o)
         {

@@ -61,12 +61,6 @@ namespace Deadlock.Core
             l.Solid(0, 0, w, top, depth, SolidCollider.Clip);
         }
 
-        private static void Extinguisher(LevelBuilder b, double x, double y, double z, string face)
-        {
-            var l = new LocalBuilder(b, x, y, z, face);
-            l.Box(0, 1.72, 0.012, 0.28, 0.28, 0.015, "flat", 0xb02a1c); l.Cyl(0, 1.0, 0.11, 0.16, 0.5, "h", "paintedSteel", 0xb8281a); l.Cyl(0, 1.29, 0.11, 0.07, 0.09, "h", "metalFlat", 0x202222); l.Box(0, 1.0, 0.02, 0.06, 0.1, 0.05, "metalFlat", Steel);
-        }
-
         /// <summary>Mural com avisos.</summary>
         private static void Board(LevelBuilder b, double x, double y, double z, string face, double w = 1.3)
         {
@@ -254,7 +248,7 @@ namespace Deadlock.Core
             b.Deco(V(15.1, 1.3, -12.95), V(0.3, 0.02, 0.22), "flat", new SolidOpts { Tint = Paper, Ry = 0.2 }); b.Deco(V(12.6, 1.31, -16), V(0.24, 0.05, 0.32), "flat", new SolidOpts { Tint = 0x31485a, Ry = 0.1 });
             b.Prop("cafe_chair", 14.1, G, -14, 10).Prop("cafe_chair", 15.7, G, -14.2, -16).Prop("trash_can", 13.4, G, -17.2, 0, 0.7);
             // Parede do fundo: lambri, arquivos, relógio, máquina de bebidas e extintor.
-            b.Prop("drawer_cabinet", 11.1, G, -19.58, 0).Prop("drawer_cabinet", 12.35, G, -19.58, 0); WallClock(b, 15, 3.0, -19.925, "s"); Vending(b, 17.55, G, -19.45, "s", 0x2f5f63); Extinguisher(b, 16.5, G, -19.86, "s");
+            b.Prop("drawer_cabinet", 11.1, G, -19.58, 0).Prop("drawer_cabinet", 12.35, G, -19.58, 0); WallClock(b, 15, 3.0, -19.925, "s"); Vending(b, 17.55, G, -19.45, "s", 0x2f5f63); Clutter.Extinguisher(b, 16.5, G, -19.86, "s");
             // Espera: ilha de bancos no meio e um banco junto à escada. O chão das janelas fica livre: dá para entrar por elas.
             b.Prop("bench", 25.45, G, -11.05, -90).Prop("bench", 18.72, G, -15.6, -90).Prop("bench", 19.52, G, -15.6, 90);
             b.Prop("potted_plant_02", 10.65, G, -9.7, 0).Prop("potted_plant_02", 25.35, G, -9.65, 60).Prop("potted_plant_02", 19.12, G, -14.15, 30).Prop("potted_plant_02", 19.12, G, -17.05, 120);
@@ -262,7 +256,7 @@ namespace Deadlock.Core
             Mat(b, 16.95, -11.1, 19.05, -9.3, G + 0.014, "rubber", 0x4a4640); Mat(b, 12, -11.6, 15.4, -10, G + 0.014, "canvas", 0x7a3a2c); Mat(b, 21, -11.6, 24.4, -10, G + 0.014, "canvas", 0x7a3a2c);
             Board(b, 16, G, -9.16, "n", 1.2); Picture(b, 11.05, 1.95, -9.17, "n", 0.8, 1.0, 0x8fa8b0, 0xc8b080, 0x5a6a44); Picture(b, 25.83, 1.95, -10.4, "w", 1.2, 0.8, 0xb8c4c8, 0x7a8a90, 0x4a4238); Picture(b, 25.83, 1.95, -17.6, "w", 0.7, 0.9, 0x9a5a3c, 0xd0b88a, 0x3a4a50); b.Prop("bench_wood", 20.6, G, -9.6, 180); Papers(b, 15.2, -14.9, G, 4, 0.4);
             // Corredor da escada: quadro de luz e encomendas embaixo do último lance.
-            b.Prop("power_box_01", 25.66, 1.5, -13.4, -90); Extinguisher(b, 25.84, G, -16.2, "w"); b.Prop("cardboard_box_01", 22.95, G, -18.6, 12, 1.2).Prop("cardboard_box_01", 23.6, G, -18.7, 80, 1.1).Prop("cardboard_box_01", 23.2, G + 0.41, -18.65, 30);
+            b.Prop("power_box_01", 25.66, 1.5, -13.4, -90); Clutter.Extinguisher(b, 25.84, G, -16.2, "w", "extinguisher_co2"); b.Prop("cardboard_box_01", 22.95, G, -18.6, 12, 1.2).Prop("cardboard_box_01", 23.6, G, -18.7, 80, 1.1).Prop("cardboard_box_01", 23.2, G + 0.41, -18.65, 30);
         }
 
         private static void Dispatch(LevelBuilder b)
@@ -281,7 +275,7 @@ namespace Deadlock.Core
             ArenaKit.Lift(b, G, () => Details.PackingTable(b, 25.36, -24.4, -1)); Lockers(b, 25.55, G, -28.6, "w", 4, 0x4a6a78);
             // Paletes, carrinhos e volumes soltos.
             b.Prop("industrial_storage_cart", 18, G, -23.4, 4).Prop("cardboard_box_01", 15, G, -26.6, 20, 1.3).Prop("cardboard_box_01", 14.95, G + 0.45, -26.6, 40, 1.1).Prop("hand_truck", 15.1, G, -24.8, 200).Prop("plastic_crate_02", 22.4, G, -23.2, 15).Prop("plastic_crate_02", 22.4, G + 0.26, -23.2, 28).Prop("cardboard_box_01", 21.6, G, -23.4, 70, 1.2);
-            b.Prop("trashbag", 25.4, G, -22.6, 40).Prop("wooden_crate_01", 24.9, G, -29.5, 0); Extinguisher(b, 20.45, G, -29.84, "s");
+            b.Prop("trashbag", 25.4, G, -22.6, 40).Prop("wooden_crate_01", 24.9, G, -29.5, 0); Clutter.Extinguisher(b, 20.45, G, -29.84, "s", "extinguisher_old");
         }
 
         // ------------------------------------------------------------ segundo andar
@@ -298,7 +292,7 @@ namespace Deadlock.Core
             Drawers(b, 12, U, -12, 1.1, 0x6a7a80); Drawers(b, 19, U, -16, 1.1, 0x6a7a80); Drawers(b, 13.8, U, -21, 1, 0x5f6f54); Bookcase(b, 10.34, U, -15.45, "e", 1.7); Bookcase(b, 25.66, U, -10.9, "w", 1.6); Picture(b, 25.83, 5.9, -14, "w", 1.6, 1, 0xb8c4c8, 0x8a9aa0, 0x5a4a3c, 0x3a3a34); Picture(b, 25.83, 5.9, -18.6, "w", 1, 1.3, 0xd0b88a, 0x9a5a3c, 0x4a3a34);
             b.Prop("drawer_cabinet", 10.45, U, -20, 90).Prop("potted_plant_02", 10.65, U, -9.7, 0).Prop("potted_plant_02", 16.5, U, -9.75, 80).Prop("trash_can", 15.4, U, -14.1, 0, 0.7);
             Copier(b, 20.45, U, -17.9, "w"); Cooler(b, 16.5, U, -20.72, "s");
-            Board(b, 16.5, U, -9.16, "n", 1.4); Extinguisher(b, 25.84, U, -12.05, "w"); b.Prop("bench", 23.2, U, -9.65, 180); b.Prop("potted_plant_02", 21.7, U, -9.75, 40);
+            Board(b, 16.5, U, -9.16, "n", 1.4); Clutter.Extinguisher(b, 25.84, U, -12.05, "w"); b.Prop("bench", 23.2, U, -9.65, 180); b.Prop("potted_plant_02", 21.7, U, -9.75, 40);
             var low = new LocalBuilder(b, 23.2, U, -10.95, "s"); low.Box(0, 0.36, 0, 1.1, 0.05, 0.55, "wood", 0x7a5636); foreach (int k in new[] { -1, 1 }) low.Box(k * 0.48, 0.17, 0, 0.06, 0.34, 0.5, "wood", 0x5a3e28); low.Solid(0, 0, 1.1, 0.385, 0.55); b.Deco(V(23, U + 0.4, -10.9), V(0.22, 0.02, 0.3), "flat", new SolidOpts { Tint = 0xa8432c, Ry = 0.3 }); b.Deco(V(23.45, U + 0.395, -11), V(0.21, 0.012, 0.28), "flat", new SolidOpts { Tint = 0x31485a, Ry = -0.2 });
             // O que a Hélix trouxe para segurar o andar: caixas junto às janelas da frente.
             b.Prop("cardboard_box_01", 13.0, U, -12.05, 15, 1.2).Prop("cardboard_box_01", 12.95, U + 0.41, -12.05, 50).Prop("ammo_crate", 15, U, -10, 8).Prop("ammo_crate", 15, U + 0.3, -10, -4);
@@ -333,7 +327,7 @@ namespace Deadlock.Core
             // Mesas de refeição, televisão e cantinho de leitura.
             b.Prop("cafe_table", 21.6, U, -25.6, 0, 1.15).Prop("cafe_chair", 20.75, U, -25.6, 90).Prop("cafe_chair", 22.45, U, -25.5, -95).Prop("cafe_chair", 21.6, U, -24.75, 185).Prop("cafe_table", 24.7, U, -25.4, 0, 1.15).Prop("cafe_chair", 24.7, U, -24.55, 180).Prop("cafe_chair", 24.65, U, -26.25, 5);
             Desk(b, 18.4, U, -28.9, 180, "television_02", true); b.Prop("wooden_crate_01", 17.2, U, -25.2, 90).Prop("cardboard_box_01", 17.15, U + 0.36, -25.2, 80).Prop("potted_plant_02", 25.35, U, -20.75, 0).Prop("trash_can", 19.55, U, -29.5, 0, 0.7);
-            Vending(b, 25.45, U, -22.3, "w", 0xa8432c); Board(b, 25.84, U, -25.4, "w", 1.4); Picture(b, 19, 5.95, -29.83, "s", 0.9, 0.7, 0xc8b080, 0x8a3a30, 0x4a5a44); Extinguisher(b, 16.59, U, -21.6, "e"); Mat(b, 20.1, -27.2, 25.7, -24, U + 0.014, "canvas", 0x4a5a4a);
+            Vending(b, 25.45, U, -22.3, "w", 0xa8432c); Board(b, 25.84, U, -25.4, "w", 1.4); Picture(b, 19, 5.95, -29.83, "s", 0.9, 0.7, 0xc8b080, 0x8a3a30, 0x4a5a44); Clutter.Extinguisher(b, 16.59, U, -21.6, "e"); Mat(b, 20.1, -27.2, 25.7, -24, U + 0.014, "canvas", 0x4a5a4a);
         }
     }
 }

@@ -142,7 +142,7 @@ namespace Deadlock.Core.Tests
             {
                 var a = Take(With(id, build: b => b.Box(new Vec3(0, 1.5f, -5f), new Vec3(12, 3, 0.2f), "concrete"))); var o = a.Sim.Humans[0].Carry.Item;
                 Throw(a); a.Run(2.5);
-                if (a.Of<PropBreak>().Count > 0) continue;
+                if (a.Of<PropBreak>().Count + a.Of<CanisterBurst>().Count > 0) continue;
                 var at = At(a, o); Assert.That(at.Z, Is.GreaterThan(-5), id); Assert.That(at.Y, Is.GreaterThan(0), id);
             }
         }

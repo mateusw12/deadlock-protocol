@@ -132,7 +132,7 @@ namespace Deadlock.Core
             Rng = new Rng(seed);
             Phys = physics != null ? physics(level) : new ManagedPhysics(level);
             Nav = new NavGrid(Phys, level);
-            Fixtures = new Fixtures(Phys, level, Rng, _emit);
+            Fixtures = new Fixtures(Phys, level, Rng, _emit) { Puff = PuffCloud };
             Climate = new Climate(Phys, level, mode != null ? mode.Sky : Sky.Clear, seed);
             var crew = net?.Crew ?? ScoreboardRules.Solo;
             for (int i = 0; i < crew.Count; i++)
@@ -295,6 +295,7 @@ namespace Deadlock.Core
                 Blast(b.P, b.By, ShockRules.FragBlast);
                 Noise(b.By.Who, float.PositiveInfinity, b.P, BurstLoud);
             }
+            CanisterBursts();
             if (Match != null) Restock();
             Drops.Update(dt);
             for (int i = 0; i < Humans.Count; i++)
@@ -433,6 +434,11 @@ namespace Deadlock.Core
         private void Blast(Vec3 at, Author by, Blast b)
         {
             Fixtures.Blast(at, by);
+            Hit(at, by, b);
+        }
+        /// <summary>O que uma explosão faz em quem está em volta.</summary>
+        private void Hit(Vec3 at, Author by, Blast b)
+        {
             for (int i = 0; i < Enemies.Count; i++)
             {
                 var e = Enemies[i];

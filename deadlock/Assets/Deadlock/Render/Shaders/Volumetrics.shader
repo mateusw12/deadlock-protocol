@@ -29,10 +29,10 @@ Shader "Hidden/Deadlock/Volumetrics"
             float4 _DL_Smoke[MAX_SMOKE];     // xyz base do centro, w raio
             float4 _DL_SmokeLook[MAX_SMOKE]; // x força, y idade, z fatia do volume, w célula
             float4 _DL_SmokeAmb[MAX_SMOKE * 2];
+            float4 _DL_SmokeKind[MAX_SMOKE]; // rgb cor, w 1 é pó de extintor
             float4 _DL_HoleA[MAX_HOLES], _DL_HoleB[MAX_HOLES]; // xyz ponta, w raio | xyz ponta, w força
             int _DL_SmokeCount, _DL_HoleCount;
             float4 _DL_Air;                  // x sol no pó, y brilho das luzes, z quadro do ruído, w alcance
-            float4 _DL_SmokeTint;
             #if defined(DL_HIGH)
                 #define STEPS 30
                 #define AIR 20
@@ -53,17 +53,38 @@ Shader "Hidden/Deadlock/Volumetrics"
             float Shape(int i, float3 p, float n, out float hgt)
             {
                 float3 q = p - _DL_Smoke[i].xyz; float R = _DL_Smoke[i].w; hgt = q.y / R; q *= 1 + max(0, 0.72 - n) * 0.55;
-                float r = length(float3(q.x, max(q.y - 0.9, 0) * 1.35 + min(q.y, 0) * 2, q.z)) / R;
+                float r = length(float3(q.x, max(q.y - _DL_SmokeLook[i].w * 1.35, 0) * 1.35 + min(q.y, 0) * 2, q.z)) / R;
                 if (r >= 1 || q.y < -0.35) return 0;
                 float c = _DL_SmokeLook[i].w; float3 g = float3(q.x / (c * 16) + 0.5, (q.y + c * 0.35) / (c * 10), q.z / (c * 16) + 0.5);
                 g.z = (clamp(g.z * 16, 0.5, 15.5) + _DL_SmokeLook[i].z * 16) / 64;
                 float fill = SAMPLE_TEXTURE3D_LOD(_DL_SmokeCells, sampler_DL_SmokeCells, g, 0).r;
                 return smoothstep(0.08, 0.6, fill) * smoothstep(1.0, 0.68, r);
             }
+            float Cloud(float3 w) { return SAMPLE_TEXTURE3D_LOD(_DL_Cloud3D, sampler_DL_Cloud3D, w, 0).r; }
+            // Pó: rolos redondos com vinco entre eles, que crescem junto com a nuvem. Some se desfiando, primeiro no alto, e não por transparência.
+            float Powder(int i, float3 p, bool fine, out float n, out float hgt)
+            {
+                float t = _DL_SmokeLook[i].y, left = _DL_SmokeLook[i].x; float3 w = (p - _DL_Smoke[i].xyz) * (0.72 / _DL_Smoke[i].w) + _DL_SmokeLook[i].z * 0.37 + float3(0.017, -0.026, 0.012) * t;
+                n = Cloud(w);
+                if (fine)
+                {
+                    float roll = saturate(abs(Cloud(w * 2.3 + (n - 0.5) * float3(0.5, 0.7, -0.45) - float3(0, 0.035, 0) * t) * 2 - 1) * 2.4), wisp = 0.5;
+                #if defined(DL_MED) || defined(DL_HIGH)
+                    wisp = Cloud(w * 6.3 + roll * 0.16 + float3(0.02, -0.05, 0.03) * t);
+                #endif
+                    n = n * 0.42 + roll * 0.3 + wisp * 0.28;
+                }
+                float s = Shape(i, p, n, hgt); if (s <= 0) return 0;
+                return saturate((s * 1.95 - (1 - n) * 1.7 - (1 - left) * 1.2 - saturate(hgt) * saturate(t * 0.14) * 0.55) * 1.7) * saturate(left * 5);
+            }
             float Density(int i, float3 p, bool fine, out float hgt)
             {
+                float d, n;
+                [branch] if (_DL_SmokeKind[i].w > 0.5) { d = Powder(i, p, fine, n, hgt); if (d <= 0) return 0; }
+                else
+                {
                 float t = _DL_SmokeLook[i].y; float3 w = p * 0.155 + float3(0.013, -0.035, 0.009) * t + _DL_SmokeLook[i].z * 0.37;
-                float n = SAMPLE_TEXTURE3D_LOD(_DL_Cloud3D, sampler_DL_Cloud3D, w, 0).r;
+                n = Cloud(w);
                 if (fine)
                 {
                     float m = SAMPLE_TEXTURE3D_LOD(_DL_Cloud3D, sampler_DL_Cloud3D, w * 2.9 + n * 0.25 - float3(0, 0.05, 0) * t, 0).r;
@@ -73,7 +94,8 @@ Shader "Hidden/Deadlock/Volumetrics"
                     n = n * 0.5 + m * 0.5;
                 }
                 float s = Shape(i, p, n, hgt); if (s <= 0) return 0;
-                float d = saturate(s * 1.9 - (1 - n) * 1.45) * _DL_SmokeLook[i].x;
+                d = saturate(s * 1.9 - (1 - n) * 1.45) * _DL_SmokeLook[i].x;
+                }
                 [loop] for (int h = 0; h < _DL_HoleCount; h++)
                 {
                     float3 a = _DL_HoleA[h].xyz, ab = _DL_HoleB[h].xyz - a; float k = saturate(dot(p - a, ab) / max(dot(ab, ab), 1e-4));
@@ -103,25 +125,37 @@ Shader "Hidden/Deadlock/Volumetrics"
                     float disc = b * b - q; if (disc <= 0) continue; disc = sqrt(disc);
                     float t0 = max(0, -b - disc), t1 = -b + disc; if (min(far, t1) <= t0) continue;
                     // Passo igual com ou sem objeto no meio: senão a silhueta de quem está dentro aparece na fumaça.
-                    float st = (t1 - t0) / STEPS;
+                    float st = (t1 - t0) / STEPS, size = _DL_SmokeLook[k].w * 1.5;
+                    // Luz da sala no meio do trecho: de cima, de baixo e do lado de quem olha.
+                    float3 mid = eye + dir * (t0 + min(far, t1)) * 0.5, over = normalize(float3(0, 1, 0) - dir * 0.55);
+                    float3 up = DLAmbient(mid, float3(0, 1, 0), _DL_SmokeAmb[k * 2].rgb), down = DLAmbient(mid, float3(0, -1, 0), _DL_SmokeAmb[k * 2 + 1].rgb), front = DLAmbient(mid, -dir, lerp(_DL_SmokeAmb[k * 2 + 1].rgb, _DL_SmokeAmb[k * 2].rgb, 0.5));
                     [loop] for (int s = 0; s < STEPS; s++)
                     {
                         float t = t0 + (s + jit) * st, h; if (t >= far) break; float3 p = eye + dir * t;
                         float d = Density(k, p, true, h); if (d <= 0.002) continue;
                         float a = 1 - exp(-d * SIGMA * st);
-                        // Sombra própria: poucas amostras rumo ao sol.
-                        float od = 0, hh;
+                        // Sombra própria: poucas amostras rumo ao sol, só onde ele bate, e rumo ao alto, que dá volume também em lugar fechado.
+                        float od = 0, hh, sun = SunAt(p);
+                        [branch] if (sun > 0.01)
+                        {
                     #if defined(DL_MED) || defined(DL_HIGH)
                         od = Density(k, p + sunDir * 0.30, true, hh) * 0.45 + Density(k, p + sunDir * 0.85, false, hh) * 0.75 + Density(k, p + sunDir * 1.9, false, hh) * 1.2;
                     #else
                         od = Density(k, p + sunDir * 0.7, false, hh) * 1.1;
                     #endif
+                        }
+                    #if defined(DL_MED) || defined(DL_HIGH)
+                        float shade = Density(k, p + over * 0.2 * size, true, hh) * 0.75 + Density(k, p + over * 0.65 * size, false, hh) * 0.9;
+                    #else
+                        float shade = Density(k, p + over * 0.4 * size, false, hh) * 1.3;
+                    #endif
+                        shade = exp(-shade * 1.5) * 0.68 + 0.32;
                         float lit = exp(-od * 2.1) * 0.72 + exp(-od * 0.45) * 0.28;
-                        float3 L = _MainLightColor.rgb * SunAt(p) * lit * ph * 0.42; // mesmo brilho de uma parede clara
-                        float top = saturate(h * 1.15 + 0.12), core = lerp(1.0, 0.45, saturate(d * 1.2) * (1 - top * 0.6));
-                        L += lerp(_DL_SmokeAmb[k * 2 + 1].rgb, _DL_SmokeAmb[k * 2].rgb, top) * core;
+                        float3 L = _MainLightColor.rgb * sun * lit * ph * 0.42; // mesmo brilho de uma parede clara
+                        float top = saturate(h * 1.15 + 0.12), core = lerp(1.0, 0.7, saturate(d * 1.2) * (1 - top * 0.6));
+                        L += (lerp(down, up, top) * 0.6 + front * 0.5) * core * shade;
                         [loop] for (int f = 0; f < _DL_FxLightCount; f++) { float3 v = _DL_FxLightPos[f].xyz - p; float d2 = dot(v, v); L += _DL_FxLightCol[f].rgb * FxFalloff(d2, _DL_FxLightPos[f].w) * exp(-sqrt(d2) * 0.9) * 0.8; }
-                        col += tr * a * L * _DL_SmokeTint.rgb; tr *= 1 - a;
+                        col += tr * a * L * _DL_SmokeKind[k].rgb; tr *= 1 - a;
                         if (tr < 0.01) { tr = 0; break; }
                     }
                     if (tr <= 0) break;

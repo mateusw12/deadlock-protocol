@@ -233,12 +233,18 @@ namespace Deadlock.Core
     public sealed class SmokeCloud
     {
         private const int N = GrenadesRules.SmokeN, Ny = GrenadesRules.SmokeNy;
-        private const float R = GrenadesRules.SmokeRadius, Cell = GrenadesRules.SmokeCell, Base = GrenadesRules.SmokeBase;
+        private const float Base = GrenadesRules.SmokeBase;
+        private readonly float R;
+        /// <summary>Lado de cada célula da grade.</summary>
+        public readonly float Cell;
         /// <summary>Altura do centro acima do piso.</summary>
-        private const float Rise = 1;
+        private readonly float Rise;
         /// <summary>Quanto a fumaça anda dobrando esquinas, em células.</summary>
-        private const int Reach = (int)(1.75f * R / Cell);
-        private const float Step = 0.3f, Fade = 2.5f;
+        private const int Reach = (int)(1.75f * GrenadesRules.SmokeRadius / GrenadesRules.SmokeCell);
+        private const float Step = 0.3f;
+        private readonly float Fade;
+        /// <summary>De extintor, e não de granada.</summary>
+        public readonly bool Powder;
 
         public readonly int Uid;
         public float Age;
@@ -247,11 +253,13 @@ namespace Deadlock.Core
         public readonly Vec3 C;
         /// <summary>Piso em volta: em cima de uma caixa, a fumaça também desce.</summary>
         public readonly Vec3 At;
-        public readonly float Life = Grenades.Get(GrenadeId.Smoke).Duration;
+        public readonly float Life;
 
-        public SmokeCloud(int uid, Vec3 from, IPhysicsWorld phys)
+        /// <param name="scale">Tamanho; 1 é a granada de fumaça.</param>
+        /// <param name="life">Segundos que dura; 0 é a da granada.</param>
+        public SmokeCloud(int uid, Vec3 from, IPhysicsWorld phys, float scale = 1, float life = 0)
         {
-            Uid = uid;
+            Uid = uid; Powder = life > 0; R = GrenadesRules.SmokeRadius * scale; Cell = GrenadesRules.SmokeCell * scale; Rise = scale; Life = Powder ? life : Grenades.Get(GrenadeId.Smoke).Duration; Fade = MathF.Min(2.5f, Life * 0.45f);
             const int puff = GrenadesRules.PuffMask;
             float low = from.Y;
             var near = new Vec3(from.X, from.Y + 0.1f, from.Z);
@@ -291,6 +299,8 @@ namespace Deadlock.Core
         }
 
         public bool Done => Age >= Life;
+        /// <summary>Começa a sumir já, para dar lugar a outra.</summary>
+        internal void Hurry() => Age = MathF.Max(Age, Life - Fade);
         /// <summary>Abre rápido e continua inchando devagar.</summary>
         public float Radius => R * (1 - 0.88f * MathF.Exp(-Age * 2.6f));
         public float Density => Math.Min(1, Age * 4) * Mathx.Clamp01((Life - Age) / Fade);
@@ -372,6 +382,17 @@ namespace Deadlock.Core
             var g = new LiveGrenade(_next++, id) { Pos = pos, Prev = pos, Vel = v, Safe = eye, Fuse = Grenades.Get(id).Fuse };
             Live.Add(g);
             return g;
+        }
+
+        /// <summary>Nuvens de extintor ao mesmo tempo: o desenho comporta quatro com as de granada.</summary>
+        public const int PowderMax = 3;
+        /// <summary>Pó ou gás de extintor. A nuvem mais velha sai para dar lugar.</summary>
+        public void Powder(Vec3 at, float scale, float life)
+        {
+            SmokeCloud old = null; int n = 0;
+            foreach (var c in Clouds) if (c.Powder && c.Age < c.Life * 0.55f) { n++; if (old == null || c.Age > old.Age) old = c; }
+            if (n >= PowderMax) old.Hurry();
+            Clouds.Add(new SmokeCloud(_next++, at, _phys, scale, life));
         }
 
         /// <summary>Avança um passo. A lista devolvida (GrenadeBounce e GrenadeBurst) é reaproveitada no seguinte.</summary>

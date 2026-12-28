@@ -12,6 +12,7 @@ Trabalho direto na `main`, sem push. A lista completa do que vem depois está em
 | Base na neve | Pronta: regras, planta, objetos, neve e luz conferidos em foto. No Alto, no Editor: 1.150 a 5.800 draws e 11 a 17 ms de placa; quadro de 22 ms em jogo | Draws no pátio e nas ruas |
 | Acessórios de arma | Regras, bots, compra, 15 modelos em primeira pessoa, na mão dos soldados e no chão, tela Arsenal e loja da partida; luneta só na Sucuri e na Mandacaru (pedido do dono) | Lanterna |
 | Armas novas | Varn .45, Lodek 9, Bacamarte, Hadrek 45, Coral e Terçado: regras, modelo, mãos, sons e loja | Os bots só usam as que acham no chão |
+| Extintor | Três modelos, pino, mangueira e jato em primeira pessoa, pó no chão, furo e estouro | Apagar fogo, com a regra de fogo |
 
 ## Escrito, mas ainda não visto em jogo
 

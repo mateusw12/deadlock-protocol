@@ -32,6 +32,7 @@ namespace Deadlock.Core
             ["plastic_crate_02"] = Light(15, 20, 16, cover: 0.15f), ["bucket_wood"] = Light(20, 25, 18, cover: 0.15f), ["industrial_pastic_container"] = Medium(20, 25, 18, cover: 0.2f),
             ["cafe_chair"] = Medium(40, 45, 24, true), ["television_02"] = Medium(30, 45, 26, true), ["ladder_wood"] = Medium(35, 35, 24, cover: 0.2f), ["wooden_crate_01"] = Medium(45, 55, 26, true, 0.5f),
             ["old_tyre"] = Weighty(30, 35, 14), ["trash_can"] = Weighty(35, 40, 34), ["trash_can_rust"] = Weighty(35, 40, 34), ["potted_plant_02"] = Weighty(35, 50, 26, true), ["cafe_table"] = Weighty(40, 45, 26), ["ammo_crate"] = Weighty(45, 50, 30, cover: 0.7f),
+            ["fire_extinguisher"] = Weighty(55, 50, 32, cover: 0), ["extinguisher_co2"] = Weighty(55, 55, 34, cover: 0), ["extinguisher_old"] = Medium(40, 45, 28, cover: 0),
             // Estoura com tiro, também nas mãos de quem leva.
             ["propane_tank"] = Weighty(45, 40, 30, cover: 0), ["small_lpg_tank"] = Weighty(45, 40, 30, cover: 0),
         };

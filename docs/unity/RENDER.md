@@ -57,6 +57,7 @@ Em jogo, `GraphicsDirector` usa uma cópia do asset do nível: mudar escala e so
 - Pisada na neve: `Core/World/Tread.cs` emite `SnowPrint` a cada passo sobre o material `snow`; `Fx.Print` põe a marca e o `Decal.shader` (`_Print`) calcula a sola, a borda e a sombra, sem mapa. O limite é o `Marks` do nível (48 a 440).
 - `marks_a/b` é a folha de marcas (`marks.py`), `muzzle` a chama de cano (`muzzle.py`), `glow` o halo (`glow.py`).
 - Fumaça e fogo são Shuriken com `FxSmoke`. Faísca, traçante, clarão, caco, cápsula e marca são lotes instanciados desenhados por `Fx`.
+- Pó de extintor: a nuvem é marchada em `Volumetrics.shader` com forma própria (rolos que crescem com ela, assenta e se desfia ao sumir); jato e estouro usam a folha `powder_a/b` (`Powder.mat`), refeita por `python tools/unity/art/powder.py` em uns 10 min. Toda fumaça marchada recebe a luz da sala por `DLAmbient`.
 - Coluna de fumaça no horizonte (`Plumes`, `Plume.shader`): uma fita por coluna que toca uma de três folhas de 64 quadros, em laço de 8 s, com luz da direita, da esquerda e de cima. Para refazer: `smoke.py sim` no Blender e `smoke.py bake`.
 - Faces de peças diferentes no mesmo plano piscam. `Planes.Apart` separa as peças em degraus de 2 mm só no desenho, e `FlickerTests` cobra isso de toda fase.
 - `LevelEnv.Shade` é o ganho da luz do céu na sombra. Objeto com menos de 2,6 m não faz sombra no último nível de detalhe.

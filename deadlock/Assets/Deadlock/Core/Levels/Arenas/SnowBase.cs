@@ -423,6 +423,7 @@ namespace Deadlock.Core
 
         private static void Items(LevelBuilder b)
         {
+            foreach (var (x, y, z, face, kind) in new[] { (-25.66, 0.0, -1.5, "e", "fire_extinguisher"), (-14.0, 0.0, -17.65, "n", "extinguisher_co2"), (-11.15, 3.4, 4.5, "w", "fire_extinguisher"), (6.85, 0.0, 4.5, "w", "fire_extinguisher"), (17.7, 0.0, 10.5, "w", "extinguisher_co2") }) Clutter.Extinguisher(b, x, y, z, face, kind);
             foreach (var (x, y, z) in new[] { (-12.6, 0.0, 2.6), (-3.0, 0, 7.4), (24.8, 0, 7.8), (-27.2, 0, -14.6), (27.4, 0, 22.0), (-1.6, 0, -22.8) }) b.Pickup(PickupKind.Ammo, x, y, z);
             foreach (var (x, y, z) in new[] { (-3.6, 0.0, -5.0), (13.0, 0, 20.8), (-24.6, 0, -11.6), (13.0, 0, -10.6), (-23.0, U, 11.8) }) b.Pickup(PickupKind.Health, x, y, z);
             foreach (var (x, y, z) in new[] { (-22.4, U, 4.6), (21, U, 9.4), (0, 0, -1.2) }) b.Pickup(PickupKind.Armor, x, y, z);

@@ -67,6 +67,12 @@ namespace Deadlock.Core
     public sealed class PropCrack : SimEvent { public int Prop; public Vec3 P, Dir; }
     /// <summary>Alguém pegou um objeto, por Id do corpo.</summary>
     public sealed class PropTaken : SimEvent { public int Prop, By; public Vec3 P; }
+    /// <summary>Extintor furado, soltando a carga, e estourado. Left é a fração da carga que resta.</summary>
+    public sealed class CanisterLeak : SimEvent { public int Prop; public Vec3 P; public bool Cold; }
+    public sealed class CanisterHiss : SimEvent { public int Prop; public Vec3 P; public float Left; public bool Cold; }
+    /// <summary>Pino do extintor puxado: a partir daqui ele solta o jato.</summary>
+    public sealed class CanisterPin : SimEvent { public int Prop; }
+    public sealed class CanisterBurst : SimEvent { public int Prop; public Vec3 P; public bool Cold; }
     public sealed class PropThrown : SimEvent { public int Prop, By; public Vec3 P; public bool Heavy; }
     /// <summary>Quem leva um objeto começou a bater com ele.</summary>
     public sealed class CarryBlow : SimEvent { public int Prop; public float Seconds, Windup; }
@@ -105,6 +111,8 @@ namespace Deadlock.Core
     {
         public float Right, Forward, Yaw, Pitch;
         public bool Jump, Sprint, Crouch, Fire, Aim, Interact;
+        /// <summary>Tecla de recarregar segurada: solta o jato do extintor.</summary>
+        public bool Spray;
         /// <summary>Aperto novo desde o último passo; a simulação consome.</summary>
         public bool FireTap, AimTap;
         /// <summary>Ações de um toque; a simulação consome.</summary>

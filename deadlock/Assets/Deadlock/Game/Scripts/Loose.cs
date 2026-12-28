@@ -82,7 +82,7 @@ namespace Deadlock.Game
 
             _gone.Clear(); foreach (int id in _clouds) { bool on = false; foreach (var c in _sim.Grenades.Clouds) if (c.Uid == id && !c.Done) on = true; if (!on) _gone.Add(id); }
             foreach (int id in _gone) { Volumetrics.RemoveSmoke(id); _clouds.Remove(id); }
-            foreach (var c in _sim.Grenades.Clouds) if (!c.Done) { _clouds.Add(c.Uid); Volumetrics.SetSmoke(c.Uid, Map.P(c.At), c.Radius, c.Density, c.Age, GrenadesRules.SmokeCell, c.Cells); }
+            foreach (var c in _sim.Grenades.Clouds) if (!c.Done) { _clouds.Add(c.Uid); Volumetrics.SetSmoke(c.Uid, Map.P(c.At), c.Radius, c.Density, c.Age, c.Cell, c.Cells, c.Powder); }
             if (_bomb != null) Bomb(dt);
         }
 

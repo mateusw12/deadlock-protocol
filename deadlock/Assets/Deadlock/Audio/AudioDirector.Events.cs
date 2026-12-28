@@ -268,6 +268,10 @@ namespace Deadlock.Audio
                 case BeltToggle b: Emit(_relay, Cat.World, Play.World(V(b.P), 0.9f, b.On ? 1.05f : 0.9f, 3f, 40f)); break;
 
                 case Pickup _: Emit(_pickup, Cat.Mech, Play.Flat(1f)); break;
+                case CanisterPin _: Emit(_pin, Cat.World, Play.Flat(1f, 0.85f)); break;
+                case CanisterLeak c: Emit(_tyrePop, Cat.World, Play.World(V(c.P), 0.8f, 1.25f, 4f, 60f)); break;
+                case CanisterHiss c: Emit(_tyreLeak, Cat.World, Play.World(V(c.P), 0.35f + 0.5f * c.Left, (c.Cold ? 0.85f : 1.15f) + 0.1f * c.Left, 2.5f, 40f)); break;
+                case CanisterBurst c: Emit(_tyrePop, Cat.World, Play.World(V(c.P), 1f, 0.55f, 10f, 160f)); Emit(_dropMetal, Cat.World, Play.World(V(c.P), 1f, 0.8f, 6f, 90f)); break;
                 case PropTaken t:
                     if (t.By == Teams.PlayerId) { Emit(_cloth, Cat.Mech, Play.Flat(1f, Vary(0.07f))); Emit(_dropWood, Cat.Mech, Play.Flat(0.35f, 0.9f)); }
                     else Emit(_cloth, Cat.World, Play.World(V(t.P), 0.8f, Vary(0.08f), 2f, 16f));

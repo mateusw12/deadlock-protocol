@@ -121,16 +121,7 @@ namespace Deadlock.Core
         }
 
         /// <summary>Extintor com placa. `nx`/`nz` apontam para fora da parede.</summary>
-        private static void Extinguisher(LevelBuilder b, double x, double z, double nx, double nz)
-        {
-            (double, double) wide(double d, double w) => ((nx) != 0 ? (d, w) : (w, d));
-            var (bx, bz) = wide(0.02, 0.44);
-            b.Deco(V(x + nx * 0.02, 1.7, z + nz * 0.02), V(bx, 0.5, bz), "flat", new SolidOpts { Tint = RED });
-            var (wx, wz) = wide(0.02, 0.3);
-            b.Deco(V(x + nx * 0.032, 1.78, z + nz * 0.032), V(wx, 0.12, wz), "flat", new SolidOpts { Tint = WHITE });
-            b.Cyl(V(x + nx * 0.12, 0.98, z + nz * 0.12), 0.17, 0.52, "paintedSteel", new SolidOpts { Collider = SolidCollider.None, Tint = 0xc0281a });
-            b.Cyl(V(x + nx * 0.12, 1.28, z + nz * 0.12), 0.07, 0.1, "metalFlat", new SolidOpts { Collider = SolidCollider.None, Tint = 0x202222 });
-        }
+        private static void Extinguisher(LevelBuilder b, double x, double z, double nx, double nz, string kind = "fire_extinguisher") => Clutter.Extinguisher(b, x, 0, z, nx > 0 ? "e" : nx < 0 ? "w" : nz > 0 ? "s" : "n", kind);
 
         /// <summary>Exaustor de parede.</summary>
         private static void Fan(LevelBuilder b, double x, double y, double z, double nx, double nz, double d = 1.3)
@@ -448,7 +439,7 @@ namespace Deadlock.Core
             Duct(b, 24d, 5.7, -13d, 11d, 0.6, 6.4);
             b.Pipe(V(41d, 6d, -10d), V(41d, 6d, 13.6), 0.09, RED);
             foreach (var x in new[] { 25.4, 28.6, 34d, 36.4 }) line(b, x, -12d, x, 12d, YELLOW, 0.1, 0.02);
-            Extinguisher(b, 42.8, 5d, -1d, 0d);
+            Extinguisher(b, 42.8, 5d, -1d, 0d, "extinguisher_old");
             Fan(b, 25d, 5.4, 13.8, 0d, -1d);
             // Portaria: luminárias embutidas, balizas e bases.
             foreach (var x in new[] { 19d, 23.4, 27.6, 31.4, 35d }) foreach (var z in new[] { 80.6, 85.4 }) b.Deco(V(x, 5.18, z), V(1.5, 0.05, 0.5), "glowWhite", new SolidOpts { Unlit = true, CastShadow = false, Tint = 0xffe9c8 });
@@ -570,7 +561,7 @@ namespace Deadlock.Core
             foreach (var (y, t) in new[] { (3.1, 0x8b989d), (2.85, 0xc8641e) }) b.Pipe(V(-13.7, y, -29.5), V(-3.4, y, -29.5), 0.16, t);
             Hazard(b, -3.4, -29.3, 3.4, -28.5);
             foreach (var x in new[] { -4d, 4d }) line(b, x, -28d, x, -14.4, 0xd0a020);
-            foreach (var x in new[] { -13.6, 13.6 }) foreach (var z in new[] { -27d, -18d }) Extinguisher(b, x + (x > 0d ? 0.2 : -0.2), z, x > 0d ? -1d : 1d, 0d);
+            foreach (var x in new[] { -13.6, 13.6 }) foreach (var z in new[] { -27d, -18d }) Extinguisher(b, x + (x > 0d ? 0.2 : -0.2), z, x > 0d ? -1d : 1d, 0d, z < -20d ? "extinguisher_co2" : "fire_extinguisher");
             // Estufa e contenção: canaletas, avisos e faixas.
             foreach (var x in new[] { 35.3, 42.7, 50.1, 57.5, 64d }) b.Deco(V(x, 0.005, 18d), V(0.3, 0.01, 17d), "metalFlat", new SolidOpts { Tint = 0x4a5459 });
             foreach (var x in new[] { 46.8, 53.4 }) line(b, x, -28d, x, -8d, 0xc8641e, 0.12);
@@ -591,7 +582,7 @@ namespace Deadlock.Core
             Tray(b, V(-31d, 3.7, 41d), V(31d, 3.7, 41d));
             Duct(b, -6d, 3.45, 31d, 64d, 0.5, 4.1);
             Hazard(b, -2.2, 28.4, 2.2, 29d);
-            Extinguisher(b, -31.8, 48d, 1d, 0d);
+            Extinguisher(b, -31.8, 48d, 1d, 0d, "extinguisher_co2");
             Extinguisher(b, 31.8, 36d, -1d, 0d);
         }
 

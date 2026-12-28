@@ -27,7 +27,7 @@ namespace Deadlock.Render
         private struct Glow { public Vector3 P; public float T, Life, Size, Gain; public Color Tint; }
 
         private GraphicsLibrary lib; private Camera view; private Vector3 eye, look = Vector3.forward; private float cosHalf = 0.5f;
-        private ParticleSystem puff, smoke, jet, boom, hearth;
+        private ParticleSystem puff, smoke, jet, boom, hearth, powder;
         private Vector3[] vents = new Vector3[0]; private float[] ventNext = new float[0];
         private Batch sparkB, haloB, sideB, frontB, chipB, metalB, shardB, markB, bloodB, printB;
         private readonly SparkPool sparks = new SparkPool();
@@ -65,6 +65,7 @@ namespace Deadlock.Render
             // Poeira que freia logo; fumaça que sobe e demora; jato parado no furo; bola de fogo.
             puff = System("Poeira", lib.Puff, 8, 8, 320, 3.2f, 0.02f, 0.45f); smoke = System("Fumaça", lib.Puff, 8, 8, 260, 1.3f, -0.035f, 0.5f);
             hearth = System("Chaminés", lib.Puff, 8, 8, 220, 0.25f, -0.006f, 0.22f); jet = System("Jato", lib.Jet, 8, 4, 64, 0, 0, 0.7f); boom = System("Fogo", lib.Boom, 8, 8, 64, 3.5f, -0.05f, 0.5f);
+            powder = System("Pó", Resources.Load<Material>("Render/Powder"), 8, 8, 200, 2.6f, 0.05f, 0.22f); var sheet = powder.textureSheetAnimation; sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 0.07f, 1, 0.9999f)); // os primeiros quadros são uma bola lisa
             lamps = new Light[4];
             for (int i = 0; i < lamps.Length; i++)
             {
@@ -104,7 +105,7 @@ namespace Deadlock.Render
         /// <summary>Apaga tudo: fase nova ou rodada nova.</summary>
         public void Clear()
         {
-            sparks.Clear(); chips.Clear(); shells.Clear(); shards.Clear(); marks.Clear(); prints.Clear(); puff.Clear(); smoke.Clear(); jet.Clear(); boom.Clear(); hearth.Clear();
+            sparks.Clear(); chips.Clear(); shells.Clear(); shards.Clear(); marks.Clear(); prints.Clear(); puff.Clear(); smoke.Clear(); jet.Clear(); boom.Clear(); hearth.Clear(); powder.Clear();
             for (int i = 0; i < flames.Length; i++) flames[i].T = 0; for (int i = 0; i < shots.Length; i++) shots[i].D = 0; for (int i = 0; i < trails.Length; i++) trails[i].T = 0; for (int i = 0; i < plumes.Length; i++) plumes[i].T = 0; for (int i = 0; i < glows.Length; i++) glows[i].T = 0;
             foreach (var l in lamps) l.enabled = false; burnN = burnI = 0; trauma = 0; Shake = Vector3.zero; FxLights.Clear(); Volumetrics.Clear(); ScreenBlind.Clear(); Shader.SetGlobalInteger(BurnCountId, 0);
         }
@@ -125,7 +126,7 @@ namespace Deadlock.Render
         public void WarmUp()
         {
             var p = eye + look * 3; sparks.Emit(p, Vector3.up * 0.01f, 0.1f, 1e-4f, 1e-3f); chips.Emit(p, Vector3.zero, Vector3.one * 1e-4f, Color.black, 0.1f, -999); shells.Emit(p, Vector3.zero, Vector3.one * 1e-4f, Color.black, 0.1f, -999); shards.Emit(p, Vector3.zero, Vector3.one * 1e-4f, Color.black, 0.1f, -999);
-            Puff(puff, p, Vector3.zero, 0.1f, 1e-3f, Color.black, 0); Puff(jet, p, Vector3.zero, 0.1f, 1e-3f, Color.black, 0); Puff(boom, p, Vector3.zero, 0.1f, 1e-3f, Color.black, 0); Halo(p, 1e-3f, 1e-3f, Color.black, 0.1f);
+            Puff(puff, p, Vector3.zero, 0.1f, 1e-3f, Color.black, 0); Puff(jet, p, Vector3.zero, 0.1f, 1e-3f, Color.black, 0); Puff(boom, p, Vector3.zero, 0.1f, 1e-3f, Color.black, 0); Puff(powder, p, Vector3.zero, 0.1f, 1e-3f, Color.black, 0); Halo(p, 1e-3f, 1e-3f, Color.black, 0.1f);
             flames[flameI] = new Flame { P = p, Dir = Vector3.up, T = 0.1f, Life = 0.1f, Size = 1e-3f, Gain = 1e-3f, Fresh = true }; flameI = (flameI + 1) % flames.Length;
         }
 
@@ -315,6 +316,36 @@ namespace Deadlock.Render
         /// <summary>Ar com pressão: pneu, cano. Uma baforada por chamada.</summary>
         public void Blow(Vector3 p, Vector3 dir, float power) => Puff(puff, p, dir * (2.6f * power) + Ball(0.35f * power), R(0.4f, 0.8f), 0.5f + 0.7f * power, new Color(0.7f, 0.68f, 0.64f), 0.4f);
 
+        private static readonly Color Frost = new Color(0.88f, 0.94f, 0.99f), Dust = new Color(0.97f, 0.96f, 0.94f);
+        /// <summary>Jato de extintor: pó branco e pesado, ou gás frio, que se abre rente ao chão. `power` de 0 a 1.</summary>
+        public void Powder(Vector3 p, Vector3 dir, float power, bool cold)
+        {
+            var v = dir * (R(5.5f, 9) * power) + Ball(0.7f) + (cold ? Vector3.down * 0.8f : Vector3.zero);
+            Puff(powder, p + dir * R(0, 0.15f), v, cold ? R(0.4f, 0.75f) : R(0.7f, 1.25f), (cold ? 0.35f : 0.5f) + R(0.35f, 0.75f) * power, cold ? Frost : Dust, cold ? 0.45f : 0.7f);
+        }
+
+        /// <summary>O pó assenta e deixa o piso branco onde o jato caiu; some quando o limite de marcas do nível gráfico pede o lugar.</summary>
+        public void Settle(Vector3 p, Vector3 dir, float power)
+        {
+            var at = p + new Vector3(dir.x, 0, dir.z) * R(1.2f, 3) + new Vector3(R(-0.4f, 0.4f), 0, R(-0.4f, 0.4f)); if (Physics.Linecast(p, at, World, QueryTriggerInteraction.Ignore)) at = p;
+            if (!Physics.Raycast(at + Vector3.up * 0.05f, Vector3.down, out hit, 3, World, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.6f) return;
+            Mark(hit.point, hit.normal, R(1.5f, 2.3f), Scorch(Random.Range(0, 2)), new Color(1.72f, 1.7f, 1.66f), 0.3f + 0.3f * power, R(0, 360), true);
+        }
+
+        /// <summary>Cilindro que estoura por pressão: nuvem branca de uma vez, estilhaço de chapa e nenhum fogo.</summary>
+        public void Burst(Vector3 p, bool cold)
+        {
+            float floor = FloorUnder(p); Trauma(p, 0.6f, 12); Volumetrics.AddHole(p, p, 1.2f, 0.6f); var c = cold ? Frost : Dust; float slow = cold ? 0.65f : 1;
+            // Miolo que incha no lugar, bolas atiradas para os lados, saia rente ao piso e grãos que caem.
+            Puff(powder, p + Vector3.up * 0.25f, Vector3.up * 0.5f, 2.1f * slow, 3.4f, c, 0.95f);
+            for (int i = Mathf.Max(4, N(9)); i > 0; i--) { var d = Random.onUnitSphere; d.y = Mathf.Abs(d.y) * 0.7f; Puff(powder, p + d * 0.2f, d * R(3, 7), R(1.1f, 2) * slow, R(1.3f, 2.4f), c, 0.85f); }
+            int m = Mathf.Max(5, N(12)); for (int i = 0; i < m; i++) { float a = (i + R(-0.4f, 0.4f)) / m * Mathf.PI * 2; Puff(powder, new Vector3(p.x, Mathf.Max(floor + 0.25f, p.y - 0.8f), p.z), new Vector3(Mathf.Cos(a), 0.05f, Mathf.Sin(a)) * R(5, 9), R(1.2f, 2.2f) * slow, R(1.1f, 1.9f), c, 0.65f); }
+            if (!cold) for (int i = N(60); i > 0; i--) { float z = R(0.004f, 0.012f); chips.Emit(p, Random.onUnitSphere * R(2, 7) + Vector3.up * R(1, 3), Vector3.one * z, new Color(0.85f, 0.84f, 0.81f), R(0.8f, 1.8f), floor); }
+            for (int i = N(26); i > 0; i--) { float z = R(0.008f, 0.03f); chips.Emit(p, Random.onUnitSphere * R(3, 9) + Vector3.up * 2, new Vector3(z, z * 0.3f, z * 1.6f), i % 3 == 0 ? new Color(0.5f, 0.5f, 0.5f) : new Color(0.5f, 0.06f, 0.04f), R(1.2f, 2.4f), floor); }
+            for (int i = N(14); i > 0; i--) sparks.Emit(p, Ball(6) + Vector3.up * 2, R(0.1f, 0.35f), 0.004f, 1, 9, 2, floor);
+            if (!cold) for (int i = 0; i < 3; i++) Settle(p, Quaternion.Euler(0, i * 120 + R(-30, 30), 0) * Vector3.forward, 1);
+        }
+
         /// <summary>Vidro que se parte. `right` e `up` são os lados do pano, com o tamanho dele; `dir` é para onde a bala ia.</summary>
         public void GlassBreak(Vector3 center, Vector3 right, Vector3 up, Vector3 dir)
         {
@@ -372,6 +403,15 @@ namespace Deadlock.Render
             if (RenderQuality.Blood && Physics.Raycast(at + Vector3.up * 0.3f, Vector3.down, out hit, 1.5f, World, QueryTriggerInteraction.Ignore)) Mark(hit.point, hit.normal, R(0.75f, 1.1f), Cell(7, 3), Color.white, 0.97f, R(0, 360), blood: true, grow: 7);
         }
 
+        private static readonly Color Trodden = new Color(0.78f, 0.81f, 0.87f);
+        /// <summary>Pisada funda na neve, com o bico da bota para `dir`. No limite do nível, a mais antiga some.</summary>
+        public void Print(Vector3 p, Vector3 dir, bool left)
+        {
+            if (!Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, out hit, 0.8f, World, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.6f) return;
+            const float size = 0.42f, depth = 0.3f; var q = Quaternion.LookRotation(-hit.normal, dir) * Quaternion.Euler(0, 0, R(-7, 7));
+            prints.Add(new MarkPool.M { P = hit.point, N = hit.normal, Q = q, Size = size, Depth = depth, At = Matrix4x4.TRS(hit.point, q, new Vector3(size, size, depth)), Dye = Trodden, Opacity = 1, Slant = left ? -1 : 1, Edge = Whole }, eye, look, cosHalf);
+        }
+
         /// <summary>Poeira, ou respingo no molhado, sob o pé. `loud` de 0 a 1.</summary>
         public void Step(Vector3 p, SurfaceKind surface, float loud)
         {
@@ -388,15 +428,6 @@ namespace Deadlock.Render
         // ---------------------------------------------------------------- explosão
 
         /// <summary>Granada ou barril. `n` é a superfície de apoio, ou zero se estourou no ar. `power` 1 é a granada; a bomba do ponto usa Bomb.</summary>
-        private static readonly Color Trodden = new Color(0.78f, 0.81f, 0.87f);
-        /// <summary>Pisada funda na neve, com o bico da bota para `dir`. No limite do nível, a mais antiga some.</summary>
-        public void Print(Vector3 p, Vector3 dir, bool left)
-        {
-            if (!Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, out hit, 0.8f, World, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.6f) return;
-            const float size = 0.42f, depth = 0.3f; var q = Quaternion.LookRotation(-hit.normal, dir) * Quaternion.Euler(0, 0, R(-7, 7));
-            prints.Add(new MarkPool.M { P = hit.point, N = hit.normal, Q = q, Size = size, Depth = depth, At = Matrix4x4.TRS(hit.point, q, new Vector3(size, size, depth)), Dye = Trodden, Opacity = 1, Slant = left ? -1 : 1, Edge = Whole }, eye, look, cosHalf);
-        }
-
         public void Explosion(Vector3 p, Vector3 n = default, float power = 1)
         {
             bool soft = RenderQuality.Reduce; float s = Mathf.Pow(power, 0.5f), floor = FloorUnder(p); bool low = p.y - floor < 1.2f; var c = p + Vector3.up * (low ? 0.55f * s : 0);

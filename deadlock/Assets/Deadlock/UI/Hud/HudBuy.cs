@@ -15,7 +15,7 @@ namespace Deadlock.UI
     {
         static readonly (string key, string[] ids)[] Racks =
         {
-            ("buy.pistols", new[] { "magnum", "autopistol", "sawnoff", "revolver", "machete", "karambit" }), ("buy.close", new[] { "smg", "grease", "shotgun", "pdw", "pump", "drum" }), ("buy.rifles", new[] { "lever", "silent", "carbine", "bullpup", "battle", "dmr" }),
+            ("buy.pistols", new[] { "magnum", "autopistol", "sawnoff", "revolver", "machete", "karambit" }), ("buy.close", new[] { "smg", "grease", "shotgun", "silent", "pdw", "pump", "drum" }), ("buy.rifles", new[] { "lever", "carbine", "bullpup", "battle", "dmr" }),
             ("buy.precision", new[] { "marksman", "scout", "precision", "antimat" }), ("buy.heavy", new[] { "support", "lmg", "rotary", "minigun" }), ("buy.gear", new[] { "vest", "military", "nvg", "kit", "frag", "smoke", "flash" }),
         };
         sealed class Goods { public string Id; public Button El; public Label Price; public Label Why; public Label Parts; public VisualElement Money; }

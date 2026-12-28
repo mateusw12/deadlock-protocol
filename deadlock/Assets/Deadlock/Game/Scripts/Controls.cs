@@ -38,7 +38,7 @@ namespace Deadlock.Game
                 var d = _look.ReadValue<Vector2>(); float k = set.Sensitivity * run.LookScale * (_look.activeControl?.device is Gamepad ? PerSecond * dt : PerPixel);
                 s.Yaw -= d.x * k; s.Pitch = Mathf.Clamp(s.Pitch + d.y * k * (set.InvertY ? -1 : 1), -Limit, Limit);
             }
-            var m = _move.ReadValue<Vector2>(); s.Right = m.x; s.Forward = m.y; s.Sprint = _sprint.IsPressed(); if (_crouchToggle.WasPressedThisFrame()) _crouched = !_crouched; s.Crouch = _crouched || _crouch.IsPressed(); s.Jump = _jump.IsPressed(); s.Interact = _interact.IsPressed();
+            var m = _move.ReadValue<Vector2>(); s.Right = m.x; s.Forward = m.y; s.Sprint = _sprint.IsPressed(); if (_crouchToggle.WasPressedThisFrame()) _crouched = !_crouched; s.Crouch = _crouched || _crouch.IsPressed(); s.Jump = _jump.IsPressed(); s.Interact = _interact.IsPressed(); s.Spray = !shop && _reload.IsPressed();
             s.Fire = !shop && _fire.IsPressed(); s.Aim = !shop && _aim.IsPressed(); if (shop) { Digits(); return; }
             if (_fire.WasPressedThisFrame()) s.FireTap = true; if (_aim.WasPressedThisFrame()) s.AimTap = true; if (_reload.WasPressedThisFrame()) s.Reload = true; if (_inspect.WasPressedThisFrame()) s.Inspect = true; if (_butt.WasPressedThisFrame()) s.Butt = true; if (_call.WasPressedThisFrame()) s.Call = true; if (_quick.WasPressedThisFrame()) s.Quick = true; if (_visor.WasPressedThisFrame()) s.Visor = true;
             if (_primary.WasPressedThisFrame()) s.Slot = SlotPick.Primary; else if (_secondary.WasPressedThisFrame()) s.Slot = SlotPick.Sidearm; else if (_knife.WasPressedThisFrame()) s.Slot = SlotPick.Melee; else if (_grenade.WasPressedThisFrame()) s.Slot = SlotPick.Grenade;

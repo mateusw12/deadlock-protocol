@@ -249,6 +249,8 @@ namespace Deadlock.Core.Tests
                 foreach (var b in all)
                 {
                     if (b == a || b.Collider == SolidCollider.Clip && !b.Prop && (b.Visible || MathF.Min(b.H.X, b.H.Z) < 0.15f) || !Close(a, b, b.Visible ? 0.2f : 1.7f)) continue;
+                    // Extintor: pendurado no gancho, com a parede logo atrás.
+                    if (CanisterDef.Get(a.Name) != null && !b.Prop && b.Visible && b.Plain && b.Bottom < a.C.Y && b.Top > a.C.Y && Bite(a, b) > -0.12f) { held = true; break; }
                     // Prateleira de móvel: a colisão é uma caixa invisível só, com o objeto dentro.
                     if (!b.Visible && b.Plain && a.Bottom >= b.Bottom && a.Bottom <= b.Top + 1.6f && Bite(a, b) > 0.02f) { held = true; break; }
                     if (b.Plain ? MathF.Abs(a.Bottom - b.Top) < 0.16f && Bite(a, b) > 0.02f : Bite(a, b) > 0.02f) { held = true; break; }

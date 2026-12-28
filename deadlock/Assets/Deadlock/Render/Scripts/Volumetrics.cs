@@ -18,12 +18,12 @@ namespace Deadlock.Render
         public static float Glow = 0.02f;
         /// <summary>Até onde a poeira é marchada, em metros.</summary>
         public static float Range = 40;
-        public static Color SmokeTint = new Color(0.82f, 0.83f, 0.85f);
+        public static Color SmokeTint = new Color(0.82f, 0.83f, 0.85f), PowderTint = new Color(0.97f, 0.96f, 0.94f);
 
-        private struct Cloud { public bool On; public int Id; public Vector4 Body; public float Density, Age, Cell; }
+        private struct Cloud { public bool On, Powder; public int Id; public Vector4 Body; public float Density, Age, Cell; }
         private static readonly Cloud[] clouds = new Cloud[MaxSmoke];
         private static readonly int[] order = new int[MaxSmoke];
-        private static readonly Vector4[] body = new Vector4[MaxSmoke], look = new Vector4[MaxSmoke], amb = new Vector4[MaxSmoke * 2];
+        private static readonly Vector4[] body = new Vector4[MaxSmoke], look = new Vector4[MaxSmoke], amb = new Vector4[MaxSmoke * 2], kind = new Vector4[MaxSmoke];
         private static readonly Vector4[] holeA = new Vector4[MaxHoles], holeB = new Vector4[MaxHoles], outA = new Vector4[MaxHoles], outB = new Vector4[MaxHoles];
         private static readonly float[] holeBorn = new float[MaxHoles], holeLife = new float[MaxHoles];
         private static int nextHole;
@@ -34,13 +34,13 @@ namespace Deadlock.Render
 
         private static readonly int SmokeId = Shader.PropertyToID("_DL_Smoke"), LookId = Shader.PropertyToID("_DL_SmokeLook"), AmbId = Shader.PropertyToID("_DL_SmokeAmb"),
             SmokeCountId = Shader.PropertyToID("_DL_SmokeCount"), HoleAId = Shader.PropertyToID("_DL_HoleA"), HoleBId = Shader.PropertyToID("_DL_HoleB"),
-            HoleCountId = Shader.PropertyToID("_DL_HoleCount"), CellsId = Shader.PropertyToID("_DL_SmokeCells"), TintId = Shader.PropertyToID("_DL_SmokeTint");
+            HoleCountId = Shader.PropertyToID("_DL_HoleCount"), CellsId = Shader.PropertyToID("_DL_SmokeCells"), KindId = Shader.PropertyToID("_DL_SmokeKind");
 
         /// <summary>
         /// Cria ou atualiza a nuvem `id`; chame a cada quadro. `at` é o piso no centro, já em coordenadas do Unity.
-        /// `filled` vem na ordem do Core (x espelhado aqui) e só é lido quando a nuvem aparece.
+        /// `powder` é pó de extintor, mais branco e que assenta. `filled` vem na ordem do Core (x espelhado aqui) e só é lido quando a nuvem aparece.
         /// </summary>
-        public static void SetSmoke(int id, Vector3 at, float radius, float density, float age, float cell, byte[] filled)
+        public static void SetSmoke(int id, Vector3 at, float radius, float density, float age, float cell, byte[] filled, bool powder = false)
         {
             int slot = Find(id);
             if (slot < 0)
@@ -50,7 +50,7 @@ namespace Deadlock.Render
                 for (int i = 0; i < MaxSmoke; i++) { if (!clouds[i].On) { slot = i; break; } if (clouds[i].Age > clouds[slot].Age) slot = i; }
                 Fill(slot, filled);
             }
-            clouds[slot] = new Cloud { On = true, Id = id, Body = new Vector4(at.x, at.y, at.z, radius), Density = density, Age = age, Cell = cell };
+            clouds[slot] = new Cloud { On = true, Powder = powder, Id = id, Body = new Vector4(at.x, at.y, at.z, radius), Density = density, Age = age, Cell = cell };
         }
 
         public static void RemoveSmoke(int id) { int s = Find(id); if (s >= 0) clouds[s].On = false; }
@@ -93,6 +93,7 @@ namespace Deadlock.Render
             for (int i = 0; i < n; i++)
             {
                 var c = clouds[order[i]];
+                var tint = (c.Powder ? PowderTint : SmokeTint).linear; kind[i] = new Vector4(tint.r, tint.g, tint.b, c.Powder ? 1 : 0);
                 body[i] = c.Body; look[i] = new Vector4(c.Density, c.Age, order[i], c.Cell);
                 LightProbes.GetInterpolatedProbe((Vector3)c.Body + Vector3.up, null, out SphericalHarmonicsL2 sh);
                 sh.Evaluate(upDown, skyGround);
@@ -108,7 +109,7 @@ namespace Deadlock.Render
             Shader.SetGlobalInteger(SmokeCountId, n); Shader.SetGlobalInteger(HoleCountId, m);
             Shader.SetGlobalVectorArray(SmokeId, body); Shader.SetGlobalVectorArray(LookId, look); Shader.SetGlobalVectorArray(AmbId, amb);
             Shader.SetGlobalVectorArray(HoleAId, outA); Shader.SetGlobalVectorArray(HoleBId, outB);
-            Shader.SetGlobalColor(TintId, SmokeTint);
+            Shader.SetGlobalVectorArray(KindId, kind);
             Shader.SetGlobalTexture(CellsId, Cells());
         }
 

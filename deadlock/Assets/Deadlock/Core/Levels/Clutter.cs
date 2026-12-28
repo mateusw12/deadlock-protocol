@@ -113,6 +113,14 @@ namespace Deadlock.Core
             l.Solid(0d, 0d, 2.5, 0.6, 1.2);
         }
 
+        /// <summary>Extintor no gancho, com a placa em cima; `z` é a parede. Um tiro o derruba, e a tecla de usar o tira dali.</summary>
+        public static void Extinguisher(LevelBuilder b, double x, double y, double z, string face, string kind = "fire_extinguisher")
+        {
+            var l = new LocalBuilder(b, x, y, z, face); var s = Props.Get(kind).Size; double foot = 1.42 - s.Y, d = s.Z / 2 + 0.045;
+            l.Box(0, 1.8, 0.012, 0.28, 0.28, 0.015, "flat", 0xb02a1c); l.Box(0, 1.84, 0.021, 0.18, 0.06, 0.004, "flat", 0xeae6dc); l.Box(0, 1.76, 0.021, 0.12, 0.03, 0.004, "flat", 0xeae6dc);
+            l.Box(0, foot + s.Y * 0.62, 0.014, 0.09, 0.12, 0.02, "metalFlat", 0x4a4e50); l.Prop(kind, 0, foot, d);
+        }
+
         /// <summary>Máquina de venda automática, com vitrine acesa.</summary>
         public static void Vending(LevelBuilder b, double x, double y, double z, string face, int tint)
         {

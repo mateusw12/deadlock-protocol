@@ -13,7 +13,7 @@ Tamanho: **P** é ajuste no que existe, **M** pede regra nova ou alguns modelos,
 | 1 (feita) | Opções de clima e sombra | P | - |
 | 2 (feita, com sobras) | Caixas que quebram de verdade, marca de tiro em objeto e lâmpadas | M | - |
 | 3 (feita, com sobras) | Pegar, bater e arremessar: cadeira, pneu e caixa | G | 2 |
-| 4 | Extintor | M | 3 |
+| 4 (feita, com sobras) | Extintor | M | 3 |
 | 5 | Objetos pequenos mais bonitos | G | - |
 | 6 | Cenário que varia a cada partida | M | Fica melhor depois da 5 |
 | 7 | Níveis e recompensas | M | - |
@@ -33,7 +33,7 @@ Vale saber antes, porque parte dos pedidos está pronta pela metade.
 |---|---|---|
 | Quebrar caixa | Papelão, caixote, engradado, balde, vaso, TV, notebook, cadeira e banco de madeira já se desfazem com tiro, faca e explosão | Os pedaços são lascas genéricas. A caixa passa de inteira a nada, sem estágio danificado. Caixa militar, caixa de munição e um dos caixotes não quebram |
 | Marcar tiro | Parede, chão e peça fixa guardam o furo | Objeto solto e porta não guardam: a marca ficaria parada no ar quando eles se mexem |
-| Extintor | Existe só como enfeite de parede, feito de formas simples | Modelo, física e todo o comportamento |
+| Extintor | Três modelos: sai da parede, bate, solta jato, fura, corre e estoura | Apagar fogo, quando a regra de fogo existir |
 | Lâmpada | A luminária industrial pendurada balança, solta faísca e apaga | Lâmpada tubular, de parede e de mesa não reagem. O escuro não atrapalha a visão dos bots |
 | Cadeira | A de café é empurrada e quebra | Pegar e arremessar. As de escritório e de espera são cenário fixo |
 | Pneu | O solto é empurrado por tiro e explosão; o de veículo fura e esvazia | Rolar (na física ele é uma caixa), pegar, arremessar e se desfazer |
@@ -116,6 +116,8 @@ Uma regra só para todos os objetos, em vez de uma para cada um. Objeto novo ent
 **Pronto quando:** dá para vencer um duelo com uma cadeira, os bots reagem, e os objetos fazem o mesmo em todos os aparelhos.
 
 ## Etapa 4: extintor
+
+**Feita.** Na primeira vez que se segura recarregar, a mão esquerda puxa o pino, pega a mangueira e só então o jato sai (1,2 s); depois ele abre na hora. O pó deixa o chão branco. No máximo 3 nuvens ao mesmo tempo, igual em todos os níveis gráficos para ninguém enxergar mais que o outro. Fotos: `tools/unity/game/Cans.cs`. **Sobra:** apagar fogo (item 6) e bots usarem o jato.
 
 Três modelos, que substituem os enfeites atuais nas paredes:
 

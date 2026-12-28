@@ -96,7 +96,8 @@ Shader "Deadlock/Decal"
                 else al *= smoothstep(0.25, 0.6, face) * smoothstep(0.5, 0.35, abs(q.z));
                 if (_Print < 0.5) clip(al - 0.004);
                 half3 dye = UNITY_ACCESS_INSTANCED_PROP(P, _Dye).rgb;
-                half3 albedo = a.rgb * dye;
+                // Pó de extintor: cor acima de 1 troca a do queimado pela dela.
+                half3 albedo = dye.r > 1.0 ? dye * 0.5 : a.rgb * dye;
                 float2 nt = b.rg * 2.0 - 1.0;
             #if defined(DL_MED) || defined(DL_HIGH)
                 n = normalize(n + (X * nt.x + Y * nt.y) * 1.3);

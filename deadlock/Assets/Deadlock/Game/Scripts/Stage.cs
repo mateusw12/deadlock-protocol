@@ -131,7 +131,7 @@ namespace Deadlock.Game
         {
             var prefab = ArtLibrary.Prop(p.Id); GameObject go;
             if (prefab != null) go = Instantiate(prefab, transform);
-            else
+            else if ((go = CanisterKit.Of(p.Id, transform)) == null)
             {
                 if (_warned.Add(p.Id)) { Missing++; Debug.LogWarning($"{kind} sem modelo: {p.Id}"); }
                 if (!box || !Core.Props.Has(p.Id)) return null;

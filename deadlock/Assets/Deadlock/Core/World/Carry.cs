@@ -79,6 +79,7 @@ namespace Deadlock.Core
         /// <summary>Tiro no que explode, ainda nas mãos: estoura ali.</summary>
         internal bool Prick(LooseItem o, float power, Author by)
         {
+            if (CanisterOf(o.Prop) is Canister can) { if (can.Charge <= 0) return false; var at = Where(o); Pierce(can, at, by.Who != null ? (at - by.Who.Pos).Normalized : new Vec3(0, 0, 1), power, by); return true; }
             var b = ChargeOf(o.Prop);
             if (b == null || b.Fuse >= 0 || Mirror) return false;
             b.Left -= power;
@@ -123,6 +124,9 @@ namespace Deadlock.Core
                 c.Wind = 0;
                 return;
             }
+            var can = Fixtures.CanisterOf(c.Prop);
+            if (input.Spray && can != null) { c.Wind = 0; Spray(h, c, can, dt); return; }
+            if (can != null && can.Open < PinOut) can.Open = 0;
             // O botão que ainda vinha apertado da arma não conta.
             if (!input.Fire && !input.Aim) c.Fresh = false;
             if (c.Fresh) return;
@@ -284,7 +288,7 @@ namespace Deadlock.Core
                 Fixtures.Smash(now, x.V);
                 // Freada brusca: bateu em algo firme.
                 if ((v - x.V).Length < 3) continue;
-                Noise(x.By.Who, x.Def.Loud, now);
+                Noise(x.By.Who, x.Def.Loud, now); Fixtures.Dent(x.Item, speed, x.By);
                 if (x.Def.Frail && speed > 5 && Fixtures.Spend(x.Item, 1e6f, x.V * (1 / speed))) _flying.RemoveAt(i);
             }
         }
@@ -305,7 +309,7 @@ namespace Deadlock.Core
                 x.Struck.Add(t.Id);
                 var way = new Vec3(x.V.X, 0, x.V.Z).Normalized; float force = Mathx.Clamp(speed / x.Def.Speed, 0.3f, 1);
                 Struck(t, x.Def.Throw * force, new Vec3(t.Pos.X, Mathx.Clamp(now.Y, t.Pos.Y + 0.3f, t.Pos.Y + tall - 0.2f), t.Pos.Z), way, x.By, x.Def.Stagger * force, 2.6f * force);
-                Noise(x.By.Who, x.Def.Loud, now);
+                Noise(x.By.Who, x.Def.Loud, now); Fixtures.Dent(x.Item, speed, x.By);
                 if (!x.Def.Frail || !Fixtures.Spend(x.Item, 1e6f, way)) Fixtures.Deflect(x.Item, new Vec3(-x.V.X * 0.15f, MathF.Max(0.8f, x.V.Y * 0.3f), -x.V.Z * 0.15f));
                 return true;
             }
