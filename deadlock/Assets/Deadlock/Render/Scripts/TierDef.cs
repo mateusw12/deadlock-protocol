@@ -47,6 +47,8 @@ namespace Deadlock.Render
         public static TierDef Of(QualityTier t) => All[(int)t];
         /// <summary>Nível de onde sai o clima; Auto é o gráfico.</summary>
         public static TierDef Of(WeatherLevel w, QualityTier auto) => Of(w == WeatherLevel.Auto ? auto : (QualityTier)(w - WeatherLevel.Low));
+        /// <summary>Nível de onde saem MipLimit, TextureMb e Aniso.</summary>
+        public static TierDef Of(TextureLevel x, QualityTier auto) => Of(x == TextureLevel.Auto ? auto : (QualityTier)(x - TextureLevel.Low));
         /// <summary>Nível de onde sai a sombra; nulo quando desligada.</summary>
         public static TierDef Of(ShadowLevel s, QualityTier auto) => s == ShadowLevel.Off ? null : Of(s == ShadowLevel.Auto ? auto : (QualityTier)(s - ShadowLevel.Low));
     }

@@ -10,6 +10,8 @@ namespace Deadlock.Core
     public enum WeatherLevel { Auto, Low, Medium, High, Ultra }
     /// <summary>Nitidez, distância e suavidade das sombras; Auto segue o nível gráfico.</summary>
     public enum ShadowLevel { Auto, Off, Low, Medium, High, Ultra }
+    /// <summary>Tamanho, memória e nitidez de lado das texturas; Auto segue o nível gráfico.</summary>
+    public enum TextureLevel { Auto, Low, Medium, High, Ultra }
     public enum Language { Pt, En }
 
     /// <summary>Configurações do jogador. Só dados: gravar, ler e validar fica no Core; aplicar, em Render, Audio e Game.</summary>
@@ -26,7 +28,7 @@ namespace Deadlock.Core
         public bool AutoResolution = true;
         public int Width, Height; public bool Fullscreen = true;
         public DetailLevel Detail = DetailLevel.Normal; public bool Reflections = true;
-        public ShadowLevel Shadows = ShadowLevel.Auto; public WeatherLevel Weather = WeatherLevel.Auto;
+        public ShadowLevel Shadows = ShadowLevel.Auto; public WeatherLevel Weather = WeatherLevel.Auto; public TextureLevel Textures = TextureLevel.Auto;
         /// <summary>Desligado, o tempo não muda no meio da partida.</summary>
         public bool DynamicWeather = true;
         /// <summary>Chuva e neve na câmera em primeira pessoa.</summary>

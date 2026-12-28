@@ -87,12 +87,12 @@ namespace Deadlock.Render
         /// <summary>Chame ao abrir o jogo e a cada mudança de opção. Só refaz o que mudou.</summary>
         public void Apply(GameSettings s)
         {
-            var old = settings; settings = s.Clone(); var t = TierDef.Of(s.Quality);
+            var old = settings; settings = s.Clone(); var t = TierDef.Of(s.Quality); var tex = TierDef.Of(s.Textures, s.Quality);
             if (live == null || liveTier != t.Id) Swap(t);
-            QualitySettings.globalTextureMipmapLimit = t.MipLimit; QualitySettings.realtimeReflectionProbes = true; // o céu refletido do Weather
-            QualitySettings.streamingMipmapsActive = true; QualitySettings.streamingMipmapsMemoryBudget = t.TextureMb;
+            QualitySettings.globalTextureMipmapLimit = tex.MipLimit; QualitySettings.realtimeReflectionProbes = true; // o céu refletido do Weather
+            QualitySettings.streamingMipmapsActive = true; QualitySettings.streamingMipmapsMemoryBudget = tex.TextureMb;
             QualitySettings.lodBias = t.LodBias * (s.Detail == DetailLevel.Low ? 0.6f : s.Detail == DetailLevel.High ? 1.5f : 1f); QualitySettings.skinWeights = t.BoneWeights == 2 ? SkinWeights.TwoBones : SkinWeights.FourBones;
-            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; Texture.SetGlobalAnisotropicFilteringLimits(t.Aniso, t.Aniso);
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; Texture.SetGlobalAnisotropicFilteringLimits(tex.Aniso, tex.Aniso);
             Keyword("DL_MED", t.Id == QualityTier.Medium); Keyword("DL_HIGH", t.Id >= QualityTier.High);
             var shadow = TierDef.Of(s.Shadows, s.Quality); if (shadow != null && shadow != liveShadow) Shade(shadow);
             RenderQuality.Set(t, TierDef.Of(s.Weather, s.Quality), shadow, s.ReduceEffects, s.Blood, s.Reflections, s.LensDrops);

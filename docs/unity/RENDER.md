@@ -45,6 +45,8 @@ A tabela é `Render/Scripts/TierDef.cs`. O menu **Deadlock/Render/Montar recurso
 | Partículas | 0,35 | 0,65 | 1 | 1,3 |
 | Suavização | FXAA e FSR | STP | STP | STP |
 
+A linha Textura e a Anisotropia seguem a opção **Texturas** (`GameSettings.Textures`): em Automático valem as do nível gráfico; nos outros quatro, as do nível escolhido (`TierDef.Of(TextureLevel, QualityTier)`).
+
 Em jogo, `GraphicsDirector` usa uma cópia do asset do nível: mudar escala e sombra não toca no arquivo.
 
 **Build:** os quatro `Deadlock_*_RPAsset` precisam constar nos níveis do Quality Settings. O URP só guarda as variantes de shader dos assets que encontra lá.
