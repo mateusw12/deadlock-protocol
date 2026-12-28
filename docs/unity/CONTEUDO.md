@@ -153,3 +153,14 @@ Granadas e explosivos:
 6. Porto industrial e Presídio.
 7. Campo de treino.
 8. O restante, alternando um mapa e um grupo de armas.
+
+## Melhoria futura: objetos esculpidos
+
+Pedido do dono em 27/12/2026: modelar aqui mesmo, sem Meshy (o plano dele é o gratuito e não deu para gerar). Entram junto com o mapa de cada um, no item 5 da ordem. Procurar antes em CC0; o que não achar, modelar no Blender.
+
+| Mapa | Objetos |
+|---|---|
+| Vila italiana | Fonte com leão esculpido, lambreta, carro pequeno antigo, estátua de santo, lampião de parede |
+| Acampamento | Fogueira com pedras, churrasqueira redonda, canoa, cadeira dobrável, caixa térmica |
+
+Todos com desgaste e sujeira, sem marca, com LOD. Fonte e estátua são as mais difíceis de modelar por código: começar a busca por elas.
