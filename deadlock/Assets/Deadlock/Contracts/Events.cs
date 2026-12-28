@@ -51,6 +51,8 @@ namespace Deadlock.Core
     /// <summary>Raio: direção no céu em radianos e força de 0 a 1.</summary>
     public sealed class Thunder : SimEvent { public float Angle, Power; }
     public sealed class Footstep : SimEvent { public bool Player; public Vec3 P; public SurfaceKind Surface; public float Loud; }
+    /// <summary>Pé que marcou a neve, com o sentido do passo.</summary>
+    public sealed class SnowPrint : SimEvent { public Vec3 P, Dir; public bool Left; }
     public sealed class DoorMove : SimEvent { public DoorKind Kind; public bool Open, Wood; public Vec3 P; }
     public sealed class DoorStop : SimEvent { public DoorKind Kind; public bool Open; public Vec3 P; }
     public sealed class GlassBreak : SimEvent { public int Pane; public Vec3 P, Dir; }

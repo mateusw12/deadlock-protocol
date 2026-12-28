@@ -21,7 +21,7 @@ Nomes iguais aos do URP Lit: trocar `material.shader` conserva texturas e valore
 | `_WearMode` (`_WEAR_FACE`, `_WEAR_COLOR`) | 0: altura medida do pivô do objeto (origem no pé), sem quinas. 1: por face, no UV3. 2: máscara na cor do vértice, R quina, G sujeira, B abrigo da chuva (1 = seco), A queimado |
 | `_WetResponse` | Quanto o material reage à chuva: 1 concreto e asfalto, 0,5 metal, 0 interior sempre seco |
 | `_Puddles` | 0 a 1: poças nas faces viradas para cima |
-| `_Snow` (`_SNOW`) | Neve: ondas do vento, covas azuladas, cristais ao sol (Médio em diante) e luz atravessando. O ArtBuilder liga em todo material `snow*` |
+| `_Snow` (`_SNOW`) | Neve: ondas do vento, relevo miúdo até 30 m (marolas, torrões e grão; Médio em diante), cristais ao sol (Médio em diante) e luz atravessando. O ArtBuilder liga em todo material `snow*` |
 | `_Burn` | 0 a 1: queimado do objeto inteiro. Explosões queimam sozinhas o que está no raio |
 | `_Cutoff`, `_AlphaClip` (`_ALPHATEST_ON`), `_Cull` | Recorte e face dupla |
 
@@ -52,6 +52,7 @@ Em jogo, `GraphicsDirector` usa uma cópia do asset do nível: mudar escala e so
 ## Efeitos
 
 - Folhas de fumaça (`puff`, `jet`, `boom`) têm luz de seis direções; `_a` guarda direita, cima, frente e alfa, `_b` esquerda, baixo, trás e calor. São dados lineares. Geradas por `tools/unity/fx/sim.py`.
+- Pisada na neve: `Core/World/Tread.cs` emite `SnowPrint` a cada passo sobre o material `snow`; `Fx.Print` põe a marca e o `Decal.shader` (`_Print`) calcula a sola, a borda e a sombra, sem mapa. O limite é o `Marks` do nível (48 a 440).
 - `marks_a/b` é a folha de marcas (`marks.py`), `muzzle` a chama de cano (`muzzle.py`), `glow` o halo (`glow.py`).
 - Fumaça e fogo são Shuriken com `FxSmoke`. Faísca, traçante, clarão, caco, cápsula e marca são lotes instanciados desenhados por `Fx`.
 - Coluna de fumaça no horizonte (`Plumes`, `Plume.shader`): uma fita por coluna que toca uma de três folhas de 64 quadros, em laço de 8 s, com luz da direita, da esquerda e de cima. Para refazer: `smoke.py sim` no Blender e `smoke.py bake`.

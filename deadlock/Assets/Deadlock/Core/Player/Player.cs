@@ -108,6 +108,7 @@ namespace Deadlock.Core
         public bool VisorOn;
         public int Shots, Hits;
         private float _sinceHit = 99, _stepDist;
+        private Tread _tread;
         public BodyId Body { get; }
         private bool _jumpHeld;
         /// <summary>Tempo que resta ao pulo pedido e à margem da borda.</summary>
@@ -265,6 +266,7 @@ namespace Deadlock.Core
             if (Grounded && sp > 1)
             {
                 _stepDist += sp * dt;
+                _tread.Walk(_phys, Pos, Vel.X / sp, Vel.Z / sp, sp * dt, sp, emit);
                 if (_stepDist > (Sprinting ? 2.5f : 1.9f))
                 {
                     _stepDist = 0;

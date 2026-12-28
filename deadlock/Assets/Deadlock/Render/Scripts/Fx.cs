@@ -29,10 +29,10 @@ namespace Deadlock.Render
         private GraphicsLibrary lib; private Camera view; private Vector3 eye, look = Vector3.forward; private float cosHalf = 0.5f;
         private ParticleSystem puff, smoke, jet, boom, hearth;
         private Vector3[] vents = new Vector3[0]; private float[] ventNext = new float[0];
-        private Batch sparkB, haloB, sideB, frontB, chipB, metalB, shardB, markB, bloodB;
+        private Batch sparkB, haloB, sideB, frontB, chipB, metalB, shardB, markB, bloodB, printB;
         private readonly SparkPool sparks = new SparkPool();
         private readonly SolidPool chips = new SolidPool(320, 0.32f), shells = new SolidPool(64, 0.42f), shards = new SolidPool(220, 0.2f);
-        private readonly MarkPool marks = new MarkPool();
+        private readonly MarkPool marks = new MarkPool(), prints = new MarkPool(); private Material printMat;
         private readonly Flame[] flames = new Flame[12]; private int flameI;
         private readonly Shot[] shots = new Shot[32]; private int shotI;
         private readonly Trail[] trails = new Trail[24]; private int trailI;
@@ -61,6 +61,7 @@ namespace Deadlock.Render
             sparkB = new Batch(quad, lib.Spark, "_Cell", "_Glow"); haloB = new Batch(quad, lib.Halo, "_Cell", "_Glow"); sideB = new Batch(quad, lib.MuzzleSide, "_Cell", "_Glow"); frontB = new Batch(quad, lib.MuzzleFront, "_Cell", "_Glow");
             chipB = new Batch(chip, lib.Chip, "_Dye", null); metalB = new Batch(shell, lib.Metal, "_Dye", null); shardB = new Batch(shard, lib.Shard, "_Dye", null);
             markB = new Batch(cube, lib.Mark, "_Cell", "_Look", "_Dye", "_Edge"); bloodB = new Batch(cube, lib.Blood, "_Cell", "_Look", "_Dye", "_Edge");
+            printMat = new Material(lib.Mark) { name = "Pisada" }; printMat.SetFloat("_Print", 1); printB = new Batch(cube, printMat, "_Cell", "_Look", "_Dye", "_Edge");
             // Poeira que freia logo; fumaça que sobe e demora; jato parado no furo; bola de fogo.
             puff = System("Poeira", lib.Puff, 8, 8, 320, 3.2f, 0.02f, 0.45f); smoke = System("Fumaça", lib.Puff, 8, 8, 260, 1.3f, -0.035f, 0.5f);
             hearth = System("Chaminés", lib.Puff, 8, 8, 220, 0.25f, -0.006f, 0.22f); jet = System("Jato", lib.Jet, 8, 4, 64, 0, 0, 0.7f); boom = System("Fogo", lib.Boom, 8, 8, 64, 3.5f, -0.05f, 0.5f);
@@ -75,14 +76,14 @@ namespace Deadlock.Render
 
         private void OnDestroy()
         {
-            RenderQuality.Changed -= Refresh; foreach (var m in meshes) Destroy(m); burnN = 0; Shader.SetGlobalInteger(BurnCountId, 0);
+            RenderQuality.Changed -= Refresh; foreach (var m in meshes) Destroy(m); Destroy(printMat); burnN = 0; Shader.SetGlobalInteger(BurnCountId, 0);
         }
 
         private Mesh Own(Mesh m) { meshes.Add(m); return m; }
 
         private void Refresh()
         {
-            var t = RenderQuality.Tier; k = t.Particles * (RenderQuality.Reduce ? 0.4f : 1); marks.Limit = t.Marks; marks.Trim(eye, look, cosHalf);
+            var t = RenderQuality.Tier; k = t.Particles * (RenderQuality.Reduce ? 0.4f : 1); marks.Limit = prints.Limit = t.Marks; marks.Trim(eye, look, cosHalf); prints.Trim(eye, look, cosHalf);
             chipB.Shadows = metalB.Shadows = t.Id >= QualityTier.High ? ShadowCastingMode.On : ShadowCastingMode.Off;
         }
 
@@ -103,7 +104,7 @@ namespace Deadlock.Render
         /// <summary>Apaga tudo: fase nova ou rodada nova.</summary>
         public void Clear()
         {
-            sparks.Clear(); chips.Clear(); shells.Clear(); shards.Clear(); marks.Clear(); puff.Clear(); smoke.Clear(); jet.Clear(); boom.Clear(); hearth.Clear();
+            sparks.Clear(); chips.Clear(); shells.Clear(); shards.Clear(); marks.Clear(); prints.Clear(); puff.Clear(); smoke.Clear(); jet.Clear(); boom.Clear(); hearth.Clear();
             for (int i = 0; i < flames.Length; i++) flames[i].T = 0; for (int i = 0; i < shots.Length; i++) shots[i].D = 0; for (int i = 0; i < trails.Length; i++) trails[i].T = 0; for (int i = 0; i < plumes.Length; i++) plumes[i].T = 0; for (int i = 0; i < glows.Length; i++) glows[i].T = 0;
             foreach (var l in lamps) l.enabled = false; burnN = burnI = 0; trauma = 0; Shake = Vector3.zero; FxLights.Clear(); Volumetrics.Clear(); ScreenBlind.Clear(); Shader.SetGlobalInteger(BurnCountId, 0);
         }
@@ -385,6 +386,15 @@ namespace Deadlock.Render
         // ---------------------------------------------------------------- explosão
 
         /// <summary>Granada ou barril. `n` é a superfície de apoio, ou zero se estourou no ar. `power` 1 é a granada; a bomba do ponto usa Bomb.</summary>
+        private static readonly Color Trodden = new Color(0.78f, 0.81f, 0.87f);
+        /// <summary>Pisada funda na neve, com o bico da bota para `dir`. No limite do nível, a mais antiga some.</summary>
+        public void Print(Vector3 p, Vector3 dir, bool left)
+        {
+            if (!Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, out hit, 0.8f, World, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.6f) return;
+            const float size = 0.42f, depth = 0.3f; var q = Quaternion.LookRotation(-hit.normal, dir) * Quaternion.Euler(0, 0, R(-7, 7));
+            prints.Add(new MarkPool.M { P = hit.point, N = hit.normal, Q = q, Size = size, Depth = depth, At = Matrix4x4.TRS(hit.point, q, new Vector3(size, size, depth)), Dye = Trodden, Opacity = 1, Slant = left ? -1 : 1, Edge = Whole }, eye, look, cosHalf);
+        }
+
         public void Explosion(Vector3 p, Vector3 n = default, float power = 1)
         {
             bool soft = RenderQuality.Reduce; float s = Mathf.Pow(power, 0.5f), floor = FloorUnder(p); bool low = p.y - floor < 1.2f; var c = p + Vector3.up * (low ? 0.55f * s : 0);
@@ -450,10 +460,10 @@ namespace Deadlock.Render
         {
             float dt = Time.deltaTime; var cam = view != null ? view : view = Camera.main;
             if (cam != null) { eye = cam.transform.position; look = cam.transform.forward; float h = cam.fieldOfView * Mathf.Deg2Rad * 0.5f; cosHalf = Mathf.Cos(Mathf.Atan(Mathf.Tan(h) * Mathf.Sqrt(1 + cam.aspect * cam.aspect)) + 0.08f); }
-            sparkB.Begin(); haloB.Begin(); sideB.Begin(); frontB.Begin(); chipB.Begin(); metalB.Begin(); shardB.Begin(); markB.Begin(); bloodB.Begin();
+            sparkB.Begin(); haloB.Begin(); sideB.Begin(); frontB.Begin(); chipB.Begin(); metalB.Begin(); shardB.Begin(); markB.Begin(); bloodB.Begin(); printB.Begin();
             Burning(dt); Rounds(dt); Flashes(dt); Lights(dt);
-            sparks.Tick(dt, eye, sparkB); ground ??= p => FloorUnder(p, 40); chips.Tick(dt, chipB, ground); shells.Tick(dt, metalB, ground); shards.Tick(dt, shardB, ground); marks.Tick(dt, markB, bloodB);
-            markB.Draw(); bloodB.Draw(); chipB.Draw(); metalB.Draw(); shardB.Draw(); sparkB.Draw(); haloB.Draw(); sideB.Draw(); frontB.Draw();
+            sparks.Tick(dt, eye, sparkB); ground ??= p => FloorUnder(p, 40); chips.Tick(dt, chipB, ground); shells.Tick(dt, metalB, ground); shards.Tick(dt, shardB, ground); marks.Tick(dt, markB, bloodB); prints.Tick(dt, printB, printB);
+            printB.Draw(); markB.Draw(); bloodB.Draw(); chipB.Draw(); metalB.Draw(); shardB.Draw(); sparkB.Draw(); haloB.Draw(); sideB.Draw(); frontB.Draw();
             trauma = Mathf.Max(0, trauma - dt * 1.5f); float q = trauma * trauma * 2.6f, t = Time.time * 24;
             Shake = q > 1e-4f ? new Vector3(Mathf.PerlinNoise(t, 1.7f) - 0.5f, Mathf.PerlinNoise(5.3f, t) - 0.5f, (Mathf.PerlinNoise(t, 9.1f) - 0.5f) * 1.4f) * 2 * q : Vector3.zero;
         }

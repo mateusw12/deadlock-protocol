@@ -12,8 +12,6 @@ namespace Deadlock.Core
     public static class AlpineSnow
     {
         private static double Hash(double x, double z) { double v = Math.Sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.Floor(v); }
-        /// <summary>Cor da pegada: pouco mais escura que a neve em volta.</summary>
-        public const int STEP = 0xe2e6ec;
         private static SolidOpts Flat(int tint) => new SolidOpts { Tint = tint, CastShadow = false };
 
         /// <summary>Caixilho, travessas e floreira de uma parede de casa; vãos medidos a partir da ponta menor.</summary>
@@ -70,7 +68,7 @@ namespace Deadlock.Core
             }
             Caps(b, solids, Covered);
             Drifts(b, solids, Covered);
-            Trails(b, Covered);
+            Trails(b);
             Scatter(b, Covered);
             Extras(b, solids, Covered);
         }
@@ -142,27 +140,10 @@ namespace Deadlock.Core
             });
         }
 
-        /// <summary>Pegadas pelas rotas, rodas na estrada e torrões de neve na beira.</summary>
-        private static void Trails(LevelBuilder b, Cover covered)
+        /// <summary>Rodas na estrada e torrões de neve na beira.</summary>
+        private static void Trails(LevelBuilder b)
         {
             int n = 0;
-            foreach (var lane in ArenaVillage.Plan.Lanes)
-                for (int i = 1; i < lane.Via.Length; i++)
-                {
-                    Vec3 a = lane.Via[i - 1], c = lane.Via[i]; if (Math.Abs(a.Y - c.Y) > 0.1) continue;
-                    double len = Vec3.Flat(a, c), ux = (c.X - a.X) / len, uz = (c.Z - a.Z) / len, turn = Math.Atan2(ux, uz);
-                    for (double t = 0; t < len; t += 0.85)
-                    {
-                        // Duas fileiras de passos, pé direito e esquerdo.
-                        foreach (var (side, wander) in new[] { (0.0, 0.7) })
-                        {
-                            double foot = side + (n % 2 == 0 ? 0.11 : -0.11) + Math.Sin(t * 0.45 + side) * wander, x = a.X + ux * t + uz * foot, z = a.Z + uz * t - ux * foot;
-                            n++;
-                            if (x > 17 && x < 25 || Hash(x, z) < 0.12 || covered(x, z, a.Y + 0.3)) continue;
-                            b.Deco(V(x, a.Y + 0.024 + (n % 7) * 0.0004, z), V(0.14, 0.003, 0.3), "snowPacked", new SolidOpts { Shape = SolidShape.Cyl, Tint = STEP, Ry = turn + (Hash(z, x) - 0.5) * 0.3, CastShadow = false });
-                        }
-                    }
-                }
             // Estrada principal (z 11,5 a 16,5): sulcos de pneu rentes e torrões na beira.
             foreach (var (from, to) in new[] { (-66.0, -24.0), (-9.0, 17.5), (24.5, 66.0) })
                 for (double x = from; x < to; x += 0.7)

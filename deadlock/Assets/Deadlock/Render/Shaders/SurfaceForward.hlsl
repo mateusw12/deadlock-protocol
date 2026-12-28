@@ -154,6 +154,16 @@ float Drift(float2 q)
 #endif
     return h;
 }
+#if defined(DL_DETAIL)
+/// Relevo miúdo da neve em metros: ondinhas do vento (`windy` diz onde), torrões e grão. `lod` é o nível para uma volta do ruído por metro.
+float Crisp(float2 q, float bend, float windy, float lod)
+{
+    float2 w = float2(q.x * 0.8 + q.y * 0.6, q.y * 0.8 - q.x * 0.6);
+    float r = SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, float2(w.x * 0.95 + bend, w.y * 0.24), max(lod, 0)).r * 2.0 - 1.0;
+    float clod = SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, q * 0.62 + float2(0.2, 0), max(lod - 0.69, 0)).g, grit = SAMPLE_TEXTURE2D_LOD(_DL_Noise, sampler_DL_Noise, q * 1.9 + float2(0, 0.4), max(lod + 0.93, 0)).b;
+    r = 1.0 - r * r; return r * r * windy * 0.02 + clod * 0.03 + grit * 0.0075;
+}
+#endif
 #endif
 
 Look Shade(Varyings i, bool front)
@@ -267,14 +277,24 @@ Look Shade(Varyings i, bool front)
 
 #if defined(_SNOW)
     {
-        // A foto da neve é quase uma cor só: relevo, covas azuladas, crosta e cristais saem daqui, em metros do mundo.
+        // A foto da neve é quase uma cor só: relevo, ondas do vento, torrões, crosta e cristais saem daqui, em metros do mundo.
         const float e = 0.25; float2 q = p.xz + p.y * 0.7; float top = smoothstep(0.3, 0.8, ng.y), away = distance(p, _WorldSpaceCameraPos);
         float h0 = Drift(q); float2 slope = float2(Drift(q + float2(e, 0)) - h0, Drift(q + float2(0, e)) - h0) / e;
-        s.normal = normalize(s.normal - float3(slope.x, 0, slope.y) * top * 1.4);
-        float hollow = smoothstep(0.58, 0.36, nA.r * 0.65 + nB.r * 0.35);
-        s.albedo *= lerp(half3(1.0, 1.0, 1.0), half3(0.74, 0.84, 0.96), hollow * 0.55 * top);
+        float cavity = 0;
+    #if defined(DL_DETAIL)
+        float foot = max(length(ddx(p)), length(ddy(p))) * 0.6, close = smoothstep(30.0, 9.0, away) * top;
+        [branch] if (close > 0.01)
+        {
+            const float tiny = 0.012; float lod = log2(max(foot * 256.0, 1e-3)), bend = nB.g * 0.12, windy = smoothstep(0.35, 0.7, nA.b), c0 = Crisp(q, bend, windy, lod);
+            slope = slope * 0.86 + float2(Crisp(q + float2(tiny, 0), bend, windy, lod) - c0, Crisp(q + float2(0, tiny), bend, windy, lod) - c0) / tiny * close * 0.72;
+            cavity = saturate(1.0 - c0 * 20.0) * close;
+        }
+    #endif
+        s.normal = normalize(s.normal - float3(slope.x, 0, slope.y) * top * 1.4); s.ao *= 1.0 - 0.14 * cavity;
+        float hollow = smoothstep(0.62, 0.3, nA.r * 0.65 + nB.r * 0.35);
+        s.albedo *= lerp(half3(1.0, 1.0, 1.0), half3(0.74, 0.84, 0.96), (hollow * 0.12 + cavity * 0.12) * top);
         float crust = SAMPLE_TEXTURE2D(_DL_Noise, sampler_DL_Noise, wuv * 2.3 + 0.1).a;
-        s.albedo *= 0.93 + 0.14 * crust; s.rough = lerp(0.92, 0.62, smoothstep(0.5, 0.7, nB.g));
+        s.albedo *= 0.93 + 0.14 * crust; s.rough = lerp(0.92, 0.8, smoothstep(0.35, 0.8, nB.g));
     #if defined(DL_DETAIL)
         // Cristais: um pontinho por célula, cada um virado para um lado. A célula cresce com a distância para não cintilar.
         float size = 0.009 * exp2(floor(log2(max(away * 0.7, 1.0)))); float2 g = wuv / size, id = floor(g); float3 r = DLHash3(dot(fmod(id, 811.0), float2(12.71, 31.17)));

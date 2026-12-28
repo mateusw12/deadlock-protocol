@@ -42,6 +42,7 @@ namespace Deadlock.Game
                 case PlayerHit x: x.From = M(x.From); break;
                 case ShieldStruck x: x.P = M(x.P); x.To = M(x.To); x.From = M(x.From); break;
                 case Footstep x: x.P = M(x.P); break;
+                case SnowPrint x: x.P = M(x.P); x.Dir = M(x.Dir); break;
                 case Vault x: x.P = M(x.P); break;
                 case Called x: x.P = M(x.P); break;
                 case DoorMove x: x.P = M(x.P); break;

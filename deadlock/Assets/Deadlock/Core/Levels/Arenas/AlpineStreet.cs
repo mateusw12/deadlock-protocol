@@ -84,21 +84,15 @@ namespace Deadlock.Core
             }
         }
 
-        /// <summary>Junto da porta: trilha que sai dela, terra aparecendo e o que se deixa encostado.</summary>
+        /// <summary>Junto da porta: palha espalhada e o que se deixa encostado.</summary>
         private static void Yard(LevelBuilder b, char side, double x0, double z0, double x1, double z1, double y)
         {
             bool alongX = side == 'n' || side == 's'; int k = side == 'n' || side == 'w' ? -1 : 1;
             double line = alongX ? (k < 0 ? z0 : z1) : (k < 0 ? x0 : x1), mid = alongX ? (x0 + x1) / 2 : (z0 + z1) / 2, len = alongX ? x1 - x0 : z1 - z0;
             Vec3 At(double o, double h, double d) => alongX ? V(mid + o, y + h, line + k * d) : V(line + k * d, y + h, mid + o);
             Vec3 Size(double l, double h, double deep) => alongX ? V(l, h, deep) : V(deep, h, l);
-            double turn = alongX ? 0 : Math.PI / 2;
-            for (int i = 0; i < 12; i++)
-            {
-                var p = At((i % 2 == 0 ? 0.13 : -0.13) + Math.Sin(i * 0.5) * 0.25, 0.026 + i * 0.0002, 0.8 + i * 0.4);
-                if (!Taken(b, p.X, p.Z, y)) b.Deco(p, V(0.14, 0.003, 0.3), "snowPacked", new SolidOpts { Shape = SolidShape.Cyl, Tint = AlpineSnow.STEP, Ry = turn, CastShadow = false });
-            }
-            var earth = At(0, 0, 0.9);
-            Straw(b, earth.X, y, earth.Z, 1.0);
+            var mat = At(0, 0, 0.9);
+            Straw(b, mat.X, y, mat.Z, 1.0);
             double r = Hash(mid, line); int s = r < 0.5 ? -1 : 1; double o2 = s * Math.Min(len / 2 - 0.6, 1.9);
             if (len < 4.5) return;
             if (r < 0.34 || r > 0.83)

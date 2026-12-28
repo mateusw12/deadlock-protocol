@@ -120,6 +120,7 @@ namespace Deadlock.Core
         private int _hopSeen = -1;
         public bool Climbing { get; private set; }
         private float _repath, _wait, _nextShot, _warmup = 1, _strafeIn, _stuck, _stepDist;
+        private Tread _tread;
         private int _patrolI, _burstLeft, _searchLeft;
         /// <summary>Rumo atual da passada; vira aos poucos.</summary>
         private float _dirX, _dirZ = -1;
@@ -1018,6 +1019,8 @@ namespace Deadlock.Core
                     if (d > 0.05f) { _dirX += ((wp.X - _pos.X) / d - _dirX) * t; _dirZ += ((wp.Z - _pos.Z) / d - _dirZ) * t; }
                 }
                 _stepDist += step;
+                float reach = Mathx.Hypot(_dirX, _dirZ);
+                if (reach > 0.1f) _tread.Walk(ctx.Phys, _pos, _dirX / reach, _dirZ / reach, step, Speed, ctx.Emit);
                 if (_stepDist > (Speed > 3 ? 2.3f : 1.5f)) { _stepDist = 0; _ground = PhysicsRules.Under(ctx.Phys, _pos); ctx.Emit(new Footstep { P = _pos, Surface = _ground, Loud = Def.Kind == EnemyKind.Heavy ? 1 : Speed > 3 ? 0.7f : 0.35f }); }
                 Avoid(dt, ctx);
             }

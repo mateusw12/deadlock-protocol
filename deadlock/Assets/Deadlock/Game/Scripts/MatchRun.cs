@@ -170,6 +170,7 @@ namespace Deadlock.Game
                     // Teletransporte: sem isto a câmera atravessaria o mapa num quadro.
                     Input.Yaw = p.Yaw; Input.Pitch = 0; _eye0 = _eye1 = Map.P(p.Eye); _kickP = _kickY = _guard0 = _fovEase = _hurt = _flash = 0; _aimCut = false; _daze.Clear(); _motion.Clear(); Gun.SetWeapon(p.Weapon.Def.Id); break;
                 case Footstep e: if (e.Player) _motion.Step(); fx.Step(Map.E(e.P), e.Surface, e.Loud); break;
+                case SnowPrint e: fx.Print(Map.E(e.P), Map.E(e.Dir), e.Left); break;
                 case Land e: Gun.Landed(e.Speed); _motion.Land(e.Speed, p.Aim); break;
                 case BombPicked e: if (e.By == BombPlayRules.Human) S.Audio.On(new Pickup { Index = -1 }); break;
                 case BombExploded e: fx.Bomb(Map.E(e.At)); break;
