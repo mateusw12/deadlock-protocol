@@ -87,7 +87,8 @@ namespace Deadlock.Render
         }
         public void Clear() { for (int i = 0; i < s.Length; i++) s[i].T = 0; live = 0; }
 
-        public void Tick(float dt, Batch to)
+        /// <param name="ground">Altura do piso sob um ponto. Conferida a cada toque: o que passa da beira ou do peitoril segue caindo.</param>
+        public void Tick(float dt, Batch to, System.Func<Vector3, float> ground)
         {
             if (live == 0) return; int n = 0;
             for (int i = 0; i < s.Length; i++)
@@ -98,6 +99,7 @@ namespace Deadlock.Render
                 if (!still)
                 {
                     a.V.y -= 9.8f * dt; a.P += a.V * dt; float sp = a.Spin.magnitude; if (sp > 1) a.Q = Quaternion.AngleAxis(sp * dt, a.Spin / sp) * a.Q;
+                    if (a.P.y < a.Floor + a.Rest) { float y = ground(new Vector3(a.P.x, a.Floor, a.P.z)); if (y < a.Floor - 0.02f) a.Floor = y; }
                     if (a.P.y < a.Floor + a.Rest)
                     {
                         a.P.y = a.Floor + a.Rest; a.V = new Vector3(a.V.x * 0.55f, Mathf.Abs(a.V.y) > 0.5f ? Mathf.Abs(a.V.y) * bounce : 0, a.V.z * 0.55f); a.Spin *= 0.45f;

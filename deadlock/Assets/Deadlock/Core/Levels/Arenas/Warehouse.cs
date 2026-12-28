@@ -350,7 +350,7 @@ namespace Deadlock.Core
             // Mobília de cima.
             foreach (var (x, z) in new (double, double)[] { (39.4, -16.6), (39.4, -10.6), (47.6, -17.2), (50.8, -12.2), (47.2, -10) }) b.Prop("metal_office_desk", x, U, z, 90);
             b.Prop("drawer_cabinet", 52.9, U, -21.3, 0).Prop("drawer_cabinet", 44.1, U, -19.4, 90).Prop("worn_metal_rack", 36.7, U, -4.5, 90).Prop("steel_frame_shelves_01", 42.4, U, -21.4, 0);
-            b.Box(V(41.6, U + 0.4, 8), V(4.4, 0.8, 1.5), "wood"); Clutter.Whiteboard(b, 47.8, U, 6.4, "w");
+            b.Box(V(41.6, U + 0.4, 8), V(4.4, 0.8, 1.5), "wood"); Clutter.Whiteboard(b, 40, U, 4.12, "s");
             Tubes(b, 37, -21, 53, -9, U - 0.3, 7); Tubes(b, 37, -3, 49, 11, U - 0.3, 7); b.Tube(42, U - 0.3, -6.1, true); b.Tube(50, U - 0.3, -6.1, true);
             Tubes(b, 37, -21, 53, 3, U + 3.1, 8); Tubes(b, 37, 5, 53, 11, U + 3.1, 8);
         }

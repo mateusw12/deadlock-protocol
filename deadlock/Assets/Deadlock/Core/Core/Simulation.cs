@@ -279,7 +279,8 @@ namespace Deadlock.Core
                 Trade(h, input);
                 // Trocar de arma larga o objeto.
                 if (h.Carry != null && h.Player.Alive && (input.Slot != SlotPick.None || input.Quick)) PutDown(h);
-                if (h.Player.Alive) { h.Player.Update(dt, input, h.Emit); Attack(h, dt, input); Call(h, dt, input); }
+                if (h.Player.Alive) { h.Player.Update(dt, input, h.Emit); Tumble(h); }
+                if (h.Player.Alive) { Attack(h, dt, input); Call(h, dt, input); }
                 // Consumidos também por quem está caído: o clique não espera o renascimento.
                 input.FireTap = input.AimTap = input.Butt = input.Call = input.Visor = false;
                 inputs[i].FireTap = inputs[i].AimTap = inputs[i].Butt = inputs[i].Call = inputs[i].Visor = false;
@@ -631,6 +632,15 @@ namespace Deadlock.Core
         /// <summary>Esta pessoa pode ser ferida por quem ataca.</summary>
         private bool Open(Human h, ITargetView by) => !h.Me.Safe && (by == h.Me || Harms(by, h.Me.Team));
 
+        /// <summary>Causa da queda: nenhuma arma.</summary>
+        private static readonly CauseId Ground = WeaponId.None;
+        /// <summary>Queda alta fere, sem desconto do colete e sem agressor.</summary>
+        private void Tumble(Human h)
+        {
+            float amount = FallRules.Damage(h.Player.Landing);
+            if (amount > 0) HurtPlayer(h, amount, h.Player.Pos, null, Vec3.Zero, new Author(h.Me, Ground), 0, null, false);
+        }
+
         /// <param name="at">Ponto do corpo atingido por tiro; explosão não tem.</param>
         /// <param name="mark">Onde os outros veem o acerto.</param>
         private void HurtPlayer(Human h, float amount, Vec3 from, Vec3? at, Vec3 dir, Author by, float thrown, Vec3? mark, bool head, bool blunt = false)
@@ -638,8 +648,8 @@ namespace Deadlock.Core
             var p = h.Player;
             if (!p.Alive || !Open(h, by.Who)) return;
             if (h.Carry != null && !head && (at.HasValue || blunt)) amount = Shielded(h, amount, from, by);
-            bool armored = p.Armor > 0; float was = p.Health;
-            h.Emit(new PlayerHit { Amount = p.Damage(amount, head), From = from });
+            bool bare = by.Who == h.Me && by.Weapon.Equals(Ground), armored = p.Armor > 0 && !bare; float was = p.Health;
+            h.Emit(new PlayerHit { Amount = p.Damage(amount, head, bare), From = from });
             // Os outros aparelhos veem o corpo desta pessoa reagir como o de qualquer personagem.
             Vec3 spot = mark ?? at ?? new Vec3(p.Pos.X, p.Pos.Y + p.Height * 0.55f, p.Pos.Z); int id = h.Me.Id; bool blade = thrown == 1.2f;
             if (_net != null) Emit(new EnemyHit { Id = id, P = spot, Head = head, Killed = !p.Alive, Armored = armored, Blade = blade, Blunt = blunt, Dir = dir, Dealt = was - p.Health, By = by.Who.Id });

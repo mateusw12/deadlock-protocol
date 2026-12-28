@@ -64,6 +64,33 @@ namespace Deadlock.Core.Tests
             Assert.That(Jumps(a), Is.EqualTo(1));
         }
 
+        /// <summary>Cai parado de `y` metros e devolve a arena já no chão.</summary>
+        private static TestArena Fallen(float y)
+        {
+            var a = Stage(); var p = a.Sim.Player; p.Armor = 50; p.Pos = new Vec3(p.Pos.X, y, p.Pos.Z); p.Grounded = false;
+            a.Run(3, () => a.Of<Land>().Count > 0);
+            Assert.That(a.Of<Land>().Count, Is.EqualTo(1));
+            return a;
+        }
+
+        [Test]
+        public void QuedaAltaFereSemContarOColete()
+        {
+            Assert.That(Fallen(2).Of<PlayerHit>(), Is.Empty);
+            var mid = Fallen(3.6f); var high = Fallen(7); float full = mid.Sim.Player.Loadout.Stats.MaxHealth;
+            Assert.That(mid.Sim.Player.Health, Is.InRange(full - 20, full - 5));
+            Assert.That(high.Sim.Player.Health, Is.LessThan(mid.Sim.Player.Health - 20));
+            Assert.That(high.Sim.Player.Armor, Is.EqualTo(50));
+            Assert.That(Fallen(18).Sim.Player.Alive, Is.False);
+        }
+
+        [Test]
+        public void PuloNoPlanoNaoFere()
+        {
+            var a = Stage(); Tap(a); a.Run(1);
+            Assert.That(a.Of<PlayerHit>(), Is.Empty);
+        }
+
         [Test]
         public void SegurarATeclaNaoRepete()
         {

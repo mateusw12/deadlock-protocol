@@ -7,14 +7,14 @@ using UnityEngine.UIElements;
 namespace Deadlock.UI
 {
     /// <summary>
-    /// Monta a partida sobre a foto do mapa: modos no alto, lista de mapas à esquerda, planta, nome e clima no meio, time e regras à direita.
+    /// Monta a partida sobre a foto do mapa: modos no alto, lista de mapas à esquerda, nome e clima no meio, time e regras à direita.
     /// As listas vêm de Host.Setup; o mapa corta o tamanho dos times (MaxPerTeam) e os climas (Weathers).
     /// </summary>
     sealed class SetupScreen : Screen
     {
         readonly bool _room; MatchSetup _m; ModeVm _mode; int _builtMax;
         readonly Dictionary<PlayMode, MatchSetup> _drafts = new Dictionary<PlayMode, MatchSetup>(); readonly List<(PlayMode mode, Button b)> _tabs = new List<(PlayMode, Button)>();
-        readonly VisualElement _body = Kit.Box("setup-body"), _photo = Kit.Box("setup-photo").Ghost(), _sign = Kit.Box("stage-sign").Ghost(), _sky = Kit.Box("sky"); readonly PlanView _plan = new PlanView("stage-plan"); ScrollView _opts;
+        readonly VisualElement _body = Kit.Box("setup-body"), _photo = Kit.Box("setup-photo").Ghost(), _sign = Kit.Box("stage-sign").Ghost(), _sky = Kit.Box("sky"); ScrollView _opts;
         readonly List<(int level, Button b)> _maps = new List<(int, Button)>(); readonly List<(SquadId id, Button b)> _teams = new List<(SquadId, Button)>();
         SetupVm Data => Host.Setup;
         bool Rounds => _m.Mode == PlayMode.Bomb || _m.Mode == PlayMode.Elimination;
@@ -84,7 +84,7 @@ namespace Deadlock.UI
 
             _opts = Kit.Scroll("opts");
             First = Kit.Btn(Kit.Caps(Text.Get(_room ? "setup.use" : "setup.start")), Start, "go");
-            _body.With(Kit.Box("maps", Kit.Txt(Text.Get("setup.maps"), "part"), list), Kit.Box("stage", new Shade("plan-shade", 0.5f, 0.4f, 0.85f), _plan, _sign, _sky), Kit.Box("setup-side", side, Kit.Txt(Text.Get("setup.rules"), "part"), _opts, First));
+            _body.With(Kit.Box("maps", Kit.Txt(Text.Get("setup.maps"), "part"), list), Kit.Box("stage", Kit.Box("grow").Ghost(), _sign, _sky), Kit.Box("setup-side", side, Kit.Txt(Text.Get("setup.rules"), "part"), _opts, First));
             _builtMax = 0; Pick(_m.Level); if (_m.Mode != PlayMode.FreeForAll) PickTeam(Rounds ? (_m.Side == Side.Attack ? SquadId.Rust : SquadId.Police) : _m.Squad);
         }
 
@@ -131,7 +131,7 @@ namespace Deadlock.UI
 
         void Pick(int level)
         {
-            _m.Level = level; Clamp(); var l = Map; Kit.SetPicture(_photo, Look.Shot(Host, l.Id)); _plan.Set(Host.Plan(l.Id), _m.Mode == PlayMode.Bomb);
+            _m.Level = level; Clamp(); var l = Map; Kit.SetPicture(_photo, Look.Shot(Host, l.Id));
             _sign.Clear(); _sign.With(Kit.Txt(Kit.Caps(Text.LevelName(l)), "stage-name"), Kit.Txt(Text.LevelPlace(l), "stage-place"), string.IsNullOrEmpty(l.Description) ? null : Kit.Txt(Text.Or("level." + l.Id + ".desc", l.Description), "stage-desc"));
             foreach (var (i, b) in _maps) b.EnableInClassList("on", i == level); Sky();
             if (_builtMax != l.MaxPerTeam) { _builtMax = l.MaxPerTeam; _opts.Clear(); Options(_opts); }

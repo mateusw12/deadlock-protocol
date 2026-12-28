@@ -134,6 +134,7 @@ namespace Deadlock.Render
         private static Vector3 Ball(float r) => Random.insideUnitSphere * r;
         /// <summary>Quantidade no nível atual; a sobra vira sorteio, para pouco não virar nada.</summary>
         private int N(float n) { n *= k; int i = (int)n; return Random.value < n - i ? i + 1 : i; }
+        private System.Func<Vector3, float> ground;
         private float FloorUnder(Vector3 p, float reach = 8) => Physics.Raycast(p + Vector3.up * 0.06f, Vector3.down, out hit, reach, World, QueryTriggerInteraction.Ignore) ? hit.point.y : p.y - reach;
 
         private static void Puff(ParticleSystem s, Vector3 p, Vector3 v, float life, float size, Color c, float alpha, float turn = float.NaN)
@@ -451,7 +452,7 @@ namespace Deadlock.Render
             if (cam != null) { eye = cam.transform.position; look = cam.transform.forward; float h = cam.fieldOfView * Mathf.Deg2Rad * 0.5f; cosHalf = Mathf.Cos(Mathf.Atan(Mathf.Tan(h) * Mathf.Sqrt(1 + cam.aspect * cam.aspect)) + 0.08f); }
             sparkB.Begin(); haloB.Begin(); sideB.Begin(); frontB.Begin(); chipB.Begin(); metalB.Begin(); shardB.Begin(); markB.Begin(); bloodB.Begin();
             Burning(dt); Rounds(dt); Flashes(dt); Lights(dt);
-            sparks.Tick(dt, eye, sparkB); chips.Tick(dt, chipB); shells.Tick(dt, metalB); shards.Tick(dt, shardB); marks.Tick(dt, markB, bloodB);
+            sparks.Tick(dt, eye, sparkB); ground ??= p => FloorUnder(p, 40); chips.Tick(dt, chipB, ground); shells.Tick(dt, metalB, ground); shards.Tick(dt, shardB, ground); marks.Tick(dt, markB, bloodB);
             markB.Draw(); bloodB.Draw(); chipB.Draw(); metalB.Draw(); shardB.Draw(); sparkB.Draw(); haloB.Draw(); sideB.Draw(); frontB.Draw();
             trauma = Mathf.Max(0, trauma - dt * 1.5f); float q = trauma * trauma * 2.6f, t = Time.time * 24;
             Shake = q > 1e-4f ? new Vector3(Mathf.PerlinNoise(t, 1.7f) - 0.5f, Mathf.PerlinNoise(5.3f, t) - 0.5f, (Mathf.PerlinNoise(t, 9.1f) - 0.5f) * 1.4f) * 2 * q : Vector3.zero;

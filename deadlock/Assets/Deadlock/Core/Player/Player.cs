@@ -42,6 +42,13 @@ namespace Deadlock.Core
         public static int MoveMask(int team) => team == Teams.Player ? Solid | G.Enemy | G.Rival : Solid | G.Ally | G.Player;
     }
 
+    /// <summary>Dano de queda pela velocidade ao tocar o chão: nada até uns 2,5 m, mortal perto de 15 m.</summary>
+    public static class FallRules
+    {
+        public const float Safe = 9, Deadly = 22;
+        public static float Damage(float speed) => speed <= Safe ? 0 : 100 * (speed - Safe) / (Deadly - Safe);
+    }
+
     public sealed partial class Player : IVitals
     {
         private const float Gravity = 16, JumpSpeed = 5.4f;
@@ -112,6 +119,8 @@ namespace Deadlock.Core
         /// <summary>Pulou cedo demais: ainda se agarra ao obstáculo por este tempo, medido do chão de onde saiu.</summary>
         private const float Grab = 0.45f;
         private float _grab, _grabY;
+        /// <summary>Velocidade com que tocou o chão neste passo; 0 se não caiu.</summary>
+        public float Landing { get; private set; }
         private Vec3 _safe;
         private readonly float _minY;
         private readonly IPhysicsWorld _phys;
@@ -174,6 +183,7 @@ namespace Deadlock.Core
         {
             Yaw = input.Yaw;
             Pitch = input.Pitch;
+            Landing = 0;
             Move(dt, input, emit);
             Handle(dt, input, emit);
             float decay = MathF.Exp(-9 * dt);
@@ -239,7 +249,7 @@ namespace Deadlock.Core
             }
             if (Grounded)
             {
-                if (!wasGrounded && fall < -4) emit(new Land { Speed = -fall });
+                if (!wasGrounded && fall < -4) { Landing = -fall; emit(new Land { Speed = -fall }); }
                 Vel.Y = 0;
                 _safe = Pos;
             }
@@ -457,10 +467,11 @@ namespace Deadlock.Core
         /// <summary>Se o ponto atingido fica na altura da cabeça.</summary>
         public bool IsHead(Vec3 at) => at.Y > Pos.Y + (Crouched ? PlayerRules.Crouch : PlayerRules.Stand) - PlayerRules.Head;
 
-        /// <summary>Devolve o dano antes da proteção.</summary>
-        public float Damage(float amount, bool head = false)
+        /// <summary>Devolve o dano antes da proteção. `bare` ignora o colete.</summary>
+        public float Damage(float amount, bool head = false, bool bare = false)
         {
             _sinceHit = 0;
+            if (bare) { Health = MathF.Max(0, Health - amount); return amount; }
             float total = head && !(_vest?.Helmet ?? false) ? amount * ShieldRules.HeadBonus : amount;
             DamageRules.ApplyDamage(this, total, _vest?.Absorb ?? DamageRules.ArmorAbsorb);
             return total;

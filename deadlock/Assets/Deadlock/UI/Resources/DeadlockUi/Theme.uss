@@ -219,7 +219,6 @@
 .deadlock .map-card.on .map-name, .deadlock .map-card.on .map-size, .deadlock .map-card:focus .map-name, .deadlock .map-card:focus .map-size { color: var(--text); }
 .deadlock .map-card:focus { border-width: 3px; border-left-width: 6px; border-color: var(--lamp); }
 .stage { flex-grow: 1; flex-basis: 0; min-width: 0; margin: 0 48px; }
-.stage-plan { flex-grow: 1; flex-basis: 0; min-height: 0; margin-bottom: 12px; }
 .deadlock .stage-name { font-size: 92px; margin-bottom: -8px; white-space: normal; }
 .deadlock .stage-place { font-size: 22px; color: var(--soft); }
 .deadlock .stage-desc { font-size: 20px; white-space: normal; margin-top: 6px; max-width: 760px; }

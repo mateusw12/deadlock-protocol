@@ -39,7 +39,8 @@ namespace Deadlock.Game
             switch (ev)
             {
                 case EnemyHit e when e.By == Teams.PlayerId: { bool mate = _mode != PlayMode.FreeForAll && e.Id < Sim.Enemies.Count && Sim.Enemies[e.Id].Team == 0; _hud.HitMarker(e.Killed, e.Head, mate); if (mate && e.Killed) _hud.Note("Fogo amigo"); break; }
-                case PlayerHit e: _hud.Damage(Map.E(e.From)); break;
+                // Queda vem do próprio lugar: não há direção para apontar.
+                case PlayerHit e when Map.E(e.From) != Map.P(Sim.Player.Pos): _hud.Damage(Map.E(e.From)); break;
                 case Shocked e: _hud.Shock(e.Strength); break;
                 case Kill e: Killed(e); break;
                 case Called e when e.By == Teams.PlayerId:
