@@ -16,6 +16,8 @@ namespace Deadlock.Game
         private const int Sectors = 8, Models = 70;
         /// <summary>Distâncias do limite da fase: modelo de verdade, sacada e copa fina, copa média.</summary>
         private const float Close = 45, Near = 70, Middle = 160;
+        /// <summary>Altura do mar: na faixa vermelha do casco do navio, com a lancha boiando.</summary>
+        private const float Sea = -2.6f;
         // Mesma ordem dos K_ do BackdropLook.hlsl.
         private enum Kind { Plain, Homes, Office, Shed, Tiles, Leaf, Crate, Ground, Hill, Dash, ShedRoof, FlatRoof, Glass }
 
@@ -63,10 +65,20 @@ namespace Deadlock.Game
             foreach (var s in sectors) Put(root, owned, "Prédios", s, mat);
 
             float y = (float)yard.Y - 0.1f, r = (float)SurroundingsRules.REACH, west = yard.Shore.HasValue ? Mathf.Max((float)yard.Shore.Value, cx - r) : cx - r;
-            var ground = new MeshKit(); ground.Add(new Solid { P = new Vec3((west + cx + r) / 2, y - 0.5f, cz), S = new Vec3(cx + r - west, 1, r * 2) }, 0, null, true);
+            float deep = yard.Shore.HasValue ? 4 : 1; // Na beira do mar o chão desce até o fundo, como o cais.
+            var ground = new MeshKit(); ground.Add(new Solid { P = new Vec3((west + cx + r) / 2, y - deep / 2, cz), S = new Vec3(cx + r - west, deep, r * 2) }, 0, null, true);
             var mesh = ground.Bake("chão do entorno"); owned.Add(mesh); MeshKit.Show("Chão", root, mesh, Paint.Of(yard.Soil, Dim(yard.Ground, 1.5f)), false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera;
+            if (yard.Shore.HasValue) Water(root, owned, cx - r, west + 0.5f, cz - r, cz + r);
             var paint = new Shell { Gain = 1 }; foreach (var p in yard.Paint) Mark(paint, p, y, west); Put(root, owned, "Ruas", paint, mat);
             if (yard.Hills != null) { var hills = new Shell { Tint = yard.Hills.Tint, Gain = 1 }; Range(hills, (float)yard.Hills.H, cx, cz, (float)SurroundingsRules.RIDGE, 1, 200); Range(hills, (float)yard.Hills.H, cx, cz, 520, 1.75f, 140); Put(root, owned, "Morros", hills, mat); }
+        }
+
+        /// <summary>Mar em uma malha só, nos eixos do Core; entra meio metro sob o cais para não abrir fresta. As ondas são do shader.</summary>
+        private static void Water(Transform root, List<Mesh> owned, float x0, float x1, float z0, float z1)
+        {
+            var mat = Resources.Load<Material>("Render/Water"); if (mat == null) return;
+            var m = new Mesh { name = "mar", hideFlags = HideFlags.DontSave }; m.SetVertices(new[] { Map.P(x1, Sea, z0), Map.P(x1, Sea, z1), Map.P(x0, Sea, z1), Map.P(x0, Sea, z0) }); m.SetNormals(new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up });
+            m.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0); m.RecalculateBounds(); m.UploadMeshData(true); owned.Add(m); MeshKit.Show("Mar", root, m, mat, false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera;
         }
 
         private static int Dim(int c, float k) { int F(int s) => Mathf.Clamp(Mathf.RoundToInt(((c >> s) & 255) * Mathf.Pow(k, 1 / 2.2f)), 0, 255); return (F(16) << 16) | (F(8) << 8) | F(0); }
