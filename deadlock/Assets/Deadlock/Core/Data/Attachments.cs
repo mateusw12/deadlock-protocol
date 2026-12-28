@@ -54,16 +54,17 @@ namespace Deadlock.Core
             None = new AttachmentId[0],
             Pistol = { Quiet, Comp, Hider, Long, Dot, Laser, Big, Fast, Pierce },
             Lever = { Dot, X2, Light, Heavy },
-            // Já vêm com ponto vermelho: as submetralhadoras, os fuzis Arraia-44 e Lince B3 e a Temporal.
-            Smg = { Quiet, Comp, Hider, Long, Holo, X2, Grip, Angled, Laser, Big, Fast, Pierce, Light, Heavy },
-            Rifle = { Quiet, Comp, Hider, Long, Holo, X2, X4, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
+            // Submetralhadoras e os fuzis Arraia-44 e Lince B3 já vêm com ponto vermelho: trocam pela holográfica, mas não levam luneta (pedido do dono).
+            Smg = { Quiet, Comp, Hider, Long, Holo, Grip, Angled, Laser, Big, Fast, Pierce, Light, Heavy },
+            Rifle = { Quiet, Comp, Hider, Long, Holo, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
             Battle = { Quiet, Comp, Hider, Long, Dot, Holo, X2, X4, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
             // Já vem com luneta própria.
             Scoped = { Quiet, Comp, Hider, Long, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
             Sniper = { Quiet, Comp, Hider, Long, Bipod, Big, Fast, Pierce, Light, Heavy },
-            Shotgun = { Comp, Hider, Long, Dot, Holo, Grip, Angled, Laser, Light, Heavy },
-            Drum = { Comp, Hider, Long, Holo, Grip, Angled, Laser, Big, Fast, Light, Heavy },
-            Lmg = { Comp, Hider, Long, Dot, Holo, X2, Bipod, Laser, Light, Heavy };
+            // Espingarda e metralhadora ficam com a mira delas.
+            Shotgun = { Comp, Hider, Long, Grip, Angled, Laser, Light, Heavy },
+            Drum = { Comp, Hider, Long, Grip, Angled, Laser, Big, Fast, Light, Heavy },
+            Lmg = { Comp, Hider, Long, Bipod, Laser, Light, Heavy };
 
         /// <summary>O que cabe nesta arma, na ordem da tela.</summary>
         public static IReadOnlyList<AttachmentId> For(WeaponId weapon)

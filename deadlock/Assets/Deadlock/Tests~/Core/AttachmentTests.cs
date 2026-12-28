@@ -40,8 +40,8 @@ namespace Deadlock.Core.Tests
         [Test]
         public void FichaOriginalNaoMuda()
         {
-            var g = Weapons.Get(WeaponId.Carbine); var before = (g.Capacity, g.Recoil, g.Range, g.AimZoom, g.Quiet);
-            var w = Fit(WeaponId.Carbine, AttachmentId.Silencer, AttachmentId.BigMag, AttachmentId.Scope2);
+            var g = Weapons.Get(WeaponId.Battle); var before = (g.Capacity, g.Recoil, g.Range, g.AimZoom, g.Quiet);
+            var w = Fit(WeaponId.Battle, AttachmentId.Silencer, AttachmentId.BigMag, AttachmentId.Scope2);
             Assert.That((g.Capacity, g.Recoil, g.Range, g.AimZoom, g.Quiet), Is.EqualTo(before));
             Assert.That((w.Capacity, w.AimZoom, w.Quiet, w.Kit.Length), Is.EqualTo((40, 0.5f, 12f, 3))); Assert.That(w.Range, Is.LessThan(g.Range));
         }
@@ -49,8 +49,16 @@ namespace Deadlock.Core.Tests
         [Test]
         public void UmPorEncaixeEAteTres()
         {
-            Assert.That(AttachmentRules.Clean(WeaponId.Carbine, new[] { AttachmentId.Holographic, AttachmentId.Scope4, AttachmentId.Silencer, AttachmentId.Silencer, AttachmentId.Laser, AttachmentId.BigMag }), Is.EqualTo(new[] { AttachmentId.Holographic, AttachmentId.Silencer, AttachmentId.Laser }));
-            Assert.That(AttachmentRules.Clean(WeaponId.Shotgun, new[] { AttachmentId.Silencer, AttachmentId.None, AttachmentId.RedDot }), Is.EqualTo(new[] { AttachmentId.RedDot }));
+            Assert.That(AttachmentRules.Clean(WeaponId.Battle, new[] { AttachmentId.Holographic, AttachmentId.Scope4, AttachmentId.Silencer, AttachmentId.Silencer, AttachmentId.Laser, AttachmentId.BigMag }), Is.EqualTo(new[] { AttachmentId.Holographic, AttachmentId.Silencer, AttachmentId.Laser }));
+            Assert.That(AttachmentRules.Clean(WeaponId.Shotgun, new[] { AttachmentId.Silencer, AttachmentId.None, AttachmentId.Laser }), Is.EqualTo(new[] { AttachmentId.Laser }));
+        }
+
+        [Test]
+        public void LunetaSoEmFuzilSemMiraPropria()
+        {
+            WeaponId[] With(params AttachmentId[] any) => Weapons.All.Where(w => Attachments.For(w.Id).Any(any.Contains)).Select(w => w.Id).ToArray();
+            Assert.That(With(AttachmentId.Scope2, AttachmentId.Scope4), Is.EquivalentTo(new[] { WeaponId.Battle, WeaponId.Lever }));
+            Assert.That(With(AttachmentId.RedDot, AttachmentId.Holographic).Intersect(new[] { WeaponId.Shotgun, WeaponId.Pump, WeaponId.Drum, WeaponId.Lmg }), Is.Empty);
         }
 
         [Test]
@@ -76,7 +84,7 @@ namespace Deadlock.Core.Tests
         [Test]
         public void MirarFicaMaisRapidoOuMaisLento()
         {
-            float Aim(params AttachmentId[] kit) { var a = new TestArena(loadout: With(WeaponId.Carbine, kit)); a.Run(0.5); a.Input.Aim = true; a.Run(0.1); return a.Sim.Player.Aim; }
+            float Aim(params AttachmentId[] kit) { var a = new TestArena(loadout: With(WeaponId.Battle, kit)); a.Run(0.5); a.Input.Aim = true; a.Run(0.1); return a.Sim.Player.Aim; }
             Assert.That(Aim(AttachmentId.AngledGrip), Is.GreaterThan(Aim())); Assert.That(Aim(AttachmentId.Scope4), Is.LessThan(Aim()));
         }
 
@@ -138,10 +146,10 @@ namespace Deadlock.Core.Tests
         [Test]
         public void EncaixeOcupadoTrocaEQuartoNaoEntra()
         {
-            var p = new Profile { Coins = 99999 }; foreach (var a in Attachments.All) ProfileRules.Buy(p, a.Id); bool On(AttachmentId id) => ProfileRules.Fit(p, WeaponId.Carbine, id, true);
+            var p = new Profile { Coins = 99999 }; foreach (var a in Attachments.All) ProfileRules.Buy(p, a.Id); bool On(AttachmentId id) => ProfileRules.Fit(p, WeaponId.Battle, id, true);
             Assert.That(On(AttachmentId.Holographic) && On(AttachmentId.Laser) && On(AttachmentId.BigMag), Is.True); Assert.That(On(AttachmentId.Bipod), Is.False);
-            Assert.That(On(AttachmentId.Scope4), Is.True); Assert.That(p.Kits[WeaponId.Carbine], Is.EquivalentTo(new[] { AttachmentId.Scope4, AttachmentId.Laser, AttachmentId.BigMag }));
-            Assert.That(ProfileRules.Fit(p, WeaponId.Carbine, AttachmentId.Laser, false), Is.True); Assert.That(On(AttachmentId.Bipod), Is.True);
+            Assert.That(On(AttachmentId.Scope4), Is.True); Assert.That(p.Kits[WeaponId.Battle], Is.EquivalentTo(new[] { AttachmentId.Scope4, AttachmentId.Laser, AttachmentId.BigMag }));
+            Assert.That(ProfileRules.Fit(p, WeaponId.Battle, AttachmentId.Laser, false), Is.True); Assert.That(On(AttachmentId.Bipod), Is.True);
         }
 
         [Test]
