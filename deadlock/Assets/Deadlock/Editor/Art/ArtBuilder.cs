@@ -112,6 +112,8 @@ namespace Deadlock.Editor.Art
                     m.SetOverrideTag("RenderType", "TransparentCutout"); m.renderQueue = (int)RenderQueue.AlphaTest;
                 }
                 if (leaf || d.wood) m.SetFloat("_WindAmount", leafSway ? 0.6f : 0.25f);
+                // Folha com neve pintada: a luz atravessando soma verde-amarelo e deixaria a neve verde-menta.
+                if (leaf && d.trans >= 0) m.SetFloat("_Translucency", d.trans);
                 // Tronco de árvore: balança junto com a copa, sem luz atravessando.
                 if (d.wood) { m.SetFloat("_Translucency", 0); m.SetFloat("_LeafCard", 0); m.SetFloat("_AlphaClip", 0); m.DisableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cull", 2); m.SetOverrideTag("RenderType", "Opaque"); m.renderQueue = (int)RenderQueue.Geometry; }
                 if (d.emit != null && d.emit.Length >= 3) Emit(m, new Color(d.emit[0], d.emit[1], d.emit[2]).linear * d.glow);

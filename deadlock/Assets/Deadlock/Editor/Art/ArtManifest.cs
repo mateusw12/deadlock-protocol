@@ -13,7 +13,7 @@ namespace Deadlock.Editor.Art
 
         [Serializable] public class Surface { public string id, c, n, m; public float tile, bump, alpha, emissive, metal, rough; public int tint; public float[] wear; public bool hasWear; }
         [Serializable] public class Surfaces { public Surface[] items; }
-        [Serializable] public class Mat { public string name, kind, c, n, m, e; public float[] color, emit; public float metal, rough, cutoff, bump = 1, glow; public bool twoSided, leaf, wood; }
+        [Serializable] public class Mat { public string name, kind, c, n, m, e; public float[] color, emit; public float metal, rough, cutoff, bump = 1, glow, trans = -1; public bool twoSided, leaf, wood; }
         [Serializable] public class Prop { public string id; public float[] size; public int[] tris; public int tris0; public bool big, leaf; public Mat[] materials; }
         [Serializable] public class Weapon { public string id, folder, model; public float[] size; public int[] tris; public int side; public Mat[] materials; }
         [Serializable] public class Weapons { public Weapon[] items; }
