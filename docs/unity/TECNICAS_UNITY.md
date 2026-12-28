@@ -65,11 +65,11 @@ Anotar por ponto: média e 1% pior do quadro, tempo de CPU, tempo da placa, dese
 - Lightmap, probe volumes, sombra suave por qualidade e as demais suspeitas já eram removidas pela Unity; as linhas ficaram.
 - Ficaram as que o reflexo por sala e a máscara de luz vão usar, o `DOTS_INSTANCING_ON` e o Keep All.
 - Dois defeitos que só apareceriam na build: a névoa era removida por inteiro (a cena não tem névoa; o `GraphicsSettings` agora mantém a linear), e a pintura ligava combinação de desgaste que a build não tinha.
-- **Ainda em aberto:** o URP só guarda `_ADDITIONAL_LIGHT_SHADOWS` junto com `_SCREEN_SPACE_OCCLUSION`, os dois ou nenhum. Misturar sombra e SSAO de níveis diferentes, ou o regulador desligar o SSAO, pede uma variante que não existe na build. Não foi reproduzido em tela.
+- **Ainda em aberto, reproduzido na build em 28/12/2026:** o URP só guarda `_ADDITIONAL_LIGHT_SHADOWS` junto com `_SCREEN_SPACE_OCCLUSION`, os dois ou nenhum. Com strict matching, faltam variantes em `Surface`, `Foliage` e `Grime` em 24 das 48 combinações de nível, opção de sombra e corte de SSAO (todas as que misturam os dois). `GraphicsDirector.Cuts` agora liga a sombra de lâmpada só com o SSAO; **não conferido em build**.
 
 **O modo de medição** (`Game/Scripts/Bench.cs`, só no Editor e em build de desenvolvimento): `-bench <pasta> -benchmaps warehouse,city,village,ruins -benchtier High -benchlive warehouse -benchseconds 40`. Ele não lê nem grava as opções do jogador, compara o drawer desligado, ligado e com oclusão, e roda partidas com robôs e granadas.
 
-**Na build o quadro também fica preso**, em 18,5 a 19,5 ms (perto de 54 FPS) nos quatro mapas, esperando a apresentação (12,6 a 13,7 ms), com tela de 165 Hz e na tomada. Causa não identificada: a média do quadro não mostra ganho; vale o tempo de CPU ocupada e o da placa. Cancelar ou terminar uma build deixa sujos os assets do URP e o `ProjectSettings`: conferir o `git status`.
+**Na build o quadro também fica preso**, em 18,52 ms (54 FPS). **Causa encontrada:** o perfil global do driver da NVIDIA tem *Frame Rate Limiter* = 54 (lido por NVAPI, nada alterado); a confirmar quando o dono desligar. No menu, sem câmera nem interface, teto 240, fila 1 ou 4 e janela de 640x360 deram a mesma mediana; teto 30 deu 33,33 ms. Vale o tempo de CPU ocupada e o da placa. Cancelar ou terminar uma build deixa sujos os assets do URP e o `ProjectSettings`: conferir o `git status`.
 
 **Mapas que valem como teste**, pela contagem das fases:
 
@@ -202,7 +202,13 @@ Corta metade dos triângulos, mas não ganha tempo em mapa nenhum. **Fica deslig
 
 - **Variantes:** cortadas (item 0). O pré-aquecimento abaixo ainda não foi feito.
 - **Shaders:** a primeira vez que um efeito aparece, a placa compila e o jogo trava um instante. `Fx.WarmUp` já cobre os efeitos. `GraphicsStateCollection` grava numa partida o que foi usado e prepara tudo no carregamento. A Unity marca essa API como experimental.
-- Na build, a partida de 40 s teve quadros acima de 33 ms (59 a 79 por rodada) e pior caso de 0,6 a 1,4 s. A causa não foi separada.
+- **Medido em 28/12/2026, Galpão 12, 8 contra 8, Alto, 4 rodadas de 40 s** (tabela em [TESTES.md](TESTES.md)):
+  - Primeira medida: 59 a 79 quadros acima de 33 ms por rodada, pior de 0,6 a 1,4 s, linha principal com 1% pior de 240 a 420 ms.
+  - Repetição depois de o computador reiniciar, sem mudar o código do combate: 0 a 7 por rodada, pior de 21 a 137 ms.
+  - **Causa dos engasgos grandes: não provada.** A suspeita é memória cheia (16 GB; o Editor tinha 9,4 GB reservados e sobravam menos de 1 GB numa conferência), mas a primeira medida não registrou memória. A rodada curta de 15 s, antes do reinício, teve 2 a 16 quadros acima de 33 ms e pior de 280 ms.
+  - Na repetição, 7 dos 11 quadros lentos caíram numa rodada só (`com 2`), quase todos entre 1,5 e 2 s do começo, esperando a placa (`DXGI.WaitOnSwapChain`); o pior (137 ms) veio no quadro de uma granada. Nenhum teve coleta de lixo; os três piores tiveram 0 a 2 falhas de página.
+- **Limitador do driver:** o perfil global da NVIDIA tem *Frame Rate Limiter* = 54 (item 0). Enquanto existir, comparar CPU, placa e quadros acima de 33 ms, não a média.
+- **Em aberto:** repetir a medida com memória cheia de propósito e com a memória livre; partida longa; primeira execução com o cache de shader do driver vazio (`-benchtrace` e `-benchwarm` estão no `Bench.cs`, nunca rodados); `-benchprofile`, nunca rodado.
 - **Memória:** evitar criar objeto em combate; reaproveitar pedaços de destruição e sons.
 
 ## Modelos novos: regras

@@ -133,6 +133,25 @@ Tempo de placa do `dynamic_branch` no Editor, shaders antigos e novos alternados
 
 Sem piora além do ruído. Na Avenida são três passadas do antigo e duas do novo. Falta medir na Radeon integrada, onde o `if` pode pesar mais.
 
+## Teto de quadros, engasgos e variantes (28/12/2026)
+
+Build de desenvolvimento com strict matching, RTX 4050, D3D12, 1920x1080.
+
+**Teto de 54 quadros.** O perfil global do driver da NVIDIA (610.91) tem *Frame Rate Limiter* = 54. Causa encontrada, a confirmar quando o dono desligar (app da NVIDIA, configurações globais de gráficos, taxa máxima de quadros). Mediana no menu, por `-benchpace`: 18,54 ms; sem câmera nem interface 18,53; teto 240: 18,51; teto 30: 33,33; fila 1 e 4: 18,52; janela 640x360: 18,52; sincronia 1: 18,21.
+
+**Engasgos.** Galpão 12, 8 contra 8, granadas, nível Alto, 40 s por rodada:
+
+| Rodada | Acima de 33 ms, antes | depois | 1% pior, ms, antes | depois | Maior, ms, antes | depois |
+|---|---|---|---|---|---|---|
+| Sem drawer 1 | 79 | 1 | 447 | 25 | 624 | 110 |
+| Com drawer 1 | 75 | 0 | 321 | 19 | 745 | 21 |
+| Com drawer 2 | 65 | 7 | 307 | 38 | 752 | 137 |
+| Sem drawer 2 | 59 | 0 | 259 | 20 | 1385 | 24 |
+
+"Depois" é a mesma partida repetida após o computador reiniciar, **não uma correção**: nada do combate mudou. É uma rodada só de cada. Memória livre na repetição: 0,9 a 3,3 GB. A causa dos valores de antes não está provada ([TECNICAS_UNITY.md](TECNICAS_UNITY.md), item 8). `Player.log` sem exceção nem variante faltando.
+
+**Variantes que faltam.** `-benchvariants`, antes da correção: 24 de 48 combinações com erro de variante (`Surface`, `Foliage`, `Grime`). Faltam: nível Baixo com sombra Média, Alta ou Ultra; níveis Médio a Ultra com sombra Baixa; e níveis Médio a Ultra com o SSAO cortado e sombra de lâmpada ligada. A correção no `GraphicsDirector` ainda não foi conferida em build. Níveis Baixo, Médio e Ultra só foram abertos neste teste; fotos não conferidas, e não houve medida neles.
+
 ## Não testado
 
 Build nos níveis Baixo, Médio e Ultra; build de lançamento; Radeon integrada; memória depois de dez trocas; outros mapas, outros tamanhos de time e dificuldades; Conquista. Os roteiros estão em `tools/unity/game/Perf.cs` e `Battery.cs`.

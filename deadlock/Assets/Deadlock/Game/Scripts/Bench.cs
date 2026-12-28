@@ -5,10 +5,13 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Deadlock.Core;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Profiling;
+using UnityEngine.Rendering;
 using Random = UnityEngine.Random;
 using PlayMode = Deadlock.UI.PlayMode;
 
@@ -16,6 +19,8 @@ namespace Deadlock.Game
 {
     /// <summary>
     /// Medição dentro da build, só com o argumento: -bench &lt;pasta&gt; [-benchmaps warehouse,city] [-benchtier High] [-benchlive warehouse] [-benchseconds 40].
+    /// Também: -benchprofile (grava prof.raw das partidas), -benchpace (de onde vem o teto de quadros), -benchvariants (combinações de sombra e SSAO),
+    /// -benchtrace &lt;arquivo&gt; e -benchwarm &lt;arquivo&gt; (GraphicsStateCollection). Todo quadro acima de 33 ms da partida vai para lentos.txt.
     /// Compara o GPU Resident Drawer desligado, ligado e com oclusão nas mesmas vistas, e roda partidas com robôs. Não grava nas opções do jogador.
     /// </summary>
     public static class Bench
@@ -46,10 +51,17 @@ namespace Deadlock.Game
                 H.ApplySettings(new GameSettings { Quality = (QualityTier)Enum.Parse(typeof(QualityTier), tier), Mode = PerfMode.Performance, FpsLimit = 0, VSync = false, AutoResolution = false, Resolution = 1, Width = 1920, Height = 1080, Fullscreen = true, DynamicWeather = false });
                 for (int i = 0; i < 60; i++) await Awaitable.NextFrameAsync();
                 Say($"{SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), {SystemInfo.processorType}, {Screen.width}x{Screen.height}, nível {tier}, build {(Application.isEditor ? "não (Editor)" : "de desenvolvimento")}, teto {Application.targetFrameRate}, sincronia {QualitySettings.vSyncCount}");
+                string warm = Arg(args, "-benchwarm", null), trace = Arg(args, "-benchtrace", null); GraphicsStateCollection record = null;
+                if (warm != null) { var c = new GraphicsStateCollection(); var clock = System.Diagnostics.Stopwatch.StartNew(); bool ok = c.LoadFromFile(warm); if (ok) c.WarmUp().Complete(); Say($"pré-aquecimento: leu={ok}, variantes {c.variantCount}, estados {c.totalGraphicsStateCount}, {clock.ElapsedMilliseconds} ms"); }
+                if (trace != null) { record = new GraphicsStateCollection(); if (File.Exists(trace)) record.LoadFromFile(trace); record.BeginTrace(); }
+                _profile = Array.IndexOf(args, "-benchprofile") >= 0;
+                if (Array.IndexOf(args, "-benchpace") >= 0) await Pacing(Say);
+                if (Array.IndexOf(args, "-benchvariants") >= 0) await Variants(folder, Say, seen);
                 var frames = new StreamWriter(folder + "/vistas.csv", false); frames.WriteLine("mapa,vista,modo,passada,quadro,pior1,principal,render,placa,main_thread,render_thread,desenhos,setpass,mil_tri,memoria_mb,placa_mb");
                 foreach (var map in Arg(args, "-benchmaps", "warehouse,city,village,ruins").Split(',').Where(m => m.Length > 0)) await Compare(folder, map, Say, frames);
                 frames.Dispose();
                 if (live.Length > 0 && live != "none") await Live(folder, live, float.Parse(Arg(args, "-benchseconds", "40"), C), Say);
+                if (record != null) { record.EndTrace(); Say($"coleção: variantes {record.variantCount}, estados {record.totalGraphicsStateCount}, gravou={record.SaveToFile(trace)}"); }
             }
             catch (Exception e) { Say("ERRO " + e); }
             Application.logMessageReceivedThreaded -= Hear; lock (seen) foreach (var k in seen) Say($"[{k.Value}x] {k.Key}"); Say("FIM");
@@ -179,16 +191,89 @@ namespace Deadlock.Game
             memory.Dispose(); video.Dispose(); R.Free = null; Time.timeScale = 1; H.S.Ui.Root.style.display = UnityEngine.UIElements.DisplayStyle.Flex;
         }
 
+        // ---------------------------------------------------------------- quadros lentos
+
+        private static bool _profile;
+
+        /// <summary>Todos os marcadores de tempo, somados por quadro.</summary>
+        private static List<(string, ProfilerRecorder)> Watch()
+        {
+            var all = new List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle>(); Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(all); var l = new List<(string, ProfilerRecorder)>();
+            foreach (var h in all)
+            {
+                var d = Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription(h); if (d.UnitType != ProfilerMarkerDataUnit.TimeNanoseconds) continue;
+                l.Add((d.Name, new ProfilerRecorder(h, 1, ProfilerRecorderOptions.SumAllSamplesInFrame | ProfilerRecorderOptions.WrapAroundWhenCapacityReached | ProfilerRecorderOptions.StartImmediately)));
+            }
+            return l;
+        }
+
+        private static string Top(List<(string Name, ProfilerRecorder R)> watch) => watch == null ? "" : string.Join("; ", watch.Select(x => (x.Name, Ms: x.R.LastValue * 1e-6)).Where(x => x.Ms > 5 && x.Name.IndexOf("Semaphore", StringComparison.Ordinal) < 0 && x.Name != "Idle").OrderByDescending(x => x.Ms).Take(14).Select(x => $"{x.Name} {x.Ms:0}"));
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Counters { public uint Size, Faults; public UIntPtr PeakSet, Set, PeakPaged, Paged, PeakNonPaged, NonPaged, Pagefile, PeakPagefile; }
+        [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentProcess();
+        [DllImport("kernel32.dll", EntryPoint = "K32GetProcessMemoryInfo")] private static extern bool GetProcessMemoryInfo(IntPtr process, out Counters c, uint size);
+        /// <summary>Falhas de página do processo desde que abriu e o conjunto de trabalho em MB.</summary>
+        private static (uint Faults, ulong Set) Memory2() => GetProcessMemoryInfo(GetCurrentProcess(), out var c, (uint)Marshal.SizeOf<Counters>()) ? (c.Faults, c.Set.ToUInt64() >> 20) : (0u, 0ul);
+
+        // ---------------------------------------------------------------- teto de quadros
+
+        /// <summary>No menu, mexe em tudo que o jogo pode usar para segurar o quadro. Se a mediana não muda, o teto é de fora.</summary>
+        private static async Awaitable Pacing(Action<string> say)
+        {
+            var cam = H.S.Camera; var ui = H.S.Ui.Root;
+            async Awaitable Take(string name)
+            {
+                await Frame(60); var l = new List<double>(); for (int i = 0; i < 200; i++) { await Awaitable.NextFrameAsync(); l.Add(Time.unscaledDeltaTime * 1000); }
+                say($"ritmo | {name} | mediana {F(Mid(l))} ms, menor {F(l.Min())} | {Screen.width}x{Screen.height} {Screen.fullScreenMode} | teto {Application.targetFrameRate}, sincronia {QualitySettings.vSyncCount}, fila {QualitySettings.maxQueuedFrames}, intervalo de desenho {OnDemandRendering.renderFrameInterval}");
+            }
+            say("\n== ritmo"); await Take("menu");
+            cam.enabled = false; ui.style.display = UnityEngine.UIElements.DisplayStyle.None; await Take("sem câmera nem interface");
+            Application.targetFrameRate = 240; await Take("vazio, teto 240"); Application.targetFrameRate = 30; await Take("vazio, teto 30"); Application.targetFrameRate = -1;
+            QualitySettings.vSyncCount = 1; await Take("vazio, sincronia 1"); QualitySettings.vSyncCount = 0;
+            int queued = QualitySettings.maxQueuedFrames; foreach (int q in new[] { 1, 4 }) { QualitySettings.maxQueuedFrames = q; await Take("vazio, fila " + q); } QualitySettings.maxQueuedFrames = queued;
+            Screen.SetResolution(640, 360, FullScreenMode.Windowed); await Take("vazio, janela 640x360");
+            Screen.SetResolution(1920, 1080, FullScreenMode.FullScreenWindow); await Frame(30); cam.enabled = true; ui.style.display = UnityEngine.UIElements.DisplayStyle.Flex; await Take("menu de novo");
+        }
+
+        // ---------------------------------------------------------------- variantes
+
+        /// <summary>Todo nível gráfico com toda opção de sombra, com e sem o corte de SSAO do ajuste automático. Com strict matching, variante que falta vira erro.</summary>
+        private static async Awaitable Variants(string folder, Action<string> say, Dictionary<string, int> seen)
+        {
+            await Open("warehouse", 4); await Awaitable.WaitForSecondsAsync(1); foreach (var e in R.Sim.Enemies) e.Frozen = true; R.Driver = null; var spot = Views(3)[0]; H.S.Ui.Root.style.display = UnityEngine.UIElements.DisplayStyle.None; Time.timeScale = 0.001f;
+            const BindingFlags all = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public; var dir = H.S.Graphics; var gov = dir.Governor; var type = typeof(Deadlock.Render.GraphicsDirector);
+            var order = (Deadlock.Render.Cut[])typeof(Deadlock.Render.Governor).GetField("order", all).GetValue(gov); var count = typeof(Deadlock.Render.Governor).GetProperty("CutCount");
+            var total = new HashSet<string>(); say("\n== variantes");
+            foreach (var q in new[] { QualityTier.Low, QualityTier.Medium, QualityTier.High, QualityTier.Ultra }) foreach (var sh in (ShadowLevel[])Enum.GetValues(typeof(ShadowLevel))) foreach (bool cut in new[] { false, true })
+            {
+                var s = H.Settings.Clone(); s.Quality = q; s.Shadows = sh; H.ApplySettings(s); R.Free = (spot.At, spot.Yaw, spot.Pitch, 75);
+                if (cut) { order[0] = Deadlock.Render.Cut.Ao; count.SetValue(gov, 1); type.GetMethod("Cuts", all).Invoke(dir, null); }
+                HashSet<string> before; lock (seen) before = new HashSet<string>(seen.Keys); int had; lock (seen) had = seen.Values.Sum();
+                await Frame(30); var a = QualitySettings.renderPipeline; object Read(string name) => a.GetType().GetProperty(name).GetValue(a);
+                List<string> news; int now; lock (seen) { news = seen.Keys.Where(k => !before.Contains(k)).ToList(); now = seen.Values.Sum(); }
+                string line = $"{q} sombra {sh}{(cut ? " corte SSAO" : "")} | cascatas {Read("shadowCascadeCount")}, sombra de lâmpada {Read("supportsAdditionalLightShadows")}, SSAO na build {Shader.IsKeywordEnabled("_SCREEN_SPACE_OCCLUSION")} | mensagens {now - had}"; say(line); foreach (var k in news) say("    " + k);
+                if (sh == ShadowLevel.Auto || sh == ShadowLevel.High && q == QualityTier.Low) { ScreenCapture.CaptureScreenshot($"{folder}/var_{q}_{sh}{(cut ? "_corte" : "")}.png"); await Frame(4); }
+                if (cut) { count.SetValue(gov, 0); type.GetMethod("Cuts", all).Invoke(dir, null); }
+            }
+            R.Free = null; Time.timeScale = 1; H.S.Ui.Root.style.display = UnityEngine.UIElements.DisplayStyle.Flex;
+        }
+
         // ---------------------------------------------------------------- partida
 
         /// <summary>Partida de robôs com granadas nos objetos, para achar engasgo e erro. A primeira, de aquecimento, não conta.</summary>
         private static async Awaitable Live(string folder, string map, float seconds, Action<string> say)
         {
             say($"\n== partida em {map}, 8 contra 8, {seconds:0} s por rodada, uma granada a cada 1,5 s");
+            File.WriteAllText(folder + "/lentos.txt", ""); List<(string, ProfilerRecorder)> watch = null;
+            if (_profile) { Profiler.maxUsedMemory = 256 * 1024 * 1024; Profiler.logFile = folder + "/prof.raw"; Profiler.enableBinaryLog = true; Profiler.enabled = true; }
             foreach (var (on, span, label) in new[] { (true, 15f, "aquecimento"), (false, seconds, "sem 1"), (true, seconds, "com 1"), (true, seconds, "com 2"), (false, seconds, "sem 2") })
             {
-                await Open(map, 8); Set(on, false); await Frame(60); var t = new Tally(); var events = new Dictionary<string, int>(); R.Happened += e => { string n = e.GetType().Name; events[n] = events.TryGetValue(n, out int c) ? c + 1 : 1; };
+                await Open(map, 8); Set(on, false); await Frame(60); var t = new Tally(); var events = new Dictionary<string, int>(); var fresh = new Dictionary<string, int>();
+                R.Happened += e => { string n = e.GetType().Name; events[n] = events.TryGetValue(n, out int c) ? c + 1 : 1; fresh[n] = fresh.TryGetValue(n, out c) ? c + 1 : 1; Profiler.BeginSample("ev:" + n); Profiler.EndSample(); };
+                if (label != "aquecimento" && watch == null) watch = Watch(); // depois do aquecimento os marcadores já existem
                 var rng = new System.Random(3); float end = Time.unscaledTime + span, next = 0; int thrown = 0; var gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame"); double alloc = 0;
+                uint faults = Memory2().Faults; int collections = GC.CollectionCount(0); float start = Time.unscaledTime; int made = 0;
                 while (Time.unscaledTime < end && !R.Over)
                 {
                     if (Time.unscaledTime >= next)
@@ -196,12 +281,17 @@ namespace Deadlock.Game
                         next = Time.unscaledTime + 1.5f; var props = R.Sim.Fixtures.Loose.Where(o => !o.Held).ToList();
                         if (props.Count > 0) { var p = R.Sim.Level.Props[props[rng.Next(props.Count)].Prop].P; var at = new Vec3(p.X, p.Y + 1.2f, p.Z); R.Sim.Grenades.Throw(++thrown % 4 == 0 ? GrenadeId.Smoke : GrenadeId.Frag, at, at, new Vec3(0, 1, 0)); }
                     }
-                    await Awaitable.NextFrameAsync(); t.Take(); alloc += gc.Valid ? gc.LastValue : 0;
+                    await Awaitable.NextFrameAsync(); t.Take(); alloc += gc.Valid ? gc.LastValue : 0; made++;
+                    var (f2, ws) = Memory2(); int c2 = GC.CollectionCount(0); float ms = Time.unscaledDeltaTime * 1000;
+                    if (ms > 33) File.AppendAllText(folder + "/lentos.txt", $"{DateTime.Now:HH:mm:ss.fff} {label} q{made} t={Time.unscaledTime - start:0.0}s {ms:0} ms | falhas de página {f2 - faults} | conjunto {ws} MB | coletas {c2 - collections} | eventos {string.Join(",", fresh.Select(e => e.Key + ":" + e.Value))} | {Top(watch)}\n");
+                    faults = f2; collections = c2; fresh.Clear();
                 }
                 var f = t.V[0]; var state = State(); ScreenCapture.CaptureScreenshot($"{folder}/partida_{label.Replace(' ', '_')}.png"); await Frame(4);
                 say($"{label} (drawer {state.On}) | quadros {f.Count} | quadro {F(Mean(f))} / 1% {F(Worst(f))} / maior {F(f.Count > 0 ? f.Max() : -1)} | >33 ms {f.Count(x => x > 33)} | principal {F(Mean(t.V[1]))} / {F(Worst(t.V[1]))} | render {F(Mean(t.V[2]))} / {F(Worst(t.V[2]))} | placa {F(Mean(t.V[3]))} | desenhos {Mean(t.V[6]):0} | lixo {alloc / 1024 / Math.Max(1, f.Count):0.0} KB/quadro | granadas {thrown}");
                 say($"{label} eventos: " + string.Join(", ", events.OrderByDescending(e => e.Value).Select(e => $"{e.Key} {e.Value}"))); t.End(); gc.Dispose();
             }
+            if (_profile) { Profiler.enabled = false; Profiler.enableBinaryLog = false; Profiler.logFile = ""; }
+            if (watch != null) foreach (var (_, r) in watch) r.Dispose();
         }
     }
 }
