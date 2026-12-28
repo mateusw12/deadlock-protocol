@@ -86,6 +86,23 @@ Milissegundos da placa / draws, com os corpos parados, na base da defesa e na vi
 
 Zero erros. Neve e tempestade ficam bem escuras, e o chão do Galpão 12 não fica branco com neve.
 
+## Build de medição e GPU Resident Drawer (28/12/2026)
+
+**Não há medida em build.** A build de desenvolvimento foi cancelada com 8 min 36 s, compilando as variantes de `Deadlock/Foliage` (222 de 1.152 no passe de fragmento aos 8 min). Detalhes em [TECNICAS_UNITY.md](TECNICAS_UNITY.md), item 0.
+
+Ensaio do `Bench.cs` **dentro do Editor** (serve para conferir o roteiro, não prova ganho): Galpão 12, Alto, 1920x1080, RTX 4050, 7 vistas, duas passadas de 240 quadros, média das medianas por vista, em ms.
+
+| Drawer | Quadro | Linha principal | Linha de render | Placa | Mil triângulos | Memória / placa (MB) |
+|---|---|---|---|---|---|---|
+| Desligado | 19,08 | 16,34 | 17,70 | 13,11 | 1.515 | 2.827 / 1.697 |
+| Ligado | 18,52 | 15,94 | 16,74 | 11,21 | 1.645 | 2.803 / 1.701 |
+| Ligado com oclusão | 18,52 | 16,00 | 17,43 | 12,84 | 804 | 2.803 / 1.701 |
+
+- A contagem de desenhos saiu inválida nesse ensaio; o contador foi corrigido e não foi rodado de novo.
+- Fotos das mesmas vistas, sem contra com: diferença média de 0,9 a 1,4 em 255 (ruído); não foram conferidas a olho.
+- Partida de 6 s no ensaio, 8 contra 8 com granadas: sem exceção; quadro de cerca de 19,8 ms com e sem (uma das rodadas sem o drawer saiu fora do padrão, 43 ms, e foi desconsiderada). Curta demais para concluir sobre engasgo.
+- Decisão: **não tomada**. O drawer segue como estava (ligado); a regra pede ganho de CPU em build.
+
 ## Não testado
 
 Build; Radeon integrada; memória depois de dez trocas; outros mapas, outros tamanhos de time e dificuldades; Conquista. Os roteiros estão em `tools/unity/game/Perf.cs` e `Battery.cs`.

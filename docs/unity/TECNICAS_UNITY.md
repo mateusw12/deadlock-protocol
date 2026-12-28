@@ -1,6 +1,6 @@
 # Técnicas da Unity: mais bonito e mais leve
 
-28/12/2026. Unity 6000.4.7f1, URP 17.4. Feito lendo o código do projeto, o pacote do URP instalado e o manual da versão 6.4. **Nada daqui foi ligado nem medido ainda**: onde há número, ele vem de [TESTES.md](TESTES.md), [RETOMADA.md](RETOMADA.md) ou da contagem das fases; onde não há, o ganho é expectativa.
+28/12/2026. Unity 6000.4.7f1, URP 17.4. Feito lendo o código do projeto, o pacote do URP instalado e o manual da versão 6.4. **Ligados até agora: a água (item 1) e o GPU Resident Drawer (item 2). Nada foi medido em build**: a tentativa de 28/12/2026 foi cancelada pelo tempo de compilação dos shaders. Onde há número, ele vem do Editor, de [TESTES.md](TESTES.md), [RETOMADA.md](RETOMADA.md) ou da contagem das fases; onde não há, o ganho é expectativa.
 
 ## Resumo
 
@@ -10,9 +10,9 @@
 
 | Ordem | Técnica | Beleza | Desempenho | Trabalho |
 |---|---|---|---|---|
-| 0 | [Medir em build](#0-medir-antes) | - | Base de tudo | Pequeno |
+| 0 | [Medir em build](#0-medir-antes) (modo pronto, build travada nos shaders) | - | Base de tudo | Pequeno |
 | 1 | [Ligar o shader de água que já existe](#1-água) (feito em Cais Morto) | Alta, onde há água | Neutro | Pequeno |
-| 2 | [GPU Resident Drawer](#2-gpu-resident-drawer) (ligado, falta medir em build) | - | A confirmar | Médio |
+| 2 | [GPU Resident Drawer](#2-gpu-resident-drawer) (ligado, ganho em CPU não provado) | - | A confirmar | Médio |
 | 3 | [Vegetação nova, com capim instanciado](#3-vegetação) | Muito alta | Alto | Grande |
 | 4 | [Texturas 2K só nos objetos grandes](#4-texturas) | Alta | Usa memória que sobra | Médio |
 | 5 | [Relevo das paredes e pisos pelo mapa de altura](#5-relevo-e-mistura-de-materiais) | Alta de perto | Custa placa; Alto em diante | Médio |
@@ -39,6 +39,10 @@
 No Editor o quadro fica preso em cerca de 18,5 ms em **qualquer** nível, então ele não mostra o ganho de quase nada. Antes da primeira técnica: uma build, os mesmos pontos de vista e a mesma semente.
 
 Anotar por ponto: média e 1% pior do quadro, tempo de CPU, tempo da placa, desenhos, memória. `tools/unity/game/Perf.cs` já faz isso no Editor; falta levar para a build.
+
+**O modo de medição está pronto** (`Game/Scripts/Bench.cs`, só no Editor e em build de desenvolvimento): `-bench <pasta> -benchmaps warehouse,city,village,ruins -benchtier High -benchlive warehouse -benchseconds 40`. Ele não lê nem grava as opções do jogador, compara o drawer desligado, ligado e com oclusão, e roda partidas com robôs e granadas.
+
+**Falta a build.** A de desenvolvimento (Windows 64, Mono) de 28/12/2026 foi cancelada com 8 min 36 s, ainda no `ForwardLit` de `Deadlock/Foliage`: 1.152 variantes de fragmento, a cerca de 0,5 a 0,7 por segundo nesta máquina. `Deadlock/Surface` tem os mesmos `multi_compile` e há 11 combinações de keyword nos materiais: a **estimativa** é de várias horas. Antes de tentar de novo, cortar variantes (tirar `multi_compile` sem uso ou filtrar na build). Cancelar a build deixa sujos os assets do URP e o `ProjectSettings`: conferir o `git status`.
 
 **Mapas que valem como teste**, pela contagem das fases:
 
@@ -90,9 +94,11 @@ A placa guarda a lista de objetos e desenha os iguais de uma vez. Alivia a CPU.
 - Partida com robôs no Galpão 12, trocando os quatro níveis e com objetos quebrando: sem erro. Com ele ligado o Console repete o aviso `JobTempAlloc` (27 e 49 vezes em duas partidas; nenhuma com ele desligado). Investigar.
 
 **Falta:**
-1. Medir na build, com e sem ele, nos mesmos mapas. Keep All aumenta o tempo da build e o número de variantes de shader.
+1. Medir na build, com e sem ele, nos mesmos mapas (ver item 0). Keep All aumenta o tempo da build e o número de variantes de shader.
 2. Granada em sala cheia, neve, vento e troca de nível de detalhe em movimento.
 3. Testar *Small-Mesh Screen-Percentage*: some com objeto minúsculo na tela. Nada que sirva de cobertura pode entrar.
+
+**O aviso `JobTempAlloc`** não vem de código nosso: o projeto não usa Jobs nem `NativeArray`. Ele aparece no `Editor.log` depois de o drawer ser criado. A pilha só sai abrindo o Editor com `-diag-job-temp-memory-leak-validation`. Se aparece na build, não foi verificado.
 
 **Riscos:** objeto criado, quebrado ou arremessado atualiza a lista; medir com granada em sala cheia. A transição animada entre níveis de detalhe não funciona com ele, só a por distância.
 
@@ -155,6 +161,7 @@ A assada da Unity não serve, porque a fase nasce por código. A da placa depend
 - Ajuda em mapa fechado e com objetos repetidos: Cidade Destruída, Mercado, Complexo Ícaro.
 - Cada objeto é testado por uma **esfera**. Uma malha de parede de 24 m vira uma esfera enorme e quase nunca é descartada. Testar regiões menores (12 m) junto: mais malhas, porém melhor descarte.
 - Em mapa aberto pode piorar. Ligar por mapa só com medida.
+- Medido só no Editor: não compensou em três mapas. Num ensaio no Galpão 12 cortou os triângulos pela metade sem ganho de tempo. Fica desligada; falta a build.
 
 ## 8. Engasgos
 
