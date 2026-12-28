@@ -11,7 +11,8 @@ public static class Art
             case "surfaces": return ArtBuilder.Surfaces();
             case "props": return ArtBuilder.Props();
             case "built": return ArtBuilder.Built();
-            case "attachments": return ArtBuilder.Built("attachments/");
+            case "attachments": return ArtBuilder.Built("attachments/") + "; " + ArtBuilder.Built("attachmentsWorld/");
+            case "guns": return ArtBuilder.Weapons(new[] { "lever", "smg", "pdw", "carbine", "bullpup", "battle", "scout", "dmr", "marksman", "precision", "shotgun", "pump", "drum", "lmg", "pistol", "autopistol", "revolver", "antimat" }); // só o modelo mudou
             case "weapons": return ArtBuilder.Weapons();
             default: return "passo desconhecido";
         }

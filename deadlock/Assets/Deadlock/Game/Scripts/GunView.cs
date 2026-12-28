@@ -99,10 +99,10 @@ namespace Deadlock.Game
             foreach (var id in kit)
             {
                 var slot = Attachments.Get(id).Slot; if (id == AttachmentId.BigMag && g.Mag != null) g.Mag.localScale = new Vector3(1, 1.28f, 1);
-                var at = slot switch { AttachmentSlot.Muzzle => g.Tip, AttachmentSlot.Sight => gun.Find("mount_sight"), AttachmentSlot.Under => gun.Find("mount_under"), AttachmentSlot.Side => gun.Find("mount_side"), AttachmentSlot.Magazine => gun.Find("mount_mag"), _ => null };
+                var at = slot switch { AttachmentSlot.Muzzle => g.Tip, AttachmentSlot.Sight => gun.Find("mount_sight"), AttachmentSlot.Under => gun.Find("mount_under"), AttachmentSlot.Side => gun.Find("mount_side"), AttachmentSlot.Magazine => id == AttachmentId.FastMag ? gun.Find("mount_mag") : null, AttachmentSlot.Stock => gun.Find("mount_stock"), _ => null };
                 var prefab = at != null ? ArtLibrary.Item("attachments/" + Names.Of(id)) : null; if (prefab == null) continue;
                 // A mira anda com o ferrolho da pistola; o que é do carregador, com ele.
-                var go = Instantiate(prefab, gun, false); var t = go.transform; t.localPosition = at.localPosition; Dress(go); g.Parts.Add(go);
+                var go = Instantiate(prefab, gun, false); var t = go.transform; t.localPosition = at.localPosition; t.localScale = at.localScale; Dress(go); g.Parts.Add(go);
                 if (slot == AttachmentSlot.Side) t.localScale = new Vector3(-1, 1, 1);
                 if (slot == AttachmentSlot.Magazine && g.Mag != null) t.SetParent(g.Mag, true);
                 if (slot == AttachmentSlot.Muzzle && t.Find("muzzle") is Transform tip) g.Muzzle = tip;

@@ -13,7 +13,7 @@ namespace Deadlock.Game
 
         private sealed class Actor
         {
-            public CharacterRig Rig; public Enemy Who; public (SquadId, EnemyKind) Kind; public Vector3 From, To; public float DeadFor = -1, Daze; public Renderer[] Skins; public WeaponId Held = (WeaponId)(-1); public GrenadeId Nade; public bool Thrown, Shield, Hauling;
+            public CharacterRig Rig; public Enemy Who; public (SquadId, EnemyKind) Kind; public Vector3 From, To; public float DeadFor = -1, Daze; public Renderer[] Skins; public WeaponId Held = (WeaponId)(-1); public AttachmentId[] Kit; public GrenadeId Nade; public bool Thrown, Shield, Hauling;
         }
 
         private Simulation _sim; private Common _common; private readonly Dictionary<int, Actor> _live = new Dictionary<int, Actor>(); private readonly List<Actor> _bodies = new List<Actor>();
@@ -77,7 +77,7 @@ namespace Deadlock.Game
             var e = a.Who; var g = e.Gear; if (a.Shield != g.Shield) { a.Shield = g.Shield; a.Rig.SetShield(g.Shield); }
             if (g.Nade != a.Nade) { a.Nade = g.Nade; a.Thrown = false; if (g.Nade != GrenadeId.None) a.Rig.HoldGrenade(g.Nade); else a.Held = (WeaponId)(-1); }
             if (g.Nade != GrenadeId.None) { if (g.Thrown && !a.Thrown) { a.Thrown = true; a.Rig.Throw(g.Low ? ThrowKind.Short : ThrowKind.Long, GrenadesRules.ThrowTime, GrenadesRules.ReleaseTime); } return; }
-            if (a.Held != e.Held) { a.Held = e.Held; a.Rig.Equip(e.Held); }
+            if (a.Held != e.Held || a.Kit != e.Def.Kit) { a.Held = e.Held; a.Kit = e.Def.Kit; a.Rig.Equip(e.Held, AttachmentRules.Clean(e.Held, e.Def.Kit)); }
         }
 
         private void Rest(Actor a) { if (a.DeadFor < 0) { a.Rig.Die(a.Rig.transform.forward); a.DeadFor = 0; } _bodies.Add(a); }
@@ -103,7 +103,7 @@ namespace Deadlock.Game
         /// <summary>Corpo do jogador, visto por quem assiste.</summary>
         public void Fall(Player p, SquadId squad, string outfit = null)
         {
-            Stand(); var k = (squad, EnemyKind.Scout); var rig = Take(k); if (rig == null) return; rig.Wear(outfit, k.Item2); rig.transform.SetPositionAndRotation(Map.P(p.Pos), Quaternion.Euler(0, Map.Yaw(p.Yaw), 0)); rig.Drive(new MoveState { Yaw = Map.Yaw(p.Yaw), Grounded = true, Crouched = p.Crouched }); rig.Equip(p.Weapon.Def.Id); Hand(rig, !_meEmpty); rig.Tick(0.02f);
+            Stand(); var k = (squad, EnemyKind.Scout); var rig = Take(k); if (rig == null) return; rig.Wear(outfit, k.Item2); rig.transform.SetPositionAndRotation(Map.P(p.Pos), Quaternion.Euler(0, Map.Yaw(p.Yaw), 0)); rig.Drive(new MoveState { Yaw = Map.Yaw(p.Yaw), Grounded = true, Crouched = p.Crouched }); rig.Equip(p.Weapon.Def.Id, p.Weapon.Def.Kit); Hand(rig, !_meEmpty); rig.Tick(0.02f);
             rig.Die(_hitDir.sqrMagnitude > 0.01f ? _hitDir : -rig.transform.forward); _me = new Actor { Rig = rig, Kind = k, DeadFor = 0 };
         }
         /// <summary>O próprio corpo some enquanto a câmera está caindo dentro dele.</summary>

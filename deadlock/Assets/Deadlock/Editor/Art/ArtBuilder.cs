@@ -143,7 +143,9 @@ namespace Deadlock.Editor.Art
             {
                 var copy = Object.Instantiate(Model(model), root.transform); copy.name = "model";
                 // Armas: as peças ficam filhas diretas do prefab, sem o embrulho do importador.
-                if (flatten) { while (copy.transform.childCount > 0) copy.transform.GetChild(0).SetParent(root.transform, false); Object.DestroyImmediate(copy); }
+                // Modelo de um nó só vem sem embrulho: a própria raiz é a peça.
+                if (flatten && copy.GetComponent<MeshFilter>() != null) copy.name = root.name;
+                else if (flatten) { while (copy.transform.childCount > 0) copy.transform.GetChild(0).SetParent(root.transform, false); Object.DestroyImmediate(copy); }
                 foreach (var c in root.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
                 var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
                 foreach (var r in renderers) r.sharedMaterials = r.sharedMaterials.Select(m => material(m ? m.name : "")).ToArray();
@@ -209,17 +211,21 @@ namespace Deadlock.Editor.Art
                 var map = new Dictionary<string, Material>();
                 foreach (var slot in b.materials) { if (!cache.TryGetValue(slot, out var m)) cache[slot] = m = Tinted(slot, surfaces); map[slot] = m; }
                 if (b.maps != null) foreach (var d in b.maps) map[d.name] = PropMaterial("Props", $"{Mats}/Built/{d.name}.mat", d, false);
-                bool item = b.id == "bomb" || b.id == "kit" || b.id.StartsWith("attachments/");
+                bool item = b.id == "bomb" || b.id == "kit" || b.id.StartsWith("attachments");
                 Prefab($"{Res}/{(item ? "Items" : "Props")}/{b.id}.prefab", $"{ArtManifest.Root}/{b.model}", ByName(b.id, map), b.levels > 1 && b.tris[0] > 500, item); n++;
             }
             return $"construídos {n}, materiais {cache.Count}";
         }
 
-        public static string Weapons()
+        public static string Weapons() => Weapons((string[])null);
+
+        /// <summary>Só as armas pedidas, nas duas versões (nulo: todas e os itens).</summary>
+        public static string Weapons(string[] only)
         {
             var cache = new Dictionary<string, Material>(); int n = 0;
             foreach (var w in ArtManifest.ReadWeapons())
             {
+                if (only != null && !(w.folder.StartsWith("Weapons") && only.Contains(w.id))) continue;
                 string name = w.id.Split('/').Last(); var map = new Dictionary<string, Material>();
                 foreach (var d in w.materials)
                 {

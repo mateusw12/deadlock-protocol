@@ -74,7 +74,11 @@ namespace Deadlock.Characters
         private string _outfit;
         public void Drive(in MoveState s) => State = s;
 
-        public void Equip(WeaponId id) { Build(); Pose.Equip(id, false); Show(id == WeaponId.None ? null : ArtLibrary.WeaponWorld(id.ToString().ToLowerInvariant())); }
+        /// <summary>`kit` são os acessórios que cabem nesta arma.</summary>
+        public void Equip(WeaponId id, System.Collections.Generic.IReadOnlyList<AttachmentId> kit = null)
+        {
+            Build(); Pose.Equip(id, false); Show(id == WeaponId.None ? null : ArtLibrary.WeaponWorld(id.ToString().ToLowerInvariant())); var tip = GunParts.Fit(_model, id, kit); if (tip != null) Muzzle = tip;
+        }
         public void HoldGrenade(GrenadeId id) { Pose.HoldGrenade(id); Show(ArtLibrary.Item("grenades/" + id.ToString().ToLowerInvariant())); }
         /// <summary>Mostra um modelo na mão. Modelos vêm no sistema do glTFast, com o cano em -z.</summary>
         public void Show(GameObject prefab)

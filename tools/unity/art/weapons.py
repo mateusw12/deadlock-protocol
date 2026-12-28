@@ -1,5 +1,5 @@
 """Armas e itens a partir dos GLB da web: geometria sem textura, texturas WebP viradas em PNG, máscara do shader e versão leve com LOD.
-Uso: python tools/unity/art/weapons.py [armas: refaz só o modelo de primeira pessoa delas]"""
+Uso: python tools/unity/art/weapons.py [armas: refaz só os modelos delas, sem mexer em textura e manifesto]"""
 import json, sys
 from io import BytesIO
 import numpy as np
@@ -11,6 +11,8 @@ from props import Simplifier, tangents, srgb
 WEB = ph.ROOT/'public/assets/models'
 ART = ph.ROOT/'deadlock/Assets/Deadlock/Art'
 TEX, MAN = ART/'Textures/Weapons', ART/'Manifest'
+# Triângulos da versão leve, de perto e de longe.
+BUDGET = (2800, 700)
 GUNS = 'pistol smg carbine shotgun marksman revolver bullpup drum dmr lmg autopistol pdw battle scout lever rotary minigun pump antimat precision knife karambit'.split()
 
 # Mira que já vem na arma: vira o nó `optic`, para sumir quando entra outra no lugar. Altura do topo do trilho.
@@ -36,6 +38,11 @@ MOUNT = {
     'shotgun': (-.04, -.35, -.3), 'pump': (-.05, -.43, -.36), 'drum': (-.035, -.34, -.34), 'lmg': (-.1, -.4, -.34),
 }
 
+STOCK = 'lever smg pdw carbine bullpup battle scout dmr marksman precision shotgun pump drum lmg'.split()
+
+
+def mark(w, name, at, scale, root): return w.node(name, None, root, translation=at, **({'scale': scale} if scale else {}))
+
 
 def hits(tris, axis, u, v):
     """Coordenadas em que a reta paralela ao eixo, passando por (u, v) nos outros dois, corta os triângulos."""
@@ -46,7 +53,7 @@ def hits(tris, axis, u, v):
 
 
 def mounts(g, name):
-    """Nós vazios mount_sight, mount_under, mount_side e mount_mag, no espaço da arma."""
+    """Nós vazios mount_sight, mount_under, mount_side, mount_mag e mount_stock, no espaço da arma: [(nome, lugar, escala ou None)]."""
     if name not in MOUNT: return []
     sight, under, side = MOUNT[name]; body, mag = [], []
     for chain, p in placed(g):
@@ -56,16 +63,20 @@ def mounts(g, name):
         elif 'mag' in chain: mag.append(p.pos[p.idx.astype(int)])
     T = np.concatenate(body).astype(float); out = []
     # Mediana ao longo da peça: um parafuso ou uma ranhura não levanta o encaixe.
-    if sight is not None: out.append(('mount_sight', [0, float(np.median([max(hits(T, 1, .0011, sight+k*.004)) for k in range(-4, 5)])), sight]))
-    if under is not None: out.append(('mount_under', [0, float(np.median([min(hits(T, 1, .0011, under+k*.004)) for k in range(-4, 5)])), under]))
+    if sight is not None: out.append(('mount_sight', [0, float(np.median([max(hits(T, 1, .0011, sight+k*.004)) for k in range(-4, 5)])), sight], None))
+    if under is not None: out.append(('mount_under', [0, float(np.median([min(hits(T, 1, .0011, under+k*.004)) for k in range(-4, 5)])), under], None))
     if side is not None:
         # Na altura em que a peça é mais larga.
         lo, hi = (f([f(hits(T, 1, .0011, side+k*.004)) for k in range(-2, 3)]) for f in (min, max)); at = {}
         for y in np.linspace(lo+.008, hi-.008, 9):
             x = [min(h) for k in range(-3, 4) if len(h := hits(T, 0, float(y)+.0007, side+k*.004))]
             if len(x) > 4: at[float(y)] = float(np.median(x))
-        wide = min(at.values()); y = float(np.median([k for k, x in at.items() if x < wide+.002])); out.append(('mount_side', [wide, y, side]))
-    if mag: v = np.concatenate(mag).reshape(-1, 3); y = v[:, 1].min(); low = v[v[:, 1] < y+.012]; out.append(('mount_mag', [0, float(y), float((low[:, 2].min()+low[:, 2].max())/2)]))
+        wide = min(at.values()); y = float(np.median([k for k, x in at.items() if x < wide+.002])); out.append(('mount_side', [wide, y, side], None))
+    if mag: v = np.concatenate(mag).reshape(-1, 3); y = v[:, 1].min(); low = v[v[:, 1] < y+.012]; out.append(('mount_mag', [0, float(y), float((low[:, 2].min()+low[:, 2].max())/2)], None))
+    if name in STOCK:
+        # Soleira: a peça é feita para 36 x 100 mm e estica até a da arma.
+        v = np.concatenate([p.pos[np.unique(p.idx)] for _, p in placed(g)]); z = float(v[:, 2].max()); b = v[v[:, 2] > z-.02]; a, c = b.min(0), b.max(0)
+        out.append(('mount_stock', [0, float(a[1]+c[1])/2, z], [float(c[0]-a[0])/.036, float(c[1]-a[1])/.1, 1]))
     return out
 
 
@@ -128,7 +139,7 @@ def copy(g, w, sim, rail=None, marks=()):
             if aim:
                 loose = (ids[i], w.node('optic', w.mesh_t('optic', aim), False))
     if loose: next(q for q in w.j['nodes'] if loose[0] in q.get('children', []))['children'].append(loose[1])
-    for name, at in marks: next(q for q in w.j['nodes'] if 'children' in q and any(w.j['nodes'][k]['name'] == 'body' for k in q['children']))['children'].append(w.node(name, None, False, translation=at))
+    for name, at, scale in marks: next(q for q in w.j['nodes'] if 'children' in q and any(w.j['nodes'][k]['name'] == 'body' for k in q['children']))['children'].append(mark(w, name, at, scale, False))
     kids = {c for n in g.j['nodes'] for c in n.get('children', [])}; w.j['scenes'][0]['nodes'] = [ids[i] for i in range(len(ids)) if i not in kids]
     return tri
 
@@ -153,10 +164,13 @@ def point(g, name):
         if n.get('name') == name: return [float(x) for x in g.world()[i][:3, 3]]
 
 
-def light(g, w, sim, budget):
-    """Versão leve: corpo e carregador (que some na recarga), dois níveis cada."""
-    groups = {'body': [], 'mag': []}
-    for chain, p in placed(g): groups['mag' if 'mag' in chain else 'body'].append(p)
+def light(g, w, sim, budget, rail=None, marks=()):
+    """Versão leve: corpo, carregador (que some na recarga) e, com `rail`, a mira de fábrica (que some quando entra outra), dois níveis cada."""
+    groups = {'body': [], 'mag': [], 'optic': []}
+    for chain, p in placed(g):
+        if rail and chain[0] == 'body': rest, own = optic(g, p, rail); groups['body'].append(rest); groups['optic'].append(own)
+        else: groups['mag' if 'mag' in chain else 'optic' if rail and 'lens' in chain else 'body'].append(p)
+    groups = {k: [p for p in L if len(p.idx)] for k, L in groups.items()}
     total = sum(len(p.idx) for L in groups.values() for p in L); tri = [0, 0]
     for key, L in groups.items():
         if not L: continue
@@ -165,9 +179,10 @@ def light(g, w, sim, budget):
             p = weld(p); share = len(p.idx)/total; t = [max(12, min(len(p.idx), int(b*share))) for b in budget]
             for i, x in enumerate(with_tan(sim, p, t)): levels[i].append(x); tri[i] += len(x[0].idx)
         far = w.node(f'{key}_lod1', w.mesh_t(f'{key}_lod1', levels[1]), key == 'body')
-        w.node(key, w.mesh_t(key, levels[0]), True, **({'children': [far]} if key == 'mag' else {}))
+        w.node(key, w.mesh_t(key, levels[0]), True, **({'children': [far]} if key != 'body' else {}))
     at = point(g, 'muzzle')
     if at: w.node('muzzle', None, True, translation=at)
+    for m in marks: mark(w, *m, True)
     return tri
 
 
@@ -177,7 +192,8 @@ def bounds(g):
 
 def only(sim, names):
     for name in names:
-        g = Gltf(WEB/f'weapons/{name}.glb'); w = Writer(); at = mounts(g, name); tri = copy(g, w, sim, OPTIC.get(name), at); w.save(ART/f'Models/Weapons/{name}.glb'); print(name, tri, {k: [round(x, 3) for x in v] for k, v in at})
+        g = Gltf(WEB/f'weapons/{name}.glb'); w = Writer(); at = mounts(g, name); tri = copy(g, w, sim, OPTIC.get(name), at); w.save(ART/f'Models/Weapons/{name}.glb')
+        w = Writer(); low = light(g, w, sim, BUDGET, OPTIC.get(name), at); w.save(ART/f'Models/WeaponsWorld/{name}.glb'); print(name, tri, low, {k: [round(x, 3) for x in v] for k, v, _ in at})
 
 
 def build(sim):
@@ -193,7 +209,7 @@ def build(sim):
             w.node('lod1', w.mesh_t('lod1', got)); e['tris'].append(sum(len(x[0].idx) for x in got))
         w.save(ART/model); items.append(e)
         if folder == 'Weapons':
-            w2 = Writer(); t = light(g, w2, sim, (2800, 700)); m2 = f'Models/WeaponsWorld/{name}.glb'; w2.save(ART/m2)
+            w2 = Writer(); t = light(g, w2, sim, BUDGET, OPTIC.get(name), mounts(g, name)); m2 = f'Models/WeaponsWorld/{name}.glb'; w2.save(ART/m2)
             items.append({**e, 'folder': 'WeaponsWorld', 'model': m2, 'tris': t})
         print(folder, rid, e['size'], e['tris'], items[-1]['tris'], [m['name'] for m in mats], flush=True)
     (MAN/'weapons.json').write_text(json.dumps({'items': items}, indent=0), 'utf8')

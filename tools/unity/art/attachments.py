@@ -1,7 +1,7 @@
 """Acessórios de arma (objeto de jogo, fictício: só aparência). Modelos e texturas próprios.
 Coordenadas do jogo (web): cano para -Z, Y para cima. A origem é o ponto de encaixe na arma: boca do cano, topo do trilho, base do guarda-mão ou lado direito dele.
 Nós: a peça e, conforme o tipo, `muzzle` (boca nova) ou `eye` (centro da mira).
-Uso: python tools/unity/art/attachments.py tex && lock.sh heavy blender -b --factory-startup --python tools/unity/art/attachments.py [-- foto.png]"""
+Uso: python tools/unity/art/attachments.py tex && lock.sh heavy blender -b --factory-startup --python tools/unity/art/attachments.py [-- foto.png] && python tools/unity/art/attachments.py world"""
 import json, math, sys
 from pathlib import Path
 
@@ -253,29 +253,121 @@ def model(photo):
         for x in (-1, 1): m.box((x*.009, -.016, .006), (.004, .024, .012), 'rubber', .0016)
         m.box((0, -.0275, .006), (.022, .005, .012), 'rubber', .002)
 
+    # ---- na soleira, feita para 36 x 100 mm: `mount_stock` estica até a da arma. +Z é para trás.
+    def light_stock(m):
+        """Armação vazada de alumínio, com a borda de borracha fina."""
+        m.box((0, 0, .002), (.036, .1, .004), 'poly', .0012)
+        for y in (-.045, .045): m.box((0, y, .0095), (.032, .0085, .013), 'anod', .0014)
+        for x in (-1, 1): m.box((x*.0135, 0, .0095), (.005, .088, .011), 'anod', .001)
+        for y in (-.018, .018): m.box((0, y, .0095), (.026, .0045, .009), 'anod', .0008, 24 if y > 0 else -24)
+        m.box((0, 0, .0178), (.034, .1, .0046), 'rubber', .0014)
+        for y in (-.038, .038): cyl(m, .002, .0215, .003, 'steel', .0004, 12, at=(0, y))
+
+    def heavy_stock(m):
+        """Capa que abraça a coronha, lastro de aço e soleira grossa de borracha."""
+        m.box((0, 0, -.022), (.042, .108, .05), 'poly', .003)
+        for z in (-.036, -.012):
+            for x in (-1, 1): cyl(m, x*.0205, x*.0228, .0042, 'steel', .0005, 14, at=(z, -.034), axis='x')
+        for y in (-.012, .004, .02): m.box((0, y, -.024), (.0432, .005, .034), 'rubber', .0008)
+        m.box((0, 0, .0075), (.0405, .107, .009), 'steel', .0014)
+        m.box((0, 0, .0205), (.04, .106, .019), 'rubber', .0045)
+        for k in range(8): m.box((0, -.042+k*.012, .0302), (.031, .005, .0022), 'rubber', .0007)
+
+    # ---- alicate do kit de desarme: pino na origem, bico para -Z, abre no plano XZ
+    def loft(m, path, skin, sides=16, power=3.2):
+        """Tubo de seção quase retangular por [(z, x, y, meia largura, meia altura)], fechado nas pontas."""
+        def ring(z, x, y, a, b):
+            r = []
+            for k in range(sides):
+                t = 2*math.pi*k/sides; c, s = math.cos(t), math.sin(t); r.append((x+a*math.copysign(abs(c)**(2/power), c), y+b*math.copysign(abs(s)**(2/power), s), z))
+            return r
+        R = [ring(*p) for p in path]; along = 0
+        for (p, q), r0, r1 in zip(zip(path, path[1:]), R, R[1:]):
+            d = math.dist(p[:3], q[:3]); c = ((p[1]+q[1])/2, (p[2]+q[2])/2, (p[0]+q[0])/2)
+            for k in range(sides):
+                j = (k+1) % sides; f = [r0[k], r0[j], r1[j], r1[k]]; mid = [sum(v[i] for v in f)/4 for i in range(3)]; w = .0035
+                m.face(f, [m.uv(skin, k*w, along), m.uv(skin, (k+1)*w, along), m.uv(skin, (k+1)*w, along+d), m.uv(skin, k*w, along+d)], (mid[0]-c[0], mid[1]-c[1], 0))
+            along += d
+        for r, o in ((R[0], path[0][0]-path[1][0]), (R[-1], path[-1][0]-path[-2][0])): m.face(r, [m.uv(skin, v[0], v[1]) for v in r], (0, 0, o))
+
+    def half(m, side):
+        """Uma metade: bico de um lado do pino, cabo do outro."""
+        s, h = side, side*.0032
+        loft(m, [(z, s*x, y*s, a, b) for z, x, y, a, b in ((-.05, .0026, 0, .0022, .003), (-.044, .0034, 0, .003, .0042), (-.026, .0062, 0, .0058, .0058), (-.014, .008, .0004, .0074, .0066), (-.008, .0062, .0018, .0082, .0052), (0, 0, .0034, .0102, .0034), (.009, -.0062, .0018, .0066, .005), (.018, -.0092, 0, .0052, .0054), (.026, -.0108, 0, .0046, .005))], 'steel')
+        # Fio de corte: uma lâmina clara junto da linha do meio.
+        for k in range(7): m.box((s*.0011, 0, -.0465+k*.0042), (.0014, .0075, .0022), 'steel', .0003)
+        m.slot = 4
+        loft(m, [(z, -s*x, 0, a, b) for z, x, a, b in ((.022, .0104, .0052, .0056), (.024, .0106, .0066, .0072), (.03, .0118, .0066, .0072), (.05, .0142, .0056, .0066), (.08, .0148, .0058, .0068), (.106, .0134, .0062, .0072), (.118, .0118, .0066, .0076), (.1235, .0112, .0058, .0066), (.1255, .011, .0038, .0044))], 'rubber')
+        for k in range(9): m.box((-s*(.0205+.0004*(4-abs(k-4))), 0, .046+k*.0068), (.0024, .0095, .003), 'rubber', .0007)
+        m.slot = 0
+        if side > 0:
+            m.lathe([(-.0078, 0), (-.0078, .0062), (-.0072, .007), (.0072, .007), (.0078, .0062), (.0078, 0)], 'steel', 28, axis='y'); m.box((0, .0079, 0), (.0095, .0004, .0014), 'rubber', 0)
+
     PARTS = {'silencer': (silencer, 'muzzle'), 'compensator': (compensator, 'muzzle'), 'flashHider': (flash_hider, 'muzzle'), 'longBarrel': (long_barrel, 'muzzle'),
              'redDot': (red_dot, 'eye'), 'holographic': (holo, 'eye'), 'scope2': (lambda m: scope(m, .1, .0212, .0212, .034, 2), 'eye'), 'scope4': (lambda m: scope(m, .136, .0255, .0215, .038, 4), 'eye'),
-             'verticalGrip': (vertical_grip, None), 'angledGrip': (angled_grip, None), 'bipod': (bipod, None), 'laser': (laser, None), 'fastMag': (mag_pull, None)}
+             'verticalGrip': (vertical_grip, None), 'angledGrip': (angled_grip, None), 'bipod': (bipod, None), 'laser': (laser, None), 'fastMag': (mag_pull, None),
+             'lightStock': (light_stock, None), 'heavyStock': (heavy_stock, None)}
 
     bpy.ops.wm.read_factory_settings(use_empty=True); OUT.mkdir(parents=True, exist_ok=True)
-    mats = [bpy.data.materials.new(n) for n in ('attach', 'attachGlass', 'glowRed#ffffff', 'attachLens')]; items = []; shown = []
-    for name, (draw, mark) in PARTS.items():
-        m = Mesh(); at = draw(m); bm = m.bm; bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.normal_update()
+    mats = [bpy.data.materials.new(n) for n in ('attach', 'attachGlass', 'glowRed#ffffff', 'attachLens', 'flat#b2362a')]; items = []; shown = []
+    def solid(name, m):
+        bm = m.bm; bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.normal_update()
         for e in bm.edges: e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) < math.radians(38)
         me = bpy.data.meshes.new(name); bm.to_mesh(me); tri = len(bm.faces); bm.free(); used = sorted({p.material_index for p in me.polygons}); 
         for i in range(len(mats)): me.materials.append(mats[i])
-        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); objs = [o]
-        if mark:
-            e = bpy.data.objects.new(mark, None); bpy.context.collection.objects.link(e); e.location = V((0, 0, at) if mark == 'muzzle' else (0, at[0], at[1])); objs.append(e)
+        o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o, tri, used
+
+    def save(name, objs):
         for x in bpy.data.objects: x.select_set(x in objs)
         bpy.ops.export_scene.gltf(filepath=str(OUT/f'{name}.glb'), export_format='GLB', export_yup=True, export_tangents=True, export_materials='EXPORT', export_image_format='NONE', use_selection=True)
+
+    for name, (draw, mark) in PARTS.items():
+        m = Mesh(); at = draw(m); o, tri, used = solid(name, m); objs = [o]
+        if mark:
+            e = bpy.data.objects.new(mark, None); bpy.context.collection.objects.link(e); e.location = V((0, 0, at) if mark == 'muzzle' else (0, at[0], at[1])); objs.append(e)
+        save(name, objs)
         for x in objs[1:]: bpy.data.objects.remove(x)
         maps = [{'name': 'attach', 'kind': 'opaque', 'c': 'dl_attach_c.jpg', 'n': 'dl_attach_n.jpg', 'm': 'dl_attach_m.png', 'color': [1, 1, 1, 1], 'metal': 0, 'rough': 1, 'bump': 1}]
         if 1 in used: maps.append({'name': 'attachGlass', 'kind': 'glass', 'color': [.55, .72, .78, .07], 'metal': 0, 'rough': .04})
         if 3 in used: maps.append({'name': 'attachLens', 'kind': 'darkglass', 'color': [1, 1, 1, 1], 'metal': 0, 'rough': .1})
         items.append({'id': f'attachments/{name}', 'model': f'Models/Built/attachments/{name}.glb', 'tris': [tri], 'materials': ['glowRed#ffffff'] if 2 in used else [], 'levels': 1, 'maps': maps}); shown.append(o); print(name, tri, flush=True)
+    a, b = Mesh(), Mesh(); half(a, 1); half(b, -1); two = [solid('half_a', a), solid('half_b', b)]; save('pliers', [o for o, _, _ in two]); shown += [o for o, _, _ in two]; tri = sum(t for _, t, _ in two); print('pliers', tri)
+    items.append({'id': 'attachments/pliers', 'model': 'Models/Built/attachments/pliers.glb', 'tris': [tri], 'materials': ['flat#b2362a'], 'levels': 1, 'maps': items[0]['maps'][:1]})
     data = json.loads(MAN.read_text('utf8')); data['items'] = [i for i in data['items'] if not i['id'].startswith('attachments/')]+items; MAN.write_text(json.dumps(data, indent=0), 'utf8')
     if photo: shoot(bpy, V, mats, shown, photo)
+
+
+def bulk(p, least=.0085):
+    """Tira serrilha, marca e parafuso: peça solta menor que `least` em todos os lados não aparece de longe."""
+    import numpy as np
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    q, inv = np.unique(np.round(p.pos, 5), axis=0, return_inverse=True); f = inv.ravel()[p.idx.astype(int)]; k = len(q)
+    n, lab = connected_components(coo_matrix((np.ones(len(f)*2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(k, k)), directed=False)
+    big = np.array([np.ptp(q[lab == i], axis=0).max() >= least for i in range(n)]); p.idx = p.idx[big[lab[f[:, 0]]]]; return p
+
+
+def world():
+    """Versão para a arma dos outros soldados: uma malha só, num material só, sem vidro nem ponto aceso."""
+    import numpy as np
+    from gltfio import Gltf, Writer, Part, parts, weld, merge
+    from props import Simplifier
+    from weapons import with_tan, point
+    LOW = {'silencer': 260, 'compensator': 220, 'flashHider': 220, 'longBarrel': 180, 'redDot': 420, 'holographic': 260, 'scope2': 620, 'scope4': 620, 'verticalGrip': 240, 'angledGrip': 120, 'bipod': 320, 'laser': 150, 'fastMag': 100, 'lightStock': 160, 'heavyStock': 160}
+    sim = Simplifier(); data = json.loads(MAN.read_text('utf8')); own = {i['id']: i for i in data['items']}; items = []; (OUT.parent/'attachmentsWorld').mkdir(exist_ok=True)
+    i, j = SKIN['rubber']; dark = ((i*CELL+CELL/2)/W, (j*CELL+CELL/2)/W)
+    for name, budget in LOW.items():
+        g = Gltf(OUT/f'{name}.glb'); got = []
+        for p in parts(g):
+            if p.mat.startswith('attachLens'): p.uv = np.full_like(p.uv, dark)
+            elif p.mat != 'attach': continue
+            p.mat = 'attach'; got.append(p)
+        p = bulk(weld(merge(got)[0])); w = Writer(); t = with_tan(sim, p, [min(len(p.idx), budget)]); w.node(name, w.mesh_t(name, t))
+        for n in ('muzzle',):
+            if at := point(g, n): w.node(n, None, True, translation=at)
+        w.save(OUT.parent/f'attachmentsWorld/{name}.glb'); tri = len(t[0][0].idx); print(name, len(p.idx), tri)
+        items.append({'id': f'attachmentsWorld/{name}', 'model': f'Models/Built/attachmentsWorld/{name}.glb', 'tris': [tri], 'materials': [], 'levels': 1, 'maps': own[f'attachments/{name}']['maps'][:1]})
+    data['items'] = [i for i in data['items'] if not i['id'].startswith('attachmentsWorld/')]+items; MAN.write_text(json.dumps(data, indent=0), 'utf8')
 
 
 def shoot(bpy, V, mats, shown, photo):
@@ -298,4 +390,5 @@ def shoot(bpy, V, mats, shown, photo):
 
 if __name__ == '__main__':
     if 'tex' in sys.argv[1:2]: textures()
+    elif 'world' in sys.argv[1:2]: world()
     else: model(sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else None)

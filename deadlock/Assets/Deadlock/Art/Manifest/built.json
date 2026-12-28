@@ -434,411 +434,6 @@
 ]
 },
 {
-"id": "attachments/silencer",
-"model": "Models/Built/attachments/silencer.glb",
-"tris": [
-3392
-],
-"materials": [],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-}
-]
-},
-{
-"id": "attachments/compensator",
-"model": "Models/Built/attachments/compensator.glb",
-"tris": [
-692
-],
-"materials": [],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-}
-]
-},
-{
-"id": "attachments/flashHider",
-"model": "Models/Built/attachments/flashHider.glb",
-"tris": [
-1264
-],
-"materials": [],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-}
-]
-},
-{
-"id": "attachments/longBarrel",
-"model": "Models/Built/attachments/longBarrel.glb",
-"tris": [
-806
-],
-"materials": [],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-}
-]
-},
-{
-"id": "attachments/redDot",
-"model": "Models/Built/attachments/redDot.glb",
-"tris": [
-3080
-],
-"materials": [
-"glowRed#ffffff"
-],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-},
-{
-"name": "attachGlass",
-"kind": "glass",
-"color": [
-0.55,
-0.72,
-0.78,
-0.07
-],
-"metal": 0,
-"rough": 0.04
-}
-]
-},
-{
-"id": "attachments/holographic",
-"model": "Models/Built/attachments/holographic.glb",
-"tris": [
-920
-],
-"materials": [
-"glowRed#ffffff"
-],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-},
-{
-"name": "attachGlass",
-"kind": "glass",
-"color": [
-0.55,
-0.72,
-0.78,
-0.07
-],
-"metal": 0,
-"rough": 0.04
-}
-]
-},
-{
-"id": "attachments/scope2",
-"model": "Models/Built/attachments/scope2.glb",
-"tris": [
-10308
-],
-"materials": [],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-},
-{
-"name": "attachLens",
-"kind": "darkglass",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 0.1
-}
-]
-},
-{
-"id": "attachments/scope4",
-"model": "Models/Built/attachments/scope4.glb",
-"tris": [
-10308
-],
-"materials": [],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-},
-{
-"name": "attachLens",
-"kind": "darkglass",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 0.1
-}
-]
-},
-{
-"id": "attachments/verticalGrip",
-"model": "Models/Built/attachments/verticalGrip.glb",
-"tris": [
-2884
-],
-"materials": [],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-}
-]
-},
-{
-"id": "attachments/angledGrip",
-"model": "Models/Built/attachments/angledGrip.glb",
-"tris": [
-396
-],
-"materials": [],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-}
-]
-},
-{
-"id": "attachments/bipod",
-"model": "Models/Built/attachments/bipod.glb",
-"tris": [
-1300
-],
-"materials": [],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-}
-]
-},
-{
-"id": "attachments/laser",
-"model": "Models/Built/attachments/laser.glb",
-"tris": [
-454
-],
-"materials": [
-"glowRed#ffffff"
-],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-}
-]
-},
-{
-"id": "attachments/fastMag",
-"model": "Models/Built/attachments/fastMag.glb",
-"tris": [
-176
-],
-"materials": [],
-"levels": 1,
-"maps": [
-{
-"name": "attach",
-"kind": "opaque",
-"c": "dl_attach_c.jpg",
-"n": "dl_attach_n.jpg",
-"m": "dl_attach_m.png",
-"color": [
-1,
-1,
-1,
-1
-],
-"metal": 0,
-"rough": 1,
-"bump": 1
-}
-]
-},
-{
 "id": "street_tires",
 "model": "Models/Built/street_tires.glb",
 "tris": [
@@ -1565,6 +1160,899 @@
 "c": "dl_ambulance_c.jpg",
 "n": "dl_ambulance_n.jpg",
 "m": "dl_ambulance_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/silencer",
+"model": "Models/Built/attachments/silencer.glb",
+"tris": [
+3392
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/compensator",
+"model": "Models/Built/attachments/compensator.glb",
+"tris": [
+692
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/flashHider",
+"model": "Models/Built/attachments/flashHider.glb",
+"tris": [
+1264
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/longBarrel",
+"model": "Models/Built/attachments/longBarrel.glb",
+"tris": [
+806
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/redDot",
+"model": "Models/Built/attachments/redDot.glb",
+"tris": [
+3080
+],
+"materials": [
+"glowRed#ffffff"
+],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+},
+{
+"name": "attachGlass",
+"kind": "glass",
+"color": [
+0.55,
+0.72,
+0.78,
+0.07
+],
+"metal": 0,
+"rough": 0.04
+}
+]
+},
+{
+"id": "attachments/holographic",
+"model": "Models/Built/attachments/holographic.glb",
+"tris": [
+920
+],
+"materials": [
+"glowRed#ffffff"
+],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+},
+{
+"name": "attachGlass",
+"kind": "glass",
+"color": [
+0.55,
+0.72,
+0.78,
+0.07
+],
+"metal": 0,
+"rough": 0.04
+}
+]
+},
+{
+"id": "attachments/scope2",
+"model": "Models/Built/attachments/scope2.glb",
+"tris": [
+10308
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+},
+{
+"name": "attachLens",
+"kind": "darkglass",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 0.1
+}
+]
+},
+{
+"id": "attachments/scope4",
+"model": "Models/Built/attachments/scope4.glb",
+"tris": [
+10308
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+},
+{
+"name": "attachLens",
+"kind": "darkglass",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 0.1
+}
+]
+},
+{
+"id": "attachments/verticalGrip",
+"model": "Models/Built/attachments/verticalGrip.glb",
+"tris": [
+2884
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/angledGrip",
+"model": "Models/Built/attachments/angledGrip.glb",
+"tris": [
+396
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/bipod",
+"model": "Models/Built/attachments/bipod.glb",
+"tris": [
+1300
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/laser",
+"model": "Models/Built/attachments/laser.glb",
+"tris": [
+454
+],
+"materials": [
+"glowRed#ffffff"
+],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/fastMag",
+"model": "Models/Built/attachments/fastMag.glb",
+"tris": [
+176
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/lightStock",
+"model": "Models/Built/attachments/lightStock.glb",
+"tris": [
+544
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/heavyStock",
+"model": "Models/Built/attachments/heavyStock.glb",
+"tris": [
+1064
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachments/pliers",
+"model": "Models/Built/attachments/pliers.glb",
+"tris": [
+2780
+],
+"materials": [
+"flat#b2362a"
+],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/silencer",
+"model": "Models/Built/attachmentsWorld/silencer.glb",
+"tris": [
+435
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/compensator",
+"model": "Models/Built/attachmentsWorld/compensator.glb",
+"tris": [
+305
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/flashHider",
+"model": "Models/Built/attachmentsWorld/flashHider.glb",
+"tris": [
+940
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/longBarrel",
+"model": "Models/Built/attachmentsWorld/longBarrel.glb",
+"tris": [
+212
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/redDot",
+"model": "Models/Built/attachmentsWorld/redDot.glb",
+"tris": [
+968
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/holographic",
+"model": "Models/Built/attachmentsWorld/holographic.glb",
+"tris": [
+440
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/scope2",
+"model": "Models/Built/attachmentsWorld/scope2.glb",
+"tris": [
+1984
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/scope4",
+"model": "Models/Built/attachmentsWorld/scope4.glb",
+"tris": [
+1405
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/verticalGrip",
+"model": "Models/Built/attachmentsWorld/verticalGrip.glb",
+"tris": [
+1248
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/angledGrip",
+"model": "Models/Built/attachmentsWorld/angledGrip.glb",
+"tris": [
+204
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/bipod",
+"model": "Models/Built/attachmentsWorld/bipod.glb",
+"tris": [
+320
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/laser",
+"model": "Models/Built/attachmentsWorld/laser.glb",
+"tris": [
+238
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/fastMag",
+"model": "Models/Built/attachmentsWorld/fastMag.glb",
+"tris": [
+176
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/lightStock",
+"model": "Models/Built/attachmentsWorld/lightStock.glb",
+"tris": [
+376
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
+"color": [
+1,
+1,
+1,
+1
+],
+"metal": 0,
+"rough": 1,
+"bump": 1
+}
+]
+},
+{
+"id": "attachmentsWorld/heavyStock",
+"model": "Models/Built/attachmentsWorld/heavyStock.glb",
+"tris": [
+488
+],
+"materials": [],
+"levels": 1,
+"maps": [
+{
+"name": "attach",
+"kind": "opaque",
+"c": "dl_attach_c.jpg",
+"n": "dl_attach_n.jpg",
+"m": "dl_attach_m.png",
 "color": [
 1,
 1,
