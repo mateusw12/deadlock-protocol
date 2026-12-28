@@ -12,6 +12,8 @@ namespace Deadlock.Core
     public static class AlpineSnow
     {
         private static double Hash(double x, double z) { double v = Math.Sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.Floor(v); }
+        /// <summary>Cor da pegada: pouco mais escura que a neve em volta.</summary>
+        public const int STEP = 0xe2e6ec;
         private static SolidOpts Flat(int tint) => new SolidOpts { Tint = tint, CastShadow = false };
 
         /// <summary>Caixilho, travessas e floreira de uma parede de casa; vãos medidos a partir da ponta menor.</summary>
@@ -157,7 +159,7 @@ namespace Deadlock.Core
                             double foot = side + (n % 2 == 0 ? 0.11 : -0.11) + Math.Sin(t * 0.45 + side) * wander, x = a.X + ux * t + uz * foot, z = a.Z + uz * t - ux * foot;
                             n++;
                             if (x > 17 && x < 25 || Hash(x, z) < 0.12 || covered(x, z, a.Y + 0.3)) continue;
-                            b.Deco(V(x, a.Y + 0.024 + (n % 7) * 0.0004, z), V(0.12, 0.004, 0.27), "snowPacked", new SolidOpts { Ry = turn + (Hash(z, x) - 0.5) * 0.3, CastShadow = false });
+                            b.Deco(V(x, a.Y + 0.024 + (n % 7) * 0.0004, z), V(0.14, 0.003, 0.3), "snowPacked", new SolidOpts { Shape = SolidShape.Cyl, Tint = STEP, Ry = turn + (Hash(z, x) - 0.5) * 0.3, CastShadow = false });
                         }
                     }
                 }

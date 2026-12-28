@@ -67,8 +67,10 @@ def model():
     def V(p): return Vector((p[0], -p[2], p[1]))
 
     class Mesh:
-        def __init__(s): s.bm = bmesh.new(); s.uv = s.bm.loops.layers.uv.new('UVMap'); s.normals = []
+        def __init__(s): s.bm = bmesh.new(); s.uv = s.bm.loops.layers.uv.new('UVMap'); s.normals = []; s.at = (0, 0, 1, 0)
         def face(s, pts, uvs, mat, normals):
+            x, y, k, a = s.at; c, n = math.cos(a), math.sin(a); spin = lambda p, k=1: ((p[0]*c-p[2]*n)*k, p[1]*k, (p[0]*n+p[2]*c)*k)
+            pts = [(q[0]+x, q[1]+y, q[2]) for q in (spin(p, k) for p in pts)]; normals = [spin(p) for p in normals]
             f = s.bm.faces.new([s.bm.verts.new(V(p)) for p in pts]); f.material_index = mat; f.smooth = True
             for loop, t in zip(f.loops, uvs): loop[s.uv].uv = t
             s.normals += [V(n).normalized() for n in normals]
@@ -86,8 +88,8 @@ def model():
             q = [a0, a1, b1, b0]
             m.face([tuple(v) for v in q], [(t0, 0), (t1, 0), (t1, 1), (t0, 1)], 0, [up_out(v) for v in q])
 
-    def build(lod):
-        rng = random.Random(17); m = Mesh()
+    def build(lod, m, trunk=True):
+        rng = random.Random(17)
         whorls, per, segs = ((15, 7, 3), (10, 5, 2), (6, 4, 1))[lod]
         for i in range(whorls):
             t = i/(whorls-1); y = .75+t*(HIGH-1.5); ln = (WIDE/2)*(1-t*.86)**.85*rng.uniform(.72, 1.15)
@@ -99,6 +101,7 @@ def model():
         for k in range(3 if lod < 2 else 2):
             a = math.pi*k/3; dx, dz = math.cos(a)*.3, math.sin(a)*.3; q = [(-dx, HIGH-1.25, -dz), (-dx*.1, HIGH, -dz*.1), (dx*.1, HIGH, dz*.1), (dx, HIGH-1.25, dz)]
             m.face(q, [(0, 0), (1, .4), (1, .6), (0, 1)], 0, [up_out(v) for v in q])
+        if not trunk: return
         sides = (10, 7, 5)[lod]
         ring = lambda y, r: [(r*math.cos(2*math.pi*k/sides), y, r*math.sin(2*math.pi*k/sides)) for k in range(sides)]
         steps = [(0, .25), (.35, .19), (HIGH*.55, .11), (HIGH-.5, .025)]
@@ -107,27 +110,27 @@ def model():
             for k in range(sides):
                 j = (k+1) % sides; q = [a[k], b[k], b[j], a[j]]
                 m.face(q, [(k/sides*2, y0*.7), (k/sides*2, y1*.7), ((k+1)/sides*2, y1*.7), ((k+1)/sides*2, y0*.7)], 1, [(v[0], 0, v[2]) for v in q])
-        return m
 
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    mats = [bpy.data.materials.new('pine_needles'), bpy.data.materials.new('pine_bark')]
-    tris = []
-    for lod in range(3):
-        m = build(lod); me = bpy.data.meshes.new(f'pine_LOD{lod}'); tris.append(sum(len(f.verts)-2 for f in m.bm.faces))
-        m.bm.to_mesh(me); m.bm.free()
-        for x in mats: me.materials.append(x)
-        me.normals_split_custom_set(m.normals)
-        o = bpy.data.objects.new(f'pine_LOD{lod}', me); bpy.context.collection.objects.link(o)
-    OUT.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(OUT/'pine_snow.glb'), export_format='GLB', export_yup=True, export_tangents=True, export_materials='EXPORT', export_image_format='NONE', export_apply=False)
     base = {'color': [1, 1, 1, 1], 'metal': 0, 'cutoff': 0, 'bump': 1, 'twoSided': False, 'leaf': False}
-    data = {'id': 'pine_snow', 'size': [WIDE, HIGH, WIDE], 'tris': tris, 'err': [0, 0, 0], 'src': 'tools/unity/art/pine.py', 'tris0': tris[0], 'big': True, 'leaf': True,
-            'materials': [dict(base, name='pine_needles', kind='clip', rough=.8, cutoff=.4, twoSided=True, leaf=True, c='dl_pine_c.png', n='dl_pine_n.jpg'),
-                          dict(base, name='pine_bark', kind='opaque', rough=1, c='tree_a_tree_small_02_c.jpg', n='tree_a_tree_small_02_n.jpg', m='tree_a_tree_small_02_0_100_m.png')],
-            'order': ['pine_needles', 'pine_bark']}
-    (MAN/'pine_snow.json').write_text(json.dumps(data), 'utf8')
-    print('pinheiro', tris)
+    looks = {'pine_needles': dict(base, name='pine_needles', kind='clip', rough=.8, cutoff=.4, twoSided=True, leaf=True, c='dl_pine_c.png', n='dl_pine_n.jpg'),
+             'pine_bark': dict(base, name='pine_bark', kind='opaque', rough=1, c='tree_a_tree_small_02_c.jpg', n='tree_a_tree_small_02_n.jpg', m='tree_a_tree_small_02_0_100_m.png')}
 
+    def export(name, size, order, trees):
+        """`trees`: (x, y, escala, giro) de cada pinheiro da peça."""
+        bpy.ops.wm.read_factory_settings(use_empty=True); mats = [bpy.data.materials.new(n) for n in order]; tris = []
+        for lod in range(3):
+            m = Mesh()
+            for at in trees: m.at = at; build(lod, m, 'pine_bark' in order)
+            me = bpy.data.meshes.new(f'pine_LOD{lod}'); tris.append(sum(len(f.verts)-2 for f in m.bm.faces)); m.bm.to_mesh(me); m.bm.free()
+            for x in mats: me.materials.append(x)
+            me.normals_split_custom_set(m.normals); bpy.context.collection.objects.link(bpy.data.objects.new(f'pine_LOD{lod}', me))
+        OUT.mkdir(parents=True, exist_ok=True)
+        bpy.ops.export_scene.gltf(filepath=str(OUT/f'{name}.glb'), export_format='GLB', export_yup=True, export_tangents=True, export_materials='EXPORT', export_image_format='NONE', export_apply=False)
+        data = {'id': name, 'size': size, 'tris': tris, 'err': [0, 0, 0], 'src': 'tools/unity/art/pine.py', 'tris0': tris[0], 'big': True, 'leaf': True, 'materials': [looks[n] for n in order], 'order': order}
+        (MAN/f'{name}.json').write_text(json.dumps(data), 'utf8'); print(name, tris)
 
+    if 'moita' not in sys.argv: export('pine_snow', [WIDE, HIGH, WIDE], ['pine_needles', 'pine_bark'], [(0, 0, 1, 0)])
+    # Cinco pinheiros baixos numa malha só, sem tronco (a neve e as copas o escondem): um desenho no lugar de dez.
+    export('pine_thicket', [7.4, 4.6, 2.6], ['pine_needles'], [((k-2)*1.25, -.45, (.72, .55)[k % 2], k*1.9) for k in range(5)])
 if 'tex' in sys.argv[1:2]: textures()
 else: model()

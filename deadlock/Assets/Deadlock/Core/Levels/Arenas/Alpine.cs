@@ -209,11 +209,8 @@ namespace Deadlock.Core
             // Cortina de pinheiros baixos e cheios; a colisão é um miolo invisível do mesmo tamanho.
             double lx = alongX ? 3.2 : 0.8, lz = alongX ? 0.8 : 3.2;
             b.Clip(x - lx, y, z - lz, x + lx, y + 3.9, z + lz, SolidCollider.World);
-            for (int k = -2; k <= 2; k++)
-            {
-                double px = x + (alongX ? k * 1.25 : 0), pz = z + (alongX ? 0 : k * 1.25), turn = (px * 37 + pz * 17) % 6;
-                b.Prop("pine_snow", px, y - 0.45, pz, turn * 60, k % 2 == 0 ? 0.72 : 0.55);
-            }
+            // Os cinco pinheiros são um modelo só: soltos, eram dez desenhos por passe.
+            b.Prop("pine_thicket", x, y, z, (alongX ? 0 : 90) + (Math.Abs(x * 37 + z * 17) % 2 < 1 ? 180 : 0));
             b.Deco(V(x, y + 0.12, z), alongX ? V(5.4, 0.24, 1.2) : V(1.2, 0.24, 5.4), "snow");
         }
 

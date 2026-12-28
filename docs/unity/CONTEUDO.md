@@ -10,8 +10,8 @@ Mapeado em 27/12/2026. **Ordem geral aprovada pelo dono em 27/12/2026** (fim des
 |---|---|---|
 | Galpão 12, Estação Lameiro, Avenida do Relógio, Complexo Ícaro, Cais Morto | variados | No jogo. Falta revisar os interiores no padrão novo; Avenida e Galpão 12 já foram |
 | Mercado e Becos | Pequeno | No jogo |
-| Vila na Montanha | Grande | No jogo; neve sendo refeita e mapa sendo detalhado |
-| Cidade Destruída | Grande | Em construção |
+| Vila na Montanha | Grande | No jogo |
+| Cidade Destruída | Grande | No jogo |
 | Base na Neve | Pequeno | No jogo |
 | Campo e trincheiras, Porto industrial | Grande | Aprovados, não começados |
 | Fábrica abandonada, Hospital ou presídio | Médio | Aprovados, não começados |

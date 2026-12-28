@@ -95,10 +95,10 @@ namespace Deadlock.Core
             for (int i = 0; i < 12; i++)
             {
                 var p = At((i % 2 == 0 ? 0.13 : -0.13) + Math.Sin(i * 0.5) * 0.25, 0.026 + i * 0.0002, 0.8 + i * 0.4);
-                if (!Taken(b, p.X, p.Z, y)) b.Deco(p, V(0.12, 0.004, 0.27), "snowPacked", new SolidOpts { Ry = turn, CastShadow = false });
+                if (!Taken(b, p.X, p.Z, y)) b.Deco(p, V(0.14, 0.003, 0.3), "snowPacked", new SolidOpts { Shape = SolidShape.Cyl, Tint = AlpineSnow.STEP, Ry = turn, CastShadow = false });
             }
             var earth = At(0, 0, 0.9);
-            Earth(b, earth.X, y, earth.Z, 1.0);
+            Straw(b, earth.X, y, earth.Z, 1.0);
             double r = Hash(mid, line); int s = r < 0.5 ? -1 : 1; double o2 = s * Math.Min(len / 2 - 0.6, 1.9);
             if (len < 4.5) return;
             if (r < 0.34 || r > 0.83)
@@ -118,15 +118,10 @@ namespace Deadlock.Core
             }
         }
 
-        /// <summary>Mancha de terra com palha, onde a neve foi pisada até o chão.</summary>
-        private static void Earth(LevelBuilder b, double x, double y, double z, double reach)
+        /// <summary>Palha caída na neve, perto de porta e de lenha.</summary>
+        private static void Straw(LevelBuilder b, double x, double y, double z, double reach)
         {
-            for (int i = 0; i < 5; i++)
-            {
-                double a = i * 2.4, r = Hash(x + i, z) * reach * 0.7, w = 0.18 + Hash(z + i, x) * 0.34;
-                b.Deco(V(x + Math.Cos(a) * r, y + 0.012 + i * 0.0006, z + Math.Sin(a) * r), V(w, 0.004, w * 0.62), "soil", new SolidOpts { Ry = a * 1.7, Tint = 0x9a8a78, CastShadow = false });
-            }
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 3; i++)
             {
                 double a = Hash(i, x) * 6.28, r = Hash(z, i) * reach;
                 b.Deco(V(x + Math.Cos(a) * r, y + 0.03, z + Math.Sin(a) * r), V(0.016, 0.012, 0.2 + Hash(i, z) * 0.2), "flat", new SolidOpts { Ry = a * 3, Tint = i % 3 == 0 ? 0x4a3826 : 0xb89a5a, CastShadow = false });
@@ -140,7 +135,7 @@ namespace Deadlock.Core
                 double x = -76 + Hash(i, 8.8) * 152, z = -56 + Hash(4.4, i) * 112;
                 double y = x < -24 && z < -14 || x > 34 && z < -14 ? 1.4 : 0;
                 if (x > 15 && x < 27 || z > 10 && z < 18 || x > -20 && x < 14 && z < -8 && z > -52 || Taken(b, x, z, y)) continue;
-                Earth(b, x, y, z, 0.7 + Hash(x, z));
+                Straw(b, x, y, z, 0.7 + Hash(x, z));
             }
         }
 
@@ -157,14 +152,16 @@ namespace Deadlock.Core
             const double K = 2.4, T = 1.4;
             void Sides(double x, double z, char dir, double width, double y1, double run)
             {
-                double ux = dir == 'e' ? 1 : dir == 'w' ? -1 : 0, uz = dir == 's' ? 1 : dir == 'n' ? -1 : 0, ang = Math.Atan2(y1, run), ry = dir == 'n' ? 0 : dir == 's' ? Math.PI : dir == 'w' ? Math.PI / 2 : -Math.PI / 2;
-                for (double t = 0.45; t < run - 0.4; t += 0.8)
-                    foreach (int k in new[] { -1, 1 })
-                    {
-                        double r = Hash(x + t, z + k), w = 0.45 + r * 0.8, off = k * (width / 2 - w / 2 + 0.03);
-                        double px = x + ux * t - uz * off, pz = z + uz * t + ux * off, py = y1 * t / run;
-                        b.Deco(V(px, py + 0.035 + r * 0.02, pz), V(w, 0.08, 0.85), "snow", new SolidOpts { Rx = ang, Ry = ry, CastShadow = false });
-                    }
+                double ux = dir == 'e' ? 1 : dir == 'w' ? -1 : 0, uz = dir == 's' ? 1 : dir == 'n' ? -1 : 0, ang = Math.Atan2(y1, run);
+                // Um monte inteiriço por beira, com a crista na borda da ladeira e o pé para o meio dela.
+                foreach (int k in new[] { -1, 1 })
+                {
+                    double r = Hash(x + k, z), h = 0.16 + r * 0.1, d = 0.9 + r * 0.5, sx = -uz * k, sz = ux * k, off = width / 2 - d / 2 + 0.03, ry = Math.Atan2(-sx, -sz), up = Math.Cos(ry) * ux - Math.Sin(ry) * uz;
+                    b.Deco(V(x + ux * run / 2 + sx * off, y1 / 2 + h / 2, z + uz * run / 2 + sz * off), V(JsMath.Hypot(run, y1), h, d), "snow", new SolidOpts { Shape = SolidShape.Heap, Ry = ry, Rz = up * ang, CastShadow = false });
+                    // Arrimo de pedra ao lado: sem ele a laje da ladeira parecia uma tábua apoiada no chão.
+                    double turn = dir == 'n' ? 0 : dir == 's' ? Math.PI : dir == 'w' ? Math.PI / 2 : -Math.PI / 2, edge = width / 2 + 0.05;
+                    b.Deco(V(x + ux * run / 2 + sx * edge, y1 / 2 - 0.26 / Math.Cos(ang), z + uz * run / 2 + sz * edge), V(0.16, 0.44, JsMath.Hypot(run, y1) - 0.1), "stoneRustic", new SolidOpts { Rx = ang, Ry = turn });
+                }
             }
             Sides(6, -12, 'n', 6, K, 10); Sides(-8, -56, 's', 4.4, K, 8); Sides(17.4, -40, 'w', 3.4, K, 5.4); Sides(28, -44, 'e', 5, T, 6); Sides(-18, -52, 'w', 5, T, 6);
             foreach (double x in new[] { -62.0, -34.0, 40.0, 64.0 }) Sides(x, -8, 'n', 5, T, 6);

@@ -82,6 +82,7 @@ namespace Deadlock.Core
             I("tree_a", 3.05f, 4.714f, 4.47f, SolidCollider.None),
             I("tree_b", 4.051f, 3.64f, 4.385f, SolidCollider.None),
             I("pine_snow", 3.6f, 7f, 3.6f, SolidCollider.None),
+            I("pine_thicket", 7.4f, 4.6f, 2.6f, SolidCollider.None),
             I("truck_cab", 3.1f, 3.692f, 6.226f, SolidCollider.None),
             I("utility_box_01", 0.52f, 1.12f, 0.432f),
             I("utility_box_02", 0.92f, 1.12f, 0.432f),
