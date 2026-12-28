@@ -15,7 +15,7 @@ namespace Deadlock.Core
     {
         public static readonly IReadOnlyList<int> Minutes = new[] { 15, 20, 30, 0 };
         public static readonly IReadOnlyList<int> Points = new[] { 250, 500, 1000 };
-        public const int MinTeam = 4, MaxTeam = 16;
+        public const int MinTeam = 4, MaxTeam = 32;
         /// <summary>Segundos no chão: dá tempo de escolher onde voltar.</summary>
         public const float Respawn = 7;
         /// <summary>Segundos de cada etapa (neutralizar, tomar) com uma pessoa; cada uma a mais, até Crowd, soma Help da velocidade.</summary>

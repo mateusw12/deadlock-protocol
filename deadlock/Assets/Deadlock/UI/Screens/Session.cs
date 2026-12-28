@@ -9,16 +9,21 @@ namespace Deadlock.UI
     /// <summary>Placar (dois times ou classificação) e linha das rodadas. Usado no Tab, no fim de rodada e no resultado.</summary>
     static class Board
     {
+        /// <summary>Pessoas de um time que cabem em uma coluna.</summary>
+        const int Column = 16;
         public static string Cls(SquadId q) => q == SquadId.Police ? "police" : "rust";
         /// <summary>Time com retrato, nome e placar; embaixo, as pessoas.</summary>
         static VisualElement Side(ScoresVm s, bool ours)
         {
             var squad = ours ? s.Squad : Look.Other(s.Squad); bool money = s.Live && ours && s.Rounds != null; var rows = ours ? s.OursRows : s.TheirsRows;
-            var t = Kit.Box("board " + Cls(squad) + (rows.Count > 10 ? " tight" : ""), Kit.Box("board-head", Kit.Box("board-frame", Kit.Picture(Look.Team(UiRoot.I.Host, squad), "board-art")), Kit.Box("board-names", Kit.Txt(Kit.Caps(Text.Name(squad)), "board-team"), Kit.Txt(Text.Get(ours ? "score.ours" : "score.theirs"), "board-own")), Kit.Box("grow"), Kit.Txt(Num.Int(ours ? s.Ours : s.Theirs), "board-score")),
-                Kit.Box("board-row board-cols", Kit.Txt(Text.Get("score.name"), "c-name"), money ? Kit.Txt(Text.Get("score.money"), "c-n wide") : null, Kit.Txt(Text.Get("score.kills"), "c-n"), Kit.Txt(Text.Get("score.deaths"), "c-n")));
-            foreach (var r in rows)
-                t.Add(Kit.Box("board-row" + (r.Me ? " me" : "") + (s.Live && !r.Alive ? " out" : ""), Kit.Box("c-name", Kit.Txt(r.Name), r.Bomb && ours && s.Mode == PlayMode.Bomb ? new Icon("bomb", "row-icon") : null, s.Live && !r.Alive ? Kit.Txt(Text.Get("score.down"), "row-out") : null), money ? Kit.Txt(Num.Fmt(r.Money), "c-n wide cash") : null, Kit.Txt(Num.Int(r.Kills), "c-n"), Kit.Txt(Num.Int(r.Deaths), "c-n")));
-            return t;
+            var t = Kit.Box("board " + Cls(squad) + (rows.Count > 10 ? " tight" : ""), Kit.Box("board-head", Kit.Box("board-frame", Kit.Picture(Look.Team(UiRoot.I.Host, squad), "board-art")), Kit.Box("board-names", Kit.Txt(Kit.Caps(Text.Name(squad)), "board-team"), Kit.Txt(Text.Get(ours ? "score.ours" : "score.theirs"), "board-own")), Kit.Box("grow"), Kit.Txt(Num.Int(ours ? s.Ours : s.Theirs), "board-score")));
+            VisualElement Cols() => Kit.Box("board-row board-cols", Kit.Txt(Text.Get("score.name"), "c-name"), money ? Kit.Txt(Text.Get("score.money"), "c-n wide") : null, Kit.Txt(Text.Get("score.kills"), "c-n"), Kit.Txt(Text.Get("score.deaths"), "c-n"));
+            VisualElement Row(ScoreRow r) => Kit.Box("board-row" + (r.Me ? " me" : "") + (s.Live && !r.Alive ? " out" : ""), Kit.Box("c-name", Kit.Txt(r.Name), r.Bomb && ours && s.Mode == PlayMode.Bomb ? new Icon("bomb", "row-icon") : null, s.Live && !r.Alive ? Kit.Txt(Text.Get("score.down"), "row-out") : null), money ? Kit.Txt(Num.Fmt(r.Money), "c-n wide cash") : null, Kit.Txt(Num.Int(r.Kills), "c-n"), Kit.Txt(Num.Int(r.Deaths), "c-n"));
+            if (rows.Count <= Column) { t.Add(Cols()); foreach (var r in rows) t.Add(Row(r)); return t; }
+            // Time grande: duas colunas, para caber na tela.
+            var pair = Kit.Box("board-pair"); int per = (rows.Count + 1) / 2;
+            for (int c = 0; c < 2; c++) { var half = Kit.Box("board-half", Cols()); for (int i = c * per; i < rows.Count && i < (c + 1) * per; i++) half.Add(Row(rows[i])); pair.Add(half); }
+            t.Add(pair); return t;
         }
         /// <summary>Cada um por si: uma lista só, partida em duas colunas acima de 8.</summary>
         static VisualElement Ranking(ScoresVm s)

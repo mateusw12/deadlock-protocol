@@ -83,7 +83,10 @@ namespace Deadlock.Core
         public static readonly IReadOnlyList<int> KillLimits = new[] { 0, 25, 50, 75, 100 };
         public static readonly IReadOnlyList<BotSkill> Skills = new[] { BotSkill.Easy, BotSkill.Normal, BotSkill.Hard, BotSkill.Extreme };
         public static string SkillLabel(BotSkill s) => s == BotSkill.Easy ? "Fácil" : s == BotSkill.Normal ? "Normal" : s == BotSkill.Hard ? "Difícil" : "Muito difícil";
-        public const int MaxTeam = 8;
+        /// <summary>Maior time fora da Conquista: SmallTeam nos mapas comuns, MaxTeam nos grandes.</summary>
+        public const int SmallTeam = 10, MaxTeam = 16;
+        /// <summary>Maior time que o cenário comporta fora da Conquista.</summary>
+        public static int TeamLimit(LevelDef l) => ConquestRules.Fits(l) ? MaxTeam : SmallTeam;
         private const string Key = "match";
 
         public static MatchConfig DefaultMatch() => new MatchConfig();

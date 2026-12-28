@@ -20,7 +20,7 @@ namespace Deadlock.Game
             ModeVm Rounds(PlayMode m) => new ModeVm { Mode = m, PerTeam = team, WinRounds = wins, RoundTimes = times, StartMoney = money };
             return new SetupVm
             {
-                Levels = _levels.Select(l => new LevelVm { Index = l.Index, Id = l.Id, Name = l.Name, Place = l.Place, Weathers = Climate.Of(l).Distinct().Select(k => (MatchWeather)((int)k + 1)).ToArray(), Description = l.Briefing, Bomb = BombConfigRules.BombLevels.Contains(l.Index), Conquest = ConquestRules.Fits(l), MaxPerTeam = ConquestRules.Fits(l) ? ConquestRules.MaxTeam : MatchConfigRules.MaxTeam }).ToList(),
+                Levels = _levels.Select(l => new LevelVm { Index = l.Index, Id = l.Id, Name = l.Name, Place = l.Place, Weathers = Climate.Of(l).Distinct().Select(k => (MatchWeather)((int)k + 1)).ToArray(), Description = l.Briefing, Bomb = BombConfigRules.BombLevels.Contains(l.Index), Conquest = ConquestRules.Fits(l), MaxPerTeam = ConquestRules.Fits(l) ? ConquestRules.MaxTeam : MatchConfigRules.SmallTeam }).ToList(),
                 Modes = new[]
                 {
                     new ModeVm { Mode = PlayMode.Teams, PerTeam = team, Minutes = MatchConfigRules.Minutes.ToArray(), KillLimits = MatchConfigRules.KillLimits.ToArray() }, Rounds(PlayMode.Bomb), Rounds(PlayMode.Elimination),
@@ -84,7 +84,7 @@ namespace Deadlock.Game
                 case PlayMode.Conquest: { var w = new ConquestConfig { Squad = s.Squad, Minutes = s.Minutes, Points = s.Points }; c = w; break; }
                 default: { var m = new MatchConfig { Squad = s.Squad, Minutes = s.Minutes, KillLimit = s.KillLimit }; MatchConfigRules.Bound(m); c = m; break; }
             }
-            c.Level = s.Level; c.Skill = s.Skill; c.FriendlyFire = s.FriendlyFire; c.PerTeam = s.PerTeam; c.Rivals = s.Rivals == s.PerTeam ? 0 : s.Rivals; c.Sky = SkyOf(s.Weather); return c;
+            c.Level = s.Level; c.Skill = s.Skill; c.FriendlyFire = s.FriendlyFire; int most = s.Mode == PlayMode.Conquest ? ConquestRules.MaxTeam : MatchConfigRules.TeamLimit(Level(s.Level)); c.PerTeam = System.Math.Min(s.PerTeam, most); c.Rivals = s.Rivals == s.PerTeam ? 0 : System.Math.Min(s.Rivals, most); c.Sky = SkyOf(s.Weather); return c;
         }
         // MatchWeather é o Dynamic seguido dos mesmos tempos de Sky.
         private static Sky? SkyOf(MatchWeather w) => w == MatchWeather.Dynamic ? (Sky?)null : (Sky)((int)w - 1);

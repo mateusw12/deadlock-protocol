@@ -26,13 +26,15 @@ namespace Deadlock.Core
             {
                 Id = SquadId.Police, Name = "Polícia", Of = "da Polícia", By = "pela Polícia", Color = "#6db4ff", Sleeve = "#23427c",
                 Look = "Farda azul-marinho, capacete e colete com letreiro",
-                Names = new[] { "Moura", "Siqueira", "Valença", "Prado", "Quintela", "Bastos", "Arruda", "Tavares", "Lacerda", "Fontes", "Brandão", "Sampaio", "Vilela", "Noronha", "Peçanha", "Goulart" },
+                Names = new[] { "Moura", "Siqueira", "Valença", "Prado", "Quintela", "Bastos", "Arruda", "Tavares", "Lacerda", "Fontes", "Brandão", "Sampaio", "Vilela", "Noronha", "Peçanha", "Goulart",
+                    "Teles", "Barreto", "Queiroz", "Furtado", "Meireles", "Pacheco", "Rangel", "Aguiar", "Seixas", "Dutra", "Falcão", "Camargo", "Nogueira", "Bittencourt", "Paiva", "Rezende" },
             },
             new SquadDef
             {
                 Id = SquadId.Rust, Name = "Ferrugem", Of = "da Ferrugem", By = "pela Ferrugem", Color = "#ff9440", Sleeve = "#cf5a1c",
                 Look = "Roupa laranja, boné, gorro ou capuz, sem colete",
-                Names = new[] { "Lastro", "Fagulha", "Bitola", "Manivela", "Dormente", "Apito", "Brita", "Vagonete", "Sucata", "Rebite", "Estopa", "Limalha", "Bigorna", "Parafuso", "Graxa", "Cascalho" },
+                Names = new[] { "Lastro", "Fagulha", "Bitola", "Manivela", "Dormente", "Apito", "Brita", "Vagonete", "Sucata", "Rebite", "Estopa", "Limalha", "Bigorna", "Parafuso", "Graxa", "Cascalho",
+                    "Trilho", "Fornalha", "Alicate", "Engate", "Bobina", "Polia", "Martelo", "Arruela", "Caldeira", "Maçarico", "Talha", "Serrote", "Pistão", "Carvão", "Chaminé", "Esmeril" },
             },
         };
         public static readonly IReadOnlyList<SquadId> Ids = new[] { SquadId.Police, SquadId.Rust };

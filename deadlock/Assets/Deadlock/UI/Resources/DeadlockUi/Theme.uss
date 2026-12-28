@@ -405,6 +405,9 @@
 .deadlock .board-score { font-size: 72px; }
 .board-row { flex-direction: row; align-items: center; height: 38px; padding: 0 20px 0 14px; margin-top: 2px; color: var(--text); background-color: rgba(12,14,16,0.74); border-left-width: 6px; border-left-color: rgba(0,0,0,0); }
 .tight .board-row { height: 32px; margin-top: 1px; }
+.board-pair { flex-direction: row; margin-right: -6px; }
+.board-half { flex-grow: 1; flex-basis: 0; margin-right: 6px; }
+.deadlock .board-half .c-n { width: 52px; }
 .deadlock .board-row .unity-label { font-size: 22px; }
 .deadlock .tight .board-row .unity-label { font-size: 20px; }
 .board-row.board-cols { height: 32px; background-color: rgba(12,14,16,0.86); margin-top: 0; }
@@ -508,6 +511,8 @@
 .pips { flex-direction: row; margin-top: 4px; }
 .pip { width: 20px; height: 7px; margin-left: 4px; background-color: rgba(12,14,16,0.7); border-width: 1px; border-color: rgba(242,240,234,0.4); }
 .pips.right .pip { margin-left: 0; margin-right: 4px; }
+.pips.many .pip { width: 10px; margin-left: 2px; }
+.pips.right.many .pip { margin-left: 0; margin-right: 2px; }
 .police .pip.on { background-color: var(--police); border-color: var(--police); }
 .rust .pip.on { background-color: var(--rust); border-color: var(--rust); }
 

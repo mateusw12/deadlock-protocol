@@ -9,8 +9,8 @@ namespace Deadlock.UI
         const float MapPx = 4.1f;   // unidades de tela por metro no minimapa
         /// <summary>Dentro deste raio o ponto já está à vista e a placa dele só atrapalha.</summary>
         const float NearSite = 6;
-        VisualElement _mapBox, _mapImg, _mapMe; readonly VisualElement[] _blips = new VisualElement[40], _eyes = new VisualElement[8]; readonly Flag[] _blipRival = new Flag[40]; readonly bool[] _blipOn = new bool[40], _eyeOn = new bool[8]; readonly Rail[] _eyeRails = new Rail[8];
-        readonly VisualElement[] _pins = new VisualElement[3]; readonly Mate[] _mates = new Mate[16]; readonly Post[] _posts = new Post[3]; PlanVm _plan; Matrix4x4 _vp; Vector3 _eye; bool _hasCam; readonly bool[] _pinOn = { true, true, true }; readonly Flag[] _blipRust = new Flag[40], _blipPolice = new Flag[40]; readonly Flag[] _pinHot = new Flag[2];
+        VisualElement _mapBox, _mapImg, _mapMe; readonly VisualElement[] _blips = new VisualElement[64], _eyes = new VisualElement[8]; readonly Flag[] _blipRival = new Flag[64]; readonly bool[] _blipOn = new bool[64], _eyeOn = new bool[8]; readonly Rail[] _eyeRails = new Rail[8];
+        readonly VisualElement[] _pins = new VisualElement[3]; readonly Mate[] _mates = new Mate[32]; readonly Post[] _posts = new Post[3]; PlanVm _plan; Matrix4x4 _vp; Vector3 _eye; bool _hasCam; readonly bool[] _pinOn = { true, true, true }; readonly Flag[] _blipRust = new Flag[64], _blipPolice = new Flag[64]; readonly Flag[] _pinHot = new Flag[2];
 
         sealed class Mate { public VisualElement El; public Label Name; public bool On; }
         /// <summary>Placa no mundo; fora da tela, fica presa à borda com uma seta.</summary>

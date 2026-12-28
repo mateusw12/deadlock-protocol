@@ -30,7 +30,7 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Galpão 12 | Tarde clara |
 | Telas | **Aprovadas** as novas ("ficaram ótimas"), em estilo FPS: partida limpa como no CS2, menus com imagem como no Call of Duty, mapa e Conquista como no Battlefield. Manter esse padrão em qualquer tela nova |
 | Clima | Neve, chuva leve e chuva pesada, com efeito na partida; dinâmico ou fixo, escolhido na montagem; neve só em mapas próprios. Força **moderada** |
-| Mapas | Pequenos mais complexos (corredores, armazéns); grandes e detalhados para até 32 pessoas; bastante variedade. Máximo de 32 no total, 16 por time |
+| Mapas | Pequenos mais complexos (corredores, armazéns); grandes e detalhados para até 32 pessoas; bastante variedade. Desde 28/12/2026: Conquista até 32 por time; nos outros modos por equipes, 16 nos mapas grandes e 10 nos demais |
 | Sons | Os antigos foram reprovados (genéricos e parecidos entre si). **Trocados** pelos refeitos com gravações CC0, a pedido do dono; falta ele ouvir no jogo |
 | Memória de vídeo | Mínimo 1 GB de placa; o jogo pode usar até 4 GB no Ultra (era 3,5) |
 | Mapas novos grandes | Vila na montanha com neve, Cidade destruída, Campo e trincheiras, Porto industrial |

@@ -146,7 +146,7 @@ namespace Deadlock.Core.Tests
             Assert.That(kills, Is.GreaterThan(0));
             Assert.That(sim.Time >= 179.9f || board.Score.Max() == 25, Is.True, $"t={sim.Time} {board.Score[0]}x{board.Score[1]}");
         }
-        [TestCase(0, 1, 1)] [TestCase(0, 3, 5)] [TestCase(0, 8, 8)] [TestCase(2, 8, 8)]
+        [TestCase(0, 1, 1)] [TestCase(0, 3, 5)] [TestCase(0, 8, 8)] [TestCase(2, 8, 8)] [TestCase(2, 10, 10)] [TestCase(7, 16, 16)]
         public void BombaSoDeBotsTermina(int level, int mine, int theirs)
         {
             var sim = Bomb(new BombConfig { Level = level, PerTeam = mine, Rivals = theirs, Watch = true, WinRounds = 4, RoundTime = 75 }, 11);

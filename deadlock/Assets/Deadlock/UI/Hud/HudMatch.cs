@@ -8,7 +8,9 @@ namespace Deadlock.UI
     {
         VisualElement _score, _act, _seen, _fell, _purse, _carry, _kit, _visor, _shopKey, _seenCarry, _timeIcon, _purseMoney, _actFuse; readonly VisualElement _end = Kit.Box("round-end").Ghost(), _swap = Kit.Box("swap").Ghost(), _table = Kit.Box("scores").Ghost();
         readonly Label _nameA = Kit.Txt("", "vs-name"), _nameB = Kit.Txt("", "vs-name"), _nA = Kit.Txt("0", "vs-n"), _nB = Kit.Txt("0", "vs-n"), _time = Kit.Txt("0:00", "vs-time"), _round = Kit.Txt("", "vs-round"), _risk = Kit.Txt("", "vs-risk"), _cash = Kit.Txt("0", "money-n"), _earned = Kit.Txt("", "earned"), _purseKey = Kit.Txt("", "keycap");
-        readonly VisualElement[] _pipsA = new VisualElement[8], _pipsB = new VisualElement[8]; readonly Flag[] _pipOnA = new Flag[8], _pipOnB = new Flag[8]; VisualElement _boxA, _boxB, _pipBoxA, _pipBoxB;
+        /// <summary>O maior time dos modos de rodada.</summary>
+        const int MaxPips = 16;
+        readonly VisualElement[] _pipsA = new VisualElement[MaxPips], _pipsB = new VisualElement[MaxPips]; readonly Flag[] _pipOnA = new Flag[MaxPips], _pipOnB = new Flag[MaxPips]; VisualElement _boxA, _boxB, _pipBoxA, _pipBoxB;
         readonly Label _actTitle = Kit.Txt("", "act-title"), _actTime = Kit.Txt("", "act-time"), _actName = Kit.Txt("", "act-name"), _fuseTime = Kit.Txt("", "act-time"), _fuseName = Kit.Txt("", "act-name"), _actLate = Kit.Txt("", "act-late"); readonly Rail _actRail = new Rail("act-rail") { Smooth = true }, _fuseRail = new Rail("act-rail boom") { Smooth = true };
         readonly Label _seenName = Kit.Txt("", "seen-name"), _seenHp = Kit.Txt("", "seen-n"), _seenAr = Kit.Txt("", "seen-n"), _seenGun = Kit.Txt("", "seen-gun"), _seenKey = Kit.Txt("", "keycap"), _seenHint = Kit.Txt("", "opt-note"), _seenWord = Kit.Txt("", "opt-note");
         readonly Label _fellTitle = Kit.Txt("", "fell-title"), _fellBy = Kit.Txt("", "fell-by"), _fellIn = Kit.Txt("", "fell-in"), _carryText = Kit.Txt("", "chip-text"), _kitText = Kit.Txt("", "chip-text"), _visorText = Kit.Txt("", "chip-text"), _seenCarryText = Kit.Txt("", "chip-text"), _shopText = Kit.Txt("", "keyhint-text");
@@ -59,9 +61,9 @@ namespace Deadlock.UI
                 bool timed = rounds || s.Timed; if (_timedOn != timed) { _timedOn = timed; _time.Show(timed); }
                 if (rounds)
                 {
-                    if (_perTeam != s.PerTeam) { _perTeam = s.PerTeam; for (int i = 0; i < 8; i++) { _pipsA[i].Show(i < _perTeam); _pipsB[i].Show(i < _perTeam); } }
+                    if (_perTeam != s.PerTeam) { _perTeam = s.PerTeam; bool many = _perTeam > 8; _pipBoxA.EnableInClassList("many", many); _pipBoxB.EnableInClassList("many", many); for (int i = 0; i < MaxPips; i++) { _pipsA[i].Show(i < _perTeam); _pipsB[i].Show(i < _perTeam); } }
                     // O lado de dentro apaga por último: os vivos ficam junto do número.
-                    for (int i = 0; i < _perTeam && i < 8; i++) { _pipOnA[i].Set(_pipsA[i], "on", i >= _perTeam - s.AliveOurs); _pipOnB[i].Set(_pipsB[i], "on", i < s.AliveTheirs); }
+                    for (int i = 0; i < _perTeam && i < MaxPips; i++) { _pipOnA[i].Set(_pipsA[i], "on", i >= _perTeam - s.AliveOurs); _pipOnB[i].Set(_pipsB[i], "on", i < s.AliveTheirs); }
                     int left = Mathf.Max(0, Mathf.CeilToInt(s.Left)); bool planted = s.Phase == Phase.Planted, ended = s.Phase == Phase.Ended || s.Phase == Phase.Over; _time.Set(planted ? Num.Int(left) : ended ? "0:00" : Num.Clock(left)); _fPlanted.Set(_score, "planted", planted); _fLate.Set(_score, "late", s.Phase == Phase.Buy || (s.Phase == Phase.Live && left <= 20)); if (_endWait != null && _ending) _endWait.Set(left != _waitWas ? NextIn(left) : _endWait.text);
                 }
                 else { _time.Set(Num.Clock(Mathf.Ceil(s.Time))); _fPlanted.Set(_score, "planted", false); _fLate.Set(_score, "late", s.Time <= 30); }

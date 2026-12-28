@@ -65,7 +65,7 @@ namespace Deadlock.UI
             var list = Kit.Scroll("map-list");
             foreach (var l in Data.Levels.Where(l => (_m.Mode != PlayMode.Bomb || l.Bomb) && (_m.Mode != PlayMode.Conquest || l.Conquest)))
             {
-                int k = l.Index; var b = Kit.Press(() => Pick(k), "map-card", Kit.Box("map-frame", Kit.Picture(Look.Shot(Host, l.Id), "map-shot"), new Veil("map-veil", false, 0.9f, 0.45f)).Ghost(), Kit.Txt(Kit.Caps(Text.LevelName(l)), "map-name"), Kit.Txt(Text.Get("setup.upto", l.MaxPerTeam), "map-size")); _maps.Add((k, b)); list.Add(b);
+                int k = l.Index; var b = Kit.Press(() => Pick(k), "map-card", Kit.Box("map-frame", Kit.Picture(Look.Shot(Host, l.Id), "map-shot"), new Veil("map-veil", false, 0.9f, 0.45f)).Ghost(), Kit.Txt(Kit.Caps(Text.LevelName(l)), "map-name"), Kit.Txt(Text.Get("setup.upto", Mathf.Min(l.MaxPerTeam, _mode.PerTeam?.Max() ?? l.MaxPerTeam)), "map-size")); _maps.Add((k, b)); list.Add(b);
             }
             if (!_maps.Any(x => x.level == _m.Level) && _maps.Count > 0) _m.Level = _maps[0].level;
 

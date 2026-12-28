@@ -133,13 +133,13 @@ A versão Unity não tem campanha. Na Partida Livre, cada modo tem suas opções
 
 | Modo | Jogadores | Vitória | Opções |
 |---|---|---|---|
-| Equipes | 1 a 8 por time | Mais abates quando acaba o tempo, ou primeiro time a chegar ao limite | 3, 5, 10, 15 min ou sem limite; 25, 50, 75, 100 abates ou sem limite. Um dos dois é obrigatório |
-| Bomba | 1 a 8 por time | Primeiro a vencer o número de rodadas | 4, 7, 10 ou 13 vitórias; rodada de 75, 105 ou 150 s; dinheiro inicial de 800, 2400 ou 9000 |
-| Eliminação | 1 a 8 por time | Rodadas sem renascer: vence quem elimina o outro time ou tem mais vivos no fim do tempo | As mesmas da Bomba |
+| Equipes | 1 a 10 por time (16 nos mapas grandes) | Mais abates quando acaba o tempo, ou primeiro time a chegar ao limite | 3, 5, 10, 15 min ou sem limite; 25, 50, 75, 100 abates ou sem limite. Um dos dois é obrigatório |
+| Bomba | 1 a 10 por time (16 nos mapas grandes) | Primeiro a vencer o número de rodadas | 4, 7, 10 ou 13 vitórias; rodada de 75, 105 ou 150 s; dinheiro inicial de 800, 2400 ou 9000 |
+| Eliminação | 1 a 10 por time (16 nos mapas grandes) | Rodadas sem renascer: vence quem elimina o outro time ou tem mais vivos no fim do tempo | As mesmas da Bomba |
 | Cada um por si | 2 a 16 | Mais abates no fim, ou primeiro a chegar ao limite | 5, 10, 15 min ou sem limite; 10, 20, 30, 50 abates ou sem limite. Um dos dois é obrigatório |
-| Conquista | 4 a 16 por time | Primeiro time a chegar à pontuação, ou o que tem mais pontos no fim do tempo | 250, 500 ou 1000 pontos; 15, 20, 30 min ou sem limite |
+| Conquista | 4 a 32 por time | Primeiro time a chegar à pontuação, ou o que tem mais pontos no fim do tempo | 250, 500 ou 1000 pontos; 15, 20, 30 min ou sem limite |
 
-Em todos: nível dos bots e, menos no Cada um por si, fogo amigo. Nos modos por time, os tamanhos podem ser diferentes. **O máximo depende do mapa:** os pequenos ficam em até 8 por time e os grandes chegam a 32 pessoas na partida (16 por time).
+Em todos: nível dos bots e, menos no Cada um por si, fogo amigo. Nos modos por time, os tamanhos podem ser diferentes. **O máximo depende do mapa:** os pequenos ficam em até 10 por time e os grandes chegam a 16 por time, ou 32 por time na Conquista.
 
 **Conquista** (inspirada nos jogos de guerra em larga escala, com regras e nomes próprios):
 

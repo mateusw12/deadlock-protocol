@@ -11,7 +11,7 @@ namespace Deadlock.Game
     /// <summary>Traduz a simulação para os modelos da interface: HUD, loja, placar, avisos e fim de rodada.</summary>
     public sealed class HudFeed
     {
-        private readonly MatchRun _run; private readonly HudView _hud; private readonly PlayMode _mode; private HudState _s; private readonly BuyVm _buy = new BuyVm(); private (int, int, int, int, Phase, bool, WeaponId, WeaponId, GearId, int, int) _bought; private float _scoresIn; private bool _tableOn, _ended, _turned; private readonly MapBlip[] _blips = new MapBlip[32]; private readonly AllyMark[] _allies = new AllyMark[16]; private readonly EyeMark[] _eyes = new EyeMark[16]; private readonly float[] _seen = new float[64];
+        private readonly MatchRun _run; private readonly HudView _hud; private readonly PlayMode _mode; private HudState _s; private readonly BuyVm _buy = new BuyVm(); private (int, int, int, int, Phase, bool, WeaponId, WeaponId, GearId, int, int) _bought; private float _scoresIn; private bool _tableOn, _ended, _turned; private readonly MapBlip[] _blips = new MapBlip[64]; private readonly AllyMark[] _allies = new AllyMark[32]; private readonly EyeMark[] _eyes = new EyeMark[16]; private readonly float[] _seen = new float[96];
         /// <summary>Abre a loja sozinha no começo da rodada.</summary>
         public bool AutoBuy = true; private bool _wantBuy;
 
