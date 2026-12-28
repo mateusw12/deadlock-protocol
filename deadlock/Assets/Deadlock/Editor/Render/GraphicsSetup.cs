@@ -71,6 +71,8 @@ namespace Deadlock.Editor
             B("m_AdditionalLightShadowsSupported", t.LampShadowMap > 0); I("m_AdditionalLightsShadowmapResolution", t.LampShadowMap > 0 ? t.LampShadowMap : 512); int lamp = Mathf.Max(256, t.LampShadowMap / 4);
             I("m_AdditionalLightsShadowResolutionTierLow", lamp / 4); I("m_AdditionalLightsShadowResolutionTierMedium", lamp / 2); I("m_AdditionalLightsShadowResolutionTierHigh", lamp);
             I("m_UpscalingFilter", (int)(t.Stp ? UpscalingFilterSelection.STP : UpscalingFilterSelection.FSR)); F("m_RenderScale", 1); I("m_MSAA", 1); B("m_SupportsHDR", true); I("m_HDRColorBufferPrecision", 0);
+            // GPU Resident Drawer: a placa guarda a lista de objetos e junta os iguais. Exige BatchRendererGroup Variants em Keep All (Project Settings, Graphics). 1 é Instanced Drawing.
+            I("m_GPUResidentDrawerMode", 1); B("m_GPUResidentDrawerEnableOcclusionCullingInCameras", false);
             // Nenhum shader da casa lê a cópia da cor; a de profundidade, quase todos.
             B("m_RequireOpaqueTexture", false); B("m_RequireDepthTexture", true); I("m_ColorGradingLutSize", 32); I("m_ColorGradingMode", 1); B("m_EnableLODCrossFade", true); o.FindProperty("m_VolumeProfile").objectReferenceValue = Profile();
             o.ApplyModifiedPropertiesWithoutUndo(); Save(data); Save(asset); return asset;

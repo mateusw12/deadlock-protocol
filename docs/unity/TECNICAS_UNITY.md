@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | 0 | [Medir em build](#0-medir-antes) | - | Base de tudo | Pequeno |
 | 1 | [Ligar o shader de água que já existe](#1-água) (feito em Cais Morto) | Alta, onde há água | Neutro | Pequeno |
-| 2 | [GPU Resident Drawer](#2-gpu-resident-drawer) | - | Alto, a confirmar | Médio |
+| 2 | [GPU Resident Drawer](#2-gpu-resident-drawer) (ligado, falta medir em build) | - | A confirmar | Médio |
 | 3 | [Vegetação nova, com capim instanciado](#3-vegetação) | Muito alta | Alto | Grande |
 | 4 | [Texturas 2K só nos objetos grandes](#4-texturas) | Alta | Usa memória que sobra | Médio |
 | 5 | [Relevo das paredes e pisos pelo mapa de altura](#5-relevo-e-mistura-de-materiais) | Alta de perto | Custa placa; Alto em diante | Médio |
@@ -69,19 +69,30 @@ A placa guarda a lista de objetos e desenha os iguais de uma vez. Alivia a CPU.
 |---|---|
 | Forward+ | Pronto nos quatro níveis |
 | SRP Batcher | Ligado |
-| Shaders com DOTS Instancing | O arquivo está incluído em `Surface`, `Foliage`, `Emissive`, `Glass` e `LightShaft`. Falta provar em tela |
+| Shaders com DOTS Instancing | O arquivo está incluído em `Surface`, `Foliage`, `Emissive`, `Glass` e `LightShaft`. Provado em tela |
 | Sem `MaterialPropertyBlock` no cenário | Só personagens e efeitos usam |
-| **BatchRendererGroup Variants em Keep All** | **Falta.** Está no padrão, e com ele o drawer se recusa a ligar |
-| Opção no asset de cada nível | Desligada nos quatro |
+| BatchRendererGroup Variants em Keep All | Ligado; sem isso o drawer se recusa a ligar |
+| Opção no asset de cada nível | Ligada nos quatro (`GraphicsSetup.cs` grava o mesmo) |
 
 **O que esperar:** ganha nos objetos repetidos da tabela acima. As paredes ganham menos, porque cada malha de região é única e não há com o que agrupar; são de 226 a 1.091 malhas por mapa, no mínimo.
 
-**Passos:**
-1. Project Settings, Graphics, *BatchRendererGroup Variants*: **Keep All**. Aumenta o tempo da build e o número de variantes de shader.
-2. No `GraphicsSetup.cs`, gravar *GPU Resident Drawer: Instanced Drawing*. Não ajustar os assets à mão: o menu **Montar recursos** regrava.
-3. Conferir em foto: desgaste, neve, vento, troca de nível de detalhe e objetos que quebram.
-4. Medir na build com ele ligado e desligado, nos quatro mapas.
-5. Testar *Small-Mesh Screen-Percentage*: some com objeto minúsculo na tela. Nada que sirva de cobertura pode entrar.
+**Medido em 28/12/2026, no Editor, nível Alto, 1080p, cena parada** (`tools/unity/game/Drawer.cs`, mediana por vista, duas passadas):
+
+| Mapa | Desenhos sem / com | Linha principal sem / com | Placa sem / com |
+|---|---|---|---|
+| Galpão 12 | 2.916 / 1.958 | 7,61 / 8,29 ms | 13,00 / 12,94 ms |
+| Avenida do Relógio | 2.658 / 1.169 | 5,88 / 6,08 ms | 10,69 / 9,09 ms |
+| Vila na Montanha | 3.538 / 1.942 | 7,09 / 7,48 ms | 12,79 / 12,88 ms |
+
+- Os desenhos caem de 33% a 56%, mas no Editor a linha principal ficou de 0,2 a 0,7 ms mais lenta. A linha de render não serve de medida ali: fica presa em cerca de 18 ms. **O ganho em CPU não está provado.**
+- Corte por oclusão na placa: não compensou em nenhum dos três mapas. Fica desligado.
+- Imagem: igual em 13 vistas; só o vidro de algumas janelas da Avenida muda um pouco.
+- Partida com robôs no Galpão 12, trocando os quatro níveis e com objetos quebrando: sem erro. Com ele ligado o Console repete o aviso `JobTempAlloc` (27 e 49 vezes em duas partidas; nenhuma com ele desligado). Investigar.
+
+**Falta:**
+1. Medir na build, com e sem ele, nos mesmos mapas. Keep All aumenta o tempo da build e o número de variantes de shader.
+2. Granada em sala cheia, neve, vento e troca de nível de detalhe em movimento.
+3. Testar *Small-Mesh Screen-Percentage*: some com objeto minúsculo na tela. Nada que sirva de cobertura pode entrar.
 
 **Riscos:** objeto criado, quebrado ou arremessado atualiza a lista; medir com granada em sala cheia. A transição animada entre níveis de detalhe não funciona com ele, só a por distância.
 
