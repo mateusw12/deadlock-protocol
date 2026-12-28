@@ -23,24 +23,28 @@ namespace Deadlock.UI
         }
     }
 
-    /// <summary>Abertura: as artes do jogo se revezam ao fundo enquanto a barra mostra a leitura do que é comum a todas as partidas. Pronto, qualquer tecla passa.</summary>
+    /// <summary>Abertura: primeiro só a marca, no preto; depois as artes do jogo se revezam ao fundo. A barra mostra a leitura do que é comum a todas as partidas. Pronto, qualquer tecla passa.</summary>
     sealed class SplashScreen : Screen
     {
+        /// <summary>Segundos em que a marca fica sozinha na tela. Uma tecla pula.</summary>
+        const float Alone = 2.6f;
         static readonly string[] Art = { "menu", "mode_teams", "mode_conquest", "mode_bomb", "mode_elimination", "mode_freeforall" };
-        readonly Rail _rail = new Rail("splash-rail") { Smooth = true }; readonly VisualElement _words; readonly Label _what = Kit.Txt("", "splash-what"); readonly Slides _show = new Slides(Array.ConvertAll(Art, Look.Art)); float _t; bool _gone, _ready;
+        readonly Rail _rail = new Rail("splash-rail") { Smooth = true }; readonly VisualElement _words; readonly Label _what = Kit.Txt("", "splash-what"); readonly Slides _show = new Slides(Array.ConvertAll(Art, Look.Art)); readonly VisualElement _intro = Kit.Box("splash-intro", Kit.Picture(Look.Art("logo_stacked"), "splash-logo")).Ghost(); float _t; bool _gone, _ready, _open;
         public SplashScreen(bool loading)
         {
             var go = Kit.Press(Go, "splash-go", Kit.Txt(Text.Get("splash.press"), "splash-press"));
             _words = Kit.Box("splash-words", Kit.Wordmark(), Kit.Txt(Text.Get("splash.line"), "splash-line")).Ghost();
-            El = Kit.Box("splash", _show.El, new Veil("menu-left-veil", false, 0.82f, 0.42f), new Veil("menu-bottom-veil", true, 0.92f, 0.5f), _words, _what, _rail, go); First = go; El.RegisterCallback<PointerDownEvent>(e => Go()); if (!loading) Ready();
+            El = Kit.Box("splash", _show.El, new Veil("menu-left-veil", false, 0.82f, 0.42f), new Veil("menu-bottom-veil", true, 0.92f, 0.5f), _words, go, _intro, _what, _rail); First = go; El.RegisterCallback<PointerDownEvent>(e => Go()); if (!loading) Ready();
         }
         public void Progress(float k, string what) { _rail.Value = k; _what.text = what; }
         public void Ready() { _ready = true; Progress(1, ""); }
-        void Go() { if (_gone || !_ready) return; _gone = true; Ui.ShowMenu(); }
+        void Go() { if (!_open) { Open(); return; } if (_gone || !_ready) return; _gone = true; Ui.ShowMenu(); }
+        void Open() { _open = true; _t = 0; _intro.AddToClassList("out"); }
         public override void Tick(float dt)
         {
-            bool still = Host.Settings.ReduceEffects; _t += dt; _words.EnableInClassList("in", still || _t > 0.35f); First.EnableInClassList("in", _ready && (still || _t > 0.8f));
-            _show.Tick(dt, still);
+            bool still = Host.Settings.ReduceEffects; _t += dt; if (!_open) { _intro.EnableInClassList("in", _t > 0.1f); if (_t > Alone) Open(); }
+            _words.EnableInClassList("in", _open && (still || _t > 0.35f)); First.EnableInClassList("in", _open && _ready && (still || _t > 0.8f));
+            if (_open) _show.Tick(dt, still);
             if (_t > 0.3f && Application.isPlaying && !_gone && ((Keyboard.current?.anyKey.wasPressedThisFrame ?? false) || (Gamepad.current?.startButton.wasPressedThisFrame ?? false) || (Gamepad.current?.buttonSouth.wasPressedThisFrame ?? false))) Go();
         }
     }

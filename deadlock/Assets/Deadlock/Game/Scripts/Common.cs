@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Deadlock.Game
 {
     /// <summary>
-    /// O que toda partida usa: modelos das armas, granadas e personagens, e corpos já montados. Lido uma vez na abertura e seguro até fechar o jogo,
+    /// O que toda partida usa: modelos das armas, granadas e personagens, corpos já montados e as capas dos mapas. Lido uma vez na abertura e seguro até fechar o jogo,
     /// para o carregamento da partida cuidar só do mapa.
     /// </summary>
     public sealed class Common : MonoBehaviour
@@ -25,11 +25,12 @@ namespace Deadlock.Game
         /// <summary>Um passo por quadro: fração pronta e a chave do texto do que está lendo.</summary>
         public IEnumerable<(float, string)> Load()
         {
-            void Ask(string path) => _held.Add(Resources.LoadAsync<GameObject>(path));
+            void Ask(string path) => _held.Add(Resources.LoadAsync<GameObject>(path)); void Look(string path) => _held.Add(Resources.LoadAsync<Texture2D>(path));
             foreach (var w in Weapons.All) { Ask("Art/WeaponsWorld/" + Names.Of(w.Id)); Ask("Art/Weapons/" + Names.Of(w.Id)); }
             foreach (var g in Grenades.All) Ask("Art/Items/grenades/" + Names.Of(g.Id)); Ask("Art/Items/gear/shield"); int arms = _held.Count;
-            foreach (var squad in Squads.Ids) foreach (EnemyKind kind in Enum.GetValues(typeof(EnemyKind))) Ask("Characters/" + CharacterRig.IdOf(squad, kind));
-            for (int i = 0; i < _held.Count; i++) while (!_held[i].isDone) yield return (0.7f * i / _held.Count, i < arms ? "boot.weapons" : "boot.soldiers");
+            foreach (var squad in Squads.Ids) foreach (EnemyKind kind in Enum.GetValues(typeof(EnemyKind))) Ask("Characters/" + CharacterRig.IdOf(squad, kind)); int bodies = _held.Count;
+            foreach (var l in GameHost.I.Setup.Levels) Look("Game/Photos/" + l.Id + "_1");
+            for (int i = 0; i < _held.Count; i++) while (!_held[i].isDone) yield return (0.7f * i / _held.Count, i < arms ? "boot.weapons" : i < bodies ? "boot.soldiers" : "boot.maps");
             float at = 0.7f; foreach (float k in Fill(Ready)) { at = 0.7f + 0.3f * k; yield return (at, "boot.soldiers"); }
             Done = true;
         }

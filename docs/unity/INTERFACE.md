@@ -47,10 +47,16 @@ Time nunca depende só da cor: o seu fica à esquerda, e aliado tem marca sobre 
 
 | Uso | Fonte | Corpo em 1080p |
 |---|---|---|
-| Marca, item de menu, modo, mapa, time, números do HUD | Big Shoulders Display Black, em maiúsculas | 118, 92, 56, 46, 40, 28 |
+| Item de menu, modo, mapa, time, números do HUD | Big Shoulders Display Black, em maiúsculas | 118, 92, 56, 46, 40, 28 |
 | Rótulo, opção, tecla, texto | Barlow Semi Condensed Medium e SemiBold, em caixa normal | 22, 20, 18 |
 
 Maiúscula só na letra pesada (`Kit.Caps`). Nada abaixo de 18 em 1080p. As duas fontes são OFL e têm os acentos.
+
+## Marca
+
+Um D de aço trancado por um ferrolho de latão: o *deadlock* ao pé da letra. O latão não é cor de time. Arquivos em `docs/unity/marca`: horizontal, empilhada, símbolo e ícone, com fundo transparente.
+
+Para refazer: `tools/blender/logo.py` desenha as três imagens em 3D, `tools/unity/ui/logo.py` gera os tamanhos e **Deadlock > Interface > Marca e ícone** liga o ícone e a primeira tela ao programa. De 48 px para baixo, o ícone usa o mesmo desenho chapado.
 
 ## Grade
 
@@ -77,7 +83,7 @@ Maiúscula só na letra pesada (`Kit.Caps`). Nada abaixo de 18 em 1080p. As duas
 
 - **Menu:** marca no alto, lista à esquerda, última partida e os outros modos embaixo à direita.
 - **Montar a partida:** foto do mapa cheia. Modos no alto (Q/E ou LB/RB), mapas à esquerda, planta, nome e **clima** no meio, time e regras à direita. A planta fica sobre a foto, em traço claro.
-- **Abertura:** a arte do menu com a marca embaixo. Qualquer tecla passa.
+- **Abertura:** a marca sozinha no preto, já na primeira tela do programa; 2,6 s depois, as artes dos modos com a marca embaixo. A barra corre desde o começo, com o que está sendo lido: armas, soldados e capas dos mapas. Qualquer tecla passa.
 - **Loja:** a tela toda, uma coluna por tipo, silhueta grande, preço em verde. Dois números compram. O que não dá para comprar fica apagado, com o motivo.
 - **Arsenal:** armas à esquerda, acessórios por encaixe no meio e, à direita, o que o acessório em foco muda: verde ajuda, vermelho custa. Escolher compra, põe ou tira.
 - **Placar, fim de rodada e troca de lado:** retrato, nome e número do time; a sua linha é a placa clara. O fim de rodada é uma faixa de ponta a ponta na cor de quem venceu, com a linha das rodadas e o dinheiro embaixo. O resto do HUD sai de trás.

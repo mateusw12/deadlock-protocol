@@ -9,7 +9,7 @@ namespace Deadlock.UI
             { "ui.back", "Voltar", "Back" }, { "ui.cancel", "Cancelar", "Cancel" }, { "ui.on", "Ligado", "On" }, { "ui.off", "Desligado", "Off" }, { "ui.credits", "Créditos", "Credits" },
             { "ui.previous", "Anterior", "Previous" }, { "ui.next", "Próximo", "Next" },
 
-            { "boot.weapons", "Preparando as armas", "Preparing the weapons" }, { "boot.soldiers", "Preparando os soldados", "Preparing the soldiers" }, { "splash.press", "Aperte qualquer tecla", "Press any key" }, { "splash.line", "A linha está aberta. Entre em jogo.", "The line is open. Get in." },
+            { "boot.weapons", "Preparando as armas", "Preparing the weapons" }, { "boot.maps", "Preparando os mapas", "Preparing the maps" }, { "boot.soldiers", "Preparando os soldados", "Preparing the soldiers" }, { "splash.press", "Aperte qualquer tecla", "Press any key" }, { "splash.line", "A linha está aberta. Entre em jogo.", "The line is open. Get in." },
 
             { "menu.play", "Partida livre", "Free match" }, { "menu.lan", "Rede local", "Local network" }, { "menu.lan.sub", "De 2 a 4 na mesma rede", "2 to 4 on the same network" },
             { "menu.settings", "Configurações", "Settings" }, { "menu.credits", "Créditos", "Credits" }, { "menu.quit", "Sair", "Quit" }, { "menu.last", "Última partida", "Last match" }, { "hint.select", "Escolher", "Select" }, { "hint.back", "Voltar", "Back" }, { "hint.tabs", "Trocar de aba", "Switch tab" }, { "hint.modes", "Trocar de modo", "Switch mode" }, { "hint.move", "Mover", "Move" }, { "menu.modes", "Escolha o modo. Os bots completam as vagas.", "Pick a mode. Bots fill the empty slots." },

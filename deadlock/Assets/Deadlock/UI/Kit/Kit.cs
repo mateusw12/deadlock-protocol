@@ -44,12 +44,8 @@ namespace Deadlock.UI
         /// <summary>Item da lista de menu; vira placa clara ao receber foco.</summary>
         public static Button Item(string text, Action run) => Press(run, "item", Txt(Caps(text), "item-name"));
         /// <summary>Marca do jogo.</summary>
-        public static VisualElement Wordmark()
-        {
-            // Letra a letra: o espaçamento da fonte aplica o kerning por cima e sai desigual.
-            var second = Box("wordmark-line"); foreach (char c in "PROTOCOL") second.Add(Txt(c.ToString(), "wordmark-b")); second.Add(Box("wordmark-bar"));
-            return Box("wordmark", Txt("DEADLOCK", "wordmark-a"), second).Ghost();
-        }
+        /// <summary>Marca do jogo na horizontal. Feita em tools/blender/logo.py.</summary>
+        public static VisualElement Wordmark() => Picture(Look.Art("logo"), "wordmark");
 
         /// <summary>Placa do cenário: nome e lugar.</summary>
         public static VisualElement Sign(LevelVm l, string cls = null) => Box("sign " + cls, Txt(Text.LevelName(l), "sign-name"), Txt(Text.LevelPlace(l), "sign-place")).Ghost();
