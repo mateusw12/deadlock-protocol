@@ -80,9 +80,9 @@ namespace Deadlock.Characters
 
         public static HoldKind KindOf(WeaponId id) => id switch
         {
-            WeaponId.Pistol or WeaponId.Revolver or WeaponId.Autopistol => HoldKind.Pistol,
+            WeaponId.Pistol or WeaponId.Revolver or WeaponId.Autopistol or WeaponId.Magnum or WeaponId.Sawnoff => HoldKind.Pistol,
             WeaponId.Rotary or WeaponId.Minigun => HoldKind.Hip,
-            _ => id.ToString() is var s && (s == "Knife" || s == "Karambit") ? HoldKind.Knife : HoldKind.Rifle
+            _ => id.Blade() ? HoldKind.Knife : HoldKind.Rifle
         };
 
         // ---------------------------------------------------------------- comandos

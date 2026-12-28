@@ -2168,6 +2168,516 @@
 "rough": 0.03999999910593033
 }
 ]
+},
+{
+"id": "magnum",
+"folder": "Weapons",
+"model": "Models/Weapons/magnum.glb",
+"size": [
+0.038,
+0.169,
+0.237
+],
+"tris": [
+4196
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "magnum_c.png",
+"n": "magnum_n.png",
+"m": "magnum_m.png"
+},
+{
+"name": "emissive",
+"kind": "opaque",
+"color": [
+0.2478,
+0.9547,
+0.6262,
+1
+],
+"metal": 0,
+"rough": 0.5,
+"emit": [
+0.2614,
+1.0,
+0.6568
+],
+"glow": 1.7999999523162842
+}
+]
+},
+{
+"id": "magnum",
+"folder": "WeaponsWorld",
+"model": "Models/WeaponsWorld/magnum.glb",
+"size": [
+0.038,
+0.169,
+0.237
+],
+"tris": [
+2826,
+697
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "magnum_c.png",
+"n": "magnum_n.png",
+"m": "magnum_m.png"
+},
+{
+"name": "emissive",
+"kind": "opaque",
+"color": [
+0.2478,
+0.9547,
+0.6262,
+1
+],
+"metal": 0,
+"rough": 0.5,
+"emit": [
+0.2614,
+1.0,
+0.6568
+],
+"glow": 1.7999999523162842
+}
+]
+},
+{
+"id": "grease",
+"folder": "Weapons",
+"model": "Models/Weapons/grease.glb",
+"size": [
+0.069,
+0.263,
+0.619
+],
+"tris": [
+7696
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "grease_c.png",
+"n": "grease_n.png",
+"m": "grease_m.png"
+},
+{
+"name": "emissive",
+"kind": "opaque",
+"color": [
+0.2478,
+0.9547,
+0.6262,
+1
+],
+"metal": 0,
+"rough": 0.5,
+"emit": [
+0.2614,
+1.0,
+0.6568
+],
+"glow": 1.7999999523162842
+}
+]
+},
+{
+"id": "grease",
+"folder": "WeaponsWorld",
+"model": "Models/WeaponsWorld/grease.glb",
+"size": [
+0.069,
+0.263,
+0.619
+],
+"tris": [
+2861,
+727
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "grease_c.png",
+"n": "grease_n.png",
+"m": "grease_m.png"
+},
+{
+"name": "emissive",
+"kind": "opaque",
+"color": [
+0.2478,
+0.9547,
+0.6262,
+1
+],
+"metal": 0,
+"rough": 0.5,
+"emit": [
+0.2614,
+1.0,
+0.6568
+],
+"glow": 1.7999999523162842
+}
+]
+},
+{
+"id": "sawnoff",
+"folder": "Weapons",
+"model": "Models/Weapons/sawnoff.glb",
+"size": [
+0.056,
+0.163,
+0.365
+],
+"tris": [
+5281
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "sawnoff_c.png",
+"n": "sawnoff_n.png",
+"m": "sawnoff_m.png"
+}
+]
+},
+{
+"id": "sawnoff",
+"folder": "WeaponsWorld",
+"model": "Models/WeaponsWorld/sawnoff.glb",
+"size": [
+0.056,
+0.163,
+0.365
+],
+"tris": [
+2960,
+719
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "sawnoff_c.png",
+"n": "sawnoff_n.png",
+"m": "sawnoff_m.png"
+}
+]
+},
+{
+"id": "machete",
+"folder": "Weapons",
+"model": "Models/Weapons/machete.glb",
+"size": [
+0.024,
+0.303,
+0.479
+],
+"tris": [
+4133
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "machete_c.png",
+"n": "machete_n.png",
+"m": "machete_m.png"
+}
+]
+},
+{
+"id": "machete",
+"folder": "WeaponsWorld",
+"model": "Models/WeaponsWorld/machete.glb",
+"size": [
+0.024,
+0.303,
+0.479
+],
+"tris": [
+2795,
+697
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "machete_c.png",
+"n": "machete_n.png",
+"m": "machete_m.png"
+}
+]
+},
+{
+"id": "support",
+"folder": "Weapons",
+"model": "Models/Weapons/support.glb",
+"size": [
+0.089,
+0.331,
+0.97
+],
+"tris": [
+9533
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "support_c.png",
+"n": "support_n.png",
+"m": "support_m.png"
+},
+{
+"name": "emissive",
+"kind": "opaque",
+"color": [
+0.2478,
+0.9547,
+0.6262,
+1
+],
+"metal": 0,
+"rough": 0.5,
+"emit": [
+0.2614,
+1.0,
+0.6568
+],
+"glow": 1.7999999523162842
+}
+]
+},
+{
+"id": "support",
+"folder": "WeaponsWorld",
+"model": "Models/WeaponsWorld/support.glb",
+"size": [
+0.089,
+0.331,
+0.97
+],
+"tris": [
+2829,
+711
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "support_c.png",
+"n": "support_n.png",
+"m": "support_m.png"
+},
+{
+"name": "emissive",
+"kind": "opaque",
+"color": [
+0.2478,
+0.9547,
+0.6262,
+1
+],
+"metal": 0,
+"rough": 0.5,
+"emit": [
+0.2614,
+1.0,
+0.6568
+],
+"glow": 1.7999999523162842
+}
+]
+},
+{
+"id": "silent",
+"folder": "Weapons",
+"model": "Models/Weapons/silent.glb",
+"size": [
+0.069,
+0.292,
+0.667
+],
+"tris": [
+9641
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "silent_c.png",
+"n": "silent_n.png",
+"m": "silent_m.png"
+},
+{
+"name": "glass",
+"kind": "glass",
+"color": [
+0.6262,
+0.8095,
+0.8323,
+0.06
+],
+"metal": 0,
+"rough": 0.03999999910593033
+}
+]
+},
+{
+"id": "silent",
+"folder": "WeaponsWorld",
+"model": "Models/WeaponsWorld/silent.glb",
+"size": [
+0.069,
+0.292,
+0.667
+],
+"tris": [
+2918,
+708
+],
+"side": 2048,
+"materials": [
+{
+"name": "gun",
+"kind": "opaque",
+"color": [
+1.0,
+1.0,
+1.0,
+1
+],
+"metal": 1,
+"rough": 1,
+"c": "silent_c.png",
+"n": "silent_n.png",
+"m": "silent_m.png"
+},
+{
+"name": "glass",
+"kind": "glass",
+"color": [
+0.6262,
+0.8095,
+0.8323,
+0.06
+],
+"metal": 0,
+"rough": 0.03999999910593033
+}
+]
 }
 ]
 }

@@ -1,11 +1,10 @@
-"""Pegadas da versão web (tools/unity/game/handPoses.ts, ajustadas à mão por arma) no esqueleto dos soldados: grips.py <saida.bytes>. Só numpy.
+"""Pegadas de tools/unity/game/handPoses.ts no esqueleto dos soldados: grips.py [arma...]. Sem arma, só confere as que já estão no arquivo. Só numpy.
+As medidas da mão do soldado saem das pegadas da carabina já gravadas: o corpo de onde vieram não fica no repositório.
 Espaço da arma no Unity: x direita, y cima, z cano. Nomes: <arma>.r, <arma>.l, <arma>.m (mão no carregador), <granada>.r/.l, shield.l"""
 import sys, os, re, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-import mh
-from builds import BUILDS
-ROOT = os.path.normpath(os.path.join(mh.HERE, '..', '..', '..')); b = open(ROOT + '/tools/models/weapons/arms.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); N = {x['name']: x for x in J['nodes'] if 'name' in x}
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')); BYTES = ROOT + '/deadlock/Assets/Deadlock/Characters/Resources/Characters/grips.bytes'; b = open(ROOT + '/tools/models/weapons/arms.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); N = {x['name']: x for x in J['nodes'] if 'name' in x}
 PAR = {J['nodes'][c].get('name'): x.get('name') for x in J['nodes'] for c in x.get('children', [])}
 src = open(ROOT + '/tools/unity/game/handPoses.ts', encoding='utf-8').read()
 FG = ('index', 'middle', 'ring', 'pinky'); nums = lambda s: [float(x) for x in re.findall(r'-?\d+\.?\d*', s)]
@@ -58,8 +57,7 @@ def poses():
     yield 'shield.l', re.search(r'SHIELD_POSE.*?= \{(.*?)\};', src).group(1)
 
 
-H = mh.Human(**BUILDS['scout']); C = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0.]]) @ np.diag([-1, -1, 1.])       # MakeHuman (+Y frente) para o Unity (+Z frente), espelhando
-C = np.array([[1, 0, 0], [0, 0, 1], [0, 1, 0.]]); HD = {k: C @ v for k, v in H.head.items()}; TL = {k: C @ v for k, v in H.tail.items()}; Zm = np.diag([1, 1, -1.])
+Zm = np.diag([1, 1, -1.])
 
 
 def arc(a, b): a, b = unit(a), unit(b); v = np.cross(a, b); K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + K + K @ K / (1 + a @ b + 1e-9)
@@ -74,23 +72,47 @@ def quat(m): w = np.sqrt(max(0, 1 + np.trace(m))) / 2; return np.array([m[2, 1] 
 def quat_(m): w_, v = np.linalg.eigh(np.array([[m[0, 0] - m[1, 1] - m[2, 2], 0, 0, 0], [m[1, 0] + m[0, 1], m[1, 1] - m[0, 0] - m[2, 2], 0, 0], [m[2, 0] + m[0, 2], m[2, 1] + m[1, 2], m[2, 2] - m[0, 0] - m[1, 1], 0], [m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1], np.trace(m)]]) / 3); return v[:, -1]
 
 
-R = []; tipd = {}
-for name, body in poses():
-    p = {k: nums(v) for k, v in re.findall(r'(\w+): \[([^\]]*)\]', body)}; s = name[-1] if name[-1] in 'lr' else 'l' if name[-1] == 'm' else 'r'; j, dr, M = joints(p, s); j = {k: Zm @ v for k, v in j.items()}
-    kw = [f + '1' for f in FG]; km = [f'{f}_01_{s}' for f in FG]; Rh = frame(j['middle1'] - j['hand'], j['index1'] - j['pinky1']) @ frame(HD[f'middle_01_{s}'] - HD[f'hand_{s}'], HD[f'index_01_{s}'] - HD[f'pinky_01_{s}']).T
-    at = np.mean([j[k] for k in kw], 0) - Rh @ (np.mean([HD[k] for k in km], 0) - HD[f'hand_{s}']); q = [quat(Rh)]
+def rays(name, body):
+    """Da pose: giro da palma, meio dos nós dos dedos, direção de cada falange e pulso, no espaço da arma."""
+    p = {k: nums(v) for k, v in re.findall(r'(\w+): \[([^\]]*)\]', body)}; s = 'l' if name[-1] in 'lm' else 'r'; j, dr, M = joints(p, s); j = {k: Zm @ v for k, v in j.items()}; d = {}
+    for f in ('thumb',) + FG:
+        for i in (1, 2): d[f, i] = j[f'{f}{i + 1}'] - j[f'{f}{i}']
+        # a ponta continua a dobra: gira a última falange com a junta 3; a malha já nasce com a ponta dobrada
+        pm = Zm @ M[f'{s}_{f}2'][:3, :3] @ Zm; d3 = Zm @ M[f'{s}_{f}3'][:3, :3] @ Zm; rest = aa(HINGE[f], -(RT[1] if f == 'thumb' else BEND[2])); rest = qm(rest * np.array([1, -1, -1, 1]) if s == 'l' else rest)
+        d[f, 3] = d3 @ Zm @ rest @ Zm @ pm.T @ (j[f'{f}3'] - j[f'{f}2'])
+    return s, frame(j['middle1'] - j['hand'], j['index1'] - j['pinky1']), np.mean([j[f + '1'] for f in FG], 0), d
+
+
+def read():
+    b = open(BYTES, 'rb').read(); o = 8; r = {}
+    for _ in range(struct.unpack_from('<i', b, 4)[0]): k = b[o]; nm = b[o + 1:o + 1 + k].decode(); o += 1 + k; r[nm] = (np.array(struct.unpack_from('<3f', b, o)), np.array(struct.unpack_from('<64f', b, o + 12)).reshape(16, 4)); o += 268
+    return r
+
+
+def body(have, name):
+    """Medidas da mão do soldado, desfeitas de uma pegada pronta."""
+    s, F, mid, d = rays(name, P[name]); at, q = have[name]; Rh = qm(q[0]); prev, k, dt = Rh, 0, {}
     for f in ('thumb',) + FG:
         prev = Rh
-        for i in (1, 2, 3):
-            a = f'{f}_0{i}_{s}'; dt = (HD[f'{f}_0{i + 1}_{s}'] if i < 3 else TL[a]) - HD[a]
-            if i < 3: ds = j[f'{f}{i + 1}'] - j[f'{f}{i}']
-            else:
-                # a ponta continua a dobra: gira a última falange com a junta 3 da web
-                pm = Zm @ M[f'{s}_{f}2'][:3, :3] @ Zm; d3 = Zm @ M[f'{s}_{f}3'][:3, :3] @ Zm; rest = aa(HINGE[f], -(RT[1] if f == 'thumb' else BEND[2])); rest = qm(rest * np.array([1, -1, -1, 1]) if s == 'l' else rest)
-                seg = j[f'{f}3'] - j[f'{f}2']; ds = d3 @ Zm @ rest @ Zm @ pm.T @ seg          # a malha da web já nasce com a ponta dobrada
-            cur = arc(prev @ dt, ds) @ prev; q.append(quat(prev.T @ cur)); prev = cur
-    R.append((name, at, Rh.T @ (Zm @ (M[f'{s}_forearm'][:3, 3] - M[f'{s}_hand'][:3, 3])) if f'{s}_forearm' in M else np.zeros(3), q))
-with open(sys.argv[1], 'wb') as w:
-    w.write(struct.pack('<4si', b'DLG1', len(R)))
-    for nm, at, fa, q in R: w.write(struct.pack('<B', len(nm)) + nm.encode() + struct.pack('<3f', *at) + np.array(q, '<f4').tobytes())
-print(len(R), 'pegadas', os.path.getsize(sys.argv[1]), 'bytes', [r[0] for r in R][:8], R[0][1].round(3)); print('hierarquia', {k: PAR.get(k) for k in ('r_hand', 'r_wrist', 'r_forearm', 'r_index1', 'r_index1h', 'r_index2h', 'r_thumb1', 'r_thumb2')}, 'juntas', {k: v.round(3).tolist() for k, v in joints({k: nums(v) for k, v in re.findall(r'(\w+): \[([^\]]*)\]', dict(poses())['carbine.r'])}, 'r')[0].items() if k in ('hand', 'forearm', 'index1', 'index3', 'thumb3')})
+        for i in (1, 2, 3): k += 1; m = qm(q[k]); dt[f, i] = m.T @ prev.T @ unit(d[f, i]); prev = prev @ m
+    return F.T @ Rh, Rh.T @ (mid - at), dt
+
+
+def grip(name, hand):
+    s, F, mid, d = rays(name, P[name]); turn, knob, dt = hand[s]; Rh = F @ turn; q = [quat(Rh)]
+    for f in ('thumb',) + FG:
+        prev = Rh
+        for i in (1, 2, 3): cur = arc(prev @ dt[f, i], d[f, i]) @ prev; q.append(quat(prev.T @ cur)); prev = cur
+    return mid - Rh @ knob, np.array(q)
+
+
+P = dict(poses()); have = read(); hand = {s: body(have, 'carbine.' + s) for s in 'rl'}; far = [0, 0]
+for nm, (at, q) in have.items():
+    if nm in P and nm.split('.')[0] not in sys.argv[1:]: a, k = grip(nm, hand); e = np.abs(a - at).max() * 1000, 1 - np.abs((k * q).sum(1)).min(); far = [max(*v) for v in zip(far, e)]
+print('conferência com as prontas: até %.3f mm e %.6f no giro' % tuple(far)); assert far[0] < .5 and far[1] < 1e-3
+new = [k for k in P if k.split('.')[0] in sys.argv[1:]]; have.update({k: grip(k, hand) for k in new})
+if new:
+    with open(BYTES, 'wb') as w:
+        w.write(struct.pack('<4si', b'DLG1', len(have)))
+        for nm, (at, q) in have.items(): w.write(struct.pack('<B', len(nm)) + nm.encode() + struct.pack('<3f', *at) + np.asarray(q, '<f4').tobytes())
+    print(len(have), 'pegadas; novas:', *new)

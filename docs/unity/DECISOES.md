@@ -25,6 +25,7 @@ O trabalho segue com o padrão da coluna do meio. Tudo aqui pode mudar depois.
 | Céu e luz (escrito, falta ver no jogo) | Nuvens e sol com sombra e reflexo: nuvem mais baixa faz sombra que passa pelo chão; olhar para o sol dá ofuscamento e reflexo de lente; materiais que pedem (vidro, metal, água, piso molhado) refletem |
 | Destruição (feito, falta ver no jogo) | Objetos leves (caixas de papelão, cadeiras, vasos, TVs) se desfazem com tiro e explosão, além dos vidros, que agora caem em placas e pó |
 | Opções gráficas (feito, falta ver no jogo) | Nível de detalhamento, ligar ou desligar sombras e ligar ou desligar reflexos, além das opções atuais. As novidades de céu, reflexo e destruição respeitam essas opções e os limites de FPS e memória |
+| Nomes das armas | Inventados, com cara de arma e sem marca real; são os mesmos gravados no metal dos modelos. Só 8 brasileiros: Sucuri, Carcará, Harpia, Cascavel, Mandacaru, Coral, Bacamarte e Terçado (28/12/2026) |
 | Coronhada | Em todas as armas de fogo, tecla V: pistolas e revólver 30 de dano, médias 45, pesadas 55, mais lenta quanto maior o peso. Interrompe a recarga e impede de atirar durante o golpe. Não mata sozinha quem está com a vida cheia; a faca continua melhor. Bots usam quando colados |
 | Modo Qualidade em 144 Hz | 72 FPS com sincronia vertical; nos outros monitores, 60 |
 | Galpão 12 | Tarde clara |

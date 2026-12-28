@@ -199,9 +199,9 @@ namespace Deadlock.Render
             switch (w)
             {
                 case WeaponId.Pistol: case WeaponId.Autopistol: row = 0; size = 0.42f; power = 0.8f; break;
-                case WeaponId.Smg: case WeaponId.Pdw: row = 0; size = 0.46f; power = 0.85f; break;
-                case WeaponId.Revolver: case WeaponId.Lever: row = 2; size = 0.6f; power = 1.2f; break;
-                case WeaponId.Shotgun: case WeaponId.Pump: row = 2; size = 0.85f; power = 1.5f; break;
+                case WeaponId.Smg: case WeaponId.Pdw: case WeaponId.Grease: case WeaponId.Silent: row = 0; size = 0.46f; power = 0.85f; break;
+                case WeaponId.Revolver: case WeaponId.Lever: case WeaponId.Magnum: row = 2; size = 0.6f; power = 1.2f; break;
+                case WeaponId.Shotgun: case WeaponId.Pump: case WeaponId.Sawnoff: row = 2; size = 0.85f; power = 1.5f; break;
                 case WeaponId.Marksman: case WeaponId.Scout: case WeaponId.Precision: row = 3; size = 0.85f; power = 1.4f; break;
                 case WeaponId.Antimat: row = 3; size = 1.35f; power = 2f; break;
                 case WeaponId.Battle: case WeaponId.Dmr: row = 3; size = 0.7f; power = 1.2f; break;
@@ -234,7 +234,9 @@ namespace Deadlock.Render
             float len, rad; var dye = new Color(0.78f, 0.52f, 0.2f);
             switch (weapon)
             {
-                case WeaponId.Pistol: case WeaponId.Autopistol: case WeaponId.Smg: case WeaponId.Pdw: len = 0.019f; rad = 0.0048f; break;
+                // Ficam na arma até a recarga.
+                case WeaponId.Revolver: case WeaponId.Sawnoff: return;
+                case WeaponId.Pistol: case WeaponId.Autopistol: case WeaponId.Smg: case WeaponId.Pdw: case WeaponId.Magnum: case WeaponId.Grease: case WeaponId.Silent: len = 0.019f; rad = 0.0048f; break;
                 case WeaponId.Shotgun: case WeaponId.Pump: len = 0.062f; rad = 0.0105f; dye = new Color(0.42f, 0.03f, 0.02f); break;
                 case WeaponId.Antimat: len = 0.099f; rad = 0.0102f; break;
                 case WeaponId.Battle: case WeaponId.Marksman: case WeaponId.Precision: case WeaponId.Scout: case WeaponId.Dmr: case WeaponId.Lmg: case WeaponId.Minigun: len = 0.051f; rad = 0.006f; break;

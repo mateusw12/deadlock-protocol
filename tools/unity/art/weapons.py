@@ -1,5 +1,7 @@
-"""Armas e itens a partir dos GLB da web: geometria sem textura, texturas WebP viradas em PNG, máscara do shader e versão leve com LOD.
-Uso: python tools/unity/art/weapons.py [armas: refaz só os modelos delas, sem mexer em textura e manifesto]"""
+"""Armas e itens a partir dos GLB de tools/models: geometria sem textura, texturas WebP viradas em PNG, máscara do shader e versão leve com LOD.
+Uso: python tools/unity/art/weapons.py [armas: refaz só os modelos delas, sem mexer em textura e manifesto]
+     python tools/unity/art/weapons.py add <armas>   (arma nova: modelo, textura e a linha dela no manifesto)
+     python tools/unity/art/weapons.py skin <armas>  (só as texturas de armas de FINISH, com o acabamento de metal.py)"""
 import json, sys
 from io import BytesIO
 import numpy as np
@@ -13,10 +15,13 @@ ART = ph.ROOT/'deadlock/Assets/Deadlock/Art'
 TEX, MAN = ART/'Textures/Weapons', ART/'Manifest'
 # Triângulos da versão leve, de perto e de longe.
 BUDGET = (2800, 700)
-GUNS = 'pistol smg carbine shotgun marksman revolver bullpup drum dmr lmg autopistol pdw battle scout lever rotary minigun pump antimat precision knife karambit'.split()
+GUNS = 'pistol smg carbine shotgun marksman revolver bullpup drum dmr lmg autopistol pdw battle scout lever rotary minigun pump antimat precision knife karambit magnum grease sawnoff support silent machete'.split()
+
+# Armas com riscos, digitais e quina gasta de foto por cima do que veio gravado.
+FINISH = ('magnum', 'grease', 'sawnoff', 'support', 'silent', 'machete')
 
 # Mira que já vem na arma: vira o nó `optic`, para sumir quando entra outra no lugar. Altura do topo do trilho.
-OPTIC = {'smg': .111, 'pdw': .107, 'carbine': .118, 'bullpup': .121, 'drum': .117, 'battle': .117}
+OPTIC = {'smg': .111, 'pdw': .107, 'carbine': .118, 'bullpup': .121, 'drum': .117, 'battle': .117, 'silent': .111, 'grease': .106, 'support': .117}
 
 
 def optic(g, p, rail):
@@ -36,9 +41,10 @@ MOUNT = {
     'smg': (-.03, -.245, -.225), 'pdw': (-.1, -.2, -.185), 'carbine': (-.045, -.275, -.27), 'bullpup': (-.03, -.2, -.19), 'battle': (-.03, -.31, -.33),
     'scout': (None, -.33, -.3), 'dmr': (None, -.33, -.34), 'marksman': (None, -.37, None), 'precision': (None, -.37, None), 'antimat': (None, -.38, None),
     'shotgun': (-.04, -.35, -.3), 'pump': (-.05, -.43, -.36), 'drum': (-.035, -.34, -.34), 'lmg': (-.1, -.4, -.34),
+    'magnum': (.02, None, -.1), 'grease': (-.02, None, None), 'support': (-.03, -.27, -.28), 'silent': (-.02, -.2, -.2),
 }
 
-STOCK = 'lever smg pdw carbine bullpup battle scout dmr marksman precision shotgun pump drum lmg'.split()
+STOCK = 'lever smg pdw carbine bullpup battle scout dmr marksman precision shotgun pump drum lmg support silent'.split()
 
 
 def mark(w, name, at, scale, root): return w.node(name, None, root, translation=at, **({'scale': scale} if scale else {}))
@@ -80,9 +86,16 @@ def mounts(g, name):
     return out
 
 
+def skin(g, name):
+    import metal
+    by = {i['name']: k for k, i in enumerate(g.j['images'])}; im = [Image.open(BytesIO(g.image(by[k]))).convert('RGB') for k in ('basecolor' if 'basecolor' in by else 'color', 'normal', 'orm')]
+    for tag, x in zip('cnm', metal.finish([p for _, p in placed(g) if p.mat == 'gun'], *im)): x.save(TEX/f'{name}_{tag}.png')
+
+
 def textures(g, name, side):
     """basecolor, normal e orm (oclusão, aspereza, metal) viram cor, normal e máscara (R metal, G oclusão, B altura, A lisura)."""
     by = {i['name']: k for k, i in enumerate(g.j.get('images', []))}; out = {}
+    if name in FINISH and not (TEX/f'{name}_c.png').exists(): skin(g, name)
     for key, tag in (('basecolor', 'c'), ('color', 'c'), ('normal', 'n'), ('orm', 'm')):
         if key not in by: continue
         p = TEX/f'{name}_{tag}.png'; out[tag] = p.name
@@ -196,9 +209,10 @@ def only(sim, names):
         w = Writer(); low = light(g, w, sim, BUDGET, OPTIC.get(name), at); w.save(ART/f'Models/WeaponsWorld/{name}.glb'); print(name, tri, low, {k: [round(x, 3) for x in v] for k, v, _ in at})
 
 
-def build(sim):
+def build(sim, new=()):
     TEX.mkdir(parents=True, exist_ok=True); items = []
     jobs = [('Weapons', i, f'weapons/{i}.glb', 2048) for i in GUNS] + [('Items', 'arms', 'weapons/arms.glb', 2048)] + [('Items', f'grenades/{i}', f'grenades/{i}.glb', 1024) for i in ('frag', 'smoke', 'flash')] + [('Items', 'gear/shield', 'gear/shield.glb', 1024)]
+    if new: jobs = [j for j in jobs if j[0] == 'Weapons' and j[1] in new]; items = [e for e in json.loads((MAN/'weapons.json').read_text('utf8'))['items'] if e['id'] not in new]
     for folder, rid, src, side in jobs:
         g = Gltf(WEB/src); name = rid.split('/')[-1]; maps = textures(g, name, side); mats = materials(g, name, maps); w = Writer(); tri0 = copy(g, w, sim, OPTIC.get(name), mounts(g, name)) if folder == 'Weapons' else copy(g, w, sim)
         model = f'Models/{folder}/{name}.glb'; e = {'id': rid, 'folder': folder, 'model': model, 'size': bounds(g), 'tris': [tri0], 'side': side, 'materials': mats}
@@ -215,4 +229,4 @@ def build(sim):
     (MAN/'weapons.json').write_text(json.dumps({'items': items}, indent=0), 'utf8')
 
 
-if __name__ == '__main__': only(Simplifier(), sys.argv[1:]) if sys.argv[1:] else build(Simplifier())
+if __name__ == '__main__': build(Simplifier(), sys.argv[2:]) if sys.argv[1:2] == ['add'] else [skin(Gltf(WEB/f'weapons/{n}.glb'), n) for n in sys.argv[2:]] if sys.argv[1:2] == ['skin'] else only(Simplifier(), sys.argv[1:]) if sys.argv[1:] else build(Simplifier())

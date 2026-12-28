@@ -16,7 +16,7 @@ namespace Deadlock.Game
 
         private sealed class Gun
         {
-            public GameObject Go; public Transform Mag, Bolt, Lever, Pump, Barrels, Muzzle, Eject; public Vector3 MagAt, BoltAt, PumpAt, Sight; public bool Reflex;
+            public WeaponId Id; public GameObject Go; public Transform Mag, Bolt, Lever, Pump, Barrels, Muzzle, Eject; public Vector3 MagAt, BoltAt, PumpAt, Sight; public bool Reflex;
             /// <summary>Acessórios montados, e a boca e a mira da arma sem eles.</summary>
             public AttachmentId[] Kit; public readonly List<GameObject> Parts = new List<GameObject>(); public Transform Tip; public Vector3 Iron; public bool Own; public float Eye;
         }
@@ -27,16 +27,27 @@ namespace Deadlock.Game
             { WeaponId.Revolver, new Vector3(0.115f, -0.165f, -0.42f) }, { WeaponId.Bullpup, new Vector3(0.12f, -0.2f, -0.34f) }, { WeaponId.Drum, new Vector3(0.125f, -0.205f, -0.36f) }, { WeaponId.Dmr, new Vector3(0.125f, -0.205f, -0.35f) }, { WeaponId.Lmg, new Vector3(0.13f, -0.215f, -0.35f) },
             { WeaponId.Autopistol, new Vector3(0.115f, -0.165f, -0.42f) }, { WeaponId.Pdw, new Vector3(0.12f, -0.2f, -0.34f) }, { WeaponId.Battle, new Vector3(0.125f, -0.205f, -0.36f) }, { WeaponId.Scout, new Vector3(0.12f, -0.205f, -0.36f) }, { WeaponId.Lever, new Vector3(0.12f, -0.195f, -0.36f) },
             { WeaponId.Rotary, new Vector3(0.13f, -0.24f, -0.34f) }, { WeaponId.Minigun, new Vector3(0.15f, -0.265f, -0.36f) }, { WeaponId.Pump, new Vector3(0.125f, -0.2f, -0.37f) }, { WeaponId.Antimat, new Vector3(0.14f, -0.225f, -0.35f) }, { WeaponId.Precision, new Vector3(0.125f, -0.205f, -0.35f) },
-            { WeaponId.Knife, new Vector3(0.15f, -0.16f, -0.4f) }, { WeaponId.Karambit, new Vector3(0.15f, -0.16f, -0.4f) },
+            { WeaponId.Knife, new Vector3(0.15f, -0.16f, -0.4f) }, { WeaponId.Karambit, new Vector3(0.15f, -0.16f, -0.4f) }, { WeaponId.Machete, new Vector3(0.16f, -0.17f, -0.4f) },
+            { WeaponId.Magnum, new Vector3(0.115f, -0.165f, -0.42f) }, { WeaponId.Sawnoff, new Vector3(0.12f, -0.18f, -0.4f) }, { WeaponId.Grease, new Vector3(0.12f, -0.2f, -0.36f) }, { WeaponId.Support, new Vector3(0.125f, -0.205f, -0.36f) }, { WeaponId.Silent, new Vector3(0.12f, -0.2f, -0.35f) },
         };
         /// <summary>Distância do olho à mira.</summary>
         private static float EyeOf(WeaponId id) => id switch
         {
             WeaponId.Pistol => 0.36f, WeaponId.Revolver => 0.36f, WeaponId.Autopistol => 0.36f, WeaponId.Smg => 0.24f, WeaponId.Shotgun => 0.24f, WeaponId.Drum => 0.24f, WeaponId.Lever => 0.24f, WeaponId.Marksman => 0.12f, WeaponId.Scout => 0.12f, WeaponId.Antimat => 0.12f, WeaponId.Precision => 0.12f,
-            WeaponId.Dmr => 0.1f, WeaponId.Lmg => 0.2f, WeaponId.Rotary => 0.3f, WeaponId.Minigun => 0.34f, WeaponId.Pump => 0.26f, WeaponId.Knife => 0.4f, WeaponId.Karambit => 0.4f, _ => 0.22f,
+            WeaponId.Dmr => 0.1f, WeaponId.Lmg => 0.2f, WeaponId.Rotary => 0.3f, WeaponId.Minigun => 0.34f, WeaponId.Pump => 0.26f, WeaponId.Knife => 0.4f, WeaponId.Karambit => 0.4f, WeaponId.Machete => 0.4f, WeaponId.Magnum => 0.36f, WeaponId.Sawnoff => 0.36f, WeaponId.Grease => 0.24f, _ => 0.22f,
         };
         /// <summary>Para onde o carregador sai na recarga.</summary>
-        private static Vector3 MagOut(WeaponId id) => id switch { WeaponId.Revolver => new Vector3(-0.1f, -0.03f, 0), WeaponId.Pdw => new Vector3(-0.8f, -0.25f, 0.25f), WeaponId.Pump => new Vector3(-0.2f, -1, 0.35f), _ => Vector3.down };
+        private static Vector3 MagOut(WeaponId id) => id switch { WeaponId.Revolver => new Vector3(-0.1f, -0.03f, 0), WeaponId.Pdw => new Vector3(-0.8f, -0.25f, 0.25f), WeaponId.Pump => new Vector3(-0.2f, -1, 0.35f), WeaponId.Sawnoff => new Vector3(-0.14f, -0.12f, 0.32f), _ => Vector3.down };
+
+        /// <summary>Quanto a mão anda com os cartuchos do Bacamarte: eles descem com os canos abertos antes de sair.</summary>
+        private static Vector3 Shells(Gun g, Vector3 slid)
+        {
+            Vector3 rest = new Vector3(0, 0.076f, -0.055f), pin = g.Barrels.localPosition; var turn = g.Barrels.localRotation; turn.y = -turn.y; turn.z = -turn.z; pin.x = 0;
+            return pin + turn * (rest - pin + slid) - rest;
+        }
+        /// <summary>Quanto os canos do Bacamarte descem para abrir, em graus.</summary>
+        private const float BreakOpen = 42;
+        private static bool Slide(WeaponId id) => id == WeaponId.Pistol || id == WeaponId.Autopistol || id == WeaponId.Magnum;
 
         // Faca: preparo, contato e fim de cada golpe. Posição e rotação somadas ao repouso.
         private static readonly float[] Rest = new float[6], Look = { -0.11f, 0.07f, 0.03f, 0.55f, 0.95f, -0.5f };
@@ -77,8 +88,10 @@ namespace Deadlock.Game
         /// <summary>Carrega a arma na primeira vez que ela aparece.</summary>
         private Gun Of(WeaponId id)
         {
-            if (_guns.TryGetValue(id, out var g)) return g; var prefab = ArtLibrary.Weapon(Names.Of(id)); g = new Gun(); _guns[id] = g; if (prefab == null) { g.Go = new GameObject(id + " sem modelo"); g.Go.transform.SetParent(_rig, false); g.Sight = new Vector3(0, 0.1f, 0); return g; }
+            if (_guns.TryGetValue(id, out var g)) return g; var prefab = ArtLibrary.Weapon(Names.Of(id)); g = new Gun { Id = id }; _guns[id] = g; if (prefab == null) { g.Go = new GameObject(id + " sem modelo"); g.Go.transform.SetParent(_rig, false); g.Sight = new Vector3(0, 0.1f, 0); return g; }
             g.Go = Instantiate(prefab, _rig, false); g.Go.name = id.ToString(); Dress(g.Go); var t = g.Go.transform; g.Mag = t.Find("mag"); g.Bolt = t.Find("bolt"); g.Lever = t.Find("lever"); g.Pump = t.Find("pump"); g.Barrels = t.Find("barrels"); g.Muzzle = t.Find("muzzle"); g.Eject = t.Find("eject"); g.Reflex = t.Find("lens") != null;
+            // Os cartuchos descem com os canos.
+            if (id == WeaponId.Sawnoff && g.Mag != null && g.Barrels != null) g.Mag.SetParent(g.Barrels, true);
             if (g.Mag != null) g.MagAt = g.Mag.localPosition; if (g.Bolt != null) g.BoltAt = g.Bolt.localPosition; if (g.Pump != null) g.PumpAt = g.Pump.localPosition; var s = t.Find("sight"); g.Sight = s != null ? new Vector3(-s.localPosition.x, s.localPosition.y, s.localPosition.z) : new Vector3(0, 0.1f, 0); g.Tip = g.Muzzle; g.Iron = g.Sight; g.Own = g.Reflex; g.Go.SetActive(false); return g;
         }
 
@@ -109,7 +122,7 @@ namespace Deadlock.Game
                 if (slot == AttachmentSlot.Sight && t.Find("eye") is Transform eye)
                 {
                     var c = at.localPosition + eye.localPosition; g.Sight = new Vector3(-c.x, c.y, c.z); g.Reflex = false; Own(false); g.Eye = id == AttachmentId.Scope2 || id == AttachmentId.Scope4 ? 0.055f : 0;
-                    if (g.Bolt != null && (g.Go.name == nameof(WeaponId.Pistol) || g.Go.name == nameof(WeaponId.Autopistol))) t.SetParent(g.Bolt, true);
+                    if (g.Bolt != null && Slide(g.Id)) t.SetParent(g.Bolt, true);
                 }
             }
         }
@@ -196,10 +209,14 @@ namespace Deadlock.Game
             {
                 _leverT = Mathf.Max(0, _leverT - dt); float open = Mathf.Sin(Mathf.Clamp01((0.52f - _leverT - 0.12f) / 0.36f) * Mathf.PI); _boltT = open; f.Pump = open * PumpTravel; g.Pump.localPosition = g.PumpAt + new Vector3(0, 0, f.Pump); e.z -= open * 0.05f; e.x += open * 0.04f; v.y -= open * 0.006f;
             }
-            if (g.Barrels != null) g.Barrels.localRotation *= Quaternion.Euler(0, 0, p.Weapon.Spin * 44 * dt * Mathf.Rad2Deg);
-            if (g.Bolt != null) { bool slide = Current == WeaponId.Pistol || Current == WeaponId.Autopistol; g.Bolt.localPosition = g.BoltAt + new Vector3(0, 0, _boltT * (slide ? 0.032f : 0.045f) + (p.Weapon.Ammo == 0 && slide && _reloadT <= 0 ? 0.03f : 0)); }
+            if (Current == WeaponId.Sawnoff && g.Barrels != null)
+            {
+                float t = _reloadLen > 0 ? 1 - _reloadT / _reloadLen : 1; _feed = Damp(_feed, _reloadT > 0 && t < 0.74f ? 1 : 0, 20, dt); g.Barrels.localRotation = Quaternion.Euler(-BreakOpen * _feed, 0, 0);
+            }
+            else if (g.Barrels != null) g.Barrels.localRotation *= Quaternion.Euler(0, 0, p.Weapon.Spin * 44 * dt * Mathf.Rad2Deg);
+            if (g.Bolt != null) { bool slide = Slide(Current); g.Bolt.localPosition = g.BoltAt + new Vector3(0, 0, _boltT * (slide ? 0.032f : 0.045f) + (p.Weapon.Ammo == 0 && slide && _reloadT <= 0 ? 0.03f : 0)); }
 
-            var turn = Rigid.Turn(e); Rigid.Put(_rig, v, turn); f.Mag = dir * mag; f.Rig = new Rigid(v, turn);
+            var turn = Rigid.Turn(e); Rigid.Put(_rig, v, turn); f.Mag = Current == WeaponId.Sawnoff && g.Barrels != null ? Shells(g, dir * mag) : dir * mag; f.Rig = new Rigid(v, turn);
             if (_shield != null)
             {
                 _shield.Update(dt, guard, f.Grenade, _sway.X, _sway.Y, Mathf.Sin(_bob) * 0.012f * amp, _sprint); var sp = new Vector3(_shield.Pos.X, _shield.Pos.Y, _shield.Pos.Z); var sq = Rigid.Turn(new Vector3(_shield.Euler.X, _shield.Euler.Y, _shield.Euler.Z)); Rigid.Put(_plate, sp, sq);

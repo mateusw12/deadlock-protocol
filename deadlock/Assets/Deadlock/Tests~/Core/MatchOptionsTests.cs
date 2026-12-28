@@ -126,7 +126,7 @@ namespace Deadlock.Core.Tests
             var back = BombConfigRules.ParseBomb(BombConfigRules.WriteBomb(b));
             Assert.That((back.PerTeam, back.Rivals, back.WinRounds, back.RoundTime, back.StartMoney), Is.EqualTo((1, 4, 13, 150, 9000)));
         }
-        [TestCase("{\"perTeam\":9,\"rivals\":0,\"minutes\":7,\"killLimit\":30,\"winRounds\":5,\"roundTime\":100,\"startMoney\":1}")]
+        [TestCase("{\"perTeam\":99,\"rivals\":0,\"minutes\":7,\"killLimit\":30,\"winRounds\":5,\"roundTime\":100,\"startMoney\":1}")]
         [TestCase("{\"perTeam\":-1,\"rivals\":2.5,\"minutes\":\"10\",\"killLimit\":-25,\"winRounds\":\"7\",\"roundTime\":null,\"startMoney\":1e99}")]
         public void ValorInvalidoVoltaAoPadrao(string raw)
         {

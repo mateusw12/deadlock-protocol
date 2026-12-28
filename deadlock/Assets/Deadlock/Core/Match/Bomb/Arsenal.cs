@@ -12,7 +12,7 @@ namespace Deadlock.Core
     }
 
     /// <summary>O que o jogador leva para a rodada.</summary>
-    public sealed class Outfit { public WeaponId Primary, Sidearm = WeaponId.Pistol; public GearId Vest; public bool Nvg; public GrenadeCounts Grenades = new GrenadeCounts(); }
+    public sealed class Outfit { public WeaponId Primary, Sidearm = WeaponId.Pistol, Melee = WeaponId.Knife; public GearId Vest; public bool Nvg; public GrenadeCounts Grenades = new GrenadeCounts(); }
 
     /// <summary>Por que um item não está à venda: fora da compra, é do outro lado, já tem, falta dinheiro ou o escudo ocupa a mão. None pode comprar.</summary>
     public enum Refusal { None = 0, Closed, Side, Owned, Money, Shield }
@@ -94,7 +94,7 @@ namespace Deadlock.Core
         private static List<Purchase> AllForSale()
         {
             var list = new List<Purchase>();
-            foreach (var w in Weapons.List) if (w.Slot != WeaponSlot.Melee && w.Cost > 0) list.Add(new Purchase(Names.Of(w.Id), w.Cost));
+            foreach (var w in Weapons.List) if (w.Cost > 0) list.Add(new Purchase(Names.Of(w.Id), w.Cost));
             foreach (var id in new[] { GearId.Vest, GearId.Military }) list.Add(new Purchase(Names.Of(id), Gears.Get(id).Cost));
             list.Add(new Purchase(GearRules.Visor, GearRules.VisorPrice));
             foreach (var g in Grenades.All) list.Add(new Purchase(Names.Of(g.Id), g.Cost));
@@ -110,6 +110,7 @@ namespace Deadlock.Core
             {
                 if (IsGun(items[i], out var gun)) { if (Weapons.Get(gun).Slot == WeaponSlot.Primary) o.Primary = gun; else o.Sidearm = gun; }
                 else if (Names.TryParse(items[i], out GrenadeId g)) o.Grenades[g]++;
+                else if (Names.TryParse(items[i], out WeaponId blade)) o.Melee = blade;
             }
             return o;
         }
@@ -122,7 +123,7 @@ namespace Deadlock.Core
             var now = Outfit(items);
             if (Names.TryParse(id, out GrenadeId g)) return now.Grenades[g] >= Grenades.Get(g).Max ? Refusal.Owned : Refusal.None;
             if (Names.TryParse(id, out GearId gear)) return gear == now.Vest || (gear == GearId.Vest && now.Vest == GearId.Military) ? Refusal.Owned : Refusal.None;
-            return Names.TryParse(id, out WeaponId w) && (w == now.Primary || w == now.Sidearm) ? Refusal.Owned : Refusal.None;
+            return Names.TryParse(id, out WeaponId w) && (w == now.Primary || w == now.Sidearm || w == now.Melee) ? Refusal.Owned : Refusal.None;
         }
 
         /// <summary>Como luta quem carrega estes itens. A vida é igual para todos: o que muda é a arma e o colete.</summary>

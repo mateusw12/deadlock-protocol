@@ -28,7 +28,7 @@ namespace Deadlock.Core
             get
             {
                 var list = new List<string>();
-                for (int i = 0; i < 2; i++) if (_player.Slots[i] != null) list.Add(Names.Of(_player.Slots[i].Def.Id));
+                foreach (var s in _player.Slots) if (s != null && s.Def.Id != WeaponId.Knife) list.Add(Names.Of(s.Def.Id));
                 if (_player.Loadout.Vest != GearId.None) list.Add(Names.Of(_player.Loadout.Vest));
                 if (_player.Loadout.Nvg) list.Add(GearRules.Visor);
                 foreach (var g in Grenades.All) for (int i = 0; i < _player.Belt.Count[g.Id]; i++) list.Add(Names.Of(g.Id));

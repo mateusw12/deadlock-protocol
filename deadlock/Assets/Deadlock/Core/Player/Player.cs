@@ -20,11 +20,11 @@ namespace Deadlock.Core
         public Loadout Clone() => (Loadout)MemberwiseClone();
     }
 
-    /// <summary>Armas de fogo e colete de alguém.</summary>
+    /// <summary>Armas e colete de alguém.</summary>
     public readonly struct Arms
     {
-        public readonly WeaponId Primary, Sidearm; public readonly GearId Vest;
-        public Arms(WeaponId primary, WeaponId sidearm, GearId vest) { Primary = primary; Sidearm = sidearm; Vest = vest; }
+        public readonly WeaponId Primary, Sidearm, Melee; public readonly GearId Vest;
+        public Arms(WeaponId primary, WeaponId sidearm, WeaponId melee, GearId vest) { Primary = primary; Sidearm = sidearm; Melee = melee; Vest = vest; }
     }
 
     public static class PlayerRules
@@ -92,7 +92,7 @@ namespace Deadlock.Core
         private GearDef _vest;
         /// <summary>Principal, secundária e faca.</summary>
         public readonly WeaponState[] Slots;
-        public readonly MeleeState Melee;
+        public MeleeState Melee { get; private set; }
         public readonly GrenadeBelt Belt;
         public readonly GrenadeHand Hand = new GrenadeHand();
         /// <summary>Granada na mão; Active guarda a arma que volta depois.</summary>
@@ -488,7 +488,7 @@ namespace Deadlock.Core
             if (!Alive) GiveBack();
             bool armor = o.Vest != Loadout.Vest; int fresh = -1;
             var next = Loadout.Clone();
-            next.Primary = o.Primary; next.Sidearm = o.Sidearm; next.Vest = o.Vest; next.Grenades = o.Grenades; next.Nvg = o.Nvg;
+            next.Primary = o.Primary; next.Sidearm = o.Sidearm; next.Melee = o.Melee; next.Vest = o.Vest; next.Grenades = o.Grenades; next.Nvg = o.Nvg;
             if (!o.Nvg) DropVisor();
             Loadout = next;
             if (armor) { _vest = Gears.Get(o.Vest); Armor = Loadout.Stats.StartArmor + (_vest?.Armor ?? 0); }
@@ -500,6 +500,8 @@ namespace Deadlock.Core
                 _borrowed[i] = false; _own[i] = null;
                 if (id != WeaponId.None && fresh < 0) fresh = i;
             }
+            // A lâmina nova fica guardada, a não ser que a velha esteja na mão.
+            if (o.Melee != Slots[2].Def.Id) { Slots[2] = Arm(o.Melee); Melee = new MeleeState(Slots[2].Def.Melee); if (Active == 2 && fresh < 0) fresh = 2; }
             Belt.Set(o.Grenades);
             bool lost = Slots[Active] == null;
             if (lost) Active = 1;
@@ -511,11 +513,11 @@ namespace Deadlock.Core
         public void Arm(Arms o, Action<SimEvent> emit)
         {
             var grenades = Loadout.Grenades;
-            Equip(new Outfit { Primary = o.Primary, Sidearm = o.Sidearm, Vest = o.Vest, Nvg = Loadout.Nvg, Grenades = Belt.Count.Clone() }, emit);
+            Equip(new Outfit { Primary = o.Primary, Sidearm = o.Sidearm, Melee = o.Melee, Vest = o.Vest, Nvg = Loadout.Nvg, Grenades = Belt.Count.Clone() }, emit);
             var next = Loadout.Clone(); next.Grenades = grenades; Loadout = next;
         }
         /// <summary>Arma e colete atuais, como Arm os recebe.</summary>
-        public Arms Arms => new Arms(Slots[0]?.Def.Id ?? WeaponId.None, Slots[1].Def.Id, Loadout.Vest);
+        public Arms Arms => new Arms(Slots[0]?.Def.Id ?? WeaponId.None, Slots[1].Def.Id, Slots[2].Def.Id, Loadout.Vest);
 
         /// <summary>Recebe um item comprado no meio da partida, pelo id da loja.</summary>
         public void Gain(string id, Action<SimEvent> emit)
@@ -523,8 +525,8 @@ namespace Deadlock.Core
             var a = Arms;
             if (id == GearRules.Visor) { var next = Loadout.Clone(); next.Nvg = true; Loadout = next; }
             else if (Names.TryParse(id, out GrenadeId g)) { var n = Belt.Count.Clone(); n[g]++; Belt.Set(n); }
-            else if (Names.TryParse(id, out GearId v) && GearRules.IsVest(v)) { Arm(new Arms(a.Primary, a.Sidearm, v), emit); Armor = FullArmor; }
-            else if (Names.TryParse(id, out WeaponId w)) Arm(Weapons.Get(w).Slot == WeaponSlot.Primary ? new Arms(w, a.Sidearm, a.Vest) : new Arms(a.Primary, w, a.Vest), emit);
+            else if (Names.TryParse(id, out GearId v) && GearRules.IsVest(v)) { Arm(new Arms(a.Primary, a.Sidearm, a.Melee, v), emit); Armor = FullArmor; }
+            else if (Names.TryParse(id, out WeaponId w)) { var s = Weapons.Get(w).Slot; Arm(new Arms(s == WeaponSlot.Primary ? w : a.Primary, s == WeaponSlot.Sidearm ? w : a.Sidearm, s == WeaponSlot.Melee ? w : a.Melee, a.Vest), emit); }
         }
 
         /// <summary>Volta ao jogo em outro ponto, com o equipamento que tem.</summary>

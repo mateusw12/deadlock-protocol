@@ -118,7 +118,7 @@ namespace Deadlock.Game
         }
 
         public bool LeftVisible { set { if (_left.Skin != null && _left.Skin.enabled != value) _left.Skin.enabled = value; } }
-        public void SetWeapon(WeaponId id) => Take(HandPoses.Weapons[id], id == WeaponId.Knife || id == WeaponId.Karambit);
+        public void SetWeapon(WeaponId id) => Take(HandPoses.Weapons[id], id.Blade());
         public void HoldGrenade(GrenadeId id) => Take(HandPoses.Grenades[id], true);
         private void Take(Hands p, bool melee)
         {

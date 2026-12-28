@@ -1,4 +1,5 @@
 """python pack_arms.py [--no-legacy | --poses | --unpack]   (needs Pillow, scipy)
+--add ids... puts only these weapons in the table of handPoses.ts and leaves the others alone.
 --poses rewrites only the table in handPoses.ts. --unpack goes backwards: arms.glb -> arms_rest.glb, enough to solve and preview poses without sculpting the hand again.
 $WPN_SCRATCH/arms_rest.glb + poses.json -> arms.glb (skinned hand_r / hand_l with their bones, plus the static arm_r, arm_l and arm_l_pistol) and the pose table in tools/unity/game/handPoses.ts."""
 import sys, os, io, json, struct, re
@@ -106,8 +107,13 @@ def entry(g):
     return f"  {g}: {{\n" + '\n'.join(r) + '\n  },'
 
 
-for g, o in (('battle', 'carbine'), ('scout', 'carbine'), ('lever', 'shotgun'), ('rotary', 'lmg')):      # until the model exists
+for g, o in () if '--add' in sys.argv else (('battle', 'carbine'), ('scout', 'carbine'), ('lever', 'shotgun'), ('rotary', 'lmg')):      # until the model exists
     if g not in poses: poses[g] = poses[o]; print('STAND-IN', g, 'uses', o)
+if '--add' in sys.argv:
+    t = open(TS, encoding='utf8').read(); a, b = t.index('// <poses>'), t.index('// </poses>'); own = t[a:b]
+    for g in sys.argv[sys.argv.index('--add') + 1:]:
+        own = re.sub(rf'^  {g}: \{{\n.*?^  \}},\n', '', own, flags=re.S | re.M); own = own.rstrip(' ') + entry(g) + '\n  '
+    open(TS, 'w', encoding='utf8', newline='\n').write(t[:a] + own + t[b:]); sys.exit()
 L, LG = [entry(g) for g in ORDER], [entry(g) for g in GRENADES]
 if os.path.exists(TS):
     t = open(TS, encoding='utf8').read(); v3 = lambda a: '[' + ', '.join(f'{x:.5f}' for x in a) + ']'

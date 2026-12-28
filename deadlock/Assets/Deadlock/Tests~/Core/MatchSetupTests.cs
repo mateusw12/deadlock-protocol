@@ -128,12 +128,11 @@ namespace Deadlock.Core.Tests
                 Is.EqualTo(new[] { Refusal.Owned, Refusal.Owned, Refusal.Owned, Refusal.Owned, Refusal.Owned, Refusal.None, Refusal.None, Refusal.Side, Refusal.None }));
             Assert.That(ArsenalRules.Unfit("kit", new[] { "kit" }, Side.Defense), Is.EqualTo(Refusal.Owned));
         }
-        [Test] public void CatalogoNaOrdemDaLojaWeb()
+        [Test] public void CatalogoNaOrdemDaLoja()
         {
-            // Lista tirada de CATALOG em src/match/bomb/arsenal.ts.
             Assert.That(ArsenalRules.Catalog.Select(p => p.Id), Is.EqualTo(new[]
             {
-                "autopistol", "revolver", "smg", "shotgun", "lever", "carbine", "pdw", "pump", "bullpup", "marksman", "drum", "battle", "dmr", "scout", "precision", "lmg", "rotary", "antimat", "minigun",
+                "magnum", "autopistol", "sawnoff", "revolver", "smg", "grease", "shotgun", "lever", "silent", "carbine", "pdw", "pump", "bullpup", "marksman", "drum", "battle", "dmr", "support", "scout", "precision", "lmg", "rotary", "antimat", "minigun", "machete", "karambit",
                 "vest", "military", "nvg", "frag", "smoke", "flash", "kit",
             }));
         }

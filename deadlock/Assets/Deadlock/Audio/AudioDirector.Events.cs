@@ -18,7 +18,7 @@ namespace Deadlock.Audio
         {
             public SoundSet Close, Far, TailIn, TailOut, Mech, MagOut, MagIn, Bolt, Cycle;
             public float SpinUp;
-            public bool PerShell, Revolver, Hull, Brass;
+            public bool PerShell, Revolver, Hull, Brass, Hush;
         }
 
         private Gun[] _guns;
@@ -102,23 +102,27 @@ namespace Deadlock.Audio
             SoundSet slide = S("Weapons/mech_slide"), open = S("Weapons/mech_open"), mbolt = S("Weapons/mech_bolt"), heavy = S("Weapons/mech_heavy");
             SoundSet pump = S("Weapons/pumpcycle"), lever = S("Weapons/levercycle"), boltCycle = S("Weapons/boltcycle");
 
-            _guns = new Gun[(int)WeaponId.Precision + 1];
-            for (var w = WeaponId.Pistol; w <= WeaponId.Precision; w++)
+            var ids = (WeaponId[])System.Enum.GetValues(typeof(WeaponId)); _guns = new Gun[ids.Length];
+            foreach (var w in ids)
             {
+                if (w == WeaponId.None || w.Blade()) continue;
                 string n = w.ToString().ToLowerInvariant();
                 var g = new Gun
                 {
-                    Close = S("Weapons/shot_" + n + "_close"), Far = S("Weapons/shot_" + n + "_far"),
-                    TailIn = S("Weapons/shot_" + n + "_tailin"), TailOut = S("Weapons/shot_" + n + "_tailout"), Brass = true,
+                    Close = S("Weapons/shot_" + n + "_close"), Brass = true, Hush = w == WeaponId.Silent,
                 };
+                // A Coral já é abafada: não tem tiro de longe nem cauda.
+                if (!g.Hush) { g.Far = S("Weapons/shot_" + n + "_far"); g.TailIn = S("Weapons/shot_" + n + "_tailin"); g.TailOut = S("Weapons/shot_" + n + "_tailout"); }
                 Mag m = Mag.Heavy;
                 switch (w)
                 {
-                    case WeaponId.Pistol: case WeaponId.Autopistol: m = Mag.Pistol; g.Mech = slide; break;
+                    case WeaponId.Pistol: case WeaponId.Autopistol: case WeaponId.Magnum: m = Mag.Pistol; g.Mech = slide; break;
                     case WeaponId.Revolver: m = Mag.Pistol; g.Revolver = true; g.Brass = false; g.Cycle = S("Weapons/hammer"); break;
-                    case WeaponId.Smg: m = Mag.Smg; g.Mech = open; break;
-                    case WeaponId.Pdw: m = Mag.Smg; g.Mech = mbolt; break;
-                    case WeaponId.Carbine: case WeaponId.Bullpup: case WeaponId.Scout: m = Mag.Rifle; g.Mech = mbolt; break;
+                    // Abre, tira os cartuchos, põe outros e fecha.
+                    case WeaponId.Sawnoff: g.Revolver = true; g.Brass = false; break;
+                    case WeaponId.Smg: case WeaponId.Grease: m = Mag.Smg; g.Mech = open; break;
+                    case WeaponId.Pdw: case WeaponId.Silent: m = Mag.Smg; g.Mech = mbolt; break;
+                    case WeaponId.Carbine: case WeaponId.Bullpup: case WeaponId.Scout: case WeaponId.Support: m = Mag.Rifle; g.Mech = mbolt; break;
                     case WeaponId.Lever: m = Mag.Rifle; g.Cycle = lever; g.Brass = false; break;
                     case WeaponId.Marksman: case WeaponId.Antimat: m = Mag.Sniper; g.Cycle = boltCycle; break;
                     case WeaponId.Precision: m = Mag.Sniper; g.Mech = heavy; break;
@@ -133,7 +137,7 @@ namespace Deadlock.Audio
             }
         }
 
-        private Gun GunOf(WeaponId w) => w >= WeaponId.Pistol && w <= WeaponId.Precision ? _guns[(int)w] : null;
+        private Gun GunOf(WeaponId w) => (int)w >= 0 && (int)w < _guns.Length ? _guns[(int)w] : null;
 
         private static Vector3 V(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
         private static float Vary(float spread) => 1f + Random.Range(-spread, spread);
@@ -192,7 +196,7 @@ namespace Deadlock.Audio
                     if (s.Kind == MeleeKind.Butt) { Emit(_cloth, Cat.Mech, Play.Flat(1f, Vary(0.07f))); Emit(_gear, Cat.Mech, Play.Flat(0.8f, Vary(0.07f))); break; }
                     Emit(s.Kind == MeleeKind.Slash ? _slash : _stab, Cat.Mech, Play.Flat(0.9f, Vary(0.07f)));
                     break;
-                case Inspect _: Emit(Blade(_weapon) ? _knifeDraw : _cloth, Cat.Mech, Play.Flat(0.4f)); break;
+                case Inspect _: Emit(_weapon.Blade() ? _knifeDraw : _cloth, Cat.Mech, Play.Flat(0.4f)); break;
                 case DryFire _: Emit(_dry, Cat.Mech, Play.Flat(1f, Vary(0.03f))); break;
                 case SpinUp _: Spin(); break;
                 case ReloadStart r: Reload(r.Seconds); break;
@@ -319,15 +323,13 @@ namespace Deadlock.Audio
 
         // ---------- armas
 
-        private static bool Blade(WeaponId w) => w == WeaponId.Knife || w == WeaponId.Karambit;
-
         private void Switch(WeaponId w)
         {
             _weapon = w;
             Cancel(TagReload);
             Cancel(TagCycle);
             SpinDown();
-            Emit(Blade(w) ? _knifeDraw : _draw, Cat.Mech, Play.Flat(1f, Vary(0.03f)));
+            Emit(w.Blade() ? _knifeDraw : _draw, Cat.Mech, Play.Flat(1f, Vary(0.03f)));
         }
 
         /// <summary>O silenciador deixa passar só o grave do estampido, em Hz.</summary>
@@ -339,7 +341,7 @@ namespace Deadlock.Audio
             if (g == null) return;
             _weapon = w;
             float pitch = Vary(0.025f);
-            if (quiet) { var puff = Play.Flat(0.34f, pitch * 1.12f, 0.15f); puff.Muffle = QuietCut; Emit(g.Close, Cat.Gun, puff); }
+            if (quiet) { var puff = g.Hush ? Play.Flat(0.8f, pitch, 0.15f) : Play.Flat(0.34f, pitch * 1.12f, 0.15f); if (!g.Hush) puff.Muffle = QuietCut; Emit(g.Close, Cat.Gun, puff); }
             else Emit(g.Close, Cat.Gun, Play.Flat(1f, pitch, 0.5f));
             if (!quiet) Emit(_indoor > 0.55f ? g.TailIn : g.TailOut, Cat.Tail, Play.Flat(0.9f, pitch, 0.3f));
             if (g.Mech != null) Emit(g.Mech, Cat.Mech, Play.Flat(0.6f, Vary(0.04f)));
@@ -416,7 +418,7 @@ namespace Deadlock.Audio
             Vector3 from = V(s.From), to = V(s.To);
             float d = Vector3.Distance(from, Ear);
             float far = Mathf.InverseLerp(NearShot, FarShot, d), pitch = Vary(0.04f);
-            if (s.Quiet) { var puff = Play.World(from, 0.5f, pitch * 1.12f, 2f, 30f, 0.2f); puff.Muffle = QuietCut; Emit(g.Close, Cat.Gun, puff); }
+            if (s.Quiet) { var puff = g.Hush ? Play.World(from, 1f, pitch, 2f, 30f, 0.2f) : Play.World(from, 0.5f, pitch * 1.12f, 2f, 30f, 0.2f); if (!g.Hush) puff.Muffle = QuietCut; Emit(g.Close, Cat.Gun, puff); }
             else
             {
                 if (far < 1f) Emit(g.Close, Cat.Gun, Play.World(from, 1f - far, pitch, 7f, 200f, 0.6f));

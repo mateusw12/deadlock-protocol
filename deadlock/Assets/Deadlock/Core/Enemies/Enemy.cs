@@ -167,7 +167,7 @@ namespace Deadlock.Core
 
         public bool Alive => State != AIState.Dead;
         /// <summary>Arma de fogo que se ouve quando ele atira.</summary>
-        public WeaponId Gun => Held == WeaponId.Knife || Held == WeaponId.Karambit ? Def.Weapon : Held;
+        public WeaponId Gun => Held.Blade() ? Def.Weapon : Held;
         private float Drop => Crouched ? Duck : 0;
         public float EyeY => _pos.Y + Def.HeadY - 0.06f - Drop;
         private Vec3 Eye => new Vec3(_pos.X, EyeY, _pos.Z);

@@ -882,6 +882,25 @@ MonoBehaviour:
     Clips:
     - {fileID: 8300000, guid: cf5124c9ba76c184ab6ddf140ec8c756, type: 3}
     - {fileID: 8300000, guid: 7d1098a3bd5dd6642ae910e61d308d56, type: 3}
+  - Id: Weapons/shot_grease_close
+    Clips:
+    - {fileID: 8300000, guid: 9903948fe534f24439da30d470cdb6ef, type: 3}
+    - {fileID: 8300000, guid: 785522faf7a584b4ba9cefe48374ae16, type: 3}
+    - {fileID: 8300000, guid: 2b2cf92bf0fa62d4d890d43e0370876f, type: 3}
+    - {fileID: 8300000, guid: 3e1eb1be7ff13f14195cc5f68a1c357c, type: 3}
+  - Id: Weapons/shot_grease_far
+    Clips:
+    - {fileID: 8300000, guid: 41a8eef354e5c0740b720cf9a6131ce5, type: 3}
+    - {fileID: 8300000, guid: 921e63facc6961a43942f552d8818231, type: 3}
+    - {fileID: 8300000, guid: 95347cbd7e0342f4f9e812e8067a8e26, type: 3}
+  - Id: Weapons/shot_grease_tailin
+    Clips:
+    - {fileID: 8300000, guid: 219bd1d814d54af4e86066a431537cbd, type: 3}
+    - {fileID: 8300000, guid: 0bd36f26280e44c4586a003116730560, type: 3}
+  - Id: Weapons/shot_grease_tailout
+    Clips:
+    - {fileID: 8300000, guid: 56d7cc5ca4d16b340813fc63d8692912, type: 3}
+    - {fileID: 8300000, guid: e60b181f6e4a41147b63b63dad7a2b81, type: 3}
   - Id: Weapons/shot_lever_close
     Clips:
     - {fileID: 8300000, guid: b309071cd629032429edfdfcb9301b02, type: 3}
@@ -920,6 +939,25 @@ MonoBehaviour:
     Clips:
     - {fileID: 8300000, guid: d9822919754a5aa458e2fbf8ee131a9e, type: 3}
     - {fileID: 8300000, guid: 4ce5bcb148edc9d4cbdbdb6d4760fa3e, type: 3}
+  - Id: Weapons/shot_magnum_close
+    Clips:
+    - {fileID: 8300000, guid: 394ab576fee99c5499f53080e556dc07, type: 3}
+    - {fileID: 8300000, guid: 83fc7df5ce7fa0a409311facf0081a2a, type: 3}
+    - {fileID: 8300000, guid: f80d8582eaa43b440a31eb4865b1d596, type: 3}
+    - {fileID: 8300000, guid: 82a9ef241a216d041bc7ca507c74e5da, type: 3}
+  - Id: Weapons/shot_magnum_far
+    Clips:
+    - {fileID: 8300000, guid: 0dbaaf94c535d3045ac748db894fd6c2, type: 3}
+    - {fileID: 8300000, guid: 5a79ffafb66aaae4b800159e93199fe7, type: 3}
+    - {fileID: 8300000, guid: 0691988434ffc2645925b2089a085c1c, type: 3}
+  - Id: Weapons/shot_magnum_tailin
+    Clips:
+    - {fileID: 8300000, guid: 189dbe37519397745b811f532cf2f0bb, type: 3}
+    - {fileID: 8300000, guid: 1fecaa70c90a31c43a4683b5f3397fa1, type: 3}
+  - Id: Weapons/shot_magnum_tailout
+    Clips:
+    - {fileID: 8300000, guid: 86a86f768893f9e40ad0d27d4bb30012, type: 3}
+    - {fileID: 8300000, guid: e59dbc39e8027c840ab6e38d81bb9928, type: 3}
   - Id: Weapons/shot_marksman_close
     Clips:
     - {fileID: 8300000, guid: 1969b7705e9340942b45875567e81d6a, type: 3}
@@ -1072,6 +1110,25 @@ MonoBehaviour:
     Clips:
     - {fileID: 8300000, guid: 45a30bec9111a35498d0789054c98d07, type: 3}
     - {fileID: 8300000, guid: 280d5d5fb67e8744aa54ee83124dc56b, type: 3}
+  - Id: Weapons/shot_sawnoff_close
+    Clips:
+    - {fileID: 8300000, guid: 9271921809caeb540be7d1b5694b8457, type: 3}
+    - {fileID: 8300000, guid: 55f5130fe56243a46a1c3ebbb31cbe4c, type: 3}
+    - {fileID: 8300000, guid: 4f843913a64615f42a7910fa9ac84217, type: 3}
+    - {fileID: 8300000, guid: a19486fee342f37408b2d732e9033fc5, type: 3}
+  - Id: Weapons/shot_sawnoff_far
+    Clips:
+    - {fileID: 8300000, guid: bb89d706f7627b648bb67497e210cccc, type: 3}
+    - {fileID: 8300000, guid: 8f22dbcbbeb787940ba9d62560b9a444, type: 3}
+    - {fileID: 8300000, guid: d7cbd0af10829c94dbf5b3a771d6a92c, type: 3}
+  - Id: Weapons/shot_sawnoff_tailin
+    Clips:
+    - {fileID: 8300000, guid: 6f4e6656f9dddd34ba8cc7714a292ea8, type: 3}
+    - {fileID: 8300000, guid: 088457441efb7274c8ed26590b794b6e, type: 3}
+  - Id: Weapons/shot_sawnoff_tailout
+    Clips:
+    - {fileID: 8300000, guid: 26f1a5dc8cc292b408957018bacd0c5d, type: 3}
+    - {fileID: 8300000, guid: c9b9c58d7f6fa64468acd408dd5ff635, type: 3}
   - Id: Weapons/shot_scout_close
     Clips:
     - {fileID: 8300000, guid: bd5ff028b319d274ca6f85cae4756e2a, type: 3}
@@ -1110,6 +1167,12 @@ MonoBehaviour:
     Clips:
     - {fileID: 8300000, guid: 0018a9d766224624e80eca519d1d8645, type: 3}
     - {fileID: 8300000, guid: d2358cf90b56a1047b6781b88210bedb, type: 3}
+  - Id: Weapons/shot_silent_close
+    Clips:
+    - {fileID: 8300000, guid: ac72db6b130e6f14abc3f95819de8220, type: 3}
+    - {fileID: 8300000, guid: 29a2326042c314e4588eeff87647a414, type: 3}
+    - {fileID: 8300000, guid: a7650d8aa7c0f8a4c96434854d04a211, type: 3}
+    - {fileID: 8300000, guid: cfab334ac1421584fae6bb34926bed53, type: 3}
   - Id: Weapons/shot_smg_close
     Clips:
     - {fileID: 8300000, guid: 18b75579a4a84db459d49b8d063e5547, type: 3}
@@ -1129,6 +1192,25 @@ MonoBehaviour:
     Clips:
     - {fileID: 8300000, guid: e416f8830272d5845936da523130ede0, type: 3}
     - {fileID: 8300000, guid: bcae3773b9a8f284690464fde1976f78, type: 3}
+  - Id: Weapons/shot_support_close
+    Clips:
+    - {fileID: 8300000, guid: bc04b31a27e97e14197d0bb4a99b8b5c, type: 3}
+    - {fileID: 8300000, guid: b3e87d0ef6fbc8a4fa63b3ac415c42f9, type: 3}
+    - {fileID: 8300000, guid: 0c38ad97a256c4645954edf3147db1f3, type: 3}
+    - {fileID: 8300000, guid: 8c74b8ff66c379749a78c65d6d7f4982, type: 3}
+  - Id: Weapons/shot_support_far
+    Clips:
+    - {fileID: 8300000, guid: e097da0eff466b9408e923704747aa65, type: 3}
+    - {fileID: 8300000, guid: ecc2b1131a2be8449aca07c51bf81f33, type: 3}
+    - {fileID: 8300000, guid: 0cbf857e403eb6641ae4fb5dfebfc558, type: 3}
+  - Id: Weapons/shot_support_tailin
+    Clips:
+    - {fileID: 8300000, guid: 3b38a8970c0a07d4f9419a1bbb5d0352, type: 3}
+    - {fileID: 8300000, guid: 3a319b50abed8904482c996d16542042, type: 3}
+  - Id: Weapons/shot_support_tailout
+    Clips:
+    - {fileID: 8300000, guid: e49a10ef6cca79242a20ffaf17a8b22f, type: 3}
+    - {fileID: 8300000, guid: f591eb6742fbc704aaaf39f4698e968b, type: 3}
   - Id: Weapons/spin_down
     Clips:
     - {fileID: 8300000, guid: f022eb512438b9148a587623a655f530, type: 3}

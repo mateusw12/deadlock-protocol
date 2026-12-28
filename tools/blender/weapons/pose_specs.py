@@ -1,11 +1,11 @@
 """How each weapon is held, as starting points and targets for poses.py. cm, game axes; left hands are written mirrored in X (as if they were right hands)."""
 import numpy as np
 
-ORDER = ['pistol', 'revolver', 'smg', 'carbine', 'shotgun', 'marksman', 'bullpup', 'drum', 'dmr', 'lmg', 'autopistol', 'pdw', 'battle', 'scout', 'lever', 'rotary', 'minigun', 'pump', 'antimat', 'precision', 'knife', 'karambit']
+ORDER = ['pistol', 'revolver', 'smg', 'carbine', 'shotgun', 'marksman', 'bullpup', 'drum', 'dmr', 'lmg', 'autopistol', 'pdw', 'battle', 'scout', 'lever', 'rotary', 'minigun', 'pump', 'antimat', 'precision', 'knife', 'karambit', 'magnum', 'grease', 'sawnoff', 'support', 'silent', 'machete']
 GRENADES = ['frag', 'smoke', 'flash']
 EXTRA = ['shield']
-KNIVES = ('knife', 'karambit')
-SIDE = ('pistol', 'revolver', 'autopistol')
+KNIVES = ('knife', 'karambit', 'machete')
+SIDE = ('pistol', 'revolver', 'autopistol', 'magnum', 'sawnoff')
 GRIP = dict(mid=1.2, base=.8, web=.9, heel=.5, middle1=.6, middle2=1., middle3=1.2, ring1=.6, ring2=1., ring3=1.2, pinky1=.5, pinky2=.9, pinky3=1.1)
 
 
@@ -26,7 +26,7 @@ WRAP = dict(index1=.4, index2=.9, index3=1., middle1=.5, middle2=1., middle3=1.1
 def right(g, V, I, E):
     if g in GRENADES:      # body in the palm, safety lever under the web of the hand
         return dict(fwd=(.25, 0, -.95), back=(.85, 0, .5), at=(2.7, -.3, .6), touch=dict(WRAP, mid=1.2, base=.9, thumb3=1.1, thumb2=.6), elbow=(.35, -.72, .6), turn=.8, start=dict(FIST, index=(-2, 48, 55, 30), middle=(0, 55, 58, 32), ring=(1, 58, 58, 32), pinky=(3, 60, 56, 32)))
-    if g == 'knife':       # hammer grip, handle leaning forwards inside the fist
+    if g in ('knife', 'machete'):       # hammer grip, handle leaning forwards inside the fist
         return dict(fwd=(.2, -.5, -.8), back=(.93, 0, .3), at=(1.2, -.9, 1.4), keep_pos=.8, touch=dict(WRAP, mid=1.2, base=.9, heel=.8, thumb3=1., thumb2=.4), elbow=(.34, -.50, .80), turn=.9, start=FIST, keep_rot=.6)
     if g == 'karambit':    # one finger per groove, thumb on the spine
         return dict(fwd=(.3, -.25, -.9), back=(.9, 0, .4), at=(1.2, -1.0, .7), keep_pos=.6, touch=dict(WRAP, mid=1.2, base=.9, heel=.5, thumb3=.9, thumb2=.4), elbow=(.34, -.55, .76), turn=.8, start=FIST, keep_rot=.8)
@@ -67,9 +67,11 @@ def reload_(g, E):
               drum=(drum, (3, -5.5, -14.6)), lmg=(drum, (2.4, -6.5, -13.4)), rotary=(drum, (3.5, -9, -12)), pistol=(cup, (.4, -6.4, 1.2)), autopistol=(side, (1.6, -10, 3.2)), revolver=(dict(side, fwd=(-.4, .35, -.8), back=(.72, -.68, 0)), (2.6, 4.2, -4)),
               shotgun=(dict(side, fwd=(-.2, .55, -.8), back=(.95, 0, 0), start=SOFT), (4.4, 6, -7.5)), pdw=(dict(side, fwd=(-.7, .15, -.7), back=(.5, .85, 0), start=SOFT), (1, 13.3, 6)), lever=(cup, (-.4, 4.6, -7.5)),
               minigun=(drum, (4.2, -10.2, -14.6)), pump=(dict(cup, only=('mag',)), (.4, 3.6, -7.6)))      # pump: the shell alone, the receiver only opens around it
+    at.update(magnum=(cup, (.4, -7, 1.6)), grease=(side, (1.4, -6.5, -9.8)), silent=(side, (1.4, -6.5, -9.9)), support=(side, (1.5, -6, -12)),
+              sawnoff=(dict(side, fwd=(-.3, .2, -.93), back=(.95, .2, 0), start=SOFT, only=('mag',)), (3.6, 7, -4)))      # sawnoff: both shells by their rims, from the side
     if g not in at: return None
     s, p = at[g]; s = dict(s, at=p, squash=.1)
-    if g in ('smg', 'carbine', 'dmr', 'battle', 'scout', 'precision'): s['tries'] = [((1.2, 0, .6), (5, -15, 3, 10, 10)), ((1.2, 0, 1.6), (25, -15, 0, 5, 5)), ((2, 0, 0), (-10, -25, -10, 5, 5))]
+    if g in ('smg', 'carbine', 'dmr', 'battle', 'scout', 'precision', 'grease', 'support', 'silent'): s['tries'] = [((1.2, 0, .6), (5, -15, 3, 10, 10)), ((1.2, 0, 1.6), (25, -15, 0, 5, 5)), ((2, 0, 0), (-10, -25, -10, 5, 5))]
     return s
 
 

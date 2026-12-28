@@ -64,21 +64,23 @@ Campo de treino vale adiantar quando os acessórios entrarem: serve para experim
 
 ## 2. Armas
 
-Hoje são 20 armas de fogo e 2 lâminas. As lacunas: arma silenciosa, rajada de três, pistola pesada e barata, explosivo de longe e corpo a corpo pesado.
+Hoje são 25 armas de fogo e 3 lâminas. As lacunas: rajada de três, explosivo de longe e corpo a corpo pesado. O Terçado e a Talu se compram na loja da partida; a lâmina comprada fica guardada e a arma continua na mão.
+
+Arma nova passa por: `Core/Data/Weapons.cs` e `Attachments.cs`, modelo em `tools/unity/art/guns.py`, `weapons.py add <arma>` (com a arma em `FINISH`, que põe riscos e desgaste de foto por `metal.py`), mãos (`tools/blender/weapons/poses.py`, `pack_arms.py --add`, `tools/unity/game/hands.py`, `tools/unity/characters/grips.py <arma>`), sons (`tools/unity/audio/guns3.py`), ícone (`tools/unity/ui/silhouettes.py`) e prateleira em `UI/Hud/HudBuy.cs`.
 
 | Arma | Tipo | Para que serve | Dano · tiros/min · carga · preço | Regra nova |
 |---|---|---|---|---|
-| Tamanduá | Pistola pesada | Entre a Faísca-7 e a Sentença | 40 · 270 · 9 · 800 | Nenhuma |
-| Mutuca | Submetralhadora lenta | Barata, bate forte e tem pouco recuo | 26 · 560 · 25 · 1300 | Nenhuma |
-| Bacamarte | Cano duplo serrado, na vaga da pistola | Dois tiros de emergência de perto | 12 × 10 · 200 · 2 · 1100 | Nenhuma |
-| Queixada | Fuzil de apoio | Entre a Arraia-44 e o Colosso, com carregador comum | 28 · 620 · 45 · 3000 | Nenhuma |
-| Coral | Submetralhadora silenciada | Flanco: bots só ouvem de perto e o tiro não aparece no mapa | 23 · 650 · 30 · 1700 | Silenciador |
-| Corisco | Fuzil de rajada | Três tiros por clique; premia a mira | 33 · 3 por rajada · 30 · 2400 | Rajada |
+| Varn .45 (feito) | Pistola pesada | Entre a Vesk 9 e a Tarn .6 | 40 · 270 · 9 · 800 | Nenhuma |
+| Lodek 9 (feito) | Submetralhadora lenta | Barata, bate forte e tem pouco recuo | 26 · 560 · 25 · 1300 | Nenhuma |
+| Bacamarte (feito) | Cano duplo serrado, na vaga da pistola | Dois tiros de emergência de perto | 12 × 10 · 200 · 2 · 1100 | Nenhuma |
+| Hadrek 45 (feito) | Fuzil de apoio | Entre a Korv-7 e a Ordan 60, com carregador comum | 28 · 620 · 45 · 3000 | Nenhuma |
+| Coral (feito) | Submetralhadora silenciada | Flanco: bots só ouvem de perto e o tiro não aparece no mapa | 23 · 650 · 30 · 1700 | Silenciador |
+| Brenn 3 | Fuzil de rajada | Três tiros por clique; premia a mira | 33 · 3 por rajada · 30 · 2400 | Rajada |
 | Curare | Besta | Silenciosa, um tiro por vez, a flecha cai com a distância | 105 · 30 · 1 · 1900 | Projétil com queda |
-| Formigão | Lança-granadas | Tira gente de trás de cobertura e quebra cenário | Explosão de 5 m · 1 tiro · 4 de reserva · 3800 | Projétil; usa a explosão da granada |
-| Trovão-Rei | Lança-foguetes | Só na Conquista, caixa rara no mapa | Explosão de 6 m · 1 tiro · 2 de reserva | Projétil; só nesse modo |
-| Terçado | Facão | Mais alcance e dano que a faca, mais lento | 55 · alcance 2,2 m · 1100 | Nenhuma |
-| Bate-Estaca | Marreta | Abre porta e quebra parede fina e caixa num golpe | 90 · lenta · 1600 | Golpe que quebra |
+| Torvik 40 | Lança-granadas | Tira gente de trás de cobertura e quebra cenário | Explosão de 5 m · 1 tiro · 4 de reserva · 3800 | Projétil; usa a explosão da granada |
+| Jotun | Lança-foguetes | Só na Conquista, caixa rara no mapa | Explosão de 6 m · 1 tiro · 2 de reserva | Projétil; só nesse modo |
+| Terçado (feito) | Facão | Mais alcance e dano que a faca, mais lento | 55 · alcance 2,2 m · 1100 | Nenhuma |
+| Molnar | Marreta | Abre porta e quebra parede fina e caixa num golpe | 90 · lenta · 1600 | Golpe que quebra |
 
 Granadas e explosivos:
 
@@ -89,7 +91,7 @@ Granadas e explosivos:
 | Arapuca | Mina com fio esticado; dá para ver e desarmar | 220 |
 | Coruja | Sensor que mostra ao time quem passa por perto, por 15 s | 150 |
 
-**Ordem sugerida:** primeiro as quatro que não pedem regra nova e o Terçado; depois Coral, junto com o silenciador; depois Corisco; por último as de projétil.
+**Ordem sugerida:** Brenn 3; depois as de projétil.
 
 ## 3. Acessórios
 
@@ -129,8 +131,8 @@ Granadas e explosivos:
 | Pistolas | sim | ponto vermelho | não | sim | sim | não |
 | Revólver, Mandacaru | não | ponto vermelho, 2× | não | não | não | só Mandacaru |
 | Submetralhadoras (já têm ponto vermelho) | sim | holográfica | empunhaduras | sim | sim | sim |
-| Fuzis (Arraia-44 e Lince B3 já têm ponto vermelho) | sim | Arraia-44 e Lince B3: holográfica; Sucuri: até 4× | sim | sim | sim | sim |
-| Escopetas | sem silenciador | não | empunhaduras | sim | só Temporal | sim |
+| Fuzis (Korv-7 e Silte X2 já têm ponto vermelho) | sim | Korv-7 e Silte X2: holográfica; Sucuri: até 4× | sim | sim | sim | sim |
+| Escopetas | sem silenciador | não | empunhaduras | sim | só Molk 20 | sim |
 | Precisão com luneta | sim | já tem a sua | bipé | não | sim | sim |
 | Metralhadoras | sem silenciador | não | bipé | sim | não | sim |
 | Giratórias, Harpia, lâminas | não | não | só bipé na Harpia | não | não | não |
@@ -149,7 +151,7 @@ Regra do dono (27/12/2026): arma que já vem com mira não leva luneta, e esping
 
 1. Terminar Vila, Cidade Destruída e Base na Neve.
 2. Acessórios, etapas 1 a 3: é o que mais muda a partida com menos trabalho.
-3. Armas sem regra nova, junto com Coral.
+3. Armas sem regra nova, junto com Coral (**feito**).
 4. Furo e rasgo em tecido, e fogo que pega em objeto junto com a granada Candeeiro (pedido do dono em 27/12/2026). Pode andar em paralelo com os itens acima, assim que um agente ficar livre.
 5. Vila italiana e Acampamento (pedido do dono em 27/12/2026).
 6. Porto industrial e Presídio.

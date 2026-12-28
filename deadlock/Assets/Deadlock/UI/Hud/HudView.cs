@@ -80,7 +80,7 @@ namespace Deadlock.UI
         // ---- quadro
         public void Set(in HudState s)
         {
-            _dt = s.Dt; float max = Mathf.Max(1, s.MaxHealth); int hp = Mathf.CeilToInt(s.Health), ar = Mathf.CeilToInt(s.Armor); bool blade = s.HoldingGrenade || s.Weapon == WeaponId.Knife || s.Weapon == WeaponId.Karambit;
+            _dt = s.Dt; float max = Mathf.Max(1, s.MaxHealth); int hp = Mathf.CeilToInt(s.Health), ar = Mathf.CeilToInt(s.Armor); bool blade = s.HoldingGrenade || s.Weapon.Blade();
             _hp.Set(Num.Int(hp)); _ar.Set(Num.Int(ar)); _hpRail.Value = s.Health / max; _arRail.Value = s.MaxArmor > 0 ? s.Armor / s.MaxArmor : 0; bool low = s.Alive && s.Health < max * 0.3f; _fLow.Set(_vitals, "low", low); _fArmor.Set(_vitals, "bare", ar <= 0); if (_hpWas >= 0 && hp < _hpWas) _painT = 0.35f; _hpWas = hp;
 
             // arma

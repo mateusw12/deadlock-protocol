@@ -158,7 +158,7 @@
  "weapons": [
   {
    "id": "pistol",
-   "name": "Faísca-7",
+   "name": "Vesk 9",
    "kind": "Pistola",
    "slot": "sidearm",
    "weight": "light",
@@ -179,7 +179,7 @@
   },
   {
    "id": "autopistol",
-   "name": "Agulhão",
+   "name": "Wisp 18",
    "kind": "Pistola automática",
    "slot": "sidearm",
    "weight": "light",
@@ -200,7 +200,7 @@
   },
   {
    "id": "revolver",
-   "name": "Sentença",
+   "name": "Tarn .6",
    "kind": "Revólver",
    "slot": "sidearm",
    "weight": "light",
@@ -221,7 +221,7 @@
   },
   {
    "id": "smg",
-   "name": "Marimbondo",
+   "name": "Tessin 4",
    "kind": "Submetralhadora",
    "slot": "primary",
    "weight": "light",
@@ -242,7 +242,7 @@
   },
   {
    "id": "shotgun",
-   "name": "Trovoada",
+   "name": "Bastra 12",
    "kind": "Escopeta",
    "slot": "primary",
    "weight": "medium",
@@ -284,7 +284,7 @@
   },
   {
    "id": "carbine",
-   "name": "Arraia-44",
+   "name": "Korv-7",
    "kind": "Carabina",
    "slot": "primary",
    "weight": "medium",
@@ -305,11 +305,11 @@
   },
   {
    "id": "pdw",
-   "name": "Caburé",
+   "name": "Nimbet 50",
    "kind": "Defesa pessoal",
    "slot": "primary",
    "weight": "light",
-   "description": "Cinquenta tiros no carregador de cima. Alcança mais que a Marimbondo e quase não recarrega.",
+   "description": "Cinquenta tiros no carregador de cima. Alcança mais que a Tessin 4 e quase não recarrega.",
    "damage": 18,
    "pellets": 1,
    "fireRate": 850,
@@ -347,7 +347,7 @@
   },
   {
    "id": "bullpup",
-   "name": "Lince B3",
+   "name": "Silte X2",
    "kind": "Fuzil compacto",
    "slot": "primary",
    "weight": "medium",
@@ -368,7 +368,7 @@
   },
   {
    "id": "marksman",
-   "name": "Horizonte LR",
+   "name": "Halvor LR",
    "kind": "Precisão",
    "slot": "primary",
    "weight": "heavy",
@@ -389,7 +389,7 @@
   },
   {
    "id": "drum",
-   "name": "Temporal",
+   "name": "Molk 20",
    "kind": "Escopeta automática",
    "slot": "primary",
    "weight": "heavy",
@@ -431,7 +431,7 @@
   },
   {
    "id": "dmr",
-   "name": "Gavião SM",
+   "name": "Lynge 5",
    "kind": "Rifle semiautomático",
    "slot": "primary",
    "weight": "medium",
@@ -473,7 +473,7 @@
   },
   {
    "id": "precision",
-   "name": "Tocaia",
+   "name": "Ilder 10",
    "kind": "Rifle de precisão",
    "slot": "primary",
    "weight": "medium",
@@ -494,7 +494,7 @@
   },
   {
    "id": "lmg",
-   "name": "Colosso",
+   "name": "Ordan 60",
    "kind": "Metralhadora leve",
    "slot": "primary",
    "weight": "heavy",
@@ -515,7 +515,7 @@
   },
   {
    "id": "rotary",
-   "name": "Furacão",
+   "name": "Vortiga 6",
    "kind": "Metralhadora rotativa",
    "slot": "primary",
    "weight": "heavy",
@@ -557,11 +557,11 @@
   },
   {
    "id": "minigun",
-   "name": "Tormenta",
+   "name": "Kronvald 100",
    "kind": "Metralhadora giratória",
    "slot": "primary",
    "weight": "heavy",
-   "description": "Caixa de cem tiros e canos grossos. Bate mais forte que a Furacão, mas pesa e demora mais a girar.",
+   "description": "Caixa de cem tiros e canos grossos. Bate mais forte que a Vortiga 6, mas pesa e demora mais a girar.",
    "damage": 32,
    "pellets": 1,
    "fireRate": 900,
@@ -578,7 +578,7 @@
   },
   {
    "id": "knife",
-   "name": "Ferrão",
+   "name": "Slivr",
    "kind": "Faca de combate",
    "slot": "melee",
    "weight": "light",
@@ -617,7 +617,7 @@
   },
   {
    "id": "karambit",
-   "name": "Unha-de-Gato",
+   "name": "Talu",
    "kind": "Lâmina em garra",
    "slot": "melee",
    "weight": "light",

@@ -1,7 +1,8 @@
 namespace Deadlock.Core
 {
     // Ids em enum; o nome em minúsculas é o id da versão web, do save e do arquivo de arte.
-    public enum WeaponId { None = 0, Pistol, Smg, Carbine, Shotgun, Marksman, Revolver, Bullpup, Drum, Dmr, Lmg, Autopistol, Pdw, Battle, Scout, Lever, Rotary, Minigun, Pump, Antimat, Precision, Knife, Karambit }
+    public enum WeaponId { None = 0, Pistol, Smg, Carbine, Shotgun, Marksman, Revolver, Bullpup, Drum, Dmr, Lmg, Autopistol, Pdw, Battle, Scout, Lever, Rotary, Minigun, Pump, Antimat, Precision, Knife, Karambit, Magnum, Grease, Sawnoff, Support, Silent, Machete }
+    public static class WeaponIds { public static bool Blade(this WeaponId w) => w == WeaponId.Knife || w == WeaponId.Karambit || w == WeaponId.Machete; }
     public enum WeaponSlot { Primary, Sidearm, Melee }
     public enum WeaponWeight { Light, Medium, Heavy }
     public enum AttachmentId { None = 0, Silencer, Compensator, FlashHider, LongBarrel, RedDot, Holographic, Scope2, Scope4, VerticalGrip, AngledGrip, Bipod, Laser, BigMag, FastMag, PiercingMag, LightStock, HeavyStock }

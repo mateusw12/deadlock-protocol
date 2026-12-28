@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..', '..')
 OUT = os.path.join(ROOT, 'deadlock/Assets/Deadlock/UI/Resources/DeadlockUi')
 SS = 4
-# pasta de saída: tipo de modelo e tamanho. Pequenas vão para o atlas; grandes são a reserva da loja sem modelo 3D.
-JOBS = [('Weapons', 'weapons', 192, 72), ('Weapons', 'grenades', 72, 72), ('WeaponsLarge', 'weapons', 1024, 384), ('WeaponsLarge', 'grenades', 384, 384)]
+# pasta de saída, tipo de modelo e tamanho; vão para o atlas da interface
+JOBS = [('Weapons', 'weapons', 192, 72), ('Weapons', 'grenades', 72, 72)]
 KIND = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}
 N = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 

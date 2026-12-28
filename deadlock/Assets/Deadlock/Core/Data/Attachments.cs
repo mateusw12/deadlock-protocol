@@ -54,7 +54,12 @@ namespace Deadlock.Core
             None = new AttachmentId[0],
             Pistol = { Quiet, Comp, Hider, Long, Dot, Laser, Big, Fast, Pierce },
             Lever = { Dot, X2, Light, Heavy },
-            // Submetralhadoras e os fuzis Arraia-44 e Lince B3 já vêm com ponto vermelho: trocam pela holográfica, mas não levam luneta (pedido do dono).
+            // Mira de ferro: aceita as duas miras abertas, mas não luneta, que não é arma de longe.
+            Grease = { Quiet, Comp, Hider, Long, Dot, Holo, Big, Fast, Pierce },
+            Support = { Quiet, Comp, Hider, Long, Dot, Holo, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
+            // O silenciador já é o cano.
+            Silent = { Holo, Grip, Angled, Laser, Big, Fast, Pierce, Light, Heavy },
+            // Submetralhadoras e os fuzis Korv-7 e Silte X2 já vêm com ponto vermelho: trocam pela holográfica, mas não levam luneta (pedido do dono).
             Smg = { Quiet, Comp, Hider, Long, Holo, Grip, Angled, Laser, Big, Fast, Pierce, Light, Heavy },
             Rifle = { Quiet, Comp, Hider, Long, Holo, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
             Battle = { Quiet, Comp, Hider, Long, Dot, Holo, X2, X4, Grip, Angled, Bipod, Laser, Big, Fast, Pierce, Light, Heavy },
@@ -71,7 +76,7 @@ namespace Deadlock.Core
         {
             switch (weapon)
             {
-                case WeaponId.Pistol: case WeaponId.Autopistol: return Pistol;
+                case WeaponId.Pistol: case WeaponId.Autopistol: case WeaponId.Magnum: return Pistol;
                 case WeaponId.Revolver: return new[] { Dot };
                 case WeaponId.Lever: return Lever;
                 case WeaponId.Smg: case WeaponId.Pdw: return Smg;
@@ -82,6 +87,9 @@ namespace Deadlock.Core
                 case WeaponId.Shotgun: case WeaponId.Pump: return Shotgun;
                 case WeaponId.Drum: return Drum;
                 case WeaponId.Lmg: return Lmg;
+                case WeaponId.Grease: return Grease;
+                case WeaponId.Support: return Support;
+                case WeaponId.Silent: return Silent;
                 case WeaponId.Antimat: return new[] { Bipod };
                 default: return None;
             }
@@ -141,7 +149,7 @@ namespace Deadlock.Core
         /// <summary>Ficha do bot com os acessórios. Ele atira por conta própria: recuo e dispersão viram erro de mira, e só isso, o dano, o peso e o barulho contam.</summary>
         public static EnemyDef Fit(EnemyDef bot, IEnumerable<AttachmentId> kit)
         {
-            var gun = Weapons.Get(bot.Weapon); var w = Fit(gun, kit); if (w == gun) return bot;
+            var gun = Weapons.Get(bot.Weapon); var w = Fit(gun, kit); if (w == gun && gun.Quiet == 0) return bot;
             var d = bot.Clone(); float steady = w.Recoil / gun.Recoil * (w.Spread / gun.Spread) * (w.AimSpread / gun.AimSpread), pace = w.Mobility / gun.Mobility;
             d.Kit = w.Kit; d.Quiet = w.Quiet; d.Flash = w.Flash; d.AimError *= MathF.Sqrt(steady); d.Damage *= w.Damage / gun.Damage; d.WalkSpeed *= pace; d.RunSpeed *= pace;
             return d;

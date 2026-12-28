@@ -120,7 +120,7 @@ namespace Deadlock.Core.Tests
             var c = new EliminationConfig { Level = 3, Skill = BotSkill.Hard, Side = Side.Defense, FriendlyFire = true, PerTeam = 2, Rivals = 7, WinRounds = 13, RoundTime = 150, StartMoney = 9000 };
             string W(EliminationConfig x) => EliminationConfigRules.Write(x);
             Assert.That(W(EliminationConfigRules.Parse(W(c), 5)), Is.EqualTo(W(c)));
-            foreach (string bad in new[] { null, "", "{", "7", "{\"level\":9,\"winRounds\":5,\"roundTime\":1,\"startMoney\":-1,\"perTeam\":9}" }) Assert.That(W(EliminationConfigRules.Parse(bad, 5)), Is.EqualTo(W(new EliminationConfig())), bad);
+            foreach (string bad in new[] { null, "", "{", "7", "{\"level\":9,\"winRounds\":5,\"roundTime\":1,\"startMoney\":-1,\"perTeam\":99}" }) Assert.That(W(EliminationConfigRules.Parse(bad, 5)), Is.EqualTo(W(new EliminationConfig())), bad);
             var d = new EliminationConfig();
             Assert.That((d.WinRounds, d.RoundTime, d.StartMoney, d.PerTeam), Is.EqualTo((7, 105, 800, 5)));
         }

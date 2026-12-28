@@ -105,7 +105,7 @@ namespace Deadlock.Core.Tests
             Assert.That(ids.Distinct().Count(), Is.EqualTo(ids.Count));
             Assert.That(ArsenalRules.Catalog.All(c => c.Price > 0), Is.True);
             foreach (var id in new[] { "carbine", "minigun", "revolver", "vest", "military", "frag", BombRules.Kit }) Assert.That(ids, Does.Contain(id));
-            foreach (var id in new[] { "pistol", "knife", "karambit", "shield" }) Assert.That(ids, Does.Not.Contain(id));
+            foreach (var id in new[] { "pistol", "knife", "shield" }) Assert.That(ids, Does.Not.Contain(id));
         }
 
         [Test]
