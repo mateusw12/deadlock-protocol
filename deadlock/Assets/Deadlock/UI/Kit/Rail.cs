@@ -17,7 +17,7 @@ namespace Deadlock.UI
 
         public Rail(string cls = null, float value = 0, bool vertical = false)
         {
-            _value = value; _vertical = vertical; pickingMode = PickingMode.Ignore; AddToClassList("rail"); if (cls != null) AddToClassList(cls);
+            _value = value; _vertical = vertical; pickingMode = PickingMode.Ignore; AddToClassList("rail"); this.Cls(cls);
             generateVisualContent += Draw;
             RegisterCallback<CustomStyleResolvedEvent>(e =>
             {
@@ -32,8 +32,8 @@ namespace Deadlock.UI
             set
             {
                 value = Mathf.Clamp01(value); if (value == _value) return; _value = value;
-                // Só redesenha quando uma lâmpada (ou um quarto dela) muda.
-                int lit = Mathf.CeilToInt(value * Count() * 4); if (lit != _lit) { _lit = lit; MarkDirtyRepaint(); }
+                // Só redesenha quando um quarto de lâmpada muda; a barra contínua, a cada ponto.
+                int lit = Mathf.CeilToInt(value * Steps()); if (lit != _lit) { _lit = lit; MarkDirtyRepaint(); }
             }
         }
         /// <summary>Marca de comparação; negativo esconde.</summary>
@@ -42,6 +42,7 @@ namespace Deadlock.UI
         public bool Smooth { get => _smooth; set { _smooth = value; MarkDirtyRepaint(); } }
         public Color On { get => _on; set { if (_on == value) return; _on = value; MarkDirtyRepaint(); } }
 
+        float Steps() { int n = Count(); return n > 1 ? n * 4 : Mathf.Max(_vertical ? contentRect.height : contentRect.width, 4); }
         int Count() { float len = _vertical ? contentRect.height : contentRect.width; return len > 1 ? Mathf.Max(1, Mathf.RoundToInt((len + _gap) / (_dash + _gap))) : 1; }
 
         void Draw(MeshGenerationContext c)
