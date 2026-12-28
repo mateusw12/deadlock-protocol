@@ -76,8 +76,31 @@ namespace Deadlock.Game
 
         // ---------------------------------------------------------------- medidas
 
+        /// <summary>
+        /// Ocupação da CPU pelos marcadores. O FrameTiming não serve na build em D3D12: a espera informada passa do quadro e a conta dá negativa.
+        /// Cada linha é a soma, por quadro, de um marcador; "principal:" conta só a linha principal.
+        /// </summary>
+        private sealed class Markers
+        {
+            private readonly List<(string Name, ProfilerRecorder R)> _r = new List<(string, ProfilerRecorder)>();
+            public Markers()
+            {
+                var all = new List<Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle>(); Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetAvailable(all);
+                const ProfilerRecorderOptions every = ProfilerRecorderOptions.SumAllSamplesInFrame | ProfilerRecorderOptions.WrapAroundWhenCapacityReached | ProfilerRecorderOptions.StartImmediately;
+                foreach (var h in all)
+                {
+                    var d = Unity.Profiling.LowLevel.Unsafe.ProfilerRecorderHandle.GetDescription(h); if (d.UnitType != ProfilerMarkerDataUnit.TimeNanoseconds) continue; string n = d.Name;
+                    if (n != "PlayerLoop" && n.IndexOf("WaitFor", StringComparison.Ordinal) < 0 && n.IndexOf("Present", StringComparison.Ordinal) < 0 && n != "Gfx.ProcessCommands") continue;
+                    _r.Add(("principal:" + n, new ProfilerRecorder(h, 1, every | ProfilerRecorderOptions.CollectOnlyOnCurrentThread))); _r.Add((n, new ProfilerRecorder(h, 1, every)));
+                }
+            }
+            public void Take(Dictionary<string, double> sum) { foreach (var (n, r) in _r) { sum.TryGetValue(n, out double v); sum[n] = v + r.LastValue * 1e-6; } }
+            public void End() { foreach (var x in _r) x.R.Dispose(); }
+        }
+
         private sealed class Tally
         {
+            public readonly Dictionary<string, double> Sum = new Dictionary<string, double>();
             private readonly ProfilerRecorder _main = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread"), _thread = ProfilerRecorder.StartNew(ProfilerCategory.Render, "CPU Render Thread Frame Time"),
                 _sets = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count"), _tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
             /// <summary>A Unity 6.4 conta os desenhos por caminho; o total é a soma.</summary>
@@ -88,12 +111,15 @@ namespace Deadlock.Game
             {
                 V[0].Add(Time.unscaledDeltaTime * 1000);
                 FrameTimingManager.CaptureFrameTimings(); if (FrameTimingManager.GetLatestTimings(1, _t) > 0) { V[1].Add(_t[0].cpuMainThreadFrameTime - _t[0].cpuMainThreadPresentWaitTime); V[2].Add(_t[0].cpuRenderThreadFrameTime); if (_t[0].gpuFrameTime > 0) V[3].Add(_t[0].gpuFrameTime); }
+                _marks?.Take(Sum);
                 if (_main.Valid) V[4].Add(_main.LastValue * 1e-6); if (_thread.Valid) V[5].Add(_thread.LastValue * 1e-6); double draws = 0; foreach (var d in _draws) if (d.Valid) draws += d.LastValue; V[6].Add(draws); if (_sets.Valid) V[7].Add(_sets.LastValue); if (_tris.Valid) V[8].Add(_tris.LastValue * 1e-3);
             }
-            public void Add(Tally o) { for (int i = 0; i < V.Length; i++) V[i].AddRange(o.V[i]); }
+            public void Add(Tally o) { for (int i = 0; i < V.Length; i++) V[i].AddRange(o.V[i]); foreach (var s in o.Sum) { Sum.TryGetValue(s.Key, out double v); Sum[s.Key] = v + s.Value; } }
+            public string Marks() => string.Join("; ", Sum.Where(s => s.Value / Math.Max(1, V[0].Count) >= 0.05).OrderByDescending(s => s.Value).Select(s => s.Key + " " + F(s.Value / Math.Max(1, V[0].Count))));
             public void End() { _main.Dispose(); _thread.Dispose(); foreach (var d in _draws) d.Dispose(); _sets.Dispose(); _tris.Dispose(); }
         }
 
+        private static Markers _marks;
         private static double Mid(List<double> l) => l.Count == 0 ? -1 : l.OrderBy(x => x).ElementAt(l.Count / 2);
         private static double Mean(List<double> l) => l.Count == 0 ? -1 : l.Average();
         /// <summary>Média dos quadros mais lentos, um em cada cem.</summary>
@@ -127,6 +153,7 @@ namespace Deadlock.Game
             await Open(map, 4); await Awaitable.WaitForSecondsAsync(1); foreach (var e in R.Sim.Enemies) e.Frozen = true; R.Driver = null; var spots = Views(7); H.S.Ui.Root.style.display = UnityEngine.UIElements.DisplayStyle.None; Time.timeScale = 0.001f; // Em zero a câmera livre não anda.
             // Aquecimento: cada variante e cada textura aparece uma vez antes de qualquer medida.
             foreach (var k in Kinds) { Set(k.On, k.Hide); foreach (var v in spots) { R.Free = (v.At, v.Yaw, v.Pitch, 75); await Frame(30); } }
+            _marks?.End(); _marks = new Markers();
             var memory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory"); var video = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Gfx Used Memory");
             var all = Kinds.Select(_ => new Tally()).ToArray(); var mids = Kinds.Select(_ => new List<double[]>()).ToArray(); var mem = Kinds.Select(_ => new List<double[]>()).ToArray();
             for (int round = 0; round < 2; round++) foreach (int k in round == 0 ? new[] { 0, 1, 2 } : new[] { 2, 1, 0 })
@@ -147,6 +174,7 @@ namespace Deadlock.Game
                 double M(int i) => mids[k].Average(a => a[i]);
                 say($"{Kinds[k].Name} | {F(Mean(all[k].V[0]))} / {F(Worst(all[k].V[0]))} | {F(M(0))}, {F(M(1))}, {F(M(2))}, {F(M(3))}, {F(M(4))}, {F(M(5))} | {M(6):0} | {M(7):0} | {M(8):0} | {mem[k].Average(a => a[0]):0} | {mem[k].Average(a => a[1]):0}");
                 say($"{Kinds[k].Name} | todos os quadros, média / 1% pior: principal {F(Mean(all[k].V[1]))} / {F(Worst(all[k].V[1]))}, render {F(Mean(all[k].V[2]))} / {F(Worst(all[k].V[2]))}, placa {F(Mean(all[k].V[3]))} / {F(Worst(all[k].V[3]))}");
+                say($"{Kinds[k].Name} | marcadores, ms por quadro: {all[k].Marks()}");
             }
             memory.Dispose(); video.Dispose(); R.Free = null; Time.timeScale = 1; H.S.Ui.Root.style.display = UnityEngine.UIElements.DisplayStyle.Flex;
         }

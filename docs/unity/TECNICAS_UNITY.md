@@ -1,6 +1,6 @@
 # Técnicas da Unity: mais bonito e mais leve
 
-28/12/2026. Unity 6000.4.7f1, URP 17.4. Feito lendo o código do projeto, o pacote do URP instalado e o manual da versão 6.4. **Ligados até agora: a água (item 1) e o GPU Resident Drawer (item 2). Nada foi medido em build**: a tentativa de 28/12/2026 foi cancelada pelo tempo de compilação dos shaders. Onde há número, ele vem do Editor, de [TESTES.md](TESTES.md), [RETOMADA.md](RETOMADA.md) ou da contagem das fases; onde não há, o ganho é expectativa.
+28/12/2026. Unity 6000.4.7f1, URP 17.4. Feito lendo o código do projeto, o pacote do URP instalado e o manual da versão 6.4. **Ligados até agora: a água (item 1) e o GPU Resident Drawer (item 2). A build de desenvolvimento sai e foi medida em 28/12/2026** (itens 0, 2 e 7; só no nível Alto). Onde há número, ele vem dessa build, do Editor, de [TESTES.md](TESTES.md), [RETOMADA.md](RETOMADA.md) ou da contagem das fases; onde não há, o ganho é expectativa.
 
 ## Resumo
 
@@ -10,9 +10,9 @@
 
 | Ordem | Técnica | Beleza | Desempenho | Trabalho |
 |---|---|---|---|---|
-| 0 | [Medir em build](#0-medir-antes) (modo pronto, build travada nos shaders) | - | Base de tudo | Pequeno |
+| 0 | [Medir em build](#0-medir-antes) (feito: build e medida no Alto) | - | Base de tudo | Pequeno |
 | 1 | [Ligar o shader de água que já existe](#1-água) (feito em Cais Morto) | Alta, onde há água | Neutro | Pequeno |
-| 2 | [GPU Resident Drawer](#2-gpu-resident-drawer) (ligado, ganho em CPU não provado) | - | A confirmar | Médio |
+| 2 | [GPU Resident Drawer](#2-gpu-resident-drawer) (ligado; na build, empate em CPU) | - | Menos desenhos; tempo igual | Médio |
 | 3 | [Vegetação nova, com capim instanciado](#3-vegetação) | Muito alta | Alto | Grande |
 | 4 | [Texturas 2K só nos objetos grandes](#4-texturas) | Alta | Usa memória que sobra | Médio |
 | 5 | [Relevo das paredes e pisos pelo mapa de altura](#5-relevo-e-mistura-de-materiais) | Alta de perto | Custa placa; Alto em diante | Médio |
@@ -42,7 +42,34 @@ Anotar por ponto: média e 1% pior do quadro, tempo de CPU, tempo da placa, dese
 
 **O modo de medição está pronto** (`Game/Scripts/Bench.cs`, só no Editor e em build de desenvolvimento): `-bench <pasta> -benchmaps warehouse,city,village,ruins -benchtier High -benchlive warehouse -benchseconds 40`. Ele não lê nem grava as opções do jogador, compara o drawer desligado, ligado e com oclusão, e roda partidas com robôs e granadas.
 
-**Falta a build.** A de desenvolvimento (Windows 64, Mono) de 28/12/2026 foi cancelada com 8 min 36 s, ainda no `ForwardLit` de `Deadlock/Foliage`: 1.152 variantes de fragmento, a cerca de 0,5 a 0,7 por segundo nesta máquina. `Deadlock/Surface` tem os mesmos `multi_compile` e há 11 combinações de keyword nos materiais: a **estimativa** é de várias horas. Antes de tentar de novo, cortar variantes (tirar `multi_compile` sem uso ou filtrar na build). Cancelar a build deixa sujos os assets do URP e o `ProjectSettings`: conferir o `git status`.
+**A build sai.** Desenvolvimento, Windows 64, Mono, em `Builds/bench` (fora do Git), com *strict shader variant matching* ligado só para o teste:
+
+| Build | Tempo | Tamanho |
+|---|---|---|
+| Primeira depois do corte, cache limpo | 38 min 10 s | 2,13 GB |
+| Seguinte, só `Surface` recompilado | 13 min 27 s | 2,13 GB |
+| Com os shaders já em cache | 11 min 12 s | 2,13 GB |
+
+**O que travava eram as variantes.** Contadas na build, depois do corte que o URP e a Unity já fazem:
+
+| Shader | Antes | Depois |
+|---|---|---|
+| `Deadlock/Surface` | 2.694 | 333 |
+| `Deadlock/Foliage` | 1.254 | 666 |
+| Todos os shaders | 5.563 | 2.822 |
+
+- As keywords de material (normal, metal, brilho, coordenada do mundo, quebra de repetição, neve, desgaste) viraram `dynamic_branch_local`: um `if` na placa, sem variante. Só o recorte (`_ALPHATEST_ON`) continua como variante.
+- Tempo de placa do `if` no Editor (RTX 4050, Baixo e Alto, Galpão 12 e Avenida): igual dentro do ruído. Números em [TESTES.md](TESTES.md). Radeon integrada não medida.
+- A névoa virou `dynamic_branch _ FOG_LINEAR`, a única que o jogo usa.
+- `LOD_FADE_CROSSFADE` saiu de `Surface`: só `tree_a`, `tree_b` e `tree_c` esmaecem, com `Deadlock/Foliage`. Um `LODGroup` em CrossFade com `Surface` pede a linha de volta.
+- Lightmap, probe volumes, sombra suave por qualidade e as demais suspeitas já eram removidas pela Unity; as linhas ficaram.
+- Ficaram as que o reflexo por sala e a máscara de luz vão usar, o `DOTS_INSTANCING_ON` e o Keep All.
+- Dois defeitos que só apareceriam na build: a névoa era removida por inteiro (a cena não tem névoa; o `GraphicsSettings` agora mantém a linear), e a pintura ligava combinação de desgaste que a build não tinha.
+- **Ainda em aberto:** o URP só guarda `_ADDITIONAL_LIGHT_SHADOWS` junto com `_SCREEN_SPACE_OCCLUSION`, os dois ou nenhum. Misturar sombra e SSAO de níveis diferentes, ou o regulador desligar o SSAO, pede uma variante que não existe na build. Não foi reproduzido em tela.
+
+**O modo de medição** (`Game/Scripts/Bench.cs`, só no Editor e em build de desenvolvimento): `-bench <pasta> -benchmaps warehouse,city,village,ruins -benchtier High -benchlive warehouse -benchseconds 40`. Ele não lê nem grava as opções do jogador, compara o drawer desligado, ligado e com oclusão, e roda partidas com robôs e granadas.
+
+**Na build o quadro também fica preso**, em 18,5 a 19,5 ms (perto de 54 FPS) nos quatro mapas, esperando a apresentação (12,6 a 13,7 ms), com tela de 165 Hz e na tomada. Causa não identificada: a média do quadro não mostra ganho; vale o tempo de CPU ocupada e o da placa. Cancelar ou terminar uma build deixa sujos os assets do URP e o `ProjectSettings`: conferir o `git status`.
 
 **Mapas que valem como teste**, pela contagem das fases:
 
@@ -80,29 +107,28 @@ A placa guarda a lista de objetos e desenha os iguais de uma vez. Alivia a CPU.
 
 **O que esperar:** ganha nos objetos repetidos da tabela acima. As paredes ganham menos, porque cada malha de região é única e não há com o que agrupar; são de 226 a 1.091 malhas por mapa, no mínimo.
 
-**Medido em 28/12/2026, no Editor, nível Alto, 1080p, cena parada** (`tools/unity/game/Drawer.cs`, mediana por vista, duas passadas):
+**Medido na build em 28/12/2026**: nível Alto, 1920x1080, RTX 4050, D3D12, cena parada, 7 vistas, duas passadas de 240 quadros. CPU = linha principal ocupada (`PlayerLoop` menos a espera da apresentação), média; placa = mediana por vista, média.
 
-| Mapa | Desenhos sem / com | Linha principal sem / com | Placa sem / com |
+| Mapa | Desenhos sem / com | CPU sem / com | Placa sem / com |
 |---|---|---|---|
-| Galpão 12 | 2.916 / 1.958 | 7,61 / 8,29 ms | 13,00 / 12,94 ms |
-| Avenida do Relógio | 2.658 / 1.169 | 5,88 / 6,08 ms | 10,69 / 9,09 ms |
-| Vila na Montanha | 3.538 / 1.942 | 7,09 / 7,48 ms | 12,79 / 12,88 ms |
+| Galpão 12 | 2.343 / 1.827 | 6,88 / 6,75 ms | 11,75 / 11,65 ms |
+| Avenida do Relógio | 2.401 / 1.237 | 4,92 / 4,84 ms | 9,43 / 8,81 ms |
+| Vila na Montanha | 2.355 / 1.537 | 5,27 / 5,59 ms | 10,73 / 10,32 ms |
+| Cidade Destruída | 3.053 / 2.022 | 5,08 / 5,00 ms | 11,21 / 10,48 ms |
 
-- Os desenhos caem de 33% a 56%, mas no Editor a linha principal ficou de 0,2 a 0,7 ms mais lenta. A linha de render não serve de medida ali: fica presa em cerca de 18 ms. **O ganho em CPU não está provado.**
-- Corte por oclusão na placa: não compensou em nenhum dos três mapas. Fica desligado.
-- Imagem: igual em 13 vistas; só o vidro de algumas janelas da Avenida muda um pouco.
-- Partida com robôs no Galpão 12, trocando os quatro níveis e com objetos quebrando: sem erro. Com ele ligado o Console repete o aviso `JobTempAlloc` (27 e 49 vezes em duas partidas; nenhuma com ele desligado). Investigar.
+- Os desenhos caem de 22% a 48%. **O tempo de CPU empata** dentro do ruído (na Vila, a média com ele foi puxada por engasgos). A placa fica um pouco menor.
+- Imagem: diferença média de 0,4 a 1,1 em 255, sem defeito (Galpão e Avenida conferidos a olho).
+- Partida de 40 s no Galpão 12, 8 contra 8 com granadas: sem exceção; os números variam mais entre rodadas iguais do que entre com e sem.
+- Nenhum `JobTempAlloc`, erro ou variante faltando nos cinco `Player.log`. No Editor o aviso continua aparecendo.
+
+**Decisão:** como é empate, o drawer **continua ligado**, sem mudança. Revisar se a CPU passar a ser o limite.
 
 **Falta:**
-1. Medir na build, com e sem ele, nos mesmos mapas (ver item 0). Keep All aumenta o tempo da build e o número de variantes de shader.
-2. Granada em sala cheia, neve, vento e troca de nível de detalhe em movimento.
+1. Medir nos outros níveis, na Radeon integrada e em build de lançamento.
+2. Neve, vento e troca de nível de detalhe em movimento.
 3. Testar *Small-Mesh Screen-Percentage*: some com objeto minúsculo na tela. Nada que sirva de cobertura pode entrar.
 
-**O aviso `JobTempAlloc`** não vem de código nosso: o projeto não usa Jobs nem `NativeArray`. Ele aparece no `Editor.log` depois de o drawer ser criado. A pilha só sai abrindo o Editor com `-diag-job-temp-memory-leak-validation`. Se aparece na build, não foi verificado.
-
-**Riscos:** objeto criado, quebrado ou arremessado atualiza a lista; medir com granada em sala cheia. A transição animada entre níveis de detalhe não funciona com ele, só a por distância.
-
-**Ficar com ele só se** o tempo de CPU cair na build sem defeito de imagem. Se piorar, desligar e registrar.
+**Riscos:** objeto criado, quebrado ou arremessado atualiza a lista. A transição animada entre níveis de detalhe não funciona com ele, só a por distância.
 
 ## 3. Vegetação
 
@@ -161,11 +187,22 @@ A assada da Unity não serve, porque a fase nasce por código. A da placa depend
 - Ajuda em mapa fechado e com objetos repetidos: Cidade Destruída, Mercado, Complexo Ícaro.
 - Cada objeto é testado por uma **esfera**. Uma malha de parede de 24 m vira uma esfera enorme e quase nunca é descartada. Testar regiões menores (12 m) junto: mais malhas, porém melhor descarte.
 - Em mapa aberto pode piorar. Ligar por mapa só com medida.
-- Medido só no Editor: não compensou em três mapas. Num ensaio no Galpão 12 cortou os triângulos pela metade sem ganho de tempo. Fica desligada; falta a build.
+- **Medido na build** (mesma medida do item 2), com o drawer ligado, sem / com oclusão:
+
+| Mapa | Mil triângulos | CPU | Placa |
+|---|---|---|---|
+| Galpão 12 | 1.574 / 855 | 6,75 / 6,86 ms | 11,65 / 13,15 ms |
+| Avenida do Relógio | 1.527 / 601 | 4,84 / 5,11 ms | 8,81 / 9,65 ms |
+| Vila na Montanha | 2.319 / 1.231 | 5,59 / 5,56 ms | 10,32 / 11,90 ms |
+| Cidade Destruída | 1.828 / 754 | 5,00 / 5,25 ms | 10,48 / 11,57 ms |
+
+Corta metade dos triângulos, mas não ganha tempo em mapa nenhum. **Fica desligada.**
 
 ## 8. Engasgos
 
+- **Variantes:** cortadas (item 0). O pré-aquecimento abaixo ainda não foi feito.
 - **Shaders:** a primeira vez que um efeito aparece, a placa compila e o jogo trava um instante. `Fx.WarmUp` já cobre os efeitos. `GraphicsStateCollection` grava numa partida o que foi usado e prepara tudo no carregamento. A Unity marca essa API como experimental.
+- Na build, a partida de 40 s teve quadros acima de 33 ms (59 a 79 por rodada) e pior caso de 0,6 a 1,4 s. A causa não foi separada.
 - **Memória:** evitar criar objeto em combate; reaproveitar pedaços de destruição e sons.
 
 ## Modelos novos: regras

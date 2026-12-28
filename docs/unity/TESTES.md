@@ -88,21 +88,51 @@ Zero erros. Neve e tempestade ficam bem escuras, e o chão do Galpão 12 não fi
 
 ## Build de medição e GPU Resident Drawer (28/12/2026)
 
-**Não há medida em build.** A build de desenvolvimento foi cancelada com 8 min 36 s, compilando as variantes de `Deadlock/Foliage` (222 de 1.152 no passe de fragmento aos 8 min). Detalhes em [TECNICAS_UNITY.md](TECNICAS_UNITY.md), item 0.
+Build de desenvolvimento (Windows 64, Mono), RTX 4050, D3D12, 1920x1080, **nível Alto**. `Bench.cs`: 7 vistas, duas passadas de 240 quadros, semente fixa. Quadro em média / 1% pior. CPU = linha principal ocupada (`PlayerLoop` menos `WaitForLastPresentation`), média. Placa = mediana por vista, média. O quadro fica preso pela espera da apresentação, causa não identificada.
 
-Ensaio do `Bench.cs` **dentro do Editor** (serve para conferir o roteiro, não prova ganho): Galpão 12, Alto, 1920x1080, RTX 4050, 7 vistas, duas passadas de 240 quadros, média das medianas por vista, em ms.
+| Mapa | Drawer | Quadro, ms | CPU, ms | Placa, ms | Desenhos | SetPass | Mil triângulos | Memória / placa, MB |
+|---|---|---|---|---|---|---|---|---|
+| Galpão 12 | Desligado | 19,53 / 106,15 | 6,88 | 11,75 | 2343 | 110 | 1517 | 273 / 967 |
+| Galpão 12 | Ligado | 19,43 / 86,81 | 6,75 | 11,65 | 1827 | 110 | 1574 | 293 / 970 |
+| Galpão 12 | Com oclusão | 19,48 / 91,42 | 6,86 | 13,15 | 2247 | 115 | 855 | 295 / 970 |
+| Avenida do Relógio | Desligado | 18,53 / 22,17 | 4,92 | 9,43 | 2401 | 96 | 1527 | 514 / 982 |
+| Avenida do Relógio | Ligado | 18,53 / 21,44 | 4,84 | 8,81 | 1237 | 87 | 1527 | 477 / 987 |
+| Avenida do Relógio | Com oclusão | 18,57 / 25,82 | 5,11 | 9,65 | 1609 | 91 | 601 | 476 / 988 |
+| Vila na Montanha | Desligado | 18,54 / 22,48 | 5,27 | 10,73 | 2355 | 81 | 2240 | 374 / 920 |
+| Vila na Montanha | Ligado | 18,95 / 63,77 | 5,59 | 10,32 | 1537 | 77 | 2319 | 345 / 923 |
+| Vila na Montanha | Com oclusão | 18,56 / 24,31 | 5,56 | 11,90 | 1901 | 80 | 1231 | 346 / 924 |
+| Cidade Destruída | Desligado | 18,77 / 49,19 | 5,08 | 11,21 | 3053 | 89 | 1811 | 680 / 1149 |
+| Cidade Destruída | Ligado | 18,76 / 49,29 | 5,00 | 10,48 | 2022 | 86 | 1828 | 628 / 1154 |
+| Cidade Destruída | Com oclusão | 18,89 / 56,86 | 5,25 | 11,57 | 2657 | 90 | 754 | 535 / 1154 |
 
-| Drawer | Quadro | Linha principal | Linha de render | Placa | Mil triângulos | Memória / placa (MB) |
-|---|---|---|---|---|---|---|
-| Desligado | 19,08 | 16,34 | 17,70 | 13,11 | 1.515 | 2.827 / 1.697 |
-| Ligado | 18,52 | 15,94 | 16,74 | 11,21 | 1.645 | 2.803 / 1.701 |
-| Ligado com oclusão | 18,52 | 16,00 | 17,43 | 12,84 | 804 | 2.803 / 1.701 |
+Partida no Galpão 12, 8 contra 8 com granadas, 40 s por rodada, aquecimento descartado:
 
-- A contagem de desenhos saiu inválida nesse ensaio; o contador foi corrigido e não foi rodado de novo.
-- Fotos das mesmas vistas, sem contra com: diferença média de 0,9 a 1,4 em 255 (ruído); não foram conferidas a olho.
-- Partida de 6 s no ensaio, 8 contra 8 com granadas: sem exceção; quadro de cerca de 19,8 ms com e sem (uma das rodadas sem o drawer saiu fora do padrão, 43 ms, e foi desconsiderada). Curta demais para concluir sobre engasgo.
-- Decisão: **não tomada**. O drawer segue como estava (ligado); a regra pede ganho de CPU em build.
+| Rodada | Quadro médio, ms | 1% pior | Pior | Quadros acima de 33 ms |
+|---|---|---|---|---|
+| Sem drawer 1 | 26,36 | 447 | 624 | 79 |
+| Com drawer 1 | 23,30 | 321 | 745 | 75 |
+| Com drawer 2 | 22,66 | 307 | 752 | 65 |
+| Sem drawer 2 | 21,73 | 259 | 1385 | 59 |
+
+- As rodadas melhoram com o tempo, com ou sem drawer: não dá para concluir sobre ele. Os engasgos são grandes e a causa não foi separada.
+- `Player.log` das cinco execuções: nenhum erro, exceção, variante faltando nem `JobTempAlloc`.
+- **Decisão:** drawer continua ligado (empate em CPU); oclusão continua desligada. Detalhes em [TECNICAS_UNITY.md](TECNICAS_UNITY.md), itens 2 e 7.
+
+### Corte de variantes: a imagem não mudou
+
+No Editor, shaders antigos contra novos, em Galpão 12, Avenida do Relógio e Cidade Destruída, nos quatro níveis, 4 vistas: diferença média de 0,60 a 1,14 em 255, contra 0,57 a 1,30 entre duas fotos do mesmo shader. Conferido a olho. Não foram fotografados a neve nem a vila, e as fotos não comparam build antiga com nova.
+
+Tempo de placa do `dynamic_branch` no Editor, shaders antigos e novos alternados, 4 vistas, média das medianas por vista, em ms (entre parênteses, menor e maior passada):
+
+| Mapa | Nível | Antigo | Novo |
+|---|---|---|---|
+| Galpão 12 | Baixo | 8,33 (8,07 a 8,74) | 8,11 (8,05 a 8,21) |
+| Galpão 12 | Alto | 13,34 (12,94 a 13,64) | 13,12 (12,62 a 13,46) |
+| Avenida do Relógio | Baixo | 5,09 (4,87 a 5,34) | 5,13 (4,88 a 5,37) |
+| Avenida do Relógio | Alto | 9,75 (9,55 a 10,04) | 9,27 (9,13 a 9,40) |
+
+Sem piora além do ruído. Na Avenida são três passadas do antigo e duas do novo. Falta medir na Radeon integrada, onde o `if` pode pesar mais.
 
 ## Não testado
 
-Build; Radeon integrada; memória depois de dez trocas; outros mapas, outros tamanhos de time e dificuldades; Conquista. Os roteiros estão em `tools/unity/game/Perf.cs` e `Battery.cs`.
+Build nos níveis Baixo, Médio e Ultra; build de lançamento; Radeon integrada; memória depois de dez trocas; outros mapas, outros tamanhos de time e dificuldades; Conquista. Os roteiros estão em `tools/unity/game/Perf.cs` e `Battery.cs`.
