@@ -10,8 +10,30 @@
 #if defined(DL_MED) || defined(DL_HIGH)
     #define DL_DETAIL 1
 #endif
-#if defined(_NORMALMAP) && defined(DL_DETAIL)
-    #define DL_NORMALS 1
+// Recursos de material são dynamic_branch (ver Surface.shader). Quem inclui sem declarar (folha, rodapé, fundo) não os tem.
+#ifndef _NORMALMAP_KEYWORD_DECLARED
+    #define _NORMALMAP false
+#endif
+#ifndef _METALLICSPECGLOSSMAP_KEYWORD_DECLARED
+    #define _METALLICSPECGLOSSMAP false
+#endif
+#ifndef _EMISSION_KEYWORD_DECLARED
+    #define _EMISSION false
+#endif
+#ifndef _WORLDUV_KEYWORD_DECLARED
+    #define _WORLDUV false
+#endif
+#ifndef _BREAKUP_KEYWORD_DECLARED
+    #define _BREAKUP false
+#endif
+#ifndef _SNOW_KEYWORD_DECLARED
+    #define _SNOW false
+#endif
+#ifndef _WEAR_FACE_KEYWORD_DECLARED
+    #define _WEAR_FACE false
+#endif
+#ifndef _WEAR_COLOR_KEYWORD_DECLARED
+    #define _WEAR_COLOR false
 #endif
 
 struct Attributes
@@ -68,7 +90,7 @@ Varyings SurfaceVert(Attributes v)
     o.uv = v.texcoord * _BaseMap_ST.xy / max(_Tile, 1e-3) + _BaseMap_ST.zw;
     o.wear = v.wear;
     o.color = v.color;
-#if !defined(DL_FOLIAGE) && !defined(_WEAR_COLOR)
+#if !defined(DL_FOLIAGE)
     o.color.rgb = lerp(half3(1, 1, 1), SRGBToLinear(v.color.rgb), _VertexTint);
 #endif
     o.fogAndBase = float4(ComputeFogFactor(o.positionCS.z), GetObjectToWorldMatrix()._m13, 0, 0);
@@ -87,23 +109,31 @@ struct Taps { float2 uv; float2 dx, dy; float2 oa, ob; float k; };
 Taps MakeTaps(float2 uv)
 {
     Taps t; t.uv = uv; t.dx = ddx(uv); t.dy = ddy(uv); t.oa = 0; t.ob = 0; t.k = 0;
-#if defined(_BREAKUP) && defined(DL_DETAIL)
+#if defined(DL_DETAIL)
     // Dois recortes deslocados da mesma textura, trocados por um ruído largo: a repetição some.
-    float i = SAMPLE_TEXTURE2D(_DL_Noise, sampler_DL_Noise, uv * 0.037).g * 8.0, f = frac(i); i = floor(i);
-    t.oa = frac(sin(float2(3.1, 7.3) * i) * 43.7); t.ob = frac(sin(float2(3.1, 7.3) * (i + 1.0)) * 43.7);
-    t.k = smoothstep(0.25, 0.75, f);
+    [branch] if (_BREAKUP)
+    {
+        float i = SAMPLE_TEXTURE2D(_DL_Noise, sampler_DL_Noise, uv * 0.037).g * 8.0, f = frac(i); i = floor(i);
+        t.oa = frac(sin(float2(3.1, 7.3) * i) * 43.7); t.ob = frac(sin(float2(3.1, 7.3) * (i + 1.0)) * 43.7);
+        t.k = smoothstep(0.25, 0.75, f);
+    }
 #endif
     return t;
 }
 half4 Tap(TEXTURE2D_PARAM(tex, smp), Taps t)
 {
-#if defined(_BREAKUP) && defined(DL_DETAIL)
-    half4 a = SAMPLE_TEXTURE2D_GRAD(tex, smp, t.uv + t.oa, t.dx, t.dy);
-    half4 b = SAMPLE_TEXTURE2D_GRAD(tex, smp, t.uv + t.ob, t.dx, t.dy);
-    return lerp(a, b, smoothstep(0.2, 0.8, t.k - 0.15 * dot(a.rgb - b.rgb, half3(1, 1, 1))));
-#else
-    return SAMPLE_TEXTURE2D_GRAD(tex, smp, t.uv, t.dx, t.dy);
+    half4 c;
+#if defined(DL_DETAIL)
+    [branch] if (_BREAKUP)
+    {
+        half4 a = SAMPLE_TEXTURE2D_GRAD(tex, smp, t.uv + t.oa, t.dx, t.dy);
+        half4 b = SAMPLE_TEXTURE2D_GRAD(tex, smp, t.uv + t.ob, t.dx, t.dy);
+        c = lerp(a, b, smoothstep(0.2, 0.8, t.k - 0.15 * dot(a.rgb - b.rgb, half3(1, 1, 1))));
+    }
+    else
 #endif
+        c = SAMPLE_TEXTURE2D_GRAD(tex, smp, t.uv, t.dx, t.dy);
+    return c;
 }
 
 /// UV em metros pela face dominante e a base que acompanha.
@@ -144,7 +174,6 @@ float2 Ripples(float2 xz, float rain)
 
 struct Look { half3 albedo; half metal, rough, ao; float3 normal; half3 glow; half alpha, glint; };
 
-#if defined(_SNOW)
 /// Altura da neve em metros: ondas largas do vento e marolas menores.
 float Drift(float2 q)
 {
@@ -164,7 +193,6 @@ float Crisp(float2 q, float bend, float windy, float lod)
     r = 1.0 - r * r; return r * r * windy * 0.02 + clod * 0.03 + grit * 0.0075;
 }
 #endif
-#endif
 
 Look Shade(Varyings i, bool front)
 {
@@ -172,10 +200,11 @@ Look Shade(Varyings i, bool front)
     float3 p = i.positionWS, ng = normalize(i.normalWS) * (front ? 1.0 : -1.0);
     float3 tan = i.tangentWS.xyz, bit = i.tangentWS.w * cross(i.normalWS, i.tangentWS.xyz);
     float2 uv = i.uv;
-#if defined(_WORLDUV)
-    WorldUV(p, ng, uv, tan, bit);
-    uv = uv * _BaseMap_ST.xy / max(_Tile, 1e-3) + _BaseMap_ST.zw;
-#endif
+    if (_WORLDUV)
+    {
+        WorldUV(p, ng, uv, tan, bit);
+        uv = uv * _BaseMap_ST.xy / max(_Tile, 1e-3) + _BaseMap_ST.zw;
+    }
     Taps t = MakeTaps(uv);
     half4 base = Tap(TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap), t);
     s.alpha = base.a * _BaseColor.a;
@@ -183,20 +212,23 @@ Look Shade(Varyings i, bool front)
     clip(s.alpha - _Cutoff);
 #endif
     s.albedo = base.rgb * _BaseColor.rgb;
-#if !defined(DL_FOLIAGE) && !defined(_WEAR_COLOR)
-    s.albedo *= i.color.rgb;
+#if !defined(DL_FOLIAGE)
+    if (!_WEAR_COLOR) s.albedo *= i.color.rgb;
 #endif
     half h = 0.5;
-#if defined(_METALLICSPECGLOSSMAP)
-    half4 m = Tap(TEXTURE2D_ARGS(_MetallicGlossMap, sampler_MetallicGlossMap), t);
-    s.metal = saturate(m.r * _MetalScale); s.rough = saturate((1.0 - m.a) * _RoughScale); s.ao = lerp(1.0, m.g, _OcclusionStrength); h = m.b;
-#else
-    s.metal = _Metallic; s.rough = 1.0 - _Smoothness; s.ao = 1.0;
-#endif
+    [branch] if (_METALLICSPECGLOSSMAP)
+    {
+        half4 m = Tap(TEXTURE2D_ARGS(_MetallicGlossMap, sampler_MetallicGlossMap), t);
+        s.metal = saturate(m.r * _MetalScale); s.rough = saturate((1.0 - m.a) * _RoughScale); s.ao = lerp(1.0, m.g, _OcclusionStrength); h = m.b;
+    }
+    else { s.metal = _Metallic; s.rough = 1.0 - _Smoothness; s.ao = 1.0; }
     s.normal = ng;
-#if defined(DL_NORMALS)
-    half3 nt = UnpackNormalScale(Tap(TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), t), _BumpScale);
-    s.normal = normalize(nt.x * tan + nt.y * bit + nt.z * ng);
+#if defined(DL_DETAIL)
+    [branch] if (_NORMALMAP)
+    {
+        half3 nt = UnpackNormalScale(Tap(TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), t), _BumpScale);
+        s.normal = normalize(nt.x * tan + nt.y * bit + nt.z * ng);
+    }
 #endif
 
     // Desgaste em metros do mundo: nada repete junto com a textura.
@@ -219,13 +251,10 @@ Look Shade(Varyings i, bool front)
         s.albedo *= lerp(half3(1, 1, 1), half3(0.62, 0.59, 0.55), stain);
         s.rough -= stain * (0.13 - 0.08 * wall);
         float up; float edgeMask = 0, extra = 0;
-    #if defined(_WEAR_FACE)
-        float hv = abs(i.wear.w); up = i.wear.w > 0.0 ? i.wear.y + hv : 100.0;
-    #elif defined(_WEAR_COLOR)
-        up = 100.0; edgeMask = i.color.r; extra = i.color.g;
-    #else
-        up = max(0.0, p.y - i.fogAndBase.y);
-    #endif
+        float hv = abs(i.wear.w); float2 toEdge = float2(i.wear.z - abs(i.wear.x), hv - abs(i.wear.y));
+        if (_WEAR_FACE) up = i.wear.w > 0.0 ? i.wear.y + hv : 100.0;
+        else if (_WEAR_COLOR) { up = 100.0; edgeMask = i.color.r; extra = i.color.g; }
+        else up = max(0.0, p.y - i.fogAndBase.y);
         up /= max(_GrimeHeight, 0.05);
         float low = exp(-up * 2.4) * 0.9 + exp(-up * 14.0) * 0.5 + extra;
         float grime = wall * _Wear.y * clamp(low * (0.35 + 1.3 * nB.r), 0.0, 0.85);
@@ -243,13 +272,12 @@ Look Shade(Varyings i, bool front)
         s.albedo = lerp(s.albedo, s.albedo * half3(0.36, 0.31, 0.25) + half3(0.012, 0.010, 0.008), saturate(min(grime, 0.9)));
         s.rough += grime * 0.25; s.metal *= 1.0 - 0.6 * saturate(grime);
         float chip = 0;
-    #if defined(_WEAR_FACE)
-        float2 toEdge = float2(i.wear.z - abs(i.wear.x), hv - abs(i.wear.y));
+        if (_WEAR_FACE)
+        {
         float edge = min(toEdge.x, toEdge.y), span = min(min(i.wear.z, hv) * 0.22, 0.02);
         chip = (1.0 - smoothstep(0.0, span, edge + (nB.g - 0.62) * span * 2.2 + (grain - 0.5) * span * 2.4)) * _Wear.z * patches;
-    #elif defined(_WEAR_COLOR)
-        chip = smoothstep(0.35, 0.75, edgeMask + (nB.g - 0.5) * 0.5 + (grain - 0.5) * 0.4) * _Wear.z * patches;
-    #endif
+        }
+        else if (_WEAR_COLOR) chip = smoothstep(0.35, 0.75, edgeMask + (nB.g - 0.5) * 0.5 + (grain - 0.5) * 0.4) * _Wear.z * patches;
         half3 bare = lerp(half3(0.14, 0.075, 0.045), half3(0.42, 0.41, 0.40), smoothstep(0.35, 0.65, nB.r));
         s.albedo = lerp(s.albedo, lerp(s.albedo * 0.55, bare, baseMetal), min(chip, 0.85));
         s.metal = saturate(s.metal + chip * baseMetal * 0.6 * smoothstep(0.35, 0.65, nB.r)); s.rough = lerp(s.rough, 0.45, chip * baseMetal * 0.6);
@@ -257,9 +285,7 @@ Look Shade(Varyings i, bool front)
         if (_Rust > 0.0)
         {
             float seat = 0;
-        #if defined(_WEAR_FACE)
-            seat = exp(-max(0.0, i.wear.y + hv) * 4.5) * 0.7 + exp(-max(0.0, hv - i.wear.y) * 9.0) * 0.4 + exp(-max(0.0, toEdge.x) * 9.0) * 0.3;
-        #endif
+            if (_WEAR_FACE) seat = exp(-max(0.0, i.wear.y + hv) * 4.5) * 0.7 + exp(-max(0.0, hv - i.wear.y) * 9.0) * 0.4 + exp(-max(0.0, toEdge.x) * 9.0) * 0.3;
             float amount = h * 0.75 + seat * 0.5 + (nA.b - 0.5) * 1.1 + (nB.b - 0.5) * 0.6 + (grain - 0.5) * 0.25;
             half halo = smoothstep(0.30, 0.75, amount) * _Rust, rust = smoothstep(0.62, 0.82, amount) * _Rust;
             half sun = saturate(nA.a * 0.6 + 0.2) * _Rust * 0.35;
@@ -275,7 +301,7 @@ Look Shade(Varyings i, bool front)
     }
 #endif
 
-#if defined(_SNOW)
+    [branch] if (_SNOW)
     {
         // A foto da neve é quase uma cor só: relevo, ondas do vento, torrões, crosta e cristais saem daqui, em metros do mundo.
         const float e = 0.25; float2 q = p.xz + p.y * 0.7; float top = smoothstep(0.3, 0.8, ng.y), away = distance(p, _WorldSpaceCameraPos);
@@ -302,13 +328,10 @@ Look Shade(Varyings i, bool front)
         s.glint = step(r.y, 0.3) * smoothstep(0.34, 0.05, length(g - id - 0.5)) * smoothstep(0.975, 0.998, dot(face, hv)) * smoothstep(26.0, 6.0, away);
     #endif
     }
-#endif
 
     // Queimado: marca do objeto, do vértice e das explosões por perto.
     float burn = _Burn, ember = 0;
-#if defined(_WEAR_COLOR)
-    burn = max(burn, i.color.a);
-#endif
+    if (_WEAR_COLOR) burn = max(burn, i.color.a);
     float ragged = nA.g * 0.35 + nB.r * 0.65;
     [loop] for (int b = 0; b < _DL_BurnCount; b++)
     {
@@ -329,9 +352,7 @@ Look Shade(Varyings i, bool front)
 
     // Molhado: escurece o que é poroso, alisa tudo e junta água nas partes baixas.
     float wet = _DL_Weather.x * _WetResponse;
-#if defined(_WEAR_COLOR)
-    wet *= 1.0 - i.color.b;
-#endif
+    if (_WEAR_COLOR) wet *= 1.0 - i.color.b;
     [branch] if (wet > 0.004)
     {
         wet *= DLOpenSky(p, ng) * lerp(1.0, 0.65 + 0.35 * nA.r, wall);
@@ -351,12 +372,13 @@ Look Shade(Varyings i, bool front)
         s.normal = normalize(lerp(s.normal, calm, saturate(fill + wet * 0.25)));
     }
 
-#if defined(_EMISSION)
-    half3 em = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, uv).rgb * _EmissionColor.rgb;
-    float seed = dot(GetObjectToWorldMatrix()._m03_m13_m23, float3(1.7, 3.1, 2.3)), tk = floor(_Time.y * 14.0) + seed * 13.0;
-    em *= 1.0 - _Flicker * step(0.72, DLHash(tk)) * (0.4 + 0.6 * DLHash(tk + 4.0));
-    s.glow += em;
-#endif
+    [branch] if (_EMISSION)
+    {
+        half3 em = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, uv).rgb * _EmissionColor.rgb;
+        float seed = dot(GetObjectToWorldMatrix()._m03_m13_m23, float3(1.7, 3.1, 2.3)), tk = floor(_Time.y * 14.0) + seed * 13.0;
+        em *= 1.0 - _Flicker * step(0.72, DLHash(tk)) * (0.4 + 0.6 * DLHash(tk + 4.0));
+        s.glow += em;
+    }
     s.rough = clamp(s.rough, 0.03, 1.0); s.albedo = saturate(s.albedo);
     return s;
 }
@@ -421,11 +443,12 @@ half3 Lit(InputData d, Look s)
 #endif
     {
         col += LightingPhysicallyBased(b, coat, sun, d.normalWS, d.viewDirectionWS, 0, false);
-    #if defined(_SNOW)
+        [branch] if (_SNOW)
+        {
         // A luz entra na neve e sai azulada do outro lado da onda; o cristal devolve o sol.
         half facing = dot(d.normalWS, sun.direction); half3 lit = sun.color * (sun.distanceAttenuation * sun.shadowAttenuation);
         col += b.diffuse * half3(0.6, 0.8, 1.0) * lit * (saturate((facing + 0.4) / 1.4) - saturate(facing)) * 0.7 + lit * s.glint * 5.0;
-    #endif
+        }
     #if defined(DL_FOLIAGE)
         col += Through(sun, d.normalWS, d.viewDirectionWS, s.albedo, _Translucency);
     #endif

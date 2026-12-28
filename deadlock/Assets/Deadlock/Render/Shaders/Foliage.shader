@@ -49,9 +49,11 @@ Shader "Deadlock/Foliage"
             #pragma target 4.5
             #pragma vertex SurfaceVert
             #pragma fragment SurfaceFrag
-            #pragma shader_feature_local _NORMALMAP
-            #pragma shader_feature_local_fragment _METALLICSPECGLOSSMAP
-            #pragma shader_feature_local_fragment _EMISSION
+            // Recursos de material em dynamic_branch: cada um deles como variante multiplicava o passe (horas de compilação) e
+            // o Paint liga _WEAR_FACE em material copiado, combinação que a build não teria. Só o recorte é variante (teste de profundidade cedo).
+            #pragma dynamic_branch_local _NORMALMAP
+            #pragma dynamic_branch_local _METALLICSPECGLOSSMAP
+            #pragma dynamic_branch_local _EMISSION
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #define DL_FOLIAGE 1
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
@@ -73,7 +75,7 @@ Shader "Deadlock/Foliage"
             #pragma multi_compile _ DIRLIGHTMAP_COMBINED
             #pragma multi_compile _ LIGHTMAP_ON
             #pragma multi_compile _ LOD_FADE_CROSSFADE
-            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #pragma dynamic_branch _ FOG_LINEAR // o jogo só usa névoa linear (Weather)
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer

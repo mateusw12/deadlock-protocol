@@ -52,14 +52,16 @@ Shader "Deadlock/Surface"
             #pragma target 4.5
             #pragma vertex SurfaceVert
             #pragma fragment SurfaceFrag
-            #pragma shader_feature_local _NORMALMAP
-            #pragma shader_feature_local_fragment _METALLICSPECGLOSSMAP
-            #pragma shader_feature_local_fragment _EMISSION
+            // Recursos de material em dynamic_branch: cada um deles como variante multiplicava o passe (horas de compilação) e
+            // o Paint liga _WEAR_FACE em material copiado, combinação que a build não teria. Só o recorte é variante (teste de profundidade cedo).
+            #pragma dynamic_branch_local _NORMALMAP
+            #pragma dynamic_branch_local _METALLICSPECGLOSSMAP
+            #pragma dynamic_branch_local _EMISSION
             #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma shader_feature_local_fragment _WORLDUV
-            #pragma shader_feature_local_fragment _BREAKUP
-            #pragma shader_feature_local_fragment _SNOW
-            #pragma shader_feature_local_fragment _ _WEAR_FACE _WEAR_COLOR
+            #pragma dynamic_branch_local _WORLDUV
+            #pragma dynamic_branch_local _BREAKUP
+            #pragma dynamic_branch_local _SNOW
+            #pragma dynamic_branch_local _ _WEAR_FACE _WEAR_COLOR
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile _ EVALUATE_SH_MIXED EVALUATE_SH_VERTEX
@@ -78,8 +80,8 @@ Shader "Deadlock/Surface"
             #pragma multi_compile _ SHADOWS_SHADOWMASK
             #pragma multi_compile _ DIRLIGHTMAP_COMBINED
             #pragma multi_compile _ LIGHTMAP_ON
-            #pragma multi_compile _ LOD_FADE_CROSSFADE
-            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            // Sem LOD_FADE_CROSSFADE: só as árvores esmaecem, e usam Deadlock/Foliage. LODGroup em CrossFade com este shader pede a linha de volta.
+            #pragma dynamic_branch _ FOG_LINEAR // o jogo só usa névoa linear (Weather)
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #pragma multi_compile_instancing
             #pragma instancing_options renderinglayer
@@ -99,7 +101,6 @@ Shader "Deadlock/Surface"
             #pragma vertex PassVert
             #pragma fragment PassFrag
             #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
@@ -119,7 +120,6 @@ Shader "Deadlock/Surface"
             #pragma vertex PassVert
             #pragma fragment PassFrag
             #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #include "SurfaceInput.hlsl"
@@ -137,7 +137,6 @@ Shader "Deadlock/Surface"
             #pragma vertex PassVert
             #pragma fragment PassFrag
             #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
@@ -154,7 +153,6 @@ Shader "Deadlock/Surface"
             Cull[_Cull]
             HLSLPROGRAM
             #pragma shader_feature_local_fragment _ALPHATEST_ON
-            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #include "SurfaceInput.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ObjectMotionVectors.hlsl"
             ENDHLSL
