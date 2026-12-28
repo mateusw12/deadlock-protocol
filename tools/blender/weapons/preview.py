@@ -3,7 +3,7 @@ import bpy, sys, os
 from mathutils import Vector, Matrix
 from math import radians
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODELS = os.path.normpath(os.path.join(HERE, '../../../public/assets/models/weapons'))
+MODELS = os.path.normpath(os.path.join(HERE, '../../../tools/models/weapons'))
 
 SIDE = ('pistol', 'revolver', 'autopistol')      # held with arm_l_pistol
 BLADES = ('knife', 'karambit')                   # right hand only

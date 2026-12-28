@@ -1,4 +1,4 @@
-"""Skeleton shared by arms.py (sculpt), poses.py (solver) and src/player/handPoses.ts. Pure numpy.
+"""Skeleton shared by arms.py (sculpt), poses.py (solver) and tools/unity/game/handPoses.ts. Pure numpy.
 Canonical right hand, in cm: wrist at the origin, +Y fingers, +Z back of the hand, +X little finger side. The left hand is its mirror in X.
 All bones are at identity in the rest pose, so a bone rotation is directly a turn in these axes."""
 import json, struct

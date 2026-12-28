@@ -6,7 +6,7 @@ from glib import *
 import glib
 
 gid, mode = sys.argv[sys.argv.index('--') + 1:][:2]
-OUT = os.path.normpath(os.path.join(HERE, '../../../public/assets/models/grenades', gid + '.glb'))
+OUT = os.path.normpath(os.path.join(HERE, '../../../tools/models/grenades', gid + '.glb'))
 SCR = os.environ.get('GRN_SCRATCH', bpy.app.tempdir)
 sc = reset()
 g = Gun()

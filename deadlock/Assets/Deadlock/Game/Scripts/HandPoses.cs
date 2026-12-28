@@ -1,4 +1,4 @@
-// Gerado por tools/unity/game/hands.py a partir de src/player/handPoses.ts: não editar à mão.
+// Gerado por tools/unity/game/hands.py a partir de tools/unity/game/handPoses.ts: não editar à mão.
 using System.Collections.Generic;
 using Deadlock.Core;
 

@@ -8,7 +8,7 @@ from pathlib import Path
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC, OUT, META, TMP = ROOT/'tools/_cache/models', ROOT/'public/assets/models/props', ROOT/'tools/_cache/props_meta', ROOT/'tools/_cache/plants'
+SRC, OUT, META, TMP = ROOT/'tools/_cache/models', ROOT/'tools/models/props', ROOT/'tools/_cache/props_meta', ROOT/'tools/_cache/plants'
 TMP.mkdir(parents=True, exist_ok=True)
 # id -> (modelo, grupos da copa, triângulos do tronco)
 TREES = {'tree_a': ('tree_small_02', 130, 1500), 'tree_b': ('island_tree_02', 130, 1500)}

@@ -29,7 +29,7 @@ guns = {}
 def gun(k):
     if k not in guns:
         keep = set(sc.objects); ob = []
-        try: bpy.ops.import_scene.gltf(filepath=os.path.join(mh.HERE, '..', '..', '..', 'public', 'assets', 'models', 'weapons', k + '.glb'))
+        try: bpy.ops.import_scene.gltf(filepath=os.path.join(mh.HERE, '..', '..', '..', 'tools', 'models', 'weapons', k + '.glb'))
         except Exception as e: print('sem arma', k, e)
         for q in [q for q in sc.objects if q not in keep]:
             if q.type == 'MESH': ob.append((q.data, q.matrix_world.copy(), q))

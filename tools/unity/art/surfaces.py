@@ -29,9 +29,9 @@ NEW = {
 
 
 def web():
-    """Lê a tabela de src/data/materials.ts."""
+    """Lê a tabela de tools/unity/art/materials.ts."""
     out = {}
-    for mid, body in re.findall(r"^  (\w+): m\(\{(.*)\}\),?$", (ph.ROOT/'src/data/materials.ts').read_text('utf8'), re.M):
+    for mid, body in re.findall(r"^  (\w+): m\(\{(.*)\}\),?$", (ph.ROOT/'tools/unity/art/materials.ts').read_text('utf8'), re.M):
         out[mid] = json.loads('{'+re.sub(r'0x([0-9a-f]+)', lambda m: str(int(m[1], 16)), re.sub(r'(\w+):', r'"\1":', body)).replace("'", '"').rstrip(', ')+'}')
     return out
 

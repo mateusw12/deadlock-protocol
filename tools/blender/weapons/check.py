@@ -1,6 +1,6 @@
 """python check.py - validates the exported GLBs against the weapon contract."""
 import json, struct, os
-D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../public/assets/models/weapons')
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../tools/models/weapons')
 BLADES = ('knife', 'karambit')
 OPTIC = ('carbine', 'smg', 'marksman', 'bullpup', 'dmr', 'drum', 'pdw', 'scout', 'rotary', 'antimat', 'precision')
 EXTRA = {'lever': 'lever', 'rotary': 'barrels', 'minigun': 'barrels', 'pump': 'pump'}                                      # moving part besides mag and bolt

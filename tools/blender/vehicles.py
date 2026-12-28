@@ -6,7 +6,7 @@ from pathlib import Path
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT, META, TMP = ROOT/'public/assets/models/props', ROOT/'tools/_cache/props_meta', ROOT/'tools/_cache/vehicles'
+OUT, META, TMP = ROOT/'tools/models/props', ROOT/'tools/_cache/props_meta', ROOT/'tools/_cache/vehicles'
 TMP.mkdir(parents=True, exist_ok=True)
 args = sys.argv[sys.argv.index('--')+1:]
 ID, SHOT = args[0], args[1] if len(args) > 1 else None

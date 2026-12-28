@@ -7,7 +7,7 @@ import wlib
 
 gid = sys.argv[sys.argv.index('--') + 1]
 mode = sys.argv[-1]
-OUT = os.path.normpath(os.path.join(HERE, '../../../public/assets/models/weapons', gid + '.glb'))
+OUT = os.path.normpath(os.path.join(HERE, '../../../tools/models/weapons', gid + '.glb'))
 SCR = os.environ.get('WPN_SCRATCH', bpy.app.tempdir)
 reset()
 g = Gun()

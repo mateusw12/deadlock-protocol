@@ -1,6 +1,6 @@
-"""Mãos em primeira pessoa com pele, para Game/Resources/Game/hands.bytes, e poses de src/player/handPoses.ts para HandPoses.cs.
+"""Mãos em primeira pessoa com pele, para Game/Resources/Game/hands.bytes, e poses de tools/unity/game/handPoses.ts para HandPoses.cs.
 
-A cópia de arms.glb em Art/ saiu sem ossos; a origem (public/assets/models/weapons/arms.glb, arte do projeto) tem.
+A cópia de arms.glb em Art/ saiu sem ossos; a origem (tools/models/weapons/arms.glb, arte do projeto) tem.
 Uso: python -I tools/unity/game/hands.py
 """
 import json, re, struct
@@ -13,7 +13,7 @@ WIDE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
 
 def skin():
-    raw = (ROOT / 'public/assets/models/weapons/arms.glb').read_bytes()
+    raw = (ROOT / 'tools/models/weapons/arms.glb').read_bytes()
     n = struct.unpack_from('<I', raw, 12)[0]
     g = json.loads(raw[20:20 + n]); blob = raw[28 + n:]
 
@@ -43,7 +43,7 @@ def skin():
 
 
 def poses():
-    s = (ROOT / 'src/player/handPoses.ts').read_text('utf-8')
+    s = (ROOT / 'tools/unity/game/handPoses.ts').read_text('utf-8')
     num = r'\[([^\]]*)\]'
 
     def pose(t):
@@ -59,7 +59,7 @@ def poses():
         return rows
 
     shield = pose(re.search(r'SHIELD_POSE: HandPose = (\{[^}]*\})', s)[1])
-    text = ['// Gerado por tools/unity/game/hands.py a partir de src/player/handPoses.ts: não editar à mão.', 'using System.Collections.Generic;', 'using Deadlock.Core;', '', 'namespace Deadlock.Game', '{',
+    text = ['// Gerado por tools/unity/game/hands.py a partir de tools/unity/game/handPoses.ts: não editar à mão.', 'using System.Collections.Generic;', 'using Deadlock.Core;', '', 'namespace Deadlock.Game', '{',
             '    /// <summary>Pulso (3), giro (4), antebraço (3), indicador, médio, anelar e mínimo (4 cada), polegar (5). Eixos da web; ângulos em graus.</summary>',
             '    internal sealed class Hands { public float[] Right, Left, Reload, Spin; }', '', '    internal static class HandPoses', '    {',
             '        public static readonly float[] Shield = { %s };' % shield,

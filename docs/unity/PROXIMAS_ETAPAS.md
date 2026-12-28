@@ -40,7 +40,7 @@ Vale saber antes, porque parte dos pedidos está pronta pela metade.
 | Clima na partida | Já se escolhe **Dinâmico** ou um clima fixo ao montar a partida | Qualidade do clima nas configurações |
 | Sombra | Só liga e desliga; a qualidade segue o nível gráfico geral | Escolher a qualidade separada |
 | Recompensas | Moedas por partida, fardas por moeda ou objetivo, acessórios por moeda. Fardas de dinheiro real aparecem bloqueadas | Nível, experiência e classes |
-| Campanha | Não há na versão Unity. A versão web tem cinco fases com objetivos | Tudo; as regras de objetivo da web servem de referência |
+| Campanha | Não há na versão Unity. A versão web, já removida, tinha cinco fases com objetivos | Tudo; as regras de objetivo da web (commit `59890a5`) servem de referência |
 
 ---
 
@@ -249,7 +249,7 @@ Depende de duas coisas já listadas: socorrer aliado caído (mecânica 7) e os e
 
 ### História sugerida: "A Carga"
 
-A versão web já tem a base: o **Consórcio Hélix** despacha carga sem registro, e essa carga vira arma.
+A versão web (commit `59890a5`) já tinha a base: o **Consórcio Hélix** despacha carga sem registro, e essa carga vira arma.
 
 **Premissa:** a Polícia caça a Ferrugem. A Ferrugem, gente das antigas oficinas e da ferrovia, rouba a Hélix para sobreviver. As duas seguem a mesma carga sem saber que a Hélix arma os dois lados para esconder o que testa na cidade.
 
@@ -275,7 +275,7 @@ A versão web já tem a base: o **Consórcio Hélix** despacha carga sem registr
 **Em episódios:** capítulos 1 a 3 primeiro. Se agradarem, 4 a 7 e depois 8 a 10.
 
 **O que falta construir**
-- Objetivos: eliminar, ativar, chegar, defender, carregar, escoltar. Quatro já existem na versão web.
+- Objetivos: eliminar, ativar, chegar, defender, carregar, escoltar. Quatro existiam na versão web (commit `59890a5`).
 - Ponto de retorno no meio do capítulo e progresso salvo.
 - A Hélix como terceiro grupo, com uniforme próprio.
 - Bot aliado que segue e obedece.

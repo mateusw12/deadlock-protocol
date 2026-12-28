@@ -6,7 +6,7 @@ Leia inteiro antes de escrever código. O plano está em [../MIGRACAO_UNITY.md](
 
 - **Não commitar, não trocar de branch, não usar `git stash`, `reset` ou `checkout`.** O dono do projeto commita. Outros agentes trabalham na mesma pasta ao mesmo tempo.
 - **Só mexa nas pastas da sua frente.** Precisa de algo em outra? Peça no relatório final. `Contracts/` só muda com autorização do coordenador.
-- **`src/`, `public/`, `tests/` e `tools/blender` são a referência web: só leitura.** Script novo de arte vai em `tools/unity/`.
+- **A versão web foi removida; o último commit com ela é `59890a5`.** Para consultar: `git show 59890a5:src/<arquivo>`. `tools/blender` faz armas, granadas, escudo, árvores e veículos, e as fontes ficam em `tools/models`. Script novo de arte vai em `tools/unity/`.
 - Comentários em português, curtos, só para o que o código não diz. Nomes de código em inglês. Sem emoji.
 - Não invente resultado. Se não rodou, diga que não rodou.
 

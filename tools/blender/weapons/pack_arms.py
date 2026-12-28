@@ -1,13 +1,13 @@
 """python pack_arms.py [--no-legacy | --poses | --unpack]   (needs Pillow, scipy)
 --poses rewrites only the table in handPoses.ts. --unpack goes backwards: arms.glb -> arms_rest.glb, enough to solve and preview poses without sculpting the hand again.
-$WPN_SCRATCH/arms_rest.glb + poses.json -> arms.glb (skinned hand_r / hand_l with their bones, plus the static arm_r, arm_l and arm_l_pistol) and the pose table in src/player/handPoses.ts."""
+$WPN_SCRATCH/arms_rest.glb + poses.json -> arms.glb (skinned hand_r / hand_l with their bones, plus the static arm_r, arm_l and arm_l_pistol) and the pose table in tools/unity/game/handPoses.ts."""
 import sys, os, io, json, struct, re
 import numpy as np
 from PIL import Image
 import hand_rig as rig
 from pose_specs import ORDER, GRENADES
 HERE = os.path.dirname(os.path.abspath(__file__)); SCR = os.environ['WPN_SCRATCH']; ROOT = os.path.normpath(os.path.join(HERE, '../../..'))
-OUT, TS = os.path.join(ROOT, 'public/assets/models/weapons/arms.glb'), os.path.join(ROOT, 'src/player/handPoses.ts')
+OUT, TS = os.path.join(ROOT, 'tools/models/weapons/arms.glb'), os.path.join(ROOT, 'tools/unity/game/handPoses.ts')
 Q = dict(basecolor=82, orm=74, normal=84); ORM = 1024
 if '--unpack' in sys.argv:
     j, bn = rig.read_glb(OUT); p = next(m for m in j['meshes'] if m['name'] == 'hand_r')['primitives'][0]; at = p['attributes']; back = lambda i: rig.accessor(j, bn, i)[:, (0, 2, 1)] * np.float32((1, 1, -1))
@@ -62,7 +62,7 @@ def write_glb():
         j['nodes'][0]['children'].append(ids[0]); mesh('hand_' + s, P * mir, N * mir, s, len(j['skins']) - 1)
 
     if '--no-legacy' not in sys.argv:      # frozen copies for a ViewModel that does not know the skeleton
-        hl = rig.meshes(os.path.join(ROOT, 'public/assets/models/weapons/carbine.glb'))[1]['hand_l'] * 100
+        hl = rig.meshes(os.path.join(ROOT, 'tools/models/weapons/carbine.glb'))[1]['hand_l'] * 100
         for n, g, s, off in (('arm_r', 'carbine', 'r', 0), ('arm_l', 'carbine', 'l', hl), ('arm_l_pistol', 'pistol', 'l', 0)):
             p = poses[g][s]; v, nn = rig.skin(P, N, W, p); R = np.array(p['R']); mir = (1, 1, 1) if s == 'r' else (-1, 1, 1)
             mesh(n, (v @ R.T + p['pos']) * mir - off, nn @ R.T * mir, s)

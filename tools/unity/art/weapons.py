@@ -8,7 +8,7 @@ import ph
 from gltfio import Gltf, Writer, Part, local, weld, merge
 from props import Simplifier, tangents, srgb
 
-WEB = ph.ROOT/'public/assets/models'
+WEB = ph.ROOT/'tools/models'
 ART = ph.ROOT/'deadlock/Assets/Deadlock/Art'
 TEX, MAN = ART/'Textures/Weapons', ART/'Manifest'
 # Triângulos da versão leve, de perto e de longe.

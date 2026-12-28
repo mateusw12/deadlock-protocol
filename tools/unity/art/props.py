@@ -129,7 +129,7 @@ def build(pid, sim):
     flat = False
     if pid in BEDS: slug, layout, lod = BEDS[pid]; spec = {'leaf': True}; g, ps = bed(slug, layout); center = False
     elif pid in FROM_WEB:
-        slug, lod, spec, center = pid, FROM_WEB[pid], {'leaf': pid.startswith('tree'), 'big': True}, False; g = Gltf(ph.ROOT/f'public/assets/models/props/{pid}.glb'); ps = parts(g, lambda n: n == 'lod0')
+        slug, lod, spec, center = pid, FROM_WEB[pid], {'leaf': pid.startswith('tree'), 'big': True}, False; g = Gltf(ph.ROOT/f'tools/models/props/{pid}.glb'); ps = parts(g, lambda n: n == 'lod0')
     else:
         spec = {**WEB, **NEW}[pid]; slug, lod, center = spec['src'], spec['lod'], True; g = Gltf(ph.model(slug, spec['res'])); W = g.world(); N = g.j['nodes']; pat = re.compile(spec['want'])
         fit = spec.get('fit', {})
@@ -163,7 +163,7 @@ def build(pid, sim):
 
 if __name__ == '__main__':
     ids = sys.argv[1:] or [i for i in [*WEB, *BEDS, *FROM_WEB, *NEW] if not (MAN/f'{i}.json').exists()]
-    TEX.mkdir(parents=True, exist_ok=True); MODELS.mkdir(parents=True, exist_ok=True); sim = Simplifier(); ref = json.loads((ph.ROOT/'src/data/props.generated.json').read_text())
+    TEX.mkdir(parents=True, exist_ok=True); MODELS.mkdir(parents=True, exist_ok=True); sim = Simplifier(); ref = json.loads((ph.ROOT/'tools/unity/art/props.generated.json').read_text())
     for i in ids:
         try:
             e = build(i, sim); d = max(abs(a-b) for a, b in zip(e['size'], ref[i]['size'])) if i in ref else 0

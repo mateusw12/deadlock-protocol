@@ -4,7 +4,7 @@ def P(src, want='.', res='1k', lod=None, big=False, **k):
     """src: modelo do Poly Haven; want: peças (regex no nome do nó); lod: triângulos por nível; k: fit (posição X por peça), scale, sim_exato."""
     return dict(src=src, want=want, res=res, lod=lod, big=big, **k)
 
-# Os mesmos ids de src/data/props.ts, com origem, peças e medidas iguais às da web.
+# Ids de Core/Data/Props.cs, com origem, peças e medidas da versão web, já removida.
 WEB = {
     'aircon': P('exterior_aircon_unit', r'^exterior_aircon_unit$', lod=(9000, 2500, 500)), 'aircon_rusted': P('exterior_aircon_unit', 'rusted', lod=(9000, 2500, 500)),
     'ammo_crate': P('old_military_crate', '_a$', '2k', (5200, 1500, 300)),
@@ -46,7 +46,7 @@ BEDS = {
     'shrub_low': ('shrub_03', [('_a', -.12, .05, 0, 1.5), ('_b', .15, -.05, 100, 1.5), ('_c', .02, .17, 210, 1.6), ('_d', -.05, -.17, 300, 1.6)], (6000, 2200, 700)),
     'grass_tuft': ('grass_medium_01', [('mid_a', -.1, .02, 0, 1.6), ('mid_b', .12, .05, 80, 1.7), ('tall_a', 0, -.1, 160, 1.5), ('tall_b', .05, .14, 250, 1.6), ('tall_c', -.14, -.1, 300, 1.5), ('small_a', .18, -.1, 30, 1.6)], (4000, 1600, 500)),
 }
-# Feitos por tools/blender (árvores refeitas em cartões e veículos próprios): entram pelo GLB da web.
+# Feitos por tools/blender (árvores refeitas em cartões e veículos próprios): entram pelo GLB de tools/models/props.
 FROM_WEB = {'tree_a': (2540, 1400, 770), 'tree_b': (2540, 1400, 769), 'truck_cab': (15000, 6000, 1600), 'trailer': (15000, 6000, 1600), 'trailer_short': (15000, 6000, 1600)}
 
 S, M, L = (4000, 1100, 250), (8000, 2400, 550), (14000, 4500, 1100)

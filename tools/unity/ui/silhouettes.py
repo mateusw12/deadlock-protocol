@@ -48,7 +48,7 @@ def triangles(j, b):
 
 for folder, kind, W, H in JOBS:
     os.makedirs(os.path.join(OUT, folder), exist_ok=True)
-    for f in sorted(glob.glob(os.path.join(ROOT, f'public/assets/models/{kind}/*.glb'))):
+    for f in sorted(glob.glob(os.path.join(ROOT, f'tools/models/{kind}/*.glb'))):
         id = os.path.basename(f)[:-4]
         if id == 'arms': continue
         t = triangles(*load(f))

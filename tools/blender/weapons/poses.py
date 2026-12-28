@@ -1,6 +1,6 @@
 """python poses.py [ids...]   (needs scipy)
 Fits the gloved hand of hand_rig.py to every weapon: starts from the grip described in SPEC and minimises gaps, penetration, awkward joints and trigger miss
-against a distance field of the exported model. Results go to $WPN_SCRATCH/poses.json; pack_arms.py turns them into arms.glb and src/player/handPoses.ts.
+against a distance field of the exported model. Results go to $WPN_SCRATCH/poses.json; pack_arms.py turns them into arms.glb and tools/unity/game/handPoses.ts.
 Units: cm, game axes (x right, y up, z back), origin at the grip. Left hands are solved as right hands in a world mirrored in X."""
 import sys, os, json, time
 for _v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'): os.environ[_v] = '1'
@@ -13,7 +13,7 @@ from hand_rig import FING, NAMES, BI, unit, rad, rotvec
 from pose_specs import right, left, reload_, spin, shield, ORDER, GRENADES, EXTRA, KNIVES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODELS = os.path.normpath(os.path.join(HERE, '../../../public/assets/models/weapons'))
+MODELS = os.path.normpath(os.path.join(HERE, '../../../tools/models/weapons'))
 model = lambda g: os.path.join(MODELS, '../grenades' if g in GRENADES else '', g + '.glb')
 SCR = os.environ['WPN_SCRATCH']
 A = lambda *p: np.array(p, float)

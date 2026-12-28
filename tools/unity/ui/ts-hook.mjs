@@ -1,2 +1,0 @@
-import { existsSync, readFileSync, statSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
-export async function resolve(s, c, n) { if (/^\.\.?\//.test(s) && !/\.(ts|json|mjs)$/.test(s)) { for (const e of ['.ts', '/index.ts']) { const u = new URL(s + e, c.parentURL); if (existsSync(fileURLToPath(u))) return { url: u.href, shortCircuit: true }; } } if (s.endsWith('.json')) return { url: new URL(s, c.parentURL).href, shortCircuit: true, importAttributes: { type: 'json' } }; return n(s, c); }

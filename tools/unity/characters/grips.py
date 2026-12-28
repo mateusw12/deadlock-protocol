@@ -1,13 +1,13 @@
-"""Pegadas da versão web (src/player/handPoses.ts, ajustadas à mão por arma) no esqueleto dos soldados: grips.py <saida.bytes>. Só numpy.
+"""Pegadas da versão web (tools/unity/game/handPoses.ts, ajustadas à mão por arma) no esqueleto dos soldados: grips.py <saida.bytes>. Só numpy.
 Espaço da arma no Unity: x direita, y cima, z cano. Nomes: <arma>.r, <arma>.l, <arma>.m (mão no carregador), <granada>.r/.l, shield.l"""
 import sys, os, re, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import mh
 from builds import BUILDS
-ROOT = os.path.normpath(os.path.join(mh.HERE, '..', '..', '..')); b = open(ROOT + '/public/assets/models/weapons/arms.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); N = {x['name']: x for x in J['nodes'] if 'name' in x}
+ROOT = os.path.normpath(os.path.join(mh.HERE, '..', '..', '..')); b = open(ROOT + '/tools/models/weapons/arms.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); N = {x['name']: x for x in J['nodes'] if 'name' in x}
 PAR = {J['nodes'][c].get('name'): x.get('name') for x in J['nodes'] for c in x.get('children', [])}
-src = open(ROOT + '/src/player/handPoses.ts', encoding='utf-8').read()
+src = open(ROOT + '/tools/unity/game/handPoses.ts', encoding='utf-8').read()
 FG = ('index', 'middle', 'ring', 'pinky'); nums = lambda s: [float(x) for x in re.findall(r'-?\d+\.?\d*', s)]
 HINGE = dict((k, nums(v)) for k, v in re.findall(r'(\w+): \[([^\]]*)\]', re.search(r'const HINGE.*?= \{(.*?)\};', src).group(1))); SPREAD = dict(index=-9, middle=-2, ring=5, pinky=13); BEND = (32, 42, 26); RT = (14, 16)
 unit = lambda v: v / np.linalg.norm(v)
