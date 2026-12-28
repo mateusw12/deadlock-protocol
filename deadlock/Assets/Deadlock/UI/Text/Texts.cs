@@ -129,6 +129,7 @@ namespace Deadlock.UI
             { "credits.fiction", "Lugares, empresas, equipamentos e personagens são fictícios.", "Places, companies, equipment and characters are fictional." },
             { "menu.arsenal", "Arsenal", "Arsenal" },
             { "arsenal.on", "Na arma", "Attached" }, { "arsenal.owned", "Comprado", "Owned" },
+            { "buy.part", "1 acessório", "1 attachment" }, { "buy.parts", "{0} acessórios", "{0} attachments" },
             { "arsenal.on.note", "Está nesta arma. Escolha para tirar.", "Attached to this weapon. Select to remove it." },
             { "arsenal.owned.note", "Escolha para pôr nesta arma. Troca o que estiver no mesmo encaixe.", "Select to attach it to this weapon. It replaces whatever is in the same slot." },
             { "arsenal.full.note", "Esta arma já leva {0} acessórios. Tire um para pôr este.", "This weapon already has {0} attachments. Remove one to fit this." },

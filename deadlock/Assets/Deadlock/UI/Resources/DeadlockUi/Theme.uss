@@ -768,6 +768,8 @@
 .deadlock .buy-name { font-size: 21px; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; margin-right: 6px; }
 .deadlock .buy-item .money-n { font-size: 24px; }
 .deadlock .buy-why { font-size: 18px; color: var(--soft); }
+.deadlock .buy-parts { flex-grow: 1; font-size: 16px; color: var(--soft); margin-top: 3px; }
+.deadlock .buy-item:focus .buy-parts { color: var(--night); }
 .deadlock .buy-item:focus { background-color: var(--lamp); }
 .buy-item:focus .buy-img { -unity-background-image-tint-color: #0C0E10; }
 .deadlock .buy-item.sold { background-color: rgba(38,42,46,0.3); }
