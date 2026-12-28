@@ -91,7 +91,7 @@ Varyings SurfaceVert(Attributes v)
     o.wear = v.wear;
     o.color = v.color;
 #if !defined(DL_FOLIAGE)
-    o.color.rgb = lerp(half3(1, 1, 1), SRGBToLinear(v.color.rgb), _VertexTint);
+    if (!_WEAR_COLOR) o.color.rgb = lerp(half3(1, 1, 1), SRGBToLinear(v.color.rgb), _VertexTint); // com _WEAR_COLOR a cor é máscara
 #endif
     o.fogAndBase = float4(ComputeFogFactor(o.positionCS.z), GetObjectToWorldMatrix()._m13, 0, 0);
     OUTPUT_LIGHTMAP_UV(v.staticLightmapUV, unity_LightmapST, o.staticLightmapUV);

@@ -123,7 +123,7 @@ namespace Deadlock.Render
         {
             liveShadow = t; int lamp = Mathf.Max(256, t.LampShadowMap / 4);
             JsonUtility.FromJsonOverwrite($"{{\"m_MainLightShadowmapResolution\":{t.ShadowMap},\"m_ShadowCascadeCount\":{t.Cascades},\"m_SoftShadowsSupported\":{(t.SoftShadows > 0 ? "true" : "false")},\"m_SoftShadowQuality\":{Mathf.Max(1, t.SoftShadows)},"
-                + $"\"m_AdditionalLightShadowsSupported\":{(t.LampShadowMap > 0 ? "true" : "false")},\"m_AdditionalLightsShadowmapResolution\":{(t.LampShadowMap > 0 ? t.LampShadowMap : 512)},"
+                + $"\"m_AdditionalLightsShadowmapResolution\":{(t.LampShadowMap > 0 ? t.LampShadowMap : 512)},"
                 + $"\"m_AdditionalLightsShadowResolutionTierLow\":{lamp / 4},\"m_AdditionalLightsShadowResolutionTierMedium\":{lamp / 2},\"m_AdditionalLightsShadowResolutionTierHigh\":{lamp}}}", live);
         }
 
@@ -198,7 +198,10 @@ namespace Deadlock.Render
 
         private void Cuts()
         {
-            SetAo(!Governor.Has(Cut.Ao));
+            bool ao = !Governor.Has(Cut.Ao); SetAo(ao);
+            // O URP só põe na build a sombra de lâmpada junto com o SSAO, os dois ou nenhum: a chave segue o SSAO em uso, não a opção de sombra.
+            bool lamps = ao && RenderQuality.Tier.Ao;
+            if (live != null && live.supportsAdditionalLightShadows != lamps) JsonUtility.FromJsonOverwrite(lamps ? "{\"m_AdditionalLightShadowsSupported\":true}" : "{\"m_AdditionalLightShadowsSupported\":false}", live);
             if (bloom != null) bloom.active = RenderQuality.Tier.Bloom && !Governor.Has(Cut.Bloom);
             // Menos objetos na sombra; o mapa e as cascatas não mudam, para não refazer alvo nem trocar de variante.
             if (live != null) live.shadowDistance = RenderQuality.Shadow == null ? 0 : RenderQuality.Shadow.ShadowDistance * (Governor.Has(Cut.Shadows) ? 0.55f : 1f);
