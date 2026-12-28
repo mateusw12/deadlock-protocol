@@ -8,7 +8,7 @@ Só entra conteúdo CC0 ou próprio. Uma linha por item: item, autor, link, lice
 |---|---|---|---|
 | Texturas de superfície do Galpão 12: anti_slip_concrete, asphalt_02, beige_wall_001, blue_metal_plate, box_profile_metal_sheet, brick_wall_09, brown_mud_leaves_01, concrete_floor_worn_001, concrete_pavers, concrete_wall_008, container_side, corrugated_iron_02, factory_wall, gravel_floor_02, green_metal_rust, hangar_concrete_floor, interior_tiles, long_white_tiles, metal_grate_rusty, metal_plate_02, painted_worn_brick, plywood, red_brick_03, rubber_tiles, sandstone_blocks_05, sparse_grass, white_plaster_02, wood_planks_grey, worn_plaster_wall | Poly Haven | https://polyhaven.com/textures | CC0 1.0 |
 | Modelos e texturas de objetos do Galpão 12: Barrel_01, barrel_03, cardboard_box_01, cement_bag, classic_laptop, concrete_road_barrier_02, covered_car, drawer_cabinet, exterior_aircon_unit, fern_02, fire_hydrant, flower_empodium, flower_gazania, grass_medium_01, hand_truck, hanging_industrial_lamp, industrial_storage_cart, medical_box, metal_office_desk, metal_tool_chest, metal_trash_can, modular_street_seating, namaqualand_boulder_05, old_military_crate, overhead_crane, periwinkle_plant, plastic_crate_02, potted_plant_02, rock_moss_set_01, security_camera_01, shrub_02, shrub_03, steel_frame_shelves_01, steel_frame_shelves_03, street_lamp_01, utility_box_02, wooden_military_crate, worn_metal_rack | Poly Haven | https://polyhaven.com/models | CC0 1.0 |
-| tree_a, tree_b, truck_cab, trailer, trailer_short (cópia da versão web, tools/blender) | Próprio; texturas do Poly Haven | https://polyhaven.com | Próprio e CC0 1.0 |
+| truck_cab, trailer, trailer_short (cópia da versão web, tools/blender) | Próprio; texturas do Poly Haven | https://polyhaven.com | Próprio e CC0 1.0 |
 | Armas, facas, granadas e escudo (tools/models, gerados por tools/blender; nomes fictícios) | Próprio | - | Próprio |
 | Braços em primeira pessoa: rough_linen, denim_fabric_04, fabric_leather_02 só como relevo assado | Poly Haven (geometria própria) | https://polyhaven.com | CC0 1.0 |
 | Grão de madeira de battle, lever e precision: fine_grained_wood, natural_walnut_veneer | Poly Haven | https://polyhaven.com | CC0 1.0 |
@@ -28,6 +28,7 @@ Só entra conteúdo CC0 ou próprio. Uma linha por item: item, autor, link, lice
 | Cidade destruída, ponto de ônibus (`street_shelter`): Abandoned Bus Shelter. Modificado: malha reduzida, textura refeita com ferrugem e fuligem (`tools/unity/art/ruins.py`) | LThomas762 | https://sketchfab.com/3d-models/ccf5a5e803d041c4b8dde747cbfea088 | CC-BY 4.0 |
 | Cidade destruída, sucata (`street_junk`): Junk scan No. 1. Modificado: malha reduzida, textura refeita com ferrugem e fuligem (`tools/unity/art/ruins.py`) | Dystopia | https://sketchfab.com/3d-models/779d5bfe4cf843fc8242f4819779ff00 | CC-BY 4.0 |
 | Cidade destruída, texturas do entulho e da ferrugem: rubble, concrete_debris, rusty_metal_04, rusty_metal_02, concrete_floor_worn_001, red_brick_plaster_patch_02, weathered_planks, asphalt_04 | Poly Haven | https://polyhaven.com | CC0 1.0 |
+| Árvores de folha (tools/unity/art/trees.py): tree_a = tree_small_02, tree_b = island_tree_02, tree_c = island_tree_01; malha refeita em cartões | Poly Haven | https://polyhaven.com/a/tree_small_02 · /a/island_tree_02 · /a/island_tree_01 | CC0 1.0 |
 
 ## Personagens e animações
 

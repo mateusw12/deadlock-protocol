@@ -119,7 +119,7 @@ Os pacotes de `lolipop_1707` são o melhor achado: aparência realista, LODs pro
 
 ## Já no jogo
 
-Ficaram fora desta lista por já existirem: duas árvores comuns, pinheiros com neve, arbustos, samambaia, tufo de capim, canteiros de flores, toco, tronco caído, galhos secos, pedras com musgo, rochedos e penhascos.
+Ficaram fora desta lista por já existirem: três árvores comuns (refeitas em cartões com `tools/unity/art/trees.py`: `tree_a` de tree_small_02, `tree_b` de island_tree_02, `tree_c` de island_tree_01, todas CC0 do Poly Haven; o jacarandá, nº 112, ficou de fora: o modelo tem 214 MB, quase o limite de download), pinheiros com neve, arbustos, samambaia, tufo de capim, canteiros de flores, toco, tronco caído, galhos secos, pedras com musgo, rochedos e penhascos.
 
 ## Observações
 

@@ -136,7 +136,8 @@ namespace Deadlock.Core
             CityStreets.Bus(b, -0.8, -25.4, 0.32);
             // Mobiliário urbano.
             foreach (var z in new[] { 44d, 28d, 12d, -14d, -28d, -44d }) foreach (var s in new[] { -1d, 1d }) b.Prop("street_lamp_01", s * 6.7, 0.14, z + s * 2d, s > 0d ? 90d : -90d, 1.25);
-            foreach (var (x, z) in new[] { (-8.4, 40d), (8.2, 30d), (-8.4, 24d), (-8.2, -16d), (-8.4, -36d), (8.6, -46d) }) BareTree(b, x, z, Rnd(5.5, 7.5), 0.14);
+            // O giro extra tira a copa de dentro das fachadas.
+            foreach (var (x, z, turn) in new[] { (-7.8, 40d, 330d), (8.2, 30d, 60d), (-8.4, 24d, 0d), (-8.2, -16d, 0d), (-8.4, -36d, 90d), (8.0, -46d, 0d) }) BareTree(b, x, z, Rnd(5.5, 7.5), 0.14, turn);
             b.Prop("hydrant", 6.9, 0.14, 16d, 90d).Prop("hydrant", -6.9, 0.14, -34d, -90d).Prop("trash_can", -9.3, 0.14, 21.4, 90d).Prop("trashbag", -9.3, 0.14, 22.3, 0d).Prop("trashbag", -9d, 0.14, 32.6, 50d).Prop("trash_can_rust", 9.4, 0.14, 37d, -90d);
             b.Prop("industrial_pastic_container", -9.4, 0.14, 32d, 90d, 1.7).Prop("industrial_pastic_container", 9.3, 0.14, 38.4, -90d, 1.7).Prop("utility_box_02", -9.6, 0.14, 5.4, 90d).Prop("utility_box_01", 9.5, 0.14, 12d, -90d);
             // Beco oeste (rota alternativa): x -28..-20, z -9..30.

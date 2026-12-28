@@ -93,7 +93,7 @@ namespace Deadlock.Game
         /// <summary>Modelo do acervo no lugar das peças; falso se ele não existe.</summary>
         private static bool Plant(Transform root, Cluster k, int n, float y)
         {
-            string id = k.Kind == "fir" ? "pine_snow" : n % 2 == 0 ? "tree_a" : "tree_b"; var prefab = ArtLibrary.Prop(id); if (prefab == null || !Core.Props.Has(id)) return false;
+            string id = k.Kind == "fir" ? "pine_snow" : (n % 3) switch { 0 => "tree_a", 1 => "tree_b", _ => "tree_c" }; var prefab = ArtLibrary.Prop(id); if (prefab == null || !Core.Props.Has(id)) return false;
             var go = Object.Instantiate(prefab, root); go.name = id; go.transform.SetPositionAndRotation(Map.P((float)k.X, y, (float)k.Z), Quaternion.Euler(0, n * 137.5f, 0)); go.transform.localScale = Vector3.one * ((float)k.H / Core.Props.Get(id).Size.Y);
             foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off; return true;
         }

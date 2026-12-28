@@ -46,8 +46,8 @@ BEDS = {
     'shrub_low': ('shrub_03', [('_a', -.12, .05, 0, 1.5), ('_b', .15, -.05, 100, 1.5), ('_c', .02, .17, 210, 1.6), ('_d', -.05, -.17, 300, 1.6)], (6000, 2200, 700)),
     'grass_tuft': ('grass_medium_01', [('mid_a', -.1, .02, 0, 1.6), ('mid_b', .12, .05, 80, 1.7), ('tall_a', 0, -.1, 160, 1.5), ('tall_b', .05, .14, 250, 1.6), ('tall_c', -.14, -.1, 300, 1.5), ('small_a', .18, -.1, 30, 1.6)], (4000, 1600, 500)),
 }
-# Feitos por tools/blender (árvores refeitas em cartões e veículos próprios): entram pelo GLB de tools/models/props.
-FROM_WEB = {'tree_a': (2540, 1400, 770), 'tree_b': (2540, 1400, 769), 'truck_cab': (15000, 6000, 1600), 'trailer': (15000, 6000, 1600), 'trailer_short': (15000, 6000, 1600)}
+# Feitos por tools/blender (veículos próprios; as árvores de folha são do trees.py): entram pelo GLB de tools/models/props.
+FROM_WEB = {'truck_cab': (15000, 6000, 1600), 'trailer': (15000, 6000, 1600), 'trailer_short': (15000, 6000, 1600)}
 
 S, M, L = (4000, 1100, 250), (8000, 2400, 550), (14000, 4500, 1100)
 NEW = {

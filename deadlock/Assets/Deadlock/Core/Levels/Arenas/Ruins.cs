@@ -222,7 +222,7 @@ namespace Deadlock.Core
                 RuinsKit.Slope(b, s * 10 + 0.18, -6.5, 2.6, 'e'); RuinsKit.Slope(b, s * 10 - 0.18, 6.2, 2.4, 'w'); for (int i = 0; i < 3; i++) b.Deco(V(s * (8.6 - i * 0.03), 0.08 + i * 0.1, -s * 11.4), V(1.7, 0.05, 0.13), "wood", new SolidOpts { Tint = RuinsKit.WOOD, Ry = 0.5 + i * 0.1, Rx = 0.4 * i });
                 LowWall(b, s * 10, -9, s * 10, -4, "concreteWorn"); LowWall(b, s * 10, 4, s * 10, 9, "concreteWorn");
                 LowWall(b, s * 3, s * 11, s * 7, s * 11, "concreteWorn");
-                b.Prop("tree_a", s * 12.5, 0, s * 11.5, s * 70, 0.9).Prop("planter_box_02", s * 7, 0, -s * 7).Prop("bench", s * 6, 0, s * 6, s * 45);
+                b.Prop("tree_c", s * 13.3, 0, s * 10.7, s > 0 ? 100 : -130, 0.75).Prop("planter_box_02", s * 7, 0, -s * 7).Prop("bench", s * 6, 0, s * 6, s * 45);
             }
         }
 

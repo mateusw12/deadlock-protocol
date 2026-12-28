@@ -99,7 +99,7 @@ namespace Deadlock.Editor.Art
             if (d.kind == "glass")
                 return Material(path, "Deadlock/Glass", m => { var c = color; if (c.a > 0.9f) c.a = 0.22f; m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", Mathf.Clamp(1 - d.rough * 0.5f, 0.6f, 0.95f)); if (Tex(folder, d.c)) m.SetTexture("_BaseMap", Tex(folder, d.c)); });
             bool clip = d.kind == "clip", leaf = clip && d.leaf;
-            return Material(path, leaf ? "Deadlock/Foliage" : "Deadlock/Surface", m =>
+            return Material(path, leaf || d.wood ? "Deadlock/Foliage" : "Deadlock/Surface", m =>
             {
                 m.SetColor("_BaseColor", color); m.SetFloat("_Tile", 1);
                 var mask = Tex(folder, d.m);
@@ -111,7 +111,9 @@ namespace Deadlock.Editor.Art
                     m.SetFloat("_AlphaClip", 1); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cutoff", d.cutoff); m.SetFloat("_Cull", d.twoSided ? 0 : 2);
                     m.SetOverrideTag("RenderType", "TransparentCutout"); m.renderQueue = (int)RenderQueue.AlphaTest;
                 }
-                if (leaf) m.SetFloat("_WindAmount", leafSway ? 0.6f : 0.25f);
+                if (leaf || d.wood) m.SetFloat("_WindAmount", leafSway ? 0.6f : 0.25f);
+                // Tronco de árvore: balança junto com a copa, sem luz atravessando.
+                if (d.wood) { m.SetFloat("_Translucency", 0); m.SetFloat("_LeafCard", 0); m.SetFloat("_AlphaClip", 0); m.DisableKeyword("_ALPHATEST_ON"); m.SetFloat("_Cull", 2); m.SetOverrideTag("RenderType", "Opaque"); m.renderQueue = (int)RenderQueue.Geometry; }
                 if (d.emit != null && d.emit.Length >= 3) Emit(m, new Color(d.emit[0], d.emit[1], d.emit[2]).linear * d.glow);
                 else if (!string.IsNullOrEmpty(d.e)) Emit(m, Color.white * d.glow, Tex(folder, d.e));
                 m.SetFloat("_WetResponse", d.metal > 0.5f && !mask ? 0.5f : 1);
@@ -155,8 +157,10 @@ namespace Deadlock.Editor.Art
                     if (levels.Count > 1)
                     {
                         var lod = root.AddComponent<LODGroup>();
-                        float[] at = levels.Count == 2 ? new[] { 0.12f, 0.006f } : new[] { 0.25f, 0.08f, root.name.StartsWith("rubble_bits") || root.name.StartsWith("rubble_foot") ? 0.025f : 0.006f }; // resto miúdo some de longe
+                        // Quatro níveis só nas árvores de folha: o último é a imagem plana, com passagem esmaecida.
+                        float[] at = levels.Count == 4 ? new[] { 0.32f, 0.16f, 0.07f, 0.006f } : levels.Count == 2 ? new[] { 0.12f, 0.006f } : new[] { 0.25f, 0.08f, root.name.StartsWith("rubble_bits") || root.name.StartsWith("rubble_foot") ? 0.025f : 0.006f }; // resto miúdo some de longe
                         lod.SetLODs(levels.Select((l, i) => new LOD(at[Mathf.Min(i, at.Length - 1)], l.Cast<Renderer>().ToArray())).ToArray());
+                        if (levels.Count == 4) { lod.fadeMode = LODFadeMode.CrossFade; lod.animateCrossFading = true; }
                         lod.RecalculateBounds();
                     }
                 }

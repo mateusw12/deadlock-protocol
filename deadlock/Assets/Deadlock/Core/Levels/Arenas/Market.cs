@@ -201,7 +201,7 @@ namespace Deadlock.Core
             Fountain(b, -18.4, -2.6); SiteSign(b, 'A', -11.74, 2.5, -2.8, "e", 1.2); SiteSign(b, 'A', -25.26, 2.5, 1.2, "w", 1.2);
             Crates(b, -22, -5.6, true); Crates(b, -15.2, 0.8, false, 0, false); Stand(b, -14.6, -5.4, "w", "fruit", WINE); Barrow(b, -21.6, 1.4, false, 0xb89a6a); LowWall(b, -18.8, -6.6, -16.6, -6.6, STONE); Sacks(b, -24.7, -7.2, "e", 2);
             b.Prop("bench", -23.9, 0, 0.9, 90).Prop("potted_plant_02", -24.3, 0, 2.8, 0).Prop("potted_plant_02", -12.8, 0, -2.6, 40); Jar(b, -12.7, -3.6, 1.2); Jar(b, -24.3, -0.8, 1.1, 0, TEAL);
-            foreach (var (x, z) in new[] { (-23.4, 2.6), (-13.4, 2.6) }) b.Prop("tree_b", x, 0, z, x * 11, 0.8);
+            foreach (var (x, z, ry) in new[] { (-23.0, 2.2, -107.4), (-14.2, 1.8, -147.4) }) b.Prop("tree_b", x, 0, z, ry, 0.8);
         }
 
         /// <summary>Casa do tapeceiro: loja e tear embaixo, sala e quarto em cima, saída para a passarela.</summary>
@@ -343,7 +343,7 @@ namespace Deadlock.Core
                 Crates(b, -6.8, k * 24.9, true, 0, false); LowWall(b, 6.6, k * 28, 6.6, k * 30.6, STONE, 1.05); Barrow(b, -1.2, k * 25, true, k > 0 ? 0xb89a6a : 0x8a7a5a); Stand(b, 7.2, k * 25.6, k > 0 ? "s" : "n", k > 0 ? "fruit" : "clay", k > 0 ? OLIVE : INDIGO);
                 // Biombo de alvenaria: sem ele se vê de um beco de fora ao outro, através do largo.
                 b.Wall(11.4, Math.Min(k * 29.15, k * 31.2), 11.4, Math.Max(k * 29.15, k * 31.2), 0, 2.5, STONE, new SolidOpts { T = 0.4 }); b.Deco(V(11.4, 2.55, k * 30.17), V(0.56, 0.1, 2.2), "stone"); HungRug(b, 11.19, 1.4, k * 30.2, "w", 1.3, 1.6, k > 0 ? SAFFRON : TEAL);
-                b.Prop("tree_a", -7.6, 0, k * 31.6, 40 * k, 0.9).Prop("bench", -4, 0, k * 32.4, k > 0 ? 180 : 0).Prop("potted_plant_02", 1.6, 0, k * 24.7, 0); Lamp(b, 6.2, k * 32.2); Bulbs(b, -9, k * 28.6, 9, k * 28.6, 5.4, 0.9);
+                b.Prop("tree_a", k > 0 ? -7.0 : -7.2, 0, k > 0 ? k * 31.6 : k * 31.2, 40 * k - 90, 0.9).Prop("bench", -4, 0, k * 32.4, k > 0 ? 180 : 0).Prop("potted_plant_02", 1.6, 0, k * 24.7, 0); Lamp(b, 6.2, k * 32.2); Bulbs(b, -9, k * 28.6, 9, k * 28.6, 5.4, 0.9);
             }
             b.Prop("covered_car", -20.4, 0, 26.4, 88).Prop("covered_car", 21, 0, -31, 92);
         }
