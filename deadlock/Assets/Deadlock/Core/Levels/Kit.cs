@@ -235,10 +235,10 @@ namespace Deadlock.Core
         }
 
         /// <summary>Árvore de calçada, com o canteiro em volta do tronco.</summary>
-        public static void BareTree(LevelBuilder b, double x, double z, double h = 6d, double y = 0d, double turn = 0d)
+        public static void BareTree(LevelBuilder b, double x, double z, double h = 6d, double y = 0d, double turn = 0d, bool? wide = null)
         {
             for (double i = 0d; i < 27d; i++) Rnd();
-            var broad = JsMath.Round(Math.Abs(x * 3d + z)) % 3d == 0d;
+            var broad = wide ?? JsMath.Round(Math.Abs(x * 3d + z)) % 3d == 0d;
             b.Prop(broad ? "tree_b" : "tree_a", x, y, z, (x * 47d + z * 31d) % 360d - turn, broad ? h / 4.7 : h / 4.9);
             b.Clip(x - 0.2, y, z - 0.2, x + 0.2, y + 3d, z + 0.2, SolidCollider.World);
             foreach (var k in new[] { -1d, 1d })

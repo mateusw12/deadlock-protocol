@@ -241,7 +241,12 @@ def build(tid):
     Image.fromarray(m, 'RGBA').save(TEX/f'{tid}_bark_m.png', optimize=True)
 
     # ---- tronco: só madeira de verdade (os gravetos vivem nos cartões)
-    pos, nrm, uv, idx = G['wpos'], G['wnor'], G['wuv'], G['widx'].astype(np.int64)
+    pos, nrm, uv, idx = G['wpos'].copy(), G['wnor'], G['wuv'], G['widx'].astype(np.int64)
+    # O pé do modelo se abre num disco que flutua no canteiro: fica pouco mais largo que o tronco.
+    ring = pos[(pos[:, 1] > .3) & (pos[:, 1] < .6) & (np.hypot(pos[:, 0], pos[:, 2]) < .6)][:, [0, 2]]
+    mid_ = np.median(ring, 0); wide = float(np.median(np.linalg.norm(ring-mid_, axis=1)))
+    away = np.linalg.norm(pos[:, [0, 2]]-mid_, axis=1); limit = wide*(1.15+.25*np.clip(1-pos[:, 1]/.35, 0, 1))
+    low = (pos[:, 1] < .35) & (away > limit); pos[low, 0] = mid_[0]+(pos[low, 0]-mid_[0])*(limit/away)[low]; pos[low, 2] = mid_[1]+(pos[low, 2]-mid_[1])*(limit/away)[low]
     _, w = np.unique(np.round(pos, 4), axis=0, return_inverse=True); w = w.ravel(); f = w[idx]; nv = w.max()+1
     _, lab = connected_components(coo_matrix((np.ones(len(f)*2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), (nv, nv)), False)
     _, face = np.unique(lab[f[:, 0]], return_inverse=True)

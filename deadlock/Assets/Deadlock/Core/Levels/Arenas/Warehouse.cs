@@ -360,7 +360,7 @@ namespace Deadlock.Core
             for (double x = 36.6; x < 53; x += 3.2) foreach (double z in new[] { 15.2, 30.4 }) b.Deco(V(x, 0.012, z), V(0.12, 0.02, 5), "flat", new SolidOpts { Tint = 0xd8d2c0, CastShadow = false });
             foreach (var (x, z, r) in new (double, double, double)[] { (38.2, 16.4, 0.0), (51, 16.4, 180), (41.4, 30.2, 180), (44.6, 30.4, 0) }) b.Prop("covered_car", x, 0, z, r);
             WaterTower(b, 50.6, 23.4, 9.5);
-            Planter(b, 42.4, 22.8, 7, 1.8); BareTree(b, 24, 19.4); BareTree(b, 52.4, 31.6, 5); b.Container(22.4, 0, 25.6, RUST); b.Container(33.2, 0, 22.2, GREEN); LowWall(b, 28.6, 16.4, 33.4, 16.4); Barriers(b, 34.6, 27.6, 2, false);
+            Planter(b, 42.4, 22.8, 7, 1.8); BareTree(b, 24, 19.4); BareTree(b, 52.4, 31.6, 4.4, 0, 170, false); b.Container(22.4, 0, 25.6, RUST); b.Container(33.2, 0, 22.2, GREEN); LowWall(b, 28.6, 16.4, 33.4, 16.4); Barriers(b, 34.6, 27.6, 2, false);
             b.Prop("utility_box_02", 34, 0, 12.5, 0).Prop("hydrant", 19, 0, 30).Prop("trash_can", 48.6, 0, 12.6, 0); Clutter.Bins(b, 53.2, 0, 27.6, "w");
             Lamp(b, 35.4, 19.4); Lamp(b, 37.6, 26.2); Mast(b, 20, 21.6, 8);
         }
@@ -440,7 +440,7 @@ namespace Deadlock.Core
             b.Wall(54, -16, 60.2, -16, 0, 4, "concrete", new SolidOpts { T = 0.35 }); b.Wall(57.1, 14, 66, 14, 0, 4, "concrete", new SolidOpts { T = 0.35 });
             b.Container(57.6, 0, 27.4, OCHRE, new ContainerOpts { AlongZ = true }); Barriers(b, 63.4, 21, 2, true); b.Prop("covered_car", 63.2, 0, 10.4, 176); Crates(b, 57, 6.8, true, 0, false); Put(b, 62.6, 0, -7, 0, () => Truck(b, 0, 0, true, false, 8.5));
             Crates(b, 56.4, -11.6, false, 0, false); Planter(b, 56, -1.4, 1.6, 4); Barriers(b, 57.6, -19.6, 2, true); b.Container(63.4, 0, -25, GREEN, new ContainerOpts { AlongZ = true }); b.Prop("covered_car", 57.2, 0, -30.4, -12); Crates(b, 55, -39, true); Barriers(b, 61.8, -40.2, 2, true);
-            foreach (double z in new[] { 12.4, -14.6, -33.6 }) Lamp(b, 65, z); Clutter.Bins(b, 65, 0, 2.6, "w"); BareTree(b, 64.4, 33.4, 5);
+            foreach (double z in new[] { 12.4, -14.6, -33.6 }) Lamp(b, 65, z); Clutter.Bins(b, 65, 0, 2.6, "w"); BareTree(b, 64.4, 33.4, 5, 0, 90);
         }
 
         /// <summary>Garagem coberta ao norte da rua: atalho da base da defesa à rua dos fundos.</summary>

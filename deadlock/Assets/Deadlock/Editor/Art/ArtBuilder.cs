@@ -157,10 +157,11 @@ namespace Deadlock.Editor.Art
                     if (levels.Count > 1)
                     {
                         var lod = root.AddComponent<LODGroup>();
-                        // Quatro níveis só nas árvores de folha: o último é a imagem plana, com passagem esmaecida.
+                        // Quatro níveis só nas árvores: o último é a imagem plana, com passagem esmaecida.
                         float[] at = levels.Count == 4 ? new[] { 0.32f, 0.16f, 0.07f, 0.006f } : levels.Count == 2 ? new[] { 0.12f, 0.006f } : new[] { 0.25f, 0.08f, root.name.StartsWith("rubble_bits") || root.name.StartsWith("rubble_foot") ? 0.025f : 0.006f }; // resto miúdo some de longe
-                        lod.SetLODs(levels.Select((l, i) => new LOD(at[Mathf.Min(i, at.Length - 1)], l.Cast<Renderer>().ToArray())).ToArray());
-                        if (levels.Count == 4) { lod.fadeMode = LODFadeMode.CrossFade; lod.animateCrossFading = true; }
+                        // O GPU Resident Drawer ignora animateCrossFading: a passagem é pela faixa de cada nível.
+                        lod.SetLODs(levels.Select((l, i) => new LOD(at[Mathf.Min(i, at.Length - 1)], l.Cast<Renderer>().ToArray()) { fadeTransitionWidth = levels.Count == 4 ? 0.15f : 0f }).ToArray());
+                        if (levels.Count == 4) { lod.fadeMode = LODFadeMode.CrossFade; lod.animateCrossFading = false; }
                         lod.RecalculateBounds();
                     }
                 }
