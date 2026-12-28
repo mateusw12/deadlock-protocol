@@ -128,12 +128,14 @@ Granadas e explosivos:
 |---|---|---|---|---|---|---|
 | Pistolas | sim | ponto vermelho | não | sim | sim | não |
 | Revólver, Mandacaru | não | ponto vermelho, 2× | não | não | não | só Mandacaru |
-| Submetralhadoras (já têm ponto vermelho) | sim | holográfica, 2× | empunhaduras | sim | sim | sim |
-| Fuzis (Arraia-44 e Lince B3 já têm ponto vermelho) | sim | até 4× | sim | sim | sim | sim |
-| Escopetas (Temporal já tem ponto vermelho) | sem silenciador | ponto vermelho, holográfica | empunhaduras | sim | só Temporal | sim |
+| Submetralhadoras (já têm ponto vermelho) | sim | holográfica | empunhaduras | sim | sim | sim |
+| Fuzis (Arraia-44 e Lince B3 já têm ponto vermelho) | sim | Arraia-44 e Lince B3: holográfica; Sucuri: até 4× | sim | sim | sim | sim |
+| Escopetas | sem silenciador | não | empunhaduras | sim | só Temporal | sim |
 | Precisão com luneta | sim | já tem a sua | bipé | não | sim | sim |
-| Metralhadoras | sem silenciador | até 2× | bipé | sim | não | sim |
+| Metralhadoras | sem silenciador | não | bipé | sim | não | sim |
 | Giratórias, Harpia, lâminas | não | não | só bipé na Harpia | não | não | não |
+
+Regra do dono (27/12/2026): arma que já vem com mira não leva luneta, e espingarda não leva luneta. Luneta só na Sucuri (2× e 4×) e na Mandacaru (2×).
 
 **O que já ajuda no código**
 - Os modelos de arma em primeira pessoa têm os pontos de encaixe `mount_sight`, `mount_under`, `mount_side` e `mount_mag`, além de `muzzle`, `sight` e `mag`; a mira que já vem na arma é a peça `optic`, que some quando entra outra. Falta o ponto da coronha.
@@ -141,7 +143,7 @@ Granadas e explosivos:
 - O barulho dos tiros já tem distância na regra de audição dos bots, então o silenciador é um valor menor.
 - As moedas já existem no perfil.
 
-**Etapas:** 1) regras, testes e bots (**feito**: `Core/Data/Attachments.cs`, compra e escolha em `ProfileRules`; falta ver no jogo) · 2) modelos (**feitos 13**, em `tools/unity/art/attachments.py`; o carregador estendido usa o da própria arma, mais comprido; falta ver no jogo) · 3) tela Arsenal no menu (**escrita**; falta ver no jogo) · 4) coronha leve e pesada com modelo, lanterna e acessórios na arma dos outros soldados.
+**Etapas:** 1) regras, testes e bots (**feito**: `Core/Data/Attachments.cs`, compra e escolha em `ProfileRules`) · 2) modelos (**feitos 15**, com as coronhas, em `tools/unity/art/attachments.py`; o carregador estendido usa o da própria arma, mais comprido, e a munição perfurante não muda o desenho) · 3) tela Arsenal no menu (**feita**) · 4) acessórios na arma dos outros soldados e no chão (**feito**: `Characters/Scripts/GunParts.cs`, uma malha só por arma) e na loja da partida (**feito**) · falta só a lanterna, que pede regra de luz para os bots.
 
 ## Ordem geral aprovada
 

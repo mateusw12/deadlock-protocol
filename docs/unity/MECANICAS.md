@@ -8,7 +8,7 @@ Aprovadas pelo dono em 24/12/2026. Uma de cada vez, com regra no Core, teste, us
 | 2 | Pular obstáculos | Espaço, andando para a frente: sobe em caixas, muros e janelas até 1,35 m. Os bots também usam | Regras e bots prontos; falta ver no jogo |
 | 3 | Marcar no mapa | Tecla Z: na mira de um inimigo, os aliados por perto vão atrás dele; num lugar, até três correm para lá. Quem briga ou mexe na bomba não atende | Regras, bots e tela prontos; falta ver no jogo |
 | 4 | Câmera da morte | Mostra de onde veio o tiro e com qual arma | Depois |
-| 5 | Acessórios de arma | Silenciador, miras, empunhadura e carregador maior, comprados com moedas. Lista em `CONTEUDO.md` | Regras, bots, modelos e tela Arsenal prontos; falta ver no jogo |
+| 5 | Acessórios de arma | Silenciador, miras, empunhadura e carregador maior, comprados com moedas. Lista em `CONTEUDO.md` | Pronto; falta só a lanterna |
 | 6 | Granada incendiária | Fecha passagem e queima objetos de madeira | Depois |
 | 7 | Socorrer aliado caído | Alguns segundos para levantar o colega. Só em Equipes e Conquista | Depois |
 | 8 | Deslizar e inclinar | Movimento mais ágil e tiro de canto | Depois |

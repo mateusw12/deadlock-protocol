@@ -10,7 +10,7 @@ Trabalho direto na `main`, sem push. A lista completa do que vem depois está em
 | Vila na montanha | Ruas, fachadas, interiores, fumaça nas chaminés, ladeiras com beira de neve e arrimo, moita de pinheiros em um modelo só. No Alto, no Editor: 1.300 a 4.500 draws, 8 a 13 ms de placa e 19,5 ms por quadro em jogo (cerca de 51 FPS) | Draws das ruas abertas; medir em build |
 | Cidade destruída | Veículos, entulho, pneus, sucata e pontos de ônibus com modelo; três fumaças simuladas; modo Bomba na metade leste (`ArenaRuins.Bomb`: A na travessa do Banco, B no tanque do Posto; ataque vence 52% entre bots); sombra e interiores mais claros (`LevelEnv.Shade` e `Indoor`); 20 luzes. No Alto, no Editor: 1.300 a 5.900 draws e 8 a 16 ms de placa | Draws das ruas abertas |
 | Base na neve | Pronta: regras, planta, objetos, neve e luz conferidos em foto. No Alto, no Editor: 1.150 a 5.800 draws e 11 a 17 ms de placa; quadro de 22 ms em jogo | Draws no pátio e nas ruas |
-| Acessórios de arma | Regras, bots, compra, 13 modelos na arma em primeira pessoa e tela Arsenal | Mostrar na arma dos outros soldados; modelo das coronhas; ficha com acessórios na loja da partida |
+| Acessórios de arma | Regras, bots, compra, 15 modelos em primeira pessoa, na mão dos soldados e no chão, tela Arsenal e loja da partida; luneta só na Sucuri e na Mandacaru (pedido do dono) | Lanterna |
 
 ## Escrito, mas ainda não visto em jogo
 
@@ -25,9 +25,8 @@ Trabalho direto na `main`, sem push. A lista completa do que vem depois está em
 3. Imagem de abertura e retratos com os soldados novos (`tools/unity/ui/KeyArt.cs`).
 4. Texturas de objetos em 2K e sons de impacto.
 5. FPS da Avenida: no Editor deu cerca de 46 no Ultra e 51 no Low, com a máquina ocupada; a placa no Ultra trabalha mais que antes (6.192 draws no saguão contra 3.601). Medir numa build e reduzir.
-6. Alicate na mão ao desarmar com o kit (hoje não aparece nada).
-7. Bateria completa de [TESTES.md](TESTES.md) e uma build para confirmar o FPS fora do Editor.
-8. Antes de publicar: conferir o nome por causa do *Deadlock* da Valve e a autoria de 80 sons do pacote `lavender-cc0-sounds`.
+6. Bateria completa de [TESTES.md](TESTES.md) e uma build para confirmar o FPS fora do Editor.
+7. Antes de publicar: conferir o nome por causa do *Deadlock* da Valve e a autoria de 80 sons do pacote `lavender-cc0-sounds`.
 
 ## Regras de trabalho
 
