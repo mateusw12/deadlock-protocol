@@ -8,7 +8,7 @@ public static class Shots
 
     static async Awaitable Open(string id)
     {
-        var g = H.Settings.Clone(); g.Quality = QualityTier.Ultra; g.Mode = PerfMode.Performance; g.FpsLimit = 0; g.VSync = false; g.AutoResolution = false; g.Resolution = 1; g.Detail = DetailLevel.High; g.Shadows = g.Reflections = true; H.S.Graphics.Apply(g);
+        var g = H.Settings.Clone(); g.Quality = QualityTier.Ultra; g.Mode = PerfMode.Performance; g.FpsLimit = 0; g.VSync = false; g.AutoResolution = false; g.Resolution = 1; g.Detail = DetailLevel.High; g.Shadows = ShadowLevel.Ultra; g.Reflections = true; H.S.Graphics.Apply(g);
         GameHost.Seed = 7; GameHost.Speed = 1; GameHost.Player = () => new Robot(); int at = Setups.Level(id).Index; var s = H.LastOf(PlayMode.Teams).Clone(); s.Mode = PlayMode.Teams; s.Level = at; s.PerTeam = s.Rivals = 1; s.Weather = H.Setup.Levels[at].Weathers[0]; H.StartMatch(s); await Awaitable.NextFrameAsync();
         while (!H.Ready) await Awaitable.NextFrameAsync(); H.S.Ui.ShowGame(); H.Resume(); await Awaitable.NextFrameAsync(); foreach (var e in R.Sim.Enemies) e.Frozen = true; R.Driver = null; var i = R.Input; i.Forward = i.Right = 0; i.Fire = i.Aim = i.Jump = i.Sprint = i.Crouch = false; Bare();
     }
