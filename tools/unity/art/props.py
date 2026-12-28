@@ -137,7 +137,10 @@ def build(pid, sim):
             if n.get('name') in fit: n.pop('matrix', None); n['translation'] = [fit[n['name']], *n.get('translation', [0, 0, 0])[1:]]
         ps = parts(g, lambda n: bool(pat.search(n)))
     assert ps, f'{pid}: nenhuma peça'
-    k = spec.get('scale', 1); allp = np.concatenate([p.pos[np.unique(p.idx)] for p in ps])*k; lo, hi = allp.min(0), allp.max(0); org = np.array([(lo[0]+hi[0])/2, lo[1], (lo[2]+hi[2])/2]) if center else np.array([0, lo[1], 0])
+    if 'pose' in spec:
+        x, z = np.radians(spec['pose']); R = np.array([[1, 0, 0], [0, np.cos(x), -np.sin(x)], [0, np.sin(x), np.cos(x)]])@np.array([[np.cos(z), -np.sin(z), 0], [np.sin(z), np.cos(z), 0], [0, 0, 1]])
+        for p in ps: p.pos = (p.pos@R.T).astype(np.float32); p.nor = (p.nor@R.T).astype(np.float32)
+    k = spec.get('scale', 1); allp = np.concatenate([p.pos[np.unique(p.idx)] for p in ps])*k; lo, hi = allp.min(0), allp.max(0); lo[1] += spec.get('sink', 0); org = np.array([(lo[0]+hi[0])/2, lo[1], (lo[2]+hi[2])/2]) if center else np.array([0, lo[1], 0])
     mats = {m['name']: material(g, m, slug, spec) for m in g.j['materials'] if any(p.mat == m['name'] for p in ps)}
     for m in g.j['materials']:  # UV transformada (cartões de copa)
         t = m.get('pbrMetallicRoughness', {}).get('baseColorTexture', {}).get('extensions', {}).get('KHR_texture_transform')

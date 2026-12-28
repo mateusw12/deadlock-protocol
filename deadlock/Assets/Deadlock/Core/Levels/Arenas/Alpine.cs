@@ -200,7 +200,7 @@ namespace Deadlock.Core
         /// <summary>Escombro de rocha que serve de abrigo.</summary>
         public static void Rocks(LevelBuilder b, double x, double z, double y = 0, double turn = 0)
         {
-            b.Prop("boulder_b", x, y, z, turn, 0.85);
+            b.Prop("boulder_b", x, y - 0.08, z, turn, 0.85); // um pouco enterrada: a base dela é irregular e parecia flutuar
         }
 
         /// <summary>Moita de três pinheiros baixos e cerrados, de 7 m: fecha a vista e o caminho.</summary>

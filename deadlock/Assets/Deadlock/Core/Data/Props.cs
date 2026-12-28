@@ -104,7 +104,7 @@ namespace Deadlock.Core
             I("cliff_b", 4.954f, 3.564f, 3.827f, SolidCollider.None),
             I("cliff_c", 10.209f, 10.522f, 5.247f, SolidCollider.None),
             I("tree_stump", 1.426f, 0.573f, 1.59f),
-            I("fallen_trunk", 4.051f, 1.055f, 1.056f),
+            I("fallen_trunk", 4.014f, 0.567f, 1.088f),
             I("barrel_wood", 0.743f, 0.917f, 0.743f, mass: 30),
             I("barrel_wood_small", 0.743f, 0.92f, 0.743f, mass: 18),
             I("bench_wood", 1.165f, 0.889f, 0.497f, SolidCollider.Clip, mass: 14),

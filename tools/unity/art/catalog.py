@@ -1,7 +1,7 @@
 """Catálogo de objetos: id -> de onde vem e como vira prefab."""
 
 def P(src, want='.', res='1k', lod=None, big=False, **k):
-    """src: modelo do Poly Haven; want: peças (regex no nome do nó); lod: triângulos por nível; k: fit (posição X por peça), scale, sim_exato."""
+    """src: modelo do Poly Haven; want: peças (regex no nome do nó); lod: triângulos por nível; k: fit (posição X por peça), scale, pose (giro em X e em Z, em graus, para deitar no chão), sink (metros enterrados), sim_exato."""
     return dict(src=src, want=want, res=res, lod=lod, big=big, **k)
 
 # Ids de Core/Data/Props.cs, com origem, peças e medidas da versão web, já removida.
@@ -75,7 +75,7 @@ NEW = {
     'potted_tree': P('potted_plant_01', lod=(18000, 7000, 2200), leaf=True), 'potted_plant_04': P('potted_plant_04', lod=(5000, 1800, 500)), 'payphone': P('korean_public_payphone_01', lod=(9000, 2500, 500)), 'ceramic_pot': P('ceramic_pot', lod=(2800, 800, 200)),
     'garden_hose': P('garden_hose_wall_mounted_01', lod=S), 'watering_can': P('watering_can_metal_01', lod=S), 'shutter_wide': P('rollershutter_window_02', '^(?!.*graffiti)', lod=(1000, 400, 150)), 'shutter_wide_graffiti': P('rollershutter_window_02', 'graffiti', lod=(1000, 400, 150)),
     'table_round': P('round_wooden_table_01', lod=S), 'castle_door': P('large_castle_door', res='2k', lod=(12000, 3500, 800)), 'chair_wood': P('painted_wooden_chair_01', lod=(900, 300)), 'bucket_wood': P('wooden_bucket_01', lod=S), 'wine_bottles': P('wine_bottles_01', lod=(6000, 1600, 400)),
-    'compost_bags': P('compost_bags', lod=M), 'fire_pit': P('stone_fire_pit', lod=(3200, 1000, 250)), 'tree_stump': P('tree_stump_01', lod=M), 'fallen_trunk': P('dead_tree_trunk_02', res='2k', lod=(14000, 4000, 900)), 'branches': P('dry_branches_medium_01', lod=M),
+    'compost_bags': P('compost_bags', lod=M), 'fire_pit': P('stone_fire_pit', lod=(3200, 1000, 250)), 'tree_stump': P('tree_stump_01', lod=M), 'fallen_trunk': P('dead_tree_trunk_02', res='2k', lod=(14000, 4000, 900), pose=(45, -6), sink=.07), 'branches': P('dry_branches_medium_01', lod=M),
     'barrel_wood': P('wooden_barrels_01', '_barrel01$', lod=S), 'barrel_wood_small': P('wooden_barrels_01', '_barrel02$', lod=S), 'bush_dry': P('shrub_04', '_a$', lod=(12000, 4500, 1400), leaf=True),
     'boulder_a': P('boulder_01', res='2k', lod=(10000, 3000, 700)), 'boulder_d': P('namaqualand_boulder_02', res='2k', lod=(12000, 3500, 800)), 'rock_d': P('rock_moss_set_02', 'rock08$', '2k', (9000, 2800, 650)), 'rock_e': P('rock_moss_set_02', 'rock12$', '2k', (9000, 2800, 650)),
     'cliff_a': P('namaqualand_cliff_01', res='2k', lod=(24000, 7000, 1800), big=True), 'cliff_b': P('rock_face_01', res='2k', lod=(20000, 7000, 1800), big=True), 'cliff_c': P('mountainside', res='2k', lod=(30000, 9000, 2200), big=True),
