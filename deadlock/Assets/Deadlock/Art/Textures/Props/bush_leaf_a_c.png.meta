@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 320d7151cfb4f1947bc26ca579fecc07
+guid: 9a26d1241838405498d19f1b40507e1d
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -12,7 +12,7 @@ TextureImporter:
     fadeOut: 0
     borderMipMap: 0
     mipMapsPreserveCoverage: 1
-    alphaTestReferenceValue: 0.5
+    alphaTestReferenceValue: 0.4
     mipMapFadeDistanceStart: 1
     mipMapFadeDistanceEnd: 3
   bumpmap:
@@ -138,6 +138,6 @@ TextureImporter:
     nameFileIdTable: {}
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
-  userData: art1 Cutout 1024 0,5
+  userData: art1 Cutout 1024 0,4
   assetBundleName: 
   assetBundleVariant: 

@@ -288,8 +288,10 @@ namespace Deadlock.Core
             {
                 double x = -78 + Hash(i, 5.1) * 156, z = i % 3 == 0 ? (i % 2 == 0 ? -58.6 : 58.6) : -56 + Hash(9.7, i) * 112;
                 double y = x < -24 && z < -14 || x > 34 && z < -14 ? 1.4 : 0;
+                // No alto do terraço, longe da beira: a folhagem caía por cima da mureta.
+                if (y > 0) { x = x > 0 ? Math.Max(x, 34.8) : Math.Min(x, -24.8); z = Math.Min(z, -14.8); }
                 if (x > 15 && x < 27 || z > 8 && z < 20 || x > -20 && x < 14 && z < -8 && z > -52 || Taken(b, x, z, y)) continue;
-                b.Prop(i % 2 == 0 ? "shrub_low" : "bush_a", x, y - 0.05, z, i * 61, i % 2 == 0 ? 0.9 + Hash(x, z) * 0.7 : 0.35 + Hash(z, x) * 0.3);
+                b.Prop(i % 2 == 0 ? "shrub_snow" : "bush_snow", x, y - 0.05, z, i * 61, i % 2 == 0 ? 0.9 + Hash(x, z) * 0.7 : 0.35 + Hash(z, x) * 0.3);
             }
         }
 

@@ -11,7 +11,6 @@ WEB = {
     'barrel_01': P('Barrel_01', res='2k', lod=(2600, 900, 240)), 'barrel_03': P('barrel_03', res='2k', lod=(1900, 700, 200)),
     'bench': P('modular_street_seating', r'^(seat|seat_back|legs_single|legs_double|back_support_[lr]|crossbar)$', '2k', (8000, 2500, 600), fit={'legs_single': -2.03, 'legs_double': -.29, 'back_support_r': -2.03, 'back_support_l': -.29}),
     'boulder_b': P('namaqualand_boulder_04', res='2k', lod=(14000, 4000, 900)), 'boulder_c': P('namaqualand_boulder_05', res='2k', lod=(8000, 2200, 500)),
-    'bush_a': P('shrub_02', '_a$', lod=(17000, 6000, 1800), leaf=True), 'bush_c': P('shrub_02', '_c$', lod=(17000, 6000, 1800), leaf=True),
     'cafe_chair': P('outdoor_table_chair_set_01', 'chair_01$', lod=(4000, 1200, 300)), 'cafe_table': P('outdoor_table_chair_set_01', 'table$', lod=(3000, 900, 240)),
     'cardboard_box_01': P('cardboard_box_01', lod=(3500, 700, 150)), 'cement_bag': P('cement_bag', lod=(844, 300, 100)),
     'chainlink': P('modular_chainlink_fence', 'fence_double$', '2k', (9000, 2200, 400)), 'classic_laptop': P('classic_laptop', lod=(9000, 2000, 400)),
@@ -43,10 +42,9 @@ BEDS = {
     'flowers_yellow': ('flower_empodium', [('_a', -.16, .05, 0, 1.5), ('_b', .16, -.08, 90, 1.6), ('_c', .02, .18, 200, 1.6), ('_a', .28, .14, 140, 1.3), ('_b', -.3, -.14, 250, 1.4), ('_d', 0, -.2, 30, 1.6)], (7000, 2500, 800)),
     'flowers_violet': ('periwinkle_plant', [('_02', -.12, .04, 0, 1.1), ('_03', .16, -.06, 90, 1.2), ('_04', .04, .17, 200, 1.2), ('_05', -.26, -.12, 40, 1.3), ('_04', .28, .12, 140, 1.2)], (9000, 3000, 900)),
     'fern': ('fern_02', [('_b', 0, 0, 0, 1)], (2384, 1200, 500)),
-    'shrub_low': ('shrub_03', [('_a', -.12, .05, 0, 1.5), ('_b', .15, -.05, 100, 1.5), ('_c', .02, .17, 210, 1.6), ('_d', -.05, -.17, 300, 1.6)], (6000, 2200, 700)),
     'grass_tuft': ('grass_medium_01', [('mid_a', -.1, .02, 0, 1.6), ('mid_b', .12, .05, 80, 1.7), ('tall_a', 0, -.1, 160, 1.5), ('tall_b', .05, .14, 250, 1.6), ('tall_c', -.14, -.1, 300, 1.5), ('small_a', .18, -.1, 30, 1.6)], (4000, 1600, 500)),
 }
-# Feitos por tools/blender (veículos próprios; as árvores de folha são do trees.py): entram pelo GLB de tools/models/props.
+# Feitos por tools/blender (veículos próprios; as árvores de folha são do trees.py, os arbustos do shrubs.py): entram pelo GLB de tools/models/props.
 FROM_WEB = {'truck_cab': (15000, 6000, 1600), 'trailer': (15000, 6000, 1600), 'trailer_short': (15000, 6000, 1600)}
 
 S, M, L = (4000, 1100, 250), (8000, 2400, 550), (14000, 4500, 1100)
@@ -76,7 +74,7 @@ NEW = {
     'garden_hose': P('garden_hose_wall_mounted_01', lod=S), 'watering_can': P('watering_can_metal_01', lod=S), 'shutter_wide': P('rollershutter_window_02', '^(?!.*graffiti)', lod=(1000, 400, 150)), 'shutter_wide_graffiti': P('rollershutter_window_02', 'graffiti', lod=(1000, 400, 150)),
     'table_round': P('round_wooden_table_01', lod=S), 'castle_door': P('large_castle_door', res='2k', lod=(12000, 3500, 800)), 'chair_wood': P('painted_wooden_chair_01', lod=(900, 300)), 'bucket_wood': P('wooden_bucket_01', lod=S), 'wine_bottles': P('wine_bottles_01', lod=(6000, 1600, 400)),
     'compost_bags': P('compost_bags', lod=M), 'fire_pit': P('stone_fire_pit', lod=(3200, 1000, 250)), 'tree_stump': P('tree_stump_01', lod=M), 'fallen_trunk': P('dead_tree_trunk_02', res='2k', lod=(14000, 4000, 900), pose=(45, -6), sink=.07), 'branches': P('dry_branches_medium_01', lod=M),
-    'barrel_wood': P('wooden_barrels_01', '_barrel01$', lod=S), 'barrel_wood_small': P('wooden_barrels_01', '_barrel02$', lod=S), 'bush_dry': P('shrub_04', '_a$', lod=(12000, 4500, 1400), leaf=True),
+    'barrel_wood': P('wooden_barrels_01', '_barrel01$', lod=S), 'barrel_wood_small': P('wooden_barrels_01', '_barrel02$', lod=S),
     'boulder_a': P('boulder_01', res='2k', lod=(10000, 3000, 700)), 'boulder_d': P('namaqualand_boulder_02', res='2k', lod=(12000, 3500, 800)), 'rock_d': P('rock_moss_set_02', 'rock08$', '2k', (9000, 2800, 650)), 'rock_e': P('rock_moss_set_02', 'rock12$', '2k', (9000, 2800, 650)),
     'cliff_a': P('namaqualand_cliff_01', res='2k', lod=(24000, 7000, 1800), big=True), 'cliff_b': P('rock_face_01', res='2k', lod=(20000, 7000, 1800), big=True), 'cliff_c': P('mountainside', res='2k', lod=(30000, 9000, 2200), big=True),
     # Estação, laboratório e porto
