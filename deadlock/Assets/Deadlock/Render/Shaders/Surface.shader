@@ -25,6 +25,8 @@ Shader "Deadlock/Surface"
         _VertexTint("Tinta na cor do vértice", Range(0,1)) = 0
         _Rust("Ferrugem sobre a tinta", Range(0,1)) = 0
         _GrimeHeight("Altura da sujeira", Float) = 1
+        _Relief("Relevo: fundura (m), sujeira pela altura, normal de detalhe, livre", Vector) = (0,0,0,0)
+        _Frost("Neve pousada em pedra e tronco: quanto, e quanto da cor vai para o cinza frio", Vector) = (0,0,0,0)
         _WetResponse("Resposta à chuva", Range(0,1)) = 1
         _Puddles("Poças", Range(0,1)) = 0
         [Toggle(_SNOW)] _Snow("Neve: relevo do vento, brilho e luz atravessando", Float) = 0

@@ -22,7 +22,7 @@ namespace Deadlock.Editor
             var log = new StringBuilder(); log.AppendLine($"{RenderImporter.Refresh("Assets/Deadlock/Render")} texturas reimportadas"); Folder(Mats); Folder(Root + "Resources/Render/");
             var lib = AssetDatabase.LoadAssetAtPath<GraphicsLibrary>(LibPath);
             if (lib == null) { lib = ScriptableObject.CreateInstance<GraphicsLibrary>(); AssetDatabase.CreateAsset(lib, LibPath); }
-            lib.Pipelines = TierDef.All.Select(Pipeline).ToArray(); lib.Profile = Profile(); lib.Noise = T("noise");
+            lib.Pipelines = TierDef.All.Select(Pipeline).ToArray(); lib.Profile = Profile(); lib.Noise = T("noise"); lib.Detail = T("detail");
             lib.Puff = Smoke("FxPuff", "puff", 0, 1, 0.35f, 0.9f, 0.35f); lib.Jet = Smoke("FxJet", "jet", 0, 1, 0.12f, 1, 0.3f); lib.Boom = Smoke("FxBoom", "boom", 1.9f, 0.55f, 0.6f, 1.25f, 0.12f);
             lib.Spark = Glow("FxSpark", null, "_SPARK", 1, false); lib.Halo = Glow("FxHalo", "glow", null, 1, false); lib.MuzzleSide = Glow("FxMuzzleSide", "muzzle", "_HEAT", 1, false); lib.MuzzleFront = Glow("FxMuzzleFront", "muzzle", "_HEAT", 1, true);
             lib.Spark.EnableKeyword("_HEAT"); Set(lib.Spark, "_HeatOn", 1);

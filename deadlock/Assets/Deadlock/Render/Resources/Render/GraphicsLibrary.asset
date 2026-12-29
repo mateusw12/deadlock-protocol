@@ -19,6 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 233f8b4168d72294c80be741a374d26b, type: 2}
   Profile: {fileID: 11400000, guid: 839ac93f03001fc4f8bbd0fc37e60728, type: 2}
   Noise: {fileID: 2800000, guid: 872cc940759cc244da2fe8bf8d1c3f26, type: 3}
+  Detail: {fileID: 2800000, guid: a51f86e510fa853469f7f8c15b2eff5c, type: 3}
   Puff: {fileID: 2100000, guid: 914764289cce7394d8c22cc62fbf6f40, type: 2}
   Jet: {fileID: 2100000, guid: 3dbc3dad9067d1d459664e931f2b46e6, type: 2}
   Boom: {fileID: 2100000, guid: 3708de5b59b2ec8429faa6b8ec687e6e, type: 2}

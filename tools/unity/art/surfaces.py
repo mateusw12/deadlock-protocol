@@ -1,4 +1,4 @@
-"""Superfícies: baixa cor e normal em 2K, monta a máscara (metal, oclusão, 0, suavidade) em 1K e escreve o manifesto que o Editor lê.
+"""Superfícies: baixa cor e normal em 2K, monta a máscara (metal, oclusão, 0, suavidade; a altura entra depois, por height.py) em 1K e escreve o manifesto que o Editor lê.
 Uso: python tools/unity/art/surfaces.py"""
 import json, re, concurrent.futures as cf
 from io import BytesIO

@@ -15,7 +15,7 @@
 | 2 | [GPU Resident Drawer](#2-gpu-resident-drawer) (ligado; na build, empate em CPU) | - | Menos desenhos; tempo igual | Médio |
 | 3 | [Vegetação nova, com capim instanciado](#3-vegetação) | Muito alta | Alto | Grande |
 | 4 | [Texturas 2K só nos objetos grandes](#4-texturas) | Alta | Usa memória que sobra | Médio |
-| 5 | [Relevo das paredes e pisos pelo mapa de altura](#5-relevo-e-mistura-de-materiais) | Alta de perto | Custa placa; Alto em diante | Médio |
+| 5 | [Relevo das paredes e pisos pelo mapa de altura](#5-relevo-e-mistura-de-materiais) (feito) | Alta em pedra e calçamento de perto; discreta no tijolo | até 0,18 ms no Alto | Médio |
 | 6 | [Reflexo por ambiente](#6-luz-e-reflexo) | Alta em interior e piso molhado | Baixo custo se feito uma vez | Médio |
 | 7 | [Oclusão pela placa](#7-oclusão) | - | Depende do mapa | Pequeno, depois do 2 |
 | 8 | [Preparar shaders no carregamento](#8-engasgos) | - | Menos engasgo | Médio |
@@ -161,16 +161,26 @@ Hoje são duas árvores e dois pinheiros. As árvores têm 2.540 triângulos, co
 
 ## 5. Relevo e mistura de materiais
 
-A máscara de cada textura já guarda a **altura** no canal B, e o shader `Surface` não a usa. É detalhe pago e parado.
+**Feito.** O plano dizia que a máscara já guardava a altura no canal B. Não guardava: o B era zero em tudo, menos em quatro ferrugens. A altura agora vem dos mapas de deslocamento das mesmas fotos (Poly Haven, CC0), gravados por `tools/unity/art/height.py` em 16 máscaras. Rodar `surfaces.py` de novo zera o B: rode `height.py` depois.
 
-| Técnica | Onde | Nível |
-|---|---|---|
-| Parallax Occlusion Mapping: pedra e tijolo com fundura de verdade | Calçamento, tijolo, entulho, até uns 8 m | Alto e Muito alto |
-| Mistura pela altura: terra entra primeiro nas frestas da pedra | Beira de grama, neve e entulho | Médio em diante |
-| Normal de detalhe, pequena e repetida | Parede e metal vistos de perto | Médio em diante |
-| Decalques: rachadura, cartaz, infiltração, óleo | Paredes grandes | Todos, com limite |
+| Técnica | Onde | Nível | Resultado |
+|---|---|---|---|
+| Parallax Occlusion Mapping, com sombra do sol na própria junta | Tijolo, calçamento, pedra, entulho e bloquete; some entre 4,5 e 8 m | Alto e Muito alto | Entrou. Forte em pedra e calçamento; de frente, discreto no tijolo e no bloquete, de 2 cm |
+| Mistura pela altura: terra e neve entram primeiro nas frestas | Os mesmos, mais brita e asfalto | Médio em diante | Entrou. O maior ganho é a neve nas juntas da Vila |
+| Normal de detalhe | Só chapa pintada: contêiner, aço, telha; até 7 m | Médio em diante | Entrou na chapa. Em reboco, concreto e tijolo ficou fora: a foto muda 0,9 em 255, o mesmo que o ruído entre duas capturas |
+| Marcas em paredes grandes: trinca e reboco caído | `Grime.Marks`: até 48 por fase, sorteio fixo, 8 recortes espelhados e de tamanho variado, junto do rodapé ou da ponta da parede, até 2,4 m | Todos | Entrou. Cartaz, pichação, óleo, escorrido e trinca de asfalto já existiam em `Grime.cs` |
+| Neve pousada em pedra, tronco e toco soltos | `Stage.Frost`, só nas fases nevadas e a céu aberto | Todos | Entrou. A pedra de deserto (`boulder_b`) puxa para o cinza frio só nessas fases |
 
-Parallax não muda a silhueta nem a colisão. Ligar por material, com keyword, e medir de perto e de lado.
+**Como ligar.** Por material, sem keyword nova: `_Relief` (x fundura em metros, y sujeira pela altura, z normal de detalhe) na tabela `Reliefs` de `Paint.cs`; `_Frost` (x neve, y cinza) na tabela `Snowed` de `Stage.cs`. A contagem de variantes não mudou.
+
+**Cuidados.**
+
+- Toda variável do `UnityPerMaterial` precisa estar no bloco `Properties` dos **dois** shaders, `Surface` e `Foliage`. Faltando em um, o GPU Resident Drawer não desenha os objetos dele e o Console acusa.
+- O relevo não muda silhueta nem colisão: na quina, a parede continua reta.
+- As derivadas da textura ficam as da face lisa; as do ponto achado riscam a beira do tijolo.
+- A quebra de repetição (`_BREAKUP`) mistura dois recortes e deixa tijolos pela metade na faixa de encontro. Já era assim; o relevo acompanha o mesmo recorte.
+
+Medidas em [TESTES.md](TESTES.md). Fotos e tempo por vista: `tools/unity/game/Relief.cs`.
 
 ## 6. Luz e reflexo
 

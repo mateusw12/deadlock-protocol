@@ -9,7 +9,7 @@ namespace Deadlock.Render
     {
         [Tooltip("Low, Medium, High, Ultra")] public UniversalRenderPipelineAsset[] Pipelines;
         public VolumeProfile Profile;
-        public Texture2D Noise;
+        public Texture2D Noise, Detail;
         public Material Puff, Jet, Boom, Spark, Halo, MuzzleSide, MuzzleFront, Mark, Blood, Chip, Metal, Shard, Rain, Splash, Mote, Ash, Snow, Sky;
 
         private static GraphicsLibrary loaded;

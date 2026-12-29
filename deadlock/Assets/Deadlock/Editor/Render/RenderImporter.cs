@@ -41,8 +41,8 @@ namespace Deadlock.Editor
             else
             {
                 // Folhas de luz, normal e forma são dados, não cor. Sempre inteiras na memória: aparecem de surpresa.
-                t.sRGBTexture = name == "marks_a" || name == "grime"; t.alphaIsTransparency = false; t.streamingMipmaps = false; t.mipmapEnabled = true; t.anisoLevel = name == "grime" ? 8 : 1; t.maxTextureSize = 2048;
-                t.wrapMode = name == "noise" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+                t.sRGBTexture = name == "marks_a" || name == "grime" || name == "cracks"; t.alphaIsTransparency = false; t.streamingMipmaps = false; t.mipmapEnabled = true; t.anisoLevel = name == "grime" || name == "cracks" || name == "detail" ? 8 : 1; t.maxTextureSize = 2048;
+                t.wrapMode = name == "noise" || name == "detail" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 var p = t.GetPlatformTextureSettings("Standalone"); p.overridden = true; p.maxTextureSize = 2048; p.format = TextureImporterFormat.BC7; p.compressionQuality = 50; t.SetPlatformTextureSettings(p);
             }
         }

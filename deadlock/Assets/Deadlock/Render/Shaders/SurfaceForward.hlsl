@@ -136,6 +136,37 @@ half4 Tap(TEXTURE2D_PARAM(tex, smp), Taps t)
     return c;
 }
 
+#if defined(DL_HIGH) && !defined(DL_FOLIAGE)
+/// Altura guardada no azul da máscara, 0 na fresta e 1 na face, com o mesmo recorte deslocado da cor.
+float Tall(float2 uv, Taps t, float k, float lod)
+{
+    float a = k < 1.0 ? SAMPLE_TEXTURE2D_LOD(_MetallicGlossMap, sampler_MetallicGlossMap, uv + t.oa, lod).b : 0.0;
+    float b = k > 0.0 ? SAMPLE_TEXTURE2D_LOD(_MetallicGlossMap, sampler_MetallicGlossMap, uv + t.ob, lod).b : 0.0;
+    return lerp(a, b, k);
+}
+/// Fundura de verdade: segue o olhar para dentro da parede até bater na altura guardada e devolve a textura desse ponto.
+/// `v` é o olhar em metros nos eixos da textura. As derivadas ficam as da face lisa: as do ponto achado saltam na beira do tijolo e riscariam o mipmap.
+/// Passos: um para cada dois texels atravessados, de 4 a 24. De frente bastam poucos; de lado, mais. Volta quanto do sol (`l`, nos mesmos eixos) a borda vizinha tapa.
+float Sink(inout Taps t, float3 v, float3 l, float deep)
+{
+    float w, h; _MetallicGlossMap.GetDimensions(w, h); float k = smoothstep(0.2, 0.8, t.k), lod = max(0.0, 0.25 * log2(max(dot(t.dx, t.dx) * dot(t.dy, t.dy), 1e-20)) + log2(w));
+    float2 run = -v.xy / (v.z + 0.12) * deep * _BaseMap_ST.xy / max(_Tile, 1e-3); float n = clamp(ceil(length(run) * w * exp2(-lod) * 0.5), 4.0, 24.0), pace = 1.0 / n, at = 0.0, gap = 1.0 - Tall(t.uv, t, k, lod);
+    [loop] for (int i = 0; i < 24 && gap > 0.0; i++)
+    {
+        float next = at + pace, g = 1.0 - next - Tall(t.uv + run * next, t, k, lod);
+        if (g <= 0.0 || next >= 1.0) { at += pace * saturate(gap / max(gap - g, 1e-4)); break; }
+        at = next; gap = g;
+    }
+    t.uv += run * at; float dark = 0.0;
+    [branch] if (l.z > 0.02 && at > 0.02)
+    {
+        float2 out_ = l.xy / max(l.z, 0.2) * deep * at * _BaseMap_ST.xy / max(_Tile, 1e-3);
+        [unroll] for (int j = 1; j <= 4; j++) { float f = j * 0.22; dark = max(dark, (Tall(t.uv + out_ * f, t, k, lod) - 1.0 + at * (1.0 - f)) * (1.15 - f)); }
+    }
+    return saturate(dark * 5.0) * 0.85;
+}
+#endif
+
 /// UV em metros pela face dominante e a base que acompanha.
 void WorldUV(float3 p, float3 n, out float2 uv, out float3 tan, out float3 bit)
 {
@@ -172,7 +203,7 @@ float2 Ripples(float2 xz, float rain)
 
 // ---------------------------------------------------------------- superfície
 
-struct Look { half3 albedo; half metal, rough, ao; float3 normal; half3 glow; half alpha, glint; };
+struct Look { half3 albedo; half metal, rough, ao; float3 normal; half3 glow; half alpha, glint, dark; }; // dark: sol tapado pelo próprio relevo
 
 /// Altura da neve em metros: ondas largas do vento e marolas menores.
 float Drift(float2 q)
@@ -206,6 +237,14 @@ Look Shade(Varyings i, bool front)
         uv = uv * _BaseMap_ST.xy / max(_Tile, 1e-3) + _BaseMap_ST.zw;
     }
     Taps t = MakeTaps(uv);
+#if defined(DL_HIGH) && !defined(DL_FOLIAGE)
+    [branch] if (_Relief.x > 0.0)
+    {
+        float3 eye = _WorldSpaceCameraPos - p; float away = length(eye), deep = _Relief.x * smoothstep(8.0, 4.5, away); eye /= max(away, 1e-3);
+        float3 u = normalize(tan), w = normalize(bit), sun = _MainLightPosition.xyz;
+        [branch] if (deep > 0.0) s.dark = Sink(t, float3(dot(eye, u), dot(eye, w), saturate(dot(eye, ng))), float3(dot(sun, u), dot(sun, w), dot(sun, ng)), deep) * smoothstep(8.0, 4.5, away);
+    }
+#endif
     half4 base = Tap(TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap), t);
     s.alpha = base.a * _BaseColor.a;
 #if defined(_ALPHATEST_ON)
@@ -242,12 +281,28 @@ Look Shade(Varyings i, bool front)
     half4 nB = nA.gbra;
 #endif
     float grain = 0.5;
+#if defined(DL_DETAIL) && !defined(DL_FOLIAGE)
+    // Relevo miúdo da chapa pintada vista de perto, que a foto não tem: casca de laranja e risco.
+    [branch] if (_Relief.z > 0.0)
+    {
+        float2 gx = ddx(wuv), gy = ddy(wuv); const float scale = 1.7; float close = _Relief.z * smoothstep(7.0, 1.5, distance(p, _WorldSpaceCameraPos));
+        [branch] if (close > 0.01)
+        {
+            float2 g = (SAMPLE_TEXTURE2D_GRAD(_DL_Detail, sampler_DL_Detail, wuv * scale, gx * scale, gy * scale).rg * 2.0 - 1.0) * close;
+            s.normal = normalize(s.normal + (an.y > 0.6 ? float3(g.x, 0, g.y) : an.x > an.z ? float3(0, g.y, g.x) : float3(g.x, g.y, 0)));
+        }
+    }
+#endif
 #if !defined(DL_FOLIAGE)
     {
         half baseMetal = saturate(max(s.metal * 1.6, _Wear.w));
         float macro = nA.r * 0.6 + nB.g * 0.4 - 0.5;
         s.albedo *= 1.0 + macro * _Wear.x * 0.55; s.rough += macro * _Wear.x * 0.4;
         float stain = smoothstep(0.6, 0.82, nA.g * 0.55 + nB.r * 0.45) * _Wear.x * (1.0 - 0.6 * wall);
+    #if defined(DL_DETAIL)
+        // Mancha e sujeira entram primeiro na fresta e só no fim cobrem a face.
+        stain *= lerp(1.0, saturate(1.7 - 1.3 * h), _Relief.y);
+    #endif
         s.albedo *= lerp(half3(1, 1, 1), half3(0.62, 0.59, 0.55), stain);
         s.rough -= stain * (0.13 - 0.08 * wall);
         float up; float edgeMask = 0, extra = 0;
@@ -262,6 +317,13 @@ Look Shade(Varyings i, bool front)
     #if defined(DL_DETAIL)
         float run = SAMPLE_TEXTURE2D(_DL_Noise, sampler_DL_Noise, float2(wuv.x * 0.31, wuv.y * 0.021)).b;
         grime += wall * _Wear.y * 0.38 * smoothstep(0.62, 0.95, run) * smoothstep(0.25, 0.75, nB.g);
+    #endif
+    #if defined(DL_DETAIL)
+        [branch] if (_Relief.y > 0.0)
+        {
+            grime = max(grime, (1.0 - wall) * _Wear.y * (0.22 + 0.3 * smoothstep(0.35, 0.7, nA.b * 0.6 + nB.g * 0.4))); // no piso, terra nas juntas
+            grime = lerp(grime, 0.92 * smoothstep(h - 0.22, h + 0.22, min(grime, 0.9) * 1.42 - 0.24), _Relief.y);
+        }
     #endif
     #if defined(DL_HIGH)
         half4 nC = SAMPLE_TEXTURE2D(_DL_Noise, sampler_DL_Noise, wuv * 0.9 + 0.2);
@@ -301,6 +363,35 @@ Look Shade(Varyings i, bool front)
     }
 #endif
 
+#if !defined(DL_FOLIAGE)
+    float lie = 0, smooth_ = 0.5;
+#if defined(DL_DETAIL)
+    // Fase coberta de neve: ela para no topo de cada pedra e na junta, onde a normal da foto olha para cima, só a céu aberto.
+    [branch] if (_DL_Frost * _Relief.y > 0.0 && !_SNOW)
+    {
+        float drift = smoothstep(0.38, 0.62, nA.r * 0.6 + nB.r * 0.4), ledge = smoothstep(0.66, 0.9, s.normal.y + (nB.g - 0.5) * 0.35) * drift * 0.8;
+        float crumb = SAMPLE_TEXTURE2D(_DL_Noise, sampler_DL_Noise, wuv * 2.7).r - 0.5;
+        lie = lerp(1.0 - smoothstep(-0.07, 0.07, h - 0.1 - 0.45 * drift + crumb * 0.22), ledge, wall) * _DL_Frost * _Relief.y * DLOpenSky(p, ng);
+        lie *= 1.0 - wall * smoothstep(8.0, 20.0, distance(p, _WorldSpaceCameraPos)); // na parede distante o fio de neve vira chuvisco
+    }
+#endif
+    // Pedra, tronco e toco soltos (Stage.Frost), em qualquer nível: camada no que olha para cima, com a beira roída. O ruído vai por xz: numa peça redonda, o das paredes emendaria.
+    [branch] if (_Frost.x + _Frost.y > 0.0)
+    {
+        s.albedo = lerp(s.albedo, DLLum(s.albedo) * half3(0.80, 0.90, 1.0), _Frost.y);
+        float rag = SAMPLE_TEXTURE2D(_DL_Noise, sampler_DL_Noise, p.xz * 0.53).g - 0.5 + (SAMPLE_TEXTURE2D(_DL_Noise, sampler_DL_Noise, p.zx * 2.7).r - 0.5) * 0.45, up = ng.y;
+    #if defined(DL_DETAIL)
+        up = lerp(ng.y, s.normal.y, 0.45);
+    #else
+        rag += (SAMPLE_TEXTURE2D(_DL_Noise, sampler_DL_Noise, p.xz * 7.0 + p.y * 3.0).g - 0.5) * 0.6; // sem a normal da foto, este grão esconde os triângulos da malha
+    #endif
+        lie = smoothstep(0.57, 0.73, up + rag * 0.6) * _Frost.x; smooth_ = 0.85;
+    }
+    [branch] if (lie > 0.0)
+    {
+        s.albedo = lerp(s.albedo, half3(0.80, 0.84, 0.90), lie); s.rough = lerp(s.rough, 0.9, lie); s.metal *= 1.0 - lie; s.normal = normalize(lerp(s.normal, ng, lie * smooth_)); s.ao = lerp(s.ao, 1.0, lie * 0.5);
+    }
+#endif
     [branch] if (_SNOW)
     {
         // A foto da neve é quase uma cor só: relevo, ondas do vento, torrões, crosta e cristais saem daqui, em metros do mundo.
@@ -360,7 +451,7 @@ Look Shade(Varyings i, bool front)
         s.albedo *= lerp(1.0, 0.6, wet * porous);
         s.rough = lerp(s.rough, min(s.rough, 0.28 + 0.22 * nB.g), wet);
         float flat = smoothstep(0.93, 0.985, ng.y);
-        float fill = flat * smoothstep(1.02 - _Puddles * wet * 0.55 * _DL_Puddles.z, 1.12 - _Puddles * wet * 0.55 * _DL_Puddles.z, nA.r * 0.62 + nB.g * 0.23 + (1.0 - h) * 0.30);
+        float fill = flat * smoothstep(1.02 - _Puddles * wet * 0.55 * _DL_Puddles.z, 1.12 - _Puddles * wet * 0.55 * _DL_Puddles.z, nA.r * 0.62 + nB.g * 0.23 + (1.0 - h) * 0.30 + (_Relief.y > 0.0 ? 0.17 : 0.0));
         s.albedo *= lerp(1.0, 0.62, fill); s.rough = lerp(s.rough, 0.035, fill); s.metal *= 1.0 - fill; s.ao = lerp(s.ao, 1.0, fill);
         float3 calm = ng;
         [branch] if (_DL_Puddles.x > 0 && _DL_Weather.y > 0.01)
@@ -429,7 +520,7 @@ half3 Lit(InputData d, Look s)
     uint layers = GetMeshRenderingLayer();
     Light sun = GetMainLight(d, mask, ao);
     MixRealtimeAndBakedGI(sun, d.normalWS, d.bakedGI);
-    sun.color *= DLCloudSun(d.positionWS, sun.direction);
+    sun.color *= DLCloudSun(d.positionWS, sun.direction) * (1.0 - s.dark);
 
     half NoV = saturate(dot(d.normalWS, d.viewDirectionWS)), fres = Pow4(1.0 - NoV);
     half open = saturate(DLLum(d.bakedGI) * _DL_SpecOcc);

@@ -52,7 +52,7 @@ namespace Deadlock.Render
         private void Awake()
         {
             saved = Saved.Take(); lib = GraphicsLibrary.Load();
-            Shader.SetGlobalTexture("_DL_Noise", lib.Noise); Shader.SetGlobalFloat("_DL_SpecOcc", 1.6f);
+            Shader.SetGlobalTexture("_DL_Noise", lib.Noise); Shader.SetGlobalTexture("_DL_Detail", lib.Detail); Shader.SetGlobalFloat("_DL_SpecOcc", 1.6f);
             profile = Instantiate(lib.Profile); profile.name = "Deadlock (em jogo)";
             for (int i = 0; i < profile.components.Count; i++) profile.components[i] = Instantiate(profile.components[i]);
             volume = gameObject.AddComponent<Volume>(); volume.isGlobal = true; volume.priority = 10; volume.sharedProfile = profile;

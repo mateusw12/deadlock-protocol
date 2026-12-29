@@ -29,6 +29,8 @@ Só entra conteúdo CC0 ou próprio. Uma linha por item: item, autor, link, lice
 | Cidade destruída, sucata (`street_junk`): Junk scan No. 1. Modificado: malha reduzida, textura refeita com ferrugem e fuligem (`tools/unity/art/ruins.py`) | Dystopia | https://sketchfab.com/3d-models/779d5bfe4cf843fc8242f4819779ff00 | CC-BY 4.0 |
 | Cidade destruída, texturas do entulho e da ferrugem: rubble, concrete_debris, rusty_metal_04, rusty_metal_02, concrete_floor_worn_001, red_brick_plaster_patch_02, weathered_planks, asphalt_04 | Poly Haven | https://polyhaven.com | CC0 1.0 |
 | Árvores de folha (tools/unity/art/trees.py): tree_a = tree_small_02, tree_b = island_tree_02, tree_c = island_tree_01; malha refeita em cartões | Poly Haven | https://polyhaven.com/a/tree_small_02 · /a/island_tree_02 · /a/island_tree_01 | CC0 1.0 |
+| Altura das superfícies (tools/unity/art/height.py), mapas de deslocamento: red_brick_03, brick_wall_09, painted_worn_brick, whitewashed_brick, cobblestone_floor_08, cobblestone_large_01, sandstone_blocks_05, medieval_blocks_02, monastery_stone_floor, rustic_stone_wall, stacked_stone_wall, concrete_debris, concrete_pavers, gravel_floor_02, asphalt_02, asphalt_snow | Poly Haven | https://polyhaven.com/textures | CC0 1.0 |
+| Marcas de parede (tools/unity/fx/cracks.py) e normal de detalhe (tools/unity/fx/detail.py); o tijolo à mostra é red_brick_03 | Próprio; foto do Poly Haven | https://polyhaven.com/a/red_brick_03 | Próprio e CC0 1.0 |
 | Pinheiros nevados (tools/unity/art/pine.py): pine_snow e pine_thicket = fir_sapling_medium (casca e ramos); galhos refeitos em cartões, neve própria | Poly Haven | https://polyhaven.com/a/fir_sapling_medium | CC0 1.0 |
 
 ## Personagens e animações

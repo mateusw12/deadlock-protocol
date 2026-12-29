@@ -23,6 +23,8 @@ Shader "Deadlock/Foliage"
         _Wear("Desgaste: manchas, sujeira, quinas, metal nu", Vector) = (0,0,0,0)
         [HideInInspector] _WearMode("", Float) = 0
         _GrimeHeight("Altura da sujeira", Float) = 1
+        [HideInInspector] _Relief("Só de Surface; o Resident Drawer exige a declaração", Vector) = (0,0,0,0)
+        [HideInInspector] _Frost("Só de Surface", Vector) = (0,0,0,0)
         _WetResponse("Resposta à chuva", Range(0,1)) = 1
         _Puddles("Poças", Range(0,1)) = 0
         _Burn("Queimado", Range(0,1)) = 0

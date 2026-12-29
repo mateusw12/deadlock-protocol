@@ -3,6 +3,8 @@
 
 // Valores globais, escritos por Atmosphere, Weather e Fx.
 TEXTURE2D(_DL_Noise);       SAMPLER(sampler_DL_Noise);
+/// Normal de detalhe que repete: RG reboco e pedra, BA chapa pintada.
+TEXTURE2D(_DL_Detail);      SAMPLER(sampler_DL_Detail);
 TEXTURE2D(_DL_Shelter);     SAMPLER(sampler_DL_Shelter);
 /// x molhado, y chuva caindo, z relâmpago, w força do vento
 float4 _DL_Weather;
@@ -13,6 +15,7 @@ float4 _DL_ShelterScale;
 float4 _DL_Wind;            // xyz direção no mundo, w fase
 float _DL_Frame;            // quadro do ruído; 0 parado, sem acumulação temporal
 float4 _DL_Clouds;          // xy deriva das nuvens baixas (m), z quanto aparecem, w altura (m)
+float _DL_Frost;            // 1 em fase coberta de neve: ela assenta nas saliências das paredes
 float _DL_SpecOcc;          // 1 / brilho do ambiente aberto
 #define DL_MAX_BURNS 12
 float4 _DL_Burns[DL_MAX_BURNS];     // xyz centro, w raio

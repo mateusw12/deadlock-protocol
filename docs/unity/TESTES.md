@@ -152,6 +152,34 @@ Build de desenvolvimento com strict matching, RTX 4050, D3D12, 1920x1080.
 
 **Variantes que faltam.** `-benchvariants`, antes da correção: 24 de 48 combinações com erro de variante (`Surface`, `Foliage`, `Grime`). Faltam: nível Baixo com sombra Média, Alta ou Ultra; níveis Médio a Ultra com sombra Baixa; e níveis Médio a Ultra com o SSAO cortado e sombra de lâmpada ligada. A correção no `GraphicsDirector` ainda não foi conferida em build. Níveis Baixo, Médio e Ultra só foram abertos neste teste; fotos não conferidas, e não houve medida neles.
 
+## Relevo e mistura de materiais (28 e 29/12/2026)
+
+No Editor, 1920x1080, RTX 4050. Milissegundos de placa a mais no passe opaco (`DrawOpaqueObjects`), ligado menos desligado na mesma vista: 4 voltas alternadas de 60 quadros, mediana. O quadro inteiro oscila mais que isso e não serve para comparar.
+
+| Fase | Vista | Baixo | Médio | Alto | Muito alto |
+|---|---|---|---|---|---|
+| Galpão 12 | Tijolo, de lado | 0,00 | 0,01 | 0,07 | 0,05 |
+| Galpão 12 | Bloquete, de perto | 0,00 | 0,01 | 0,13 | 0,13 |
+| Galpão 12 | Geral | 0,00 | 0,01 | 0,09 | 0,05 |
+| Galpão 12 | Contêiner, de perto | 0,00 | 0,03 | 0,03 | 0,03 |
+| Cidade | Tijolo, de lado | 0,00 | 0,00 | 0,10 | 0,10 |
+| Cidade | Geral | 0,00 | 0,00 | 0,03 | 0,02 |
+| Vila na Montanha | Calçamento, de perto | 0,00 | 0,04 | **0,18** | **0,18** |
+| Vila na Montanha | Calçamento, de lado | 0,00 | 0,04 | 0,16 | 0,13 |
+| Vila na Montanha | Geral | 0,00 | 0,03 | 0,12 | 0,12 |
+| Vila na Montanha | Muro de pedra, de perto | 0,00 | 0,04 | 0,14 | 0,11 |
+| Ruínas | Tijolo, de lado | 0,00 | 0,01 | 0,10 | 0,11 |
+| Ruínas | Bloquete, de perto | 0,00 | 0,01 | 0,16 | 0,16 |
+| Ruínas | Geral | 0,00 | 0,00 | 0,05 | 0,04 |
+
+- As primeiras medidas da segunda fase de cada lista davam zero por erro do roteiro (o material dividido ficava desligado dos dois lados) e foram descartadas. O roteiro foi corrigido.
+- Na Vila, o Médio foi medido antes do último ajuste da beira da neve no calçamento (uma leitura de textura a mais).
+- Neve nas pedras, troncos e tocos: 0,01 ms no Alto e 0,00 a 0,01 no Baixo, em três vistas de perto.
+- Normal de detalhe em concreto, no Médio: a foto muda 0,9 em 255, contra 0,7 a 1,0 entre duas capturas iguais. Ficou só na chapa.
+- Variantes contadas no Editor, antes do corte: 22.083.054.707 antes e depois. A build não foi refeita.
+- GPU Resident Drawer ativo durante as medidas: 244 plantas nas Ruínas, Console sem erro.
+- O Editor pinta de ciano o que ainda compila. `Relief.cs` espera a compilação antes de cada foto e medida.
+
 ## Não testado
 
-Build nos níveis Baixo, Médio e Ultra; build de lançamento; Radeon integrada; memória depois de dez trocas; outros mapas, outros tamanhos de time e dificuldades; Conquista. Os roteiros estão em `tools/unity/game/Perf.cs` e `Battery.cs`.
+Relevo e neve das pedras em build. Build nos níveis Baixo, Médio e Ultra; build de lançamento; Radeon integrada; memória depois de dez trocas; outros mapas, outros tamanhos de time e dificuldades; Conquista. Os roteiros estão em `tools/unity/game/Perf.cs` e `Battery.cs`.

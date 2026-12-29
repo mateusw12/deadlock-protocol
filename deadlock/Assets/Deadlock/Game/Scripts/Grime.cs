@@ -28,6 +28,7 @@ namespace Deadlock.Game
             var root = new GameObject("Sujeira").transform; root.SetParent(stage.transform, false);
             foreach (var p in g._flat.Values) { var m = p.Bake(); owned.Add(m); MeshKit.Show("Sujeira", root, m, mat, false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
             foreach (var p in g._free.Values) { var m = p.Bake(true); owned.Add(m); MeshKit.Show("Sombra solta", root, m, mat, false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
+            var worn = Resources.Load<Material>("Render/Cracks"); if (worn != null && g.Marks() is Patch marks) { var m = marks.Bake(true); owned.Add(m); MeshKit.Show("Marcas", root, m, worn, false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
             foreach (var s in g._spots) { var at = s.Value; stage.Shades[s.Key] = () => at.On.Wipe(at.From, at.To); }
             foreach (var kv in g._junk) { var m = kv.Value.Bake("lixo"); owned.Add(m); string id = kv.Key.Item3; MeshKit.Show("Lixo", root, m, Paint.Shared(id, out var all) ? all : Paint.Of(id), false).motionVectorGenerationMode = MotionVectorGenerationMode.Camera; }
         }
@@ -159,7 +160,7 @@ namespace Deadlock.Game
             {
                 var turn = Quaternion.AngleAxis(lean, n); Vector3 mid = foot + Vector3.up * (y0 + h / 2), u = turn * along * w / 2, v = turn * Vector3.up * h / 2;
                 for (int k = 0; k < 5; k++) { var q = k == 4 ? mid : mid + u * (k % 2 * 2 - 1) * 0.96f + v * (k / 2 * 2 - 1) * 0.96f; var on = At(q - n * 0.02f); if (on == null || At(q + n * 0.03f) != null || (Core.Materials.Get(on.Mat).Transparent ?? 0) > 0 || on.Mat.Contains("window")) return; }
-                mid += n * Roll(0.004f, 0.009f); Of(foot).Quad(mid - u - v, mid + u - v, mid + u + v, mid - u + v, n, cell, new Rect4(uv.X0, uv.Y1, uv.X1, uv.Y0), alpha, rough, tint);
+                if (cell == Bill || cell == Tag || cell == Tag + 1) _signs.Add(mid); mid += n * Roll(0.004f, 0.009f); Of(foot).Quad(mid - u - v, mid + u - v, mid + u + v, mid - u + v, n, cell, new Rect4(uv.X0, uv.Y1, uv.X1, uv.Y0), alpha, rough, tint);
             }
             float top = s.P.Y + s.S.Y / 2 - foot.y; bool plain = !s.Mat.Contains("wood") && !s.Mat.Contains("crate"); float thin = s.Mat.Contains("container") || s.Mat.Contains("corrugated") || s.Mat.Contains("sheet") || s.Mat.Contains("shutter") ? 0.5f : 1; // chapa ondulada: a mancha é plana e taparia as ondas
             if (Chance(roofed ? 0.16f : 0.34f)) Hang(Roll(1.2f, 2.2f), 0, Mathf.Min(top, Roll(0.8f, 1.7f)), Rise, new Rect4(0, 0.1f, 1, 1), (roofed ? 0.45f : 0.75f) * thin, 0.9f, 0xffffff, 0);
@@ -167,6 +168,48 @@ namespace Deadlock.Game
             if (!plain || snow) return;
             if (!roofed && Chance(0.05f)) { int k = _dice.Next(8); var c = Sub(2, k % 4); Hang(Roll(1.3f, 2.1f), Roll(0.5f, 1f), Roll(1.2f, 1.5f), Tag + k / 4, c, 0.85f, 0.6f, 0xffffff, Roll(-5, 5)); }
             else if (Chance(roofed ? 0.02f : 0.07f)) for (int k = _dice.Next(1, 4), at = 0; k > 0; k--, at++) { int b = _dice.Next(8); var keep = foot; foot += along * (at * 0.62f + Roll(-0.03f, 0.03f)); if (At(foot + Vector3.up - n * 0.02f) == s) Hang(0.56f, 1.05f + Roll(-0.05f, 0.05f), 1.05f, Bill, new Rect4(b % 4 * 0.25f, b / 4 * 0.5f, b % 4 * 0.25f + 0.25f, b / 4 * 0.5f + 0.5f), 1, 0.75f, 0xd8d4cc, Roll(-2.5f, 2.5f)); foot = keep; }
+        }
+
+        // ---------------------------------------------------------------- marcas de parede
+
+        private const int MarkCap = 48; private const float MarkArea = 45, MarkGap = 5;
+
+        /// <summary>
+        /// Rachadura e reboco caído nas paredes grandes de alvenaria (folha de tools/unity/fx/cracks.py). Dado próprio, para não mudar a sujeira de sempre; no máximo MarkCap por fase, numa malha só.
+        /// Fora de porta, janela, vidro e objeto: nada pode passar pela frente nem ficar por baixo da marca. Nula se a fase não tem parede que sirva.
+        /// </summary>
+        private Patch Marks()
+        {
+            var walls = new List<Solid>(); float area = 0;
+            foreach (var s in _level.Solids) if (s.Visible && s.Collider == SolidCollider.World && s.Model < 0 && s.Shape == SolidShape.Box && s.Rx == 0 && s.Rz == 0 && s.S.Y >= 2.4f && Mathf.Max(s.S.X, s.S.Z) >= 2.5f && Masonry(s.Mat)) { float a = Mathf.Max(s.S.X, s.S.Z) * Mathf.Min(s.S.Y, 5); area += a; for (int k = Mathf.CeilToInt(a / 12); k > 0; k--) walls.Add(s); }
+            if (walls.Count == 0) return null; var dice = new System.Random(4201 + _level.Index * 53); float D(float a, float b) => a + (b - a) * (float)dice.NextDouble(); int want = Mathf.Min(MarkCap, Mathf.CeilToInt(area / MarkArea)); var busy = Busy(); var done = new List<Vector3>(); var o = new Patch();
+            for (int t = 0; t < 1500 && done.Count < want; t++)
+            {
+                var s = walls[dice.Next(walls.Count)]; int side = dice.Next(4); bool x = side < 2; float wide = x ? s.S.Z : s.S.X, half = (x ? s.S.X : s.S.Z) / 2; float at = D(-0.5f, 0.5f), up = D(0, 1), size = D(0, 1), tall = D(0.8f, 1.2f), lean = D(-9, 9); int roll = dice.Next(10); bool flip = dice.Next(2) == 0, edge = dice.Next(2) == 0; if (edge) at = at < 0 ? -0.5f : 0.5f; // metade na ponta do bloco, que é quina ou lado de janela; metade em qualquer lugar junto do rodapé
+                bool plaster = s.Mat.StartsWith("plaster") && s.Mat != "plasterWhitewash" && s.Mat != "plaster"; /* a foto de "plaster" já tem reboco caído */ int cell = plaster ? roll < 2 ? 0 : roll < 3 ? 1 : roll < 4 ? 7 : roll < 5 ? 2 : roll < 6 ? 4 : roll < 8 ? 3 : roll < 9 ? 5 : 6 : roll < 4 ? 0 : roll < 7 ? 1 : 7; bool bare = cell == 3 || cell == 5 || cell == 6, chip = cell == 2 || cell == 4; float w = bare ? 0.9f + 1.1f * size : chip ? 0.9f + 0.8f * size : 1.5f + 1.1f * size, h = bare || chip ? w * tall : w; if (wide < w + 0.4f) continue;
+                var turn = Map.Turn(s.Ry); var n = turn * (x ? Vector3.right : Vector3.forward) * (side % 2 == 0 ? 1 : -1); var along = Vector3.Cross(n, Vector3.up); var c = Map.P(s.P) + n * half + along * at * (wide - w - 0.3f);
+                if (!Physics.Raycast(new Vector3(c.x, s.P.Y + s.S.Y / 2 - 0.05f, c.z) + n * 0.6f, Vector3.down, out var foot, s.S.Y + 1, Stage.Solid)) continue;
+                float low = Mathf.Max(foot.point.y, s.P.Y - s.S.Y / 2) + 0.12f + h / 2, high = Mathf.Min(s.P.Y + s.S.Y / 2 - 0.1f - h / 2, foot.point.y + 2.4f); if (high < low) continue; c.y = Mathf.Lerp(low, high, edge ? up : up * up * 0.35f); // no meio da parede e no alto, a marca parece colada
+                if (!done.TrueForAll(q => (q - c).sqrMagnitude > MarkGap * MarkGap) || _signs.Exists(q => (q - c).magnitude < w / 2 + 0.9f)) continue; Vector3 u = along * w / 2, v = Vector3.up * h / 2; bool ok = true;
+                for (int i = -2; i <= 2 && ok; i++) for (int j = -2; j <= 2 && ok; j++) { var q = c + u * i * 0.5f + v * j * 0.5f; var on = At(q - n * 0.02f); ok = on != null && on.Mat == s.Mat && At(q + n * 0.03f) == null; }
+                if (!ok || Physics.CheckBox(c + n * 0.14f, new Vector3(w / 2, h / 2, 0.11f), Quaternion.LookRotation(n), Stage.Solid)) continue;
+                var box = new Bounds(c, new Vector3(Mathf.Abs(along.x) * w + Mathf.Abs(n.x) * 0.4f, h, Mathf.Abs(along.z) * w + Mathf.Abs(n.z) * 0.4f)); if (busy.Exists(b => b.Intersects(box))) continue;
+                var spin = Quaternion.AngleAxis(bare || chip ? lean * 0.15f : lean, n); u = spin * u; v = spin * v; c += n * 0.011f; done.Add(c); o.Quad(c - u - v, c + u - v, c + u + v, c - u + v, n, cell, flip ? new Rect4(1, 1, 0, 0) : new Rect4(0, 1, 1, 0), plaster ? 0.95f : 0.8f, 0.95f, 0xffffff, 2, 4);
+            }
+            return done.Count > 0 ? o : null;
+        }
+
+        /// <summary>Cartaz e grafite já colados: a rachadura não passa por cima.</summary>
+        private readonly List<Vector3> _signs = new List<Vector3>();
+        private static bool Masonry(string m) => m.Contains("concrete") || m.Contains("plaster") || m.Contains("brick");
+
+        /// <summary>O que uma marca não pode tocar: enfeite sem colisão (janela, moldura, placa), objeto, porta com o curso dela e vidro.</summary>
+        private List<Bounds> Busy()
+        {
+            var l = new List<Bounds>(); void Put(Vec3 p, float x, float y, float z, bool turned) { float r = turned ? Mathf.Sqrt(x * x + z * z) : 0; l.Add(new Bounds(Map.P(p), new Vector3(turned ? r : x, y, turned ? r : z))); }
+            foreach (var s in _level.Solids) if (s.Visible && s.Collider != SolidCollider.World) Put(s.P, s.S.X, s.S.Y, s.S.Z, s.Rx != 0 || s.Ry != 0 || s.Rz != 0);
+            foreach (var all in new[] { _level.Props, _level.Models }) foreach (var p in all) if (Core.Props.Has(p.Id)) { var i = Core.Props.Get(p.Id).Size; Put(new Vec3(p.P.X, p.P.Y + i.Y * p.Scale / 2, p.P.Z), i.X * p.Scale, i.Y * p.Scale, i.Z * p.Scale, p.Ry != 0); }
+            foreach (var d in _level.Fixtures.Doors) Put(new Vec3(d.P.X, d.P.Y + d.H / 2, d.P.Z), d.W * 3, d.H + 0.4f, d.W * 3, false); foreach (var p in _level.Fixtures.Panes) Put(p.P, p.S.X, p.S.Y, p.S.Z, p.Ry != 0); return l;
         }
 
         private static Vector2[] Cut(params float[] v) { var c = new Vector2[v.Length / 2]; for (int i = 0; i < c.Length; i++) c[i] = new Vector2(v[i * 2], v[i * 2 + 1]); return c; }
@@ -197,10 +240,10 @@ namespace Deadlock.Game
         private sealed class Patch
         {
             private readonly List<Vector3> _pos = new List<Vector3>(), _nor = new List<Vector3>(); private readonly List<Vector2> _uv = new List<Vector2>(); private readonly List<Vector4> _look = new List<Vector4>(); private readonly List<Color32> _dye = new List<Color32>(); private readonly List<int> _idx = new List<int>();
-            /// <summary>a, b, c, d em volta; o canto a leva (X0, Y0) e o c, (X1, Y1).</summary>
-            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, int cell, Rect4 r, float alpha, float rough, int tint)
+            /// <summary>a, b, c, d em volta; o canto a leva (X0, Y0) e o c, (X1, Y1). `side` e `rows`: colunas e linhas da folha.</summary>
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, int cell, Rect4 r, float alpha, float rough, int tint, int side = 4, int rows = 4)
             {
-                int i = _pos.Count; _pos.Add(a); _pos.Add(b); _pos.Add(c); _pos.Add(d); var dye = new Color32((byte)(tint >> 16), (byte)(tint >> 8), (byte)tint, 255); Vector2 U(float x, float y) => new Vector2((cell % 4 + Mathf.Lerp(0.006f, 0.994f, x)) / 4, 1 - (cell / 4 + Mathf.Lerp(0.006f, 0.994f, y)) / 4);
+                int i = _pos.Count; _pos.Add(a); _pos.Add(b); _pos.Add(c); _pos.Add(d); var dye = new Color32((byte)(tint >> 16), (byte)(tint >> 8), (byte)tint, 255); Vector2 U(float x, float y) => new Vector2((cell % side + Mathf.Lerp(0.006f, 0.994f, x)) / side, 1 - (cell / side + Mathf.Lerp(0.006f, 0.994f, y)) / rows);
                 _uv.Add(U(r.X0, r.Y0)); _uv.Add(U(r.X1, r.Y0)); _uv.Add(U(r.X1, r.Y1)); _uv.Add(U(r.X0, r.Y1)); for (int k = 0; k < 4; k++) { _nor.Add(n); _look.Add(new Vector4(alpha, rough, 0, 0)); _dye.Add(dye); }
                 bool ok = Vector3.Dot(Vector3.Cross(b - a, c - a), n) > 0; _idx.Add(i); _idx.Add(ok ? i + 1 : i + 2); _idx.Add(ok ? i + 2 : i + 1); _idx.Add(i); _idx.Add(ok ? i + 2 : i + 3); _idx.Add(ok ? i + 3 : i + 2);
             }

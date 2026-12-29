@@ -30,6 +30,8 @@ half _Flicker;
 half _LeafCard;
 half _VertexTint;
 half _Rust;
+float4 _Relief;
+float4 _Frost;
 CBUFFER_END
 
 TEXTURE2D(_MetallicGlossMap);   SAMPLER(sampler_MetallicGlossMap);

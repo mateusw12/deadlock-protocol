@@ -40,6 +40,7 @@ namespace Deadlock.Game
         /// <summary>Uma etapa por quadro, para a tela de carregamento andar. Devolve o progresso, 0 a 1.</summary>
         public IEnumerator<float> Build()
         {
+            bool snowy = Level.Solids.Exists(s => s.Visible && s.Mat == "snow" && s.S.X * s.S.Z > 60); Shader.SetGlobalFloat("_DL_Frost", snowy ? 1 : 0); // fase nevada: a neve assenta nas pedras das paredes
             _bounce = new Bounce(Level, Bounds); _models = new Transform[Level.Models.Count];
             for (int i = 0; i < _models.Length; i++) { var m = Level.Models[i]; _models[i] = Place(m, "Modelo"); }
             yield return 0.1f;
@@ -47,7 +48,7 @@ namespace Deadlock.Game
             Colliders(); yield return 0.35f;
             Props = new Transform[Level.Props.Count];
             for (int i = 0; i < Props.Length; i++) { Props[i] = Place(Level.Props[i], "Objeto", true); if (i % 24 == 23) yield return 0.35f + 0.45f * i / Props.Length; }
-            Lights(); Pickups(); yield return 0.85f;
+            if (snowy) Frost(); Lights(); Pickups(); yield return 0.85f;
             Backdrop.Build(this, _meshes); yield return 0.87f;
             Physics.SyncTransforms(); var dirt = Grime.Build(this, _meshes); while (dirt.MoveNext()) yield return 0.9f;
             while (!_bounce.Ready) yield return 0.93f; _bounce.Finish(); yield return 0.95f;
@@ -145,6 +146,25 @@ namespace Deadlock.Game
             if (!Core.Props.Has(p.Id) || Core.Props.Get(p.Id).Mass <= 0) foreach (var r in go.GetComponentsInChildren<Renderer>()) if (r.sharedMaterial == null || r.sharedMaterial.shader.name != "Deadlock/Foliage") r.motionVectorGenerationMode = MotionVectorGenerationMode.Camera;
             if (p.Id == "covered_car") Cover(go);
             return go.transform;
+        }
+
+        // Só o que fica parado. Segundo valor: quanto da cor vai para o cinza frio; boulder_b é pedra de deserto.
+        private static readonly Dictionary<string, Vector4> Snowed = new Dictionary<string, Vector4> { { "boulder_b", new Vector4(1, 0.9f, 0, 0) }, { "boulder_c", new Vector4(1, 0, 0, 0) }, { "rock_a", new Vector4(1, 0, 0, 0) }, { "rock_b", new Vector4(1, 0, 0, 0) }, { "rock_c", new Vector4(1, 0, 0, 0) }, { "fallen_trunk", new Vector4(1, 0, 0, 0) }, { "tree_stump", new Vector4(1, 0, 0, 0) } };
+        private static readonly Dictionary<(Material, Vector4), Material> _frosts = new Dictionary<(Material, Vector4), Material>();
+        /// <summary>Fase nevada: pedras e troncos soltos trocam para a cópia do material com neve pousada, uma por material, para o lote continuar junto. Debaixo de teto fica só a cor fria.</summary>
+        private void Frost()
+        {
+            Physics.SyncTransforms();
+            for (int i = 0; i < Props.Length; i++)
+            {
+                var p = Level.Props[i]; if (Props[i] == null || !Snowed.TryGetValue(p.Id, out var look)) continue; if (Physics.Raycast(Map.P(p.P) + Vector3.up * (Core.Props.Get(p.Id).Size.Y * p.Scale + 0.2f), Vector3.up, 60, Solid)) look.x = 0;
+                foreach (var r in Props[i].GetComponentsInChildren<Renderer>(true))
+                {
+                    var all = r.sharedMaterials;
+                    for (int k = 0; k < all.Length; k++) if (all[k] != null && all[k].HasProperty("_Frost")) { if (!_frosts.TryGetValue((all[k], look), out var m) || m == null) { m = new Material(all[k]) { name = all[k].name + "#neve", hideFlags = HideFlags.DontSave }; m.SetVector("_Frost", look); _frosts[(all[k], look)] = m; } all[k] = m; }
+                    r.sharedMaterials = all;
+                }
+            }
         }
 
         // A lona do modelo é quase preta; o ganho traz cada cor para o tom de uma lona de verdade.
