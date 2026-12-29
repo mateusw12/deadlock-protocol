@@ -29,7 +29,7 @@ namespace Deadlock.Game
         internal readonly Dictionary<int, Action> Shades = new Dictionary<int, Action>();
         public void Unstick(int prop) { if (Shades.TryGetValue(prop, out var wipe)) { Shades.Remove(prop); wipe(); } }
 
-        private readonly List<Mesh> _meshes = new List<Mesh>(); private List<Solid> _drawn; private Bounce _bounce; private Transform[] _models; private GameObject[] _pickups; private readonly HashSet<string> _warned = new HashSet<string>();
+        private readonly List<Mesh> _meshes = new List<Mesh>(); private List<Solid> _drawn; private Bounce _bounce; private Transform[] _models; private GameObject[] _pickups; private Mirrors _mirrors; private readonly HashSet<string> _warned = new HashSet<string>();
 
         public static Stage Create(Transform parent, LevelDef level)
         {
@@ -211,6 +211,9 @@ namespace Deadlock.Game
         }
 
         /// <summary>Acende ou apaga as luzes de uma luminária.</summary>
-        public void Light(Lamp lamp, bool on) { foreach (int i in lamp.Lights) Lamps[i].enabled = on; }
+        public void Light(Lamp lamp, bool on) { foreach (int i in lamp.Lights) Lamps[i].enabled = on; _mirrors?.Dim(); }
+
+        /// <summary>Reflexo por sala: uma foto por quadro, com sol, céu e lâmpadas já no lugar e antes dos soldados.</summary>
+        internal IEnumerable<bool> Reflect() { _mirrors = Mirrors.Create(this); yield return true; for (int i = 0; i < 90 && !_mirrors.Done; i++) yield return true; }
     }
 }

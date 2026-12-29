@@ -66,6 +66,9 @@ namespace Deadlock.Game
 
         // ---------------------------------------------------------------- sombra de contato
 
+        /// <summary>Objetos que não enchem a própria caixa junto ao chão (medido nas malhas): a faixa fina riscaria no piso um retângulo onde não há nada encostado. Fica só a sombra larga.</summary>
+        private static readonly HashSet<string> Airy = new HashSet<string>("barrel_wood barrel_wood_small bench bench_wood boulder_b boulder_c cafe_chair cafe_table cliff_a cliff_b cliff_c covered_car drawer_cabinet fallen_trunk fern flowers_gazania flowers_violet flowers_yellow industrial_storage_cart ladder_wood metal_office_desk modular_fire_escape potted_plant_02 rock_a rock_b rock_c rock_d rock_e steel_frame_shelves_03 street_lamp_01 table_round trailer trailer_short tree_stump truck_cab worn_metal_rack".Split(' '));
+
         private void Shadows()
         {
             foreach (var s in _level.Solids)
@@ -79,7 +82,7 @@ namespace Deadlock.Game
                 var p = _level.Props[n]; if (!Core.Props.Has(p.Id)) continue; var i = Core.Props.Get(p.Id); bool plant = p.Id.StartsWith("tree") || p.Id.StartsWith("pine") || p.Id.StartsWith("bush") || p.Id.StartsWith("shrub"); float k = p.Scale, h = i.Size.Y * k; if (h < 0.12f) continue;
                 var c = Map.P(p.P); if (At(c + Vector3.down * 0.03f) == null) continue; float x = i.Size.X * k * (plant ? 0.2f : 0.46f), z = i.Size.Z * k * (plant ? 0.2f : 0.46f); bool free = i.Mass > 0 || Breakable.Get(p.Id) != null;
                 if (free) { var at = (Mathf.FloorToInt(c.x / Region), Mathf.FloorToInt(c.z / Region)); if (!_free.TryGetValue(at, out _into)) _free[at] = _into = new Patch(); _spots[n] = (_into, _into.Count, 0); }
-                if (plant) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), x * 1.5f, 0.45f, true); else { Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), Mathf.Clamp(h * 0.55f, 0.14f, 0.7f), 0.6f, true); Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), 0.07f, 0.7f, false); }
+                if (plant) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), x * 1.5f, 0.45f, true); else { Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), Mathf.Clamp(h * 0.55f, 0.14f, 0.7f), 0.6f, true); if (!Airy.Contains(p.Id)) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), 0.07f, 0.7f, false); }
                 if (free) { _spots[n] = (_into, _spots[n].From, _into.Count); _into = null; }
             }
         }

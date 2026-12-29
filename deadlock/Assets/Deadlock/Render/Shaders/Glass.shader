@@ -38,6 +38,7 @@ Shader "Deadlock/Glass"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "FxLight.hlsl"
+            #include "Reflect.hlsl"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST; half4 _BaseColor; half _Smoothness, _Dirt, _Rain, _Warp;
@@ -74,8 +75,8 @@ Shader "Deadlock/Glass"
                 half NoV = saturate(dot(m, v)), fr = 0.04 + 0.96 * pow(1 - NoV, 5);
                 half rough = lerp(1 - _Smoothness, 0.5, dirt * 0.5);
                 float3 amb = AmbientAt(i.p, n);
-                half open = saturate(max(DLLum(amb), DLLum(AmbientAt(i.p, -n)) * 0.6) * _DL_SpecOcc);
-                half3 refl = GlossyEnvironmentReflection(reflect(-v, m), i.p, rough, 1.0h, GetNormalizedScreenSpaceUV(i.cs)) * max(open, 0.15);
+                half here = max(DLLum(amb), DLLum(AmbientAt(i.p, -n)) * 0.6), open = saturate(here * _DL_SpecOcc);
+                half3 refl = DLReflect(reflect(-v, m), i.p, rough, GetNormalizedScreenSpaceUV(i.cs), max(open, 0.15), here);
                 half4 tint = _BaseColor * SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
                 half3 dust = half3(0.42, 0.39, 0.34);
                 float al = saturate(tint.a + dirt * 0.35);

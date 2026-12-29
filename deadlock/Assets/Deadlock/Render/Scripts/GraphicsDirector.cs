@@ -13,6 +13,8 @@ namespace Deadlock.Render
     {
         /// <summary>Exposição da fase, em pontos de luz (EV).</summary>
         public float Exposure { get => exposure; set { exposure = value; Look(); } }
+        /// <summary>Cor da fase: temperatura e tom do branco (-100 a 100), contraste e saturação a mais. Entra na mesma tabela de cor de sempre, sem custo na placa.</summary>
+        public Vector4 Mood { get => mood; set { mood = value; Look(); } }
         public Governor Governor { get; } = new Governor();
         /// <summary>Fração da resolução da tela em uso agora.</summary>
         public float RenderScale { get; private set; } = 1;
@@ -26,7 +28,7 @@ namespace Deadlock.Render
         private readonly List<ScriptableRendererFeature> aoOff = new List<ScriptableRendererFeature>();
         private readonly List<Cut> offered = new List<Cut>();
         private VolumeProfile profile; private Volume volume;
-        private Bloom bloom; private Vignette vignette; private ColorAdjustments color; private FilmGrain grain; private DepthOfField blurry;
+        private Bloom bloom; private Vignette vignette; private ColorAdjustments color; private FilmGrain grain; private DepthOfField blurry; private WhiteBalance white; private Vector4 mood;
         private float exposure, hurt, low, haze, blur;
         private Saved saved;
 
@@ -56,7 +58,7 @@ namespace Deadlock.Render
             profile = Instantiate(lib.Profile); profile.name = "Deadlock (em jogo)";
             for (int i = 0; i < profile.components.Count; i++) profile.components[i] = Instantiate(profile.components[i]);
             volume = gameObject.AddComponent<Volume>(); volume.isGlobal = true; volume.priority = 10; volume.sharedProfile = profile;
-            profile.TryGet(out bloom); profile.TryGet(out vignette); profile.TryGet(out color); profile.TryGet(out grain); profile.TryGet(out blurry);
+            profile.TryGet(out bloom); profile.TryGet(out vignette); profile.TryGet(out color); profile.TryGet(out grain); profile.TryGet(out blurry); white = profile.Add<WhiteBalance>(true);
         }
 
         private void OnDestroy()
@@ -232,8 +234,8 @@ namespace Deadlock.Render
         {
             if (color == null) return;
             bool soft = RenderQuality.Reduce;
-            color.postExposure.value = exposure;
-            color.saturation.value = Mathf.Lerp(6, -62, Mathf.Max(low, haze * 0.7f));
+            color.postExposure.value = exposure; white.temperature.value = mood.x; white.tint.value = mood.y; color.contrast.value = 4 + mood.z;
+            color.saturation.value = Mathf.Lerp(6 + mood.w, -62, Mathf.Max(low, haze * 0.7f));
             color.colorFilter.value = Color.Lerp(Color.white, new Color(1f, 0.62f, 0.55f), hurt * (soft ? 0.12f : 0.3f));
             vignette.intensity.value = Mathf.Clamp01(0.22f + hurt * (soft ? 0.12f : 0.26f) + haze * 0.3f);
             vignette.color.value = Color.Lerp(Color.black, new Color(0.45f, 0.03f, 0.01f), Mathf.Clamp01(hurt * 1.4f));

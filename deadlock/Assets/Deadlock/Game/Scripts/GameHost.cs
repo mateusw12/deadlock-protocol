@@ -135,7 +135,7 @@ namespace Deadlock.Game
                 Begin(level.Env, rules.Result.Climate.Now, seed); Run = MatchRun.Create(transform, S, s, _stage, rules.Result); Run.Driver = Player?.Invoke() ?? _controls; Run.Finished += End; Run.Paused = true; Run.Input.Yaw = Run.Sim.Player.Yaw;
             }
             catch (Exception e) { Fail(e, s); yield break; }
-            S.Ui.LoadProgress(0.85f); yield return null; S.Fx.WarmUp(); S.Graphics.Restart(); yield return null;
+            S.Ui.LoadProgress(0.85f); yield return null; S.Fx.WarmUp(); S.Graphics.Restart(); yield return null; foreach (var _ in _stage.Reflect()) yield return null;
             foreach (float k in Run.Prepare()) { S.Ui.LoadProgress(0.85f + 0.14f * k); yield return null; }
             S.Ui.LoadProgress(1); yield return null; Ready = true; _loading = null; S.Ui.LoadReady();
         }
@@ -146,10 +146,17 @@ namespace Deadlock.Game
         private const float SkySun = 218;
         private static float SkyTurn(LevelEnv env) { if (!env.HasSun) return 6; var to = -Map.P(env.SunDir); return Mathf.Repeat(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg - SkySun, 360); }
 
+        /// <summary>Cor de cada fase para GraphicsDirector.Mood. Pouca: laranja e azul são cores de time e têm de continuar longe uma da outra.</summary>
+        private static readonly Dictionary<string, Vector4> Moods = new Dictionary<string, Vector4>
+        {
+            { "village", new Vector4(-7, 0, 3, 0) }, { "snowbase", new Vector4(-6, 0, 3, 0) }, { "city", new Vector4(-4, 0, 3, -3) }, { "lab", new Vector4(-4, -3, 3, 0) }, { "station", new Vector4(-2, -5, 2, 0) },
+            { "port", new Vector4(5, 0, 3, 2) }, { "market", new Vector4(6, 0, 3, 3) }, { "ruins", new Vector4(5, 0, 3, -5) }, { "warehouse", new Vector4(3, -2, 3, -2) },
+        };
+
         /// <summary>Luz, ar e som da fase.</summary>
         private void Begin(LevelEnv env, Sky now, int seed)
         {
-            _sun.enabled = env.HasSun; if (env.HasSun) _sun.transform.rotation = Quaternion.LookRotation(Map.P(env.SunDir)); _sun.color = Map.Rgb(env.SunColor);
+            S.Graphics.Mood = Moods.TryGetValue(_stage.Level.Id, out var mood) ? mood : Vector4.zero; _sun.enabled = env.HasSun; if (env.HasSun) _sun.transform.rotation = Quaternion.LookRotation(Map.P(env.SunDir)); _sun.color = Map.Rgb(env.SunColor);
             S.Weather.Begin(new Air
             {
                 // Intensidade da web dividida por pi, como nas lâmpadas: o URP não divide a reflexão difusa.

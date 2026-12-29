@@ -3,6 +3,7 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "DeadlockCommon.hlsl"
+#include "Reflect.hlsl"
 #if defined(LOD_FADE_CROSSFADE)
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
 #endif
@@ -524,7 +525,7 @@ half3 Lit(InputData d, Look s)
 
     half NoV = saturate(dot(d.normalWS, d.viewDirectionWS)), fres = Pow4(1.0 - NoV);
     half open = saturate(DLLum(d.bakedGI) * _DL_SpecOcc);
-    half3 refl = GlossyEnvironmentReflection(reflect(-d.viewDirectionWS, d.normalWS), d.positionWS, b.perceptualRoughness, 1.0h, d.normalizedScreenSpaceUV) * open;
+    half3 refl = DLReflect(reflect(-d.viewDirectionWS, d.normalWS), d.positionWS, b.perceptualRoughness, d.normalizedScreenSpaceUV, open, DLLum(d.bakedGI));
     half3 col = EnvironmentBRDF(b, d.bakedGI, refl, fres) * ao.indirectAmbientOcclusion;
 #if defined(DL_FOLIAGE)
     col += saturate(s.albedo * half3(1.3, 1.5, 0.7)) * d.bakedGI * 0.35 * _Translucency * ao.indirectAmbientOcclusion;
