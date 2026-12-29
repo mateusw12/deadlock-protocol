@@ -422,12 +422,14 @@ namespace Deadlock.Core
                 var (px, pz) = at(o, c);
                 b.Prop(id, px, top + dy, pz, r, s);
             }
+            // As flores ficam sobre a terra: em canteiro estreito a fileira chega para o meio, longe da borda de concreto.
+            double lane = JsMath.Min(0.55, JsMath.Min(w, d) / 2d - 0.6);
             double m = JsMath.Round((@long - 1d) / 0.72);
             for (double i = 0d; i < m; i++)
             {
                 double o = ((i + 0.5) / m - 0.5) * (@long - 0.9);
                 double j = i + v;
-                foreach (var k in new[] { -1d, 1d }) put(BLOOM[(int)((Math.Floor(j / 3d) + (k > 0d ? 1d : 0d)) % 3d)], o + ((j * 7d) % 5d - 2d) * 0.03, k * 0.55, j * 67d + k * 40d, 0.85 + ((j * 3d) % 4d) * 0.07);
+                foreach (var k in new[] { -1d, 1d }) put(BLOOM[(int)((Math.Floor(j / 3d) + (k > 0d ? 1d : 0d)) % 3d)], o + ((j * 7d) % 5d - 2d) * 0.03, k * lane, j * 67d + k * 40d, 0.85 + ((j * 3d) % 4d) * 0.07);
                 if (i % 3d == 1d) put("fern", o, ((j * 5d) % 3d - 1d) * 0.1, j * 53d, 0.75);
                 else
                     if (i % 3d == 2d) put((j % 2d) != 0 ? "bush_a" : "bush_c", o, 0d, j * 71d, 0.52);

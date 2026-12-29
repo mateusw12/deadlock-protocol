@@ -9,7 +9,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 import ph
 from gltfio import Gltf, Writer, Part, parts, merge, compact, weld
-from catalog import WEB, BEDS, FROM_WEB, NEW
+from catalog import WEB, FROM_WEB, NEW
 
 ART = ph.ROOT/'deadlock/Assets/Deadlock/Art'
 MODELS, TEX, MAN = ART/'Models/Props', ART/'Textures/Props', ART/'Manifest/props'
@@ -45,15 +45,21 @@ def tangents(p, idx, tan):
     return p.pos[o], p.nor[o], p.uv[o], tan[first], inv.reshape(-1, 3).astype(np.uint32)
 
 
-# Atlas com fundo preto e sem canal alfa na fonte: o recorte sai do próprio preto.
-KEYED = {'flower_gazania'}
-
-
 def safe(s): return re.sub(r'[^A-Za-z0-9_]', '_', s)
 
 
-def image_out(g, i, kind, slug, cap=None):
-    """Grava a imagem i em Textures/Props e devolve o nome do arquivo."""
+def cutout(slug, uri):
+    """Recorte que o Poly Haven entrega em arquivo separado da cor (o glTF só traz a cor, em JPG). None se o modelo não tem."""
+    m = re.match(r'(.+)_(?:diff|diffuse|col\w*)_(\dk)\.\w+$', Path(uri).name, re.I)
+    if not m or not (ph.ROOT/f'tools/_cache/api/{slug}.json').exists(): return None
+    want = {f'{m[1]}_{k}_{m[2]}.png'.lower() for k in ('alpha', 'opacity')}
+    urls = [r[m[2]]['png']['url'] for r in ph.files(slug).values() if isinstance(r, dict) and 'png' in r.get(m[2], {})]
+    url = next((u for u in sorted(urls) if u.rsplit('/', 1)[1].lower() in want), None)
+    return url and Image.open(ph.get(url, ph.CACHE/'tex'/url.rsplit('/', 1)[1])).convert('L')
+
+
+def image_out(g, i, kind, slug, clip=False):
+    """Grava a imagem i em Textures/Props e devolve o nome do arquivo. clip: folha ou grade, que precisa do recorte."""
     im = g.j['images'][i]; base = safe(Path(im.get('uri', im.get('name', f'{slug}_{i}'))).stem); base = re.sub(r'_(1k|2k)$', '', base); base = re.sub(r'_(diff|nor_gl|arm|color|orm)$', '', base)
     if slug.lower() not in base.lower(): base = f'{slug}_{base}'
     raw = g.image(i); pic = Image.open(BytesIO(raw))
@@ -61,7 +67,10 @@ def image_out(g, i, kind, slug, cap=None):
         p = TEX/f'{base}_a_c.png'
         if not p.exists():
             q = pic.convert('RGBA'); a = np.asarray(q).copy()
-            if slug in KEYED: a[..., 3] = np.where(a[..., :3].max(-1) > 28, 255, 0)
+            if clip and a[..., 3].min() == 255:
+                cut = cutout(slug, im.get('uri', ''))
+                if cut is None: print(f'!!! {slug}: {base} pede recorte e não tem alfa: sai como placa')
+                else: a[..., 3] = np.asarray(cut.resize(pic.size, Image.BOX))
             if a[..., 3].min() < 250: a[..., :3] = bleed(a)
             Image.fromarray(a).save(p)
     else:
@@ -103,9 +112,8 @@ def material(g, m, slug, spec):
     kind = 'opaque' if mode == 'OPAQUE' or spec.get('opaque') else 'glass' if mode == 'BLEND' and GLASS.search(m['name']) and 'paper' not in m['name'] else 'clip'
     if 'KHR_materials_transmission' in ext and kind == 'opaque' and 'wine' not in m['name']: kind = 'glass'
     if spec.get('dark_glass') and kind == 'glass': kind = 'darkglass'
-    if slug in KEYED: kind = 'clip'
-    e = {'name': safe(f'{slug}__{m["name"]}' if slug.lower() not in m['name'].lower() else m['name']).lower(), 'kind': kind, 'color': [round(srgb(x), 4) for x in f[:3]]+[round(f[3], 4)], 'metal': P.get('metallicFactor', 1), 'rough': P.get('roughnessFactor', 1), 'cutoff': m.get('alphaCutoff', .4) if kind == 'clip' else 0, 'twoSided': (bool(m.get('doubleSided')) or slug in KEYED) and kind == 'clip', 'leaf': bool(spec.get('leaf')) and kind == 'clip', 'bump': m.get('normalTexture', {}).get('scale', 1)}
-    if 'baseColorTexture' in P and kind != 'darkglass': e['c'] = image_out(g, g.tex_image(P['baseColorTexture']), 'a' if kind in ('clip', 'glass') else 'c', slug)
+    e = {'name': safe(f'{slug}__{m["name"]}' if slug.lower() not in m['name'].lower() else m['name']).lower(), 'kind': kind, 'color': [round(srgb(x), 4) for x in f[:3]]+[round(f[3], 4)], 'metal': P.get('metallicFactor', 1), 'rough': P.get('roughnessFactor', 1), 'cutoff': m.get('alphaCutoff', .4) if kind == 'clip' else 0, 'twoSided': bool(m.get('doubleSided')) and kind == 'clip', 'leaf': bool(spec.get('leaf')) and kind == 'clip', 'bump': m.get('normalTexture', {}).get('scale', 1)}
+    if 'baseColorTexture' in P and kind != 'darkglass': e['c'] = image_out(g, g.tex_image(P['baseColorTexture']), 'a' if kind in ('clip', 'glass') else 'c', slug, kind == 'clip')
     if 'normalTexture' in m and kind not in ('glass', 'darkglass'): e['n'] = image_out(g, g.tex_image(m['normalTexture']), 'n', slug)
     if 'metallicRoughnessTexture' in P and kind not in ('glass', 'darkglass'): e['m'] = mask_out(g, m, slug)
     if 'emissiveTexture' in m: e['e'] = image_out(g, g.tex_image(m['emissiveTexture']), 'e', slug); e['glow'] = min(6, ext.get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1)*3)
@@ -115,20 +123,8 @@ def material(g, m, slug, spec):
 def srgb(x): return x*12.92 if x <= .0031308 else 1.055*x**(1/2.4)-.055
 
 
-def bed(slug, layout):
-    g = Gltf(ph.model(slug)); names = {n['name']: i for i, n in enumerate(g.j['nodes']) if 'mesh' in n}; got = []
-    for key, x, y, ry, k in layout:
-        nm = next(n for n in names if key in n.replace(slug, '')); a = math.radians(ry); R = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]); s = np.array(g.j['nodes'][names[nm]].get('scale', (1, 1, 1)))
-        saved, g.world = g.world, lambda: [np.eye(4)]*len(g.j['nodes'])
-        for p in parts(g, lambda n: n == nm): p.pos = ((p.pos*s*k) @ R.T + np.array([x, 0, -y])).astype(np.float32); p.nor = (p.nor @ R.T).astype(np.float32); got.append(p)
-        g.world = saved
-    return g, got
-
-
 def build(pid, sim):
-    flat = False
-    if pid in BEDS: slug, layout, lod = BEDS[pid]; spec = {'leaf': True}; g, ps = bed(slug, layout); center = False
-    elif pid in FROM_WEB:
+    if pid in FROM_WEB:
         slug, lod, spec, center = pid, FROM_WEB[pid], {'leaf': pid.startswith('tree'), 'big': True}, False; g = Gltf(ph.ROOT/f'tools/models/props/{pid}.glb'); ps = parts(g, lambda n: n == 'lod0')
     else:
         spec = {**WEB, **NEW}[pid]; slug, lod, center = spec['src'], spec['lod'], True; g = Gltf(ph.model(slug, spec['res'])); W = g.world(); N = g.j['nodes']; pat = re.compile(spec['want'])
@@ -165,7 +161,7 @@ def build(pid, sim):
 
 
 if __name__ == '__main__':
-    ids = sys.argv[1:] or [i for i in [*WEB, *BEDS, *FROM_WEB, *NEW] if not (MAN/f'{i}.json').exists()]
+    ids = sys.argv[1:] or [i for i in [*WEB, *FROM_WEB, *NEW] if not (MAN/f'{i}.json').exists()]
     TEX.mkdir(parents=True, exist_ok=True); MODELS.mkdir(parents=True, exist_ok=True); sim = Simplifier(); ref = json.loads((ph.ROOT/'tools/unity/art/props.generated.json').read_text())
     for i in ids:
         try:

@@ -24,7 +24,7 @@ WEB = {
     'modular_fire_escape': P('modular_fire_escape', res='2k', lod=(11900, 5000, 1300), big=True), 'old_tyre': P('old_tyre', lod=(2880, 900, 250)),
     'overhead_crane': P('overhead_crane', res='2k', lod=(38000, 11000, 2400), big=True), 'planter_box_02': P('planter_box_02', lod=(5000, 1400, 300)), 'planter_pot_clay': P('planter_pot_clay', lod=(2400, 700, 160)),
     'plastic_crate_02': P('plastic_crate_02', lod=(5700, 1700, 400), opaque=True), 'portable_generator': P('portable_generator', res='2k', lod=(14000, 4000, 900)),
-    'potted_plant_02': P('potted_plant_02', lod=(14000, 5000, 1500), leaf=True), 'power_box_01': P('power_box_01', lod=(8000, 2200, 450)), 'propane_tank': P('propane_tank', lod=(5700, 1500, 350)),
+    'power_box_01': P('power_box_01', lod=(8000, 2200, 450)), 'propane_tank': P('propane_tank', lod=(5700, 1500, 350)),
     'rock_a': P('rock_moss_set_01', 'rock01$', '2k', (9500, 3000, 700)), 'rock_b': P('rock_moss_set_01', 'rock04$', '2k', (9500, 3000, 700)), 'rock_c': P('rock_moss_set_01', 'rock05$', '2k', (9500, 3000, 700)),
     'security_camera_01': P('security_camera_01', lod=(6000, 1600, 350)), 'security_light': P('security_light', lod=(4800, 1500, 350)),
     'shutter_door': P('rollershutter_door', 'door$', '2k', (552, 280, 120)), 'shutter_door_graffiti': P('rollershutter_door', 'graffiti', '2k', (552, 280, 120)),
@@ -36,15 +36,7 @@ WEB = {
     'wooden_crate_01': P('wooden_crate_01', lod=(6500, 1500, 300)), 'wooden_crate_02': P('wooden_crate_02', lod=(5300, 1400, 300)), 'wooden_military_crate': P('wooden_military_crate', res='2k', lod=(10000, 2800, 600)),
     'worn_metal_rack': P('worn_metal_rack', res='2k', lod=(6200, 2000, 500)),
 }
-# Canteiros: várias mudas num tufo (peça, x, y, giro, escala em eixos do Blender), como em tools/blender/plants.py, com mais triângulos.
-BEDS = {
-    'flowers_gazania': ('flower_gazania', [('_h', -.2, .06, 10, 1.25), ('_g', .16, -.1, 120, 1.3), ('_f', .02, .2, 220, 1.3), ('_e', .32, .16, 40, 1.3), ('_d', -.08, -.18, 300, 1.4), ('_c', -.36, -.16, 80, 1.4)], (9000, 3000, 900)),
-    'flowers_yellow': ('flower_empodium', [('_a', -.16, .05, 0, 1.5), ('_b', .16, -.08, 90, 1.6), ('_c', .02, .18, 200, 1.6), ('_a', .28, .14, 140, 1.3), ('_b', -.3, -.14, 250, 1.4), ('_d', 0, -.2, 30, 1.6)], (7000, 2500, 800)),
-    'flowers_violet': ('periwinkle_plant', [('_02', -.12, .04, 0, 1.1), ('_03', .16, -.06, 90, 1.2), ('_04', .04, .17, 200, 1.2), ('_05', -.26, -.12, 40, 1.3), ('_04', .28, .12, 140, 1.2)], (9000, 3000, 900)),
-    'fern': ('fern_02', [('_b', 0, 0, 0, 1)], (2384, 1200, 500)),
-    'grass_tuft': ('grass_medium_01', [('mid_a', -.1, .02, 0, 1.6), ('mid_b', .12, .05, 80, 1.7), ('tall_a', 0, -.1, 160, 1.5), ('tall_b', .05, .14, 250, 1.6), ('tall_c', -.14, -.1, 300, 1.5), ('small_a', .18, -.1, 30, 1.6)], (4000, 1600, 500)),
-}
-# Feitos por tools/blender (veículos próprios; as árvores de folha são do trees.py, os arbustos do shrubs.py): entram pelo GLB de tools/models/props.
+# Feitos por tools/blender (veículos próprios; as árvores de folha são do trees.py, os arbustos do shrubs.py; capim, samambaia, flores e o vaso potted_plant_02, do ground.py): entram pelo GLB de tools/models/props.
 FROM_WEB = {'truck_cab': (15000, 6000, 1600), 'trailer': (15000, 6000, 1600), 'trailer_short': (15000, 6000, 1600)}
 
 S, M, L = (4000, 1100, 250), (8000, 2400, 550), (14000, 4500, 1100)
