@@ -61,6 +61,9 @@ namespace Deadlock.Core
             I("plastic_crate_02", 0.506f, 0.254f, 0.406f, mass: 3),
             I("portable_generator", 0.818f, 0.577f, 0.564f),
             I("potted_plant_02", 0.701f, 0.841f, 0.657f, mass: 12),
+            // Copa larga num vaso de 46 cm: só o vaso barra a passagem. Quebram e tombam, mas altos demais para levar nas mãos.
+            I("potted_pachira", 1.012f, 1.627f, 0.934f, shrink: 0.48f, mass: 16),
+            I("potted_palm", 1.906f, 1.688f, 1.795f, shrink: 0.25f, mass: 18),
             I("power_box_01", 0.461f, 0.503f, 0.399f, SolidCollider.None),
             I("propane_tank", 0.337f, 0.554f, 0.337f, mass: 14),
             I("rock_a", 2.238f, 1.473f, 3.369f),
@@ -97,6 +100,16 @@ namespace Deadlock.Core
             I("wooden_crate_02", 0.529f, 0.464f, 1.166f, mass: 16),
             I("wooden_military_crate", 1.242f, 0.465f, 0.52f, mass: 22),
             I("worn_metal_rack", 0.915f, 1.9f, 0.6f),
+            // Plantas tropicais (tools/unity/art/tropical.py).
+            I("anthurium", 1f, 0.523f, 1.221f, SolidCollider.None),
+            I("calathea", 0.661f, 0.449f, 0.625f, SolidCollider.None),
+            I("pachira", 1.063f, 1.927f, 0.993f, SolidCollider.None),
+            I("banana", 3.337f, 3.508f, 3.528f, SolidCollider.None),
+            I("palm", 4.941f, 6.973f, 5.049f, SolidCollider.None),
+            I("palm_low", 2.538f, 1.755f, 2.422f, SolidCollider.None),
+            I("bamboo", 3.949f, 4.579f, 4.538f, SolidCollider.None),
+            I("ivy_wall", 1.916f, 2.427f, 0.208f, SolidCollider.None),
+            I("ivy_hang", 0.768f, 0.785f, 0.8f, SolidCollider.None),
             // Vila na montanha.
             I("boulder_a", 1.272f, 1.004f, 1.83f),
             I("boulder_d", 2.532f, 0.883f, 1.234f),

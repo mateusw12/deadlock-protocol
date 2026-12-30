@@ -624,6 +624,39 @@
 1.9,
 0.3
 ]
+},
+{
+"id": "anthurium"
+},
+{
+"id": "calathea"
+},
+{
+"id": "pachira"
+},
+{
+"id": "potted_pachira"
+},
+{
+"id": "banana"
+},
+{
+"id": "palm"
+},
+{
+"id": "palm_low"
+},
+{
+"id": "potted_palm"
+},
+{
+"id": "bamboo"
+},
+{
+"id": "ivy_wall"
+},
+{
+"id": "ivy_hang"
 }
 ],
 "surfaces": [

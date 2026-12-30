@@ -430,7 +430,7 @@ namespace Deadlock.Core
                 double o = ((i + 0.5) / m - 0.5) * (@long - 0.9);
                 double j = i + v;
                 foreach (var k in new[] { -1d, 1d }) put(BLOOM[(int)((Math.Floor(j / 3d) + (k > 0d ? 1d : 0d)) % 3d)], o + ((j * 7d) % 5d - 2d) * 0.03, k * lane, j * 67d + k * 40d, 0.85 + ((j * 3d) % 4d) * 0.07);
-                if (i % 3d == 1d) put("fern", o, ((j * 5d) % 3d - 1d) * 0.1, j * 53d, 0.75);
+                if (i % 3d == 1d) put((j % 2d) != 0 ? "fern" : i % 2d == 0d ? "calathea" : "anthurium", o, ((j * 5d) % 3d - 1d) * 0.1, j * 53d, 0.75);
                 else
                     if (i % 3d == 2d) put((j % 2d) != 0 ? "bush_a" : "bush_c", o, 0d, j * 71d, 0.52);
                     else put("shrub_low", o, 0.05, j * 37d, 1.1);

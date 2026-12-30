@@ -92,8 +92,8 @@ namespace Deadlock.Core
             // Peça que nasce enterrada em outra vira fixa: solta, ela seria cuspida.
             foreach (int prop in born)
             {
-                var b = _bodies[_byProp[prop].Value]; float s = level.Props[prop].Scale * 0.36f; Vec3 size = Props.Get(level.Props[prop].Id).Size;
-                var probe = _shapes[b.Shape]; probe.H = size * s;
+                var b = _bodies[_byProp[prop].Value]; float s = level.Props[prop].Scale * 0.36f; var info = Props.Get(level.Props[prop].Id); Vec3 size = info.Size;
+                var probe = _shapes[b.Shape]; probe.H = size * s; float slim = MathF.Min(1, info.Shrink / 0.96f); probe.H.X *= slim; probe.H.Z *= slim; // copa larga não conta, só o que colide
                 if (Buried(probe, b.Shape)) { _shapes[b.Shape].Dynamic = false; b.Kind = BodyKind.Box; _byProp[prop] = default; }
                 else _loose.Add(b);
             }

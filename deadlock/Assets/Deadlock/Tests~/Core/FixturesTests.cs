@@ -339,5 +339,14 @@ namespace Deadlock.Core.Tests
             Assert.That(a.Of<PropBreak>().Select(e => e.Prop), Is.EqualTo(new[] { 0 }));
             Assert.That(a.Sim.Fixtures.LooseOf(1), Is.Not.Null);
         }
+
+        [Test]
+        public void VasoDeCopaLargaPertoDaParedeNasceSolto()
+        {
+            // A copa entra 40 cm na parede; o vaso, que é o que colide, não encosta.
+            var a = new TestArena(build: b => { b.Wall(-20, -3, 20, -3, 0, 3, "concrete"); b.Prop("potted_palm", 0, 0, -2.45); b.Prop("potted_pachira", 4, 0, -2.45); });
+            a.Run(0.5);
+            foreach (int k in new[] { 0, 1 }) { Assert.That(a.Sim.Fixtures.LooseOf(k), Is.Not.Null); Assert.That(a.Sim.Phys.GetPose(a.Sim.Fixtures.LooseOf(k).Body).Pos.Z, Is.EqualTo(-2.45f).Within(0.02f)); }
+        }
     }
 }

@@ -184,7 +184,7 @@ namespace Deadlock.Editor.Art
             var made = new Dictionary<string, Material>();
             foreach (var id in ids)
             {
-                var p = ArtManifest.ReadProp(id); bool sway = id.StartsWith("tree") || id.StartsWith("bush") || id.StartsWith("shrub");
+                var p = ArtManifest.ReadProp(id); bool sway = id.StartsWith("tree") || id.StartsWith("bush") || id.StartsWith("shrub") || id.StartsWith("palm") || id == "bamboo" || id == "banana";
                 var map = new Dictionary<string, Material>();
                 foreach (var d in p.materials)
                 {

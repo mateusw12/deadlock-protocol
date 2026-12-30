@@ -67,7 +67,7 @@ namespace Deadlock.Game
         // ---------------------------------------------------------------- sombra de contato
 
         /// <summary>Objetos que não enchem a própria caixa junto ao chão (medido nas malhas): a faixa fina riscaria no piso um retângulo onde não há nada encostado. Fica só a sombra larga.</summary>
-        private static readonly HashSet<string> Airy = new HashSet<string>("barrel_wood barrel_wood_small bench bench_wood boulder_b boulder_c cafe_chair cafe_table cliff_a cliff_b cliff_c covered_car drawer_cabinet fallen_trunk fern flowers_gazania flowers_violet flowers_yellow industrial_storage_cart ladder_wood metal_office_desk modular_fire_escape potted_plant_02 rock_a rock_b rock_c rock_d rock_e steel_frame_shelves_03 street_lamp_01 table_round trailer trailer_short tree_stump truck_cab worn_metal_rack".Split(' '));
+        private static readonly HashSet<string> Airy = new HashSet<string>("barrel_wood barrel_wood_small bench bench_wood boulder_b boulder_c cafe_chair cafe_table cliff_a cliff_b cliff_c covered_car drawer_cabinet fallen_trunk fern flowers_gazania flowers_violet flowers_yellow industrial_storage_cart ladder_wood metal_office_desk modular_fire_escape potted_pachira potted_palm potted_plant_02 rock_a rock_b rock_c rock_d rock_e steel_frame_shelves_03 street_lamp_01 table_round trailer trailer_short tree_stump truck_cab worn_metal_rack".Split(' '));
 
         private void Shadows()
         {

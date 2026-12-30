@@ -200,7 +200,7 @@ namespace Deadlock.Core
             b.Wall(-12, -9, -12, 3.5, 0, 4, STONE, new SolidOpts { T = 0.45, Gaps = new[] { Hole(1, 3.6, 3.1), Hole(8.6, 11.4, 3.1) } }); foreach (var (c, w) in new[] { (-6.7, 2.6), (1.0, 2.8) }) Arch(b, false, c, -12, w, 2, 3.1, 0.45, STONE); b.Deco(V(-12, 4.06, -2.75), V(0.62, 0.12, 12.4), "stone");
             Fountain(b, -18.4, -2.6); SiteSign(b, 'A', -11.74, 2.5, -2.8, "e", 1.2); SiteSign(b, 'A', -25.26, 2.5, 1.2, "w", 1.2);
             Crates(b, -22, -5.6, true); Crates(b, -15.2, 0.8, false, 0, false); Stand(b, -14.6, -5.4, "w", "fruit", WINE); Barrow(b, -21.6, 1.4, false, 0xb89a6a); LowWall(b, -18.8, -6.6, -16.6, -6.6, STONE); Sacks(b, -24.7, -7.2, "e", 2);
-            b.Prop("bench", -23.9, 0, 0.9, 90).Prop("potted_plant_02", -24.3, 0, 2.8, 0).Prop("potted_plant_02", -12.8, 0, -2.6, 40); Jar(b, -12.7, -3.6, 1.2); Jar(b, -24.3, -0.8, 1.1, 0, TEAL);
+            b.Prop("bench", -23.9, 0, 0.9, 90).Prop("potted_palm", -24.1, 0, 2.65, 220, 0.8).Prop("potted_plant_02", -12.8, 0, -2.6, 40); Jar(b, -12.7, -3.6, 1.2); Jar(b, -24.3, -0.8, 1.1, 0, TEAL);
             foreach (var (x, z, ry) in new[] { (-23.0, 2.2, -107.4), (-14.2, 1.8, -147.4) }) b.Prop("tree_b", x, 0, z, ry, 0.8);
         }
 
@@ -311,7 +311,7 @@ namespace Deadlock.Core
             b.Wall(9.15, 24, 15.85, 24, 0, h, "plasterClean", new SolidOpts { T = 0.16, Gaps = new[] { Hole(2.6, 4.2, 2.5) } });
             foreach (double z in new[] { 25.4, 27.6 }) { b.Block(13.9, 0.3, z - 0.42, 15.8, 0.62, z + 0.42, "flat", Tint(0xe8ecea)); foreach (double x in new[] { 14.0, 15.7 }) foreach (int k in new[] { -1, 1 }) b.Block(x - 0.04, 0, z + k * 0.36 - 0.04, x + 0.04, 0.8, z + k * 0.36 + 0.04, "metalFlat", Tint(0xb8bab4)); b.Deco(V(15.4, 0.68, z), V(0.5, 0.12, 0.62), "canvas"); b.Deco(V(14.5, 0.645, z), V(1.1, 0.05, 0.88), "canvas", Tint(0x8fb0ac)); }
             b.Deco(V(14.4, 1.3, 26.5), V(2.4, 1.9, 0.03), "canvas", Tint(0xbfd4d0)); b.Deco(V(14.4, 2.28, 26.5), V(2.5, 0.04, 0.04), "metalFlat", Tint(0xb8bab4)); Shelves(b, 9.17, 0, 21.8, "e", 2, "medicine"); Shelves(b, 15.2, 0, 24.1, "s", 1.0, "medicine", 1.6);
-            b.Block(11.2, 0, 21, 13.4, 1.02, 21.6, "tilesWhite"); b.Deco(V(12.3, 1.05, 21.3), V(2.36, 0.05, 0.74), "wood", Tint(OAK)); b.Prop("cafe_chair", 12.3, 0, 22.4, 180).Prop("bench", 15.3, 0, 21, -90).Prop("potted_plant_02", 15.3, 0, 23.3, 0).Prop("medical_box", 11.8, 1.08, 21.3, 10); Frame(b, 9.17, 1.8, 19.6, "e", 0.7, 0.9, 0x3f7a86);
+            b.Block(11.2, 0, 21, 13.4, 1.02, 21.6, "tilesWhite"); b.Deco(V(12.3, 1.05, 21.3), V(2.36, 0.05, 0.74), "wood", Tint(OAK)); b.Prop("cafe_chair", 12.3, 0, 22.4, 180).Prop("bench", 15.3, 0, 21, -90).Prop("potted_pachira", 15.3, 0, 23.3, 70).Prop("medical_box", 11.8, 1.08, 21.3, 10); Frame(b, 9.17, 1.8, 19.6, "e", 0.7, 0.9, 0x3f7a86);
             foreach (var (z, f) in new[] { (18.33, "n"), (29.17, "s") }) { var l = new LocalBuilder(b, 11.2, 2.9, z, f); l.Box(0, 0, 0.03, 0.9, 0.9, 0.05, "flat", 0xe8ecea); l.Box(0, 0, 0.065, 0.62, 0.2, 0.03, "flat", 0x2f8a5a); l.Box(0, 0, 0.065, 0.2, 0.62, 0.03, "flat", 0x2f8a5a); }
             b.Tube(12.5, h - 0.03, 20.6, true, 0xe8f2ff, 24); b.Tube(12.5, h - 0.03, 26.4, true, 0xe8f2ff, 24);
         }
@@ -343,7 +343,7 @@ namespace Deadlock.Core
                 Crates(b, -6.8, k * 24.9, true, 0, false); LowWall(b, 6.6, k * 28, 6.6, k * 30.6, STONE, 1.05); Barrow(b, -1.2, k * 25, true, k > 0 ? 0xb89a6a : 0x8a7a5a); Stand(b, 7.2, k * 25.6, k > 0 ? "s" : "n", k > 0 ? "fruit" : "clay", k > 0 ? OLIVE : INDIGO);
                 // Biombo de alvenaria: sem ele se vê de um beco de fora ao outro, através do largo.
                 b.Wall(11.4, Math.Min(k * 29.15, k * 31.2), 11.4, Math.Max(k * 29.15, k * 31.2), 0, 2.5, STONE, new SolidOpts { T = 0.4 }); b.Deco(V(11.4, 2.55, k * 30.17), V(0.56, 0.1, 2.2), "stone"); HungRug(b, 11.19, 1.4, k * 30.2, "w", 1.3, 1.6, k > 0 ? SAFFRON : TEAL);
-                b.Prop("tree_a", k > 0 ? -7.0 : -7.2, 0, k > 0 ? k * 31.6 : k * 31.2, 40 * k - 90, 0.9).Prop("bench", -4, 0, k * 32.4, k > 0 ? 180 : 0).Prop("potted_plant_02", 1.6, 0, k * 24.7, 0); Lamp(b, 6.2, k * 32.2); Bulbs(b, -9, k * 28.6, 9, k * 28.6, 5.4, 0.9);
+                b.Prop("palm", -7.2, 0, k * 31.5, 40 * k - 90, 0.85).Prop("bench", -4, 0, k * 32.4, k > 0 ? 180 : 0).Prop("potted_plant_02", 1.6, 0, k * 24.7, 0); Lamp(b, 6.2, k * 32.2); Bulbs(b, -9, k * 28.6, 9, k * 28.6, 5.4, 0.9);
             }
             b.Prop("covered_car", -20.4, 0, 26.4, 88).Prop("covered_car", 21, 0, -31, 92);
         }

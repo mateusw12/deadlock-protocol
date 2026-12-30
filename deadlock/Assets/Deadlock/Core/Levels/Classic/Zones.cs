@@ -359,6 +359,7 @@ namespace Deadlock.Core
             foreach (var z in new[] { 70d, 80d, 90d }) b.Light(V(30.4, 4.3, z), 0xffe2b8, 90d, new LightOpts { Spot = true, Angle = 72d, Range = 10d });
             // Jardins, bancos e barricadas.
             foreach (var (x, z, w, d) in new[] { (-14d, 68d, 9d, 2.4), (14d, 68d, 9d, 2.4), (-14d, 92d, 9d, 2.4), (14d, 92d, 9d, 2.4), (-22d, 80d, 2.4, 9d), (16.5, 80d, 2.4, 7d) }) Planter(b, x, z, w, d, 0.1);
+            foreach (var (x, z) in new[] { (-15.4, 68d), (15.6, 92d) }) b.Prop("bamboo", x, 0.66, z, x * 20d, 0.85);
             foreach (var (x, z) in new[] { (-14d, 72.6), (14d, 73d), (-14d, 87d), (13.6, 87d), (-26d, 66d), (-26d, 94d) }) BareTree(b, x, z, Rnd(6d, 8d), 0.1);
             foreach (var (x, z, r) in new[] { (-8d, 72d, 0d), (8d, 72d, 0d), (-8d, 88.4, 180d), (8d, 88.4, 180d), (-19.4, 78d, 90d), (-19.4, 82d, 90d), (-28.6, 86d, -90d), (-28.6, 73d, -90d) }) b.Prop("bench", x, 0.1, z, r);
             Sandbags(b, -3d, 62d, 3.7, true);
@@ -486,12 +487,13 @@ namespace Deadlock.Core
             b.Wall(32d, 28d, 68d, 28d, 0d, H, "concrete", new SolidOpts { T = 0.4 });
             // Estufa: canteiros sob luz de cultivo.
             b.Wall(32.2, 7d, 68d, 7d, 0d, H, W, new SolidOpts { T = 0.2, Gaps = new[] { new Gap { A = 3d, B = 5d, Y1 = 2.6 }, new Gap { A = 9d, B = 17d, Y0 = 1d, Y1 = 2.6 }, new Gap { A = 20d, B = 28d, Y0 = 1d, Y1 = 2.6 }, new Gap { A = 31d, B = 33d, Y1 = 2.6 } } });
+            var beds = new[] { ("bush_a", 1d), ("banana", 0.8), ("anthurium", 1.4), ("bush_c", 1d), ("pachira", 1d), ("calathea", 1.6), ("anthurium", 1.2) };
             for (double i = 0d; i < 4d; i++)
             {
                 double x = 39d + i * 7.4;
                 b.Box(V(x, 0.4, 18d), V(1.5, 0.8, 13d), "metalFlat", new SolidOpts { Tint = 0x9fb0b6 });
                 b.Deco(V(x, 0.82, 18d), V(1.3, 0.06, 12.8), "grass", new SolidOpts { Tint = 0x9a7a5a });
-                for (double k = 0d; k < 7d; k++) b.Prop((k % 2d) != 0 ? "bush_c" : "bush_a", x + Rnd(-0.1, 0.1), 0.8, 12.6 + k * 1.8, Rnd(0d, 360d), Rnd(0.5, 0.72));
+                for (double k = 0d; k < 7d; k++) { var (id, s) = beds[(int)(k + i * 3d) % 7]; b.Prop(id, x + Rnd(-0.1, 0.1), 0.8, 12.6 + k * 1.8, Rnd(0d, 360d), Rnd(0.5, 0.72) * s); }
                 b.Deco(V(x, 3d, 18d), V(0.5, 0.08, 12d), "flat", new SolidOpts { Tint = 0x2c3438 });
                 b.Deco(V(x, 2.95, 18d), V(0.3, 0.04, 11.8), "glowWhite", new SolidOpts { Unlit = true, CastShadow = false, Tint = 0xf0c4ff });
                 foreach (var z in new[] { 13.6, 18d, 22.4 }) b.Light(V(x, 2.8, z), 0xe8b4ff, 20d);

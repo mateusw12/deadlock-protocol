@@ -268,7 +268,7 @@ namespace Deadlock.Core
         {
             b.Clip(x - len / 2, 0, z - 0.5, x + len / 2, 0.78, z + 0.5, SolidCollider.World); b.Deco(V(x, 0.58, z), V(len, 0.4, 1.0), "paintedSteel", Tint(0xd4d8d4)); b.Deco(V(x, 0.77, z), V(len - 0.1, 0.05, 0.9), "soil"); b.Deco(V(x, 0.18, z), V(len - 0.2, 0.04, 0.8), "grate");
             for (double o = -len / 2 + 0.12; o <= len / 2; o += (len - 0.24) / 3) foreach (int k in new[] { -1, 1 }) b.Deco(V(x + o, 0.2, z + k * 0.44), V(0.06, 0.4, 0.06), "metalFlat", Tint(STEEL)); foreach (int k in new[] { -1, 1 }) b.Pipe(V(x - len / 2, 0.86, z + k * 0.42), V(x + len / 2, 0.86, z + k * 0.42), 0.035, 0x23282a, "rubber");
-            string[] kinds = { "fern", "shrub_low", "flowers_yellow", "bush_c", "grass_tuft", "fern", "flowers_violet", "bush_a" }; double[] sizes = { 0.7, 0.9, 0.7, 0.36, 0.9, 0.6, 0.8, 0.4 }; int i = (int)Math.Abs(x);
+            string[] kinds = { "fern", "anthurium", "flowers_yellow", "bush_c", "calathea", "pachira", "flowers_violet", "bush_a" }; double[] sizes = { 0.7, 0.7, 0.7, 0.36, 1.0, 0.42, 0.8, 0.4 }; int i = (int)Math.Abs(x);
             for (double o = -len / 2 + 0.35; o < len / 2 - 0.2; o += 0.48, i++) foreach (int k in new[] { -1, 1 }) { int q = (i * 3 + (k > 0 ? 1 : 0)) % kinds.Length; b.Prop(kinds[q], x + o, 0.78, z + k * 0.2, i * 67 + k * 40, sizes[q]); }
             foreach (double o in new[] { -len * 0.25, len * 0.25 }) { b.Tube(x + o, light, z, true, 0xffe0f4, 24); foreach (int k in new[] { -1, 1 }) b.Deco(V(x + o + k * 0.7, light + 0.3, z), V(0.012, 0.6, 0.012), "metalFlat", Tint(DARK)); }
         }

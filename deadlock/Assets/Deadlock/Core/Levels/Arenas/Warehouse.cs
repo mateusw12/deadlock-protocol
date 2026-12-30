@@ -311,7 +311,7 @@ namespace Deadlock.Core
             SiteSign(b, 'B', 28, 5.4, -0.3, "s", 1.6); SiteSign(b, 'B', 28, 5.4, -11.1, "n", 1.6);
             foreach (double z in new[] { -8.0, -3 }) b.Tube(28, 4.3, z, true, 0xffe3bd, 26);
             // Quebra de visão nas duas pontas do pátio.
-            b.Container(22, 0, 3.2, BLUE); b.Wall(28.6, 3.2, 33.8, 3.2, 0, 2.7, "brickPale", new SolidOpts { T = 0.35 }); LowWall(b, 24.4, 8.2, 28, 8.2); Planter(b, 31.4, 8.8, 4, 1.6);
+            b.Container(22, 0, 3.2, BLUE); b.Wall(28.6, 3.2, 33.8, 3.2, 0, 2.7, "brickPale", new SolidOpts { T = 0.35 }); LowWall(b, 24.4, 8.2, 28, 8.2); Planter(b, 31.4, 8.8, 4, 1.6); foreach (var (x, r, s) in new[] { (29.7, 0, 1.0), (31.0, 0, 1.08), (32.9, 180, 1.0) }) b.Prop("ivy_wall", x, 0, r == 0 ? 3.375 : 3.025, r, s);
             LowWall(b, 21, -16.6, 26.6, -16.6); b.Prop("covered_car", 32.6, 0, -19.6, 80); Crates(b, 20, -20.4, true, 0, false); Barriers(b, 28.6, -14.2, 2, true);
             b.Prop("trash_can", 18.8, 0, 5.6, 90).Prop("bench", 35.2, 0, -14.6, -90);
             Lamp(b, 19.2, -11.6); Lamp(b, 34.9, 3.4);
@@ -344,7 +344,7 @@ namespace Deadlock.Core
             b.Rail(34, 6.7, 34, 9.6, U); b.Rail(34, 9.6, 35.8, 9.6, U);
             // Mobília do térreo.
             b.Block(42, 0, 5.4, 47, 1.1, 6.2, "wood"); foreach (double x in new[] { 40.0, 48.6 }) b.Box(V(x, (U - 0.25) / 2, 2), V(0.6, U - 0.25, 0.6), "stone");
-            Clutter.Seats(b, 37.2, 0, 4, "e", TEAL); Clutter.Vending(b, 53.3, 0, 8.6, "w", 0xb8432a); b.Prop("potted_plant_02", 36.9, 0, 11.1, 0).Prop("potted_plant_02", 53.1, 0, 11.1, 60);
+            Clutter.Seats(b, 37.2, 0, 4, "e", TEAL); Clutter.Vending(b, 53.3, 0, 8.6, "w", 0xb8432a); b.Prop("potted_plant_02", 36.9, 0, 11.1, 0).Prop("potted_pachira", 53.0, 0, 11.0, 60);
             Clutter.Lockers(b, 41, 0, -21.4, "s", 3); foreach (double z in new[] { -18.6, -15.8 }) b.Prop("metal_office_desk", 40.4, 0, z, 0); foreach (double z in new[] { -19.4, -16.4, -11.4 }) b.Prop("steel_frame_shelves_03", 48.8, 0, z, 0); b.Prop("drawer_cabinet", 53.4, 0, -14, -90);
             b.Prop("trash_can", 37, 0, -8.1, 0);
             // Mobília de cima.

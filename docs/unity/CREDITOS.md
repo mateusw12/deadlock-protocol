@@ -34,6 +34,10 @@ Só entra conteúdo CC0 ou próprio. Uma linha por item: item, autor, link, lice
 | Pinheiros nevados (tools/unity/art/pine.py): pine_snow e pine_thicket = fir_sapling_medium (casca e ramos); galhos refeitos em cartões, neve própria | Poly Haven | https://polyhaven.com/a/fir_sapling_medium | CC0 1.0 |
 | Arbustos (tools/unity/art/shrubs.py): bush_a, bush_c e bush_snow = shrub_04, shrub_low e shrub_snow = shrub_01; malha refeita folha por folha, neve e folha seca próprias | Poly Haven | https://polyhaven.com/a/shrub_04 · /a/shrub_01 | CC0 1.0 |
 | Capim, mato, flores e planta de vaso (tools/unity/art/ground.py): grass_tuft = grass_medium_02, fern = fern_02, flowers_gazania = flower_gazania, flowers_yellow = celandine_01, flowers_violet = periwinkle_plant, potted_plant_02 = potted_plant_02; malha refeita folha por folha | Rico Cilliers, Rob Tuytel, James Ray Cock, Jenelle van Heerden e Amal Kumar (Poly Haven) | https://polyhaven.com/a/grass_medium_02 · /a/fern_02 · /a/flower_gazania · /a/celandine_01 · /a/periwinkle_plant · /a/potted_plant_02 | CC0 1.0 |
+| Plantas tropicais escaneadas (tools/unity/art/tropical.py): anthurium = anthurium_botany_01, calathea = calathea_orbifolia_01, pachira e potted_pachira = pachira_aquatica_01, vaso de potted_pachira e potted_palm = potted_plant_01; malha refeita folha por folha | Rob Tuytel e Rico Cilliers (Poly Haven) | https://polyhaven.com/a/anthurium_botany_01 · /a/calathea_orbifolia_01 · /a/pachira_aquatica_01 · /a/potted_plant_01 | CC0 1.0 |
+| Folhas fotografadas de banana, palm, palm_low, potted_palm e bamboo (tools/unity/art/tropical.py): 60 CC0 Vegetation textures, plantas 31, 39, 02 e 28; malha própria | rubberduck (fotos de burningwell) | https://opengameart.org/content/60-cc0-vegetation-textures | CC0 1.0 |
+| Folhas da hera, ivy_wall e ivy_hang (tools/unity/art/tropical.py): LeafSet017; malha própria | ambientCG | https://ambientcg.com/a/LeafSet017 | CC0 1.0 |
+| Casca da palmeira (tools/unity/art/tropical.py): palm_tree_bark | Dimitrios Savva e Rico Cilliers (Poly Haven) | https://polyhaven.com/a/palm_tree_bark | CC0 1.0 |
 
 ## Personagens e animações
 

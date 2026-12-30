@@ -276,11 +276,11 @@ def tube(M, w, sides, cuts, uv):
 
 
 def build_level(pid, L, leaves, stems, grow, place):
-    P = PROPS[pid]; M = Mesh(); every = np.concatenate([f.pos.reshape(-1, 3) for f in leaves]); lo, hi = every.min(0), every.max(0); size = hi-lo; centre = (lo+hi)/2; centre[1] = lo[1]+size[1]*P.get('centre', .1)
+    P = PROPS[pid]; M = Mesh(); every = np.concatenate([f.pos.reshape(-1, 3) for f in leaves]); lo, hi = every.min(0), every.max(0); size = hi-lo; centre = (lo+hi)/2; centre[1] = lo[1]+size[1]*P.get('centre', .1); centre = centre+np.array(P.get('aim', (0, 0, 0)))*size
     leaves = [f for f in leaves if not (f.near if L['bloom'] else f.far)]; order = np.random.default_rng(5).permutation(len(leaves)); keep = set(order[:max(1, int(len(leaves)*L['keep']))].tolist()); long = np.percentile([np.ptp(f.pos.reshape(-1, 3), axis=0).max() for f in leaves], 40)
     for w in stems:
         if np.median(w.r) < L['thin']: continue
-        tube(M, w, *L['wood'], lambda a, b, ring, rise, sh=w.shape: place.stem(sh, a, b, ring, rise))
+        tube(M, w, *L['bulk' if getattr(w, 'bulk', False) else 'wood'], lambda a, b, ring, rise, sh=w.shape: place.stem(sh, a, b, ring, rise))
     for i, f in enumerate(leaves):
         if i not in keep and not f.shape.round or f.area < L['least']*1e-4: continue
         q, tris = f.shape.strip(*L['round' if f.shape.round else 'long' if np.ptp(f.pos.reshape(-1, 3), axis=0).max() > long else 'short']); pts, nor = f.put(q)
