@@ -16,7 +16,7 @@
 | 3 | [Vegetação nova, com capim instanciado](#3-vegetação) | Muito alta | Alto | Grande |
 | 4 | [Texturas 2K só nos objetos grandes](#4-texturas) | Alta | Usa memória que sobra | Médio |
 | 5 | [Relevo das paredes e pisos pelo mapa de altura](#5-relevo-e-mistura-de-materiais) (feito) | Alta em pedra e calçamento de perto; discreta no tijolo | até 0,18 ms no Alto | Médio |
-| 6 | [Reflexo por ambiente](#6-luz-e-reflexo) | Alta em interior e piso molhado | Baixo custo se feito uma vez | Médio |
+| 6 | [Reflexo por sala, lâmpada curta e cor por mapa](#6-luz-e-reflexo) (feito) | Média: aparece em metal, vidro e piso liso | Ícaro: até 0,10 ms a menos no Baixo e 0,21 no Médio; Alto e Muito alto por medir | Médio |
 | 7 | [Oclusão pela placa](#7-oclusão) | - | Depende do mapa | Pequeno, depois do 2 |
 | 8 | [Preparar shaders no carregamento](#8-engasgos) | - | Menos engasgo | Médio |
 
@@ -184,11 +184,46 @@ Medidas em [TESTES.md](TESTES.md). Fotos e tempo por vista: `tools/unity/game/Re
 
 ## 6. Luz e reflexo
 
-- **Reflexo por ambiente.** Existe uma sonda só, a do céu. Interior reflete céu onde deveria refletir a sala. Uma sonda por sala importante, desenhada **uma vez** ao carregar, 128 px, com projeção em caixa (já ligada nos assets). O limite de memória e o tempo de carregamento decidem quantas.
-- **Light cookies:** desenho de janela, grade e folha na luz. O asset já aceita e nenhum mapa usa. Muito efeito por pouco custo.
-- **Menos lâmpada, mais intenção:** Base na Neve tem 101 luzes, Galpão 12 e Ícaro têm 95. Encurtar o alcance das que não se notam antes de criar novas.
-- **Cor por mapa:** uma correção própria para cada fase, em vez da mesma para todas. Custo quase nulo.
-- **Sombra:** cada cascata redesenha o cenário. Objeto pequeno não precisa fazer sombra na última.
+**Feito, com medidas pendentes** (lista no fim do item).
+
+| Técnica | Onde | Nível | Resultado |
+|---|---|---|---|
+| Reflexo por sala | `Mirrors.cs` acha os interiores por raios ao carregar (piso, teto e quatro paredes) e fotografa cada um uma vez, 64 px; `Reflect.hlsl` usa a foto com projeção em caixa | 4, 8, 12 e 16 salas, do Baixo ao Muito alto | Entrou. Piso, metal e vidro refletem a sala, não o céu |
+| Lâmpada mais curta | `Stage.Lights`: a lâmpada para onde soma menos de 0,05 de luz; a intensidade sobe 5% para devolver o que o corte tira de perto | Todos | Entrou. Com 0,08 o ganho era maior, mas o Ícaro escurecia até 10% |
+| Cor por mapa | `GameHost.Moods`: temperatura, tom, contraste e saturação. Vai na tabela de cor do URP, sem passe novo | Todos | Entrou. Pouca de propósito: laranja e azul são cores de time. Contraste só na Vila, na Base na Neve e na Cidade; em mapa escuro ele fechava a sombra |
+| Recorte de luz (cookie) | Refletores | - | Ficou fora: o Galpão 12 perdeu 16% de claridade, os riscos parecem soltos no chão e o atlas ocuparia cerca de 16 MB (estimado) |
+| Objeto pequeno sem sombra de longe | Níveis de detalhe 1 em diante | - | Ficou fora: 0,00 a 0,02 ms |
+
+**Cuidados.**
+
+- A foto entra com a cor da sala e a força da luz do ponto (`here` em `DLReflect`). Sem isso, o interior escurecia até 18%.
+- Salas ligadas por uma passagem: `Mirrors.Join` faz as caixas se cruzarem em 1,5 m e o reflexo muda aos poucos. Sem isso aparecia uma linha vertical na parede da Base na Neve.
+- Superfície fosca puxa para a cor média da sala, para o teto escuro não apagar o piso.
+- Foto só 10 quadros depois de trocar o nível gráfico, e cancelada ao trocar de fase. O Editor perdeu a placa uma vez numa troca dessas; a causa não ficou provada.
+- 128 px por sala levava o atlas do URP a 32 MB no Alto. Em piso fosco, 64 px sai igual.
+
+**Medido** (Editor, 1920x1080, RTX 4050).
+
+Complexo Ícaro, antes / depois, na mesma sessão, duas vistas, em ms:
+
+| Nível | Passe opaco | Placa, quadro inteiro | CPU |
+|---|---|---|---|
+| Baixo | 1,14 / 1,10 e 1,26 / 1,16 | 4,01 / 3,89 e 4,17 / 4,04 | 2,18 / 2,12 e 2,14 / 2,18 |
+| Médio | 2,41 / 2,25 e 2,51 / 2,30 | 10,70 / 10,58 e 11,30 / 11,06 | 4,06 / 4,16 e 4,25 / 4,25 |
+
+Claridade média da foto no Alto (0 a 255), antes / depois: Galpão 12 78,7 / 80,0; Ícaro 65,5 / 65,2 e 74,5 / 77,3; Base na Neve 78,6 / 87,0; Estação 75,1 / 85,4 na sala 1 e **51,3 / 47,4 na sala 3**, a única que escureceu de modo visível (o céu deixou de clarear o galpão dos trens; os soldados seguem legíveis).
+
+Soldados dos dois times conferidos no Alto em Ícaro, Estação e Ruínas, antes do último ajuste do fosco. Chuva na Cidade: claridade igual (60,9 / 60,3).
+
+**Falta conferir** (parado em 29/12/2026):
+
+- custo no Alto e no Muito alto; custo em Galpão 12, Estação, Cidade, Vila e Ruínas nos quatro níveis; repetir uma medida para ver se é estável;
+- salas com 64 px: memória e tempo de carregamento (com 128 px: 282 ms de procura, 123 de escolha e 649 ms nas 12 fotos do Alto);
+- tronco da Vila e salas do Ícaro no Baixo, no Médio e no Muito alto;
+- contagem de variantes (referência: 22.083.054.707);
+- tudo isso em build.
+
+Ferramenta: `tools/unity/game/Luz.cs` (fotos, custo, soldados dos dois times, prova de troca de nível).
 
 ## 7. Oclusão
 

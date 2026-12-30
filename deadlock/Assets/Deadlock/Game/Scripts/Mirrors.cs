@@ -14,7 +14,8 @@ namespace Deadlock.Game
     {
         /// <summary>Malha da procura, m; quanto a caixa passa da parede e em quanto ela some depois disso.</summary>
         private const float Grid = 2.5f, Pad = 0.28f, Fade = 0.16f;
-        private const int Side = 128;
+        // 64 px: com 128 o atlas do URP ia a 32 MB no Alto, e nos pisos do jogo, foscos, a foto sai igual.
+        private const int Side = 64;
 
         private struct Spot { public Vector3 At, Min, Max; public float Worth; }
         private sealed class Room { public ReflectionProbe Probe; public bool Shot; public int Id = -1; public int[] Lamps; public float[] Power; public float Full; }
@@ -111,7 +112,20 @@ namespace Deadlock.Game
                 }
                 if (near > 1e8f) at = s.At + Vector3.up * Mathf.Min(2.2f, (s.Max.y - s.Min.y) * 0.7f); s.At = at; done.Add(s);
             }
-            return done;
+            Join(done); return done;
+        }
+
+        /// <summary>Duas salas ligadas por uma passagem: as caixas crescem uma para dentro da outra até se cruzarem em 1,5 m, para o reflexo passar aos poucos (Reflect.hlsl) e não numa linha.</summary>
+        private static void Join(List<Spot> l)
+        {
+            for (int i = 0; i < l.Count; i++) for (int j = i + 1; j < l.Count; j++) for (int k = 0; k < 3; k += 2)
+            {
+                Spot a = l[i], b = l[j]; int o = 2 - k; float cross = Mathf.Min(a.Max[k], b.Max[k]) - Mathf.Max(a.Min[k], b.Min[k]), grow = 0.75f - Pad - cross / 2, from = Mathf.Max(a.Min[o], b.Min[o]), to = Mathf.Min(a.Max[o], b.Max[o]), y = Mathf.Max(a.Min.y, b.Min.y) + 1.2f;
+                if (cross < -0.6f || grow < 0.05f || to - from < 1 || Mathf.Min(a.Max.y, b.Max.y) < y + 0.6f) continue;
+                bool first = a.Max[k] < b.Max[k], open = false; float mid = first ? (a.Max[k] + b.Min[k]) / 2 : (b.Max[k] + a.Min[k]) / 2; var p = new Vector3(0, y, 0); var q = p; p[k] = mid - 0.8f; q[k] = mid + 0.8f;
+                for (float t = from + 0.3f; t < to && !open; t += 0.4f) { p[o] = q[o] = t; open = !Physics.Linecast(p, q, Stage.Solid) && !Physics.Linecast(q, p, Stage.Solid); }
+                if (!open) continue; if (first) { a.Max[k] += grow; b.Min[k] -= grow; } else { b.Max[k] += grow; a.Min[k] -= grow; } l[i] = a; l[j] = b;
+            }
         }
     }
 }

@@ -149,8 +149,8 @@ namespace Deadlock.Game
         /// <summary>Cor de cada fase para GraphicsDirector.Mood. Pouca: laranja e azul são cores de time e têm de continuar longe uma da outra.</summary>
         private static readonly Dictionary<string, Vector4> Moods = new Dictionary<string, Vector4>
         {
-            { "village", new Vector4(-7, 0, 3, 0) }, { "snowbase", new Vector4(-6, 0, 3, 0) }, { "city", new Vector4(-4, 0, 3, -3) }, { "lab", new Vector4(-4, -3, 3, 0) }, { "station", new Vector4(-2, -5, 2, 0) },
-            { "port", new Vector4(5, 0, 3, 2) }, { "market", new Vector4(6, 0, 3, 3) }, { "ruins", new Vector4(5, 0, 3, -5) }, { "warehouse", new Vector4(3, -2, 3, -2) },
+            { "village", new Vector4(-9, 0, 2, 0) }, { "snowbase", new Vector4(-7, 0, 2, 0) }, { "city", new Vector4(-4, 0, 2, -2) }, { "lab", new Vector4(-4, -3, 0, 0) }, { "station", new Vector4(-2, -5, 0, 0) },
+            { "port", new Vector4(6, 0, 0, 2) }, { "market", new Vector4(5, 0, 0, 2) }, { "ruins", new Vector4(6, 0, 0, -5) }, { "warehouse", new Vector4(3, -2, 0, -2) },
         };
 
         /// <summary>Luz, ar e som da fase.</summary>

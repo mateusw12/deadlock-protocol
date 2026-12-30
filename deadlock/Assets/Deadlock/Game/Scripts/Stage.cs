@@ -205,7 +205,10 @@ namespace Deadlock.Game
                 var d = Level.Lights[i]; var go = new GameObject("Luz"); go.transform.SetParent(root, false); go.transform.position = Map.P(d.P); var l = go.AddComponent<Light>();
                 l.type = d.Spot ? LightType.Spot : LightType.Point; if (d.Spot) { var dir = Map.P(d.Dir); go.transform.rotation = Quaternion.LookRotation(dir, Mathf.Abs(dir.normalized.y) > 0.99f ? Vector3.forward : Vector3.up); l.spotAngle = Mathf.Min(170, d.Angle * 2); l.innerSpotAngle = l.spotAngle * 0.45f; }
                 // Candela da web dividida por pi: o URP não divide a reflexão difusa.
-                l.color = Map.Rgb(d.Color); l.intensity = d.Intensity / Mathf.PI; l.range = d.Range; l.shadows = LightShadows.None; Lamps[i] = l;
+                l.color = Map.Rgb(d.Color); l.intensity = d.Intensity / Mathf.PI; l.range = d.Range;
+                // A lâmpada para onde soma menos de 0,05 de luz: menos lâmpadas por ponto na tela. Os 5% devolvem o que o corte tira de perto; com 0,08 o Ícaro escurecia 10%. O rebote (Bounce) usa o alcance da fase.
+                float far = Mathf.Sqrt(l.intensity / 0.05f); if (far < d.Range) { l.range = far; l.intensity *= 1.05f; }
+                l.shadows = LightShadows.None; Lamps[i] = l;
             }
             LampShadows.Create(root.gameObject, Lamps);
         }

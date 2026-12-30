@@ -9,8 +9,8 @@ public static class Luz
     static void Tier(string tier) { var g = H.Settings.Clone(); g.Quality = (QualityTier)Enum.Parse(typeof(QualityTier), tier); g.Mode = PerfMode.Performance; g.FpsLimit = 0; g.VSync = false; g.AutoResolution = false; g.Resolution = 1; g.DynamicWeather = false; H.S.Graphics.Apply(g); }
     static async Awaitable Open(string id, string tier, int each = 1)
     {
-        var p = id.Split('@'); Tier(tier); GameHost.Seed = 7; GameHost.Speed = 1; GameHost.Player = () => new Robot(); GameHost.Climate = p.Length > 1 ? (WeatherKind?)Enum.Parse(typeof(WeatherKind), p[1]) : null; int at = Setups.Level(p[0]).Index; var s = H.LastOf(PlayMode.Teams).Clone(); s.Mode = PlayMode.Teams; s.Level = at; s.PerTeam = s.Rivals = each; s.Weather = H.Setup.Levels[at].Weathers[0]; H.StartMatch(s); await Awaitable.NextFrameAsync();
-        while (!H.Ready) await Awaitable.NextFrameAsync(); H.S.Ui.ShowGame(); H.Resume(); await Awaitable.NextFrameAsync(); foreach (var e in R.Sim.Enemies) e.Frozen = true; R.Driver = null; var i = R.Input; i.Forward = i.Right = 0; i.Fire = i.Aim = i.Jump = i.Sprint = i.Crouch = false;
+        var p = id.Split('@'); Tier(tier); GameHost.Seed = 7; GameHost.Speed = 1; GameHost.Player = () => new Robot(); GameHost.Climate = p.Length > 1 ? (WeatherKind?)Enum.Parse(typeof(WeatherKind), p[1]) : null; int at = Setups.Level(p[0]).Index; var s = H.LastOf(PlayMode.Teams).Clone(); s.Mode = PlayMode.Teams; s.Level = at; s.PerTeam = s.Rivals = each; s.Weather = H.Setup.Levels[at].Weathers[0]; var w = System.Diagnostics.Stopwatch.StartNew(); H.StartMatch(s); await Awaitable.NextFrameAsync();
+        while (!H.Ready) await Awaitable.NextFrameAsync(); load = w.Elapsed.TotalSeconds; H.S.Ui.ShowGame(); H.Resume(); await Awaitable.NextFrameAsync(); foreach (var e in R.Sim.Enemies) e.Frozen = true; R.Driver = null; var i = R.Input; i.Forward = i.Right = 0; i.Fire = i.Aim = i.Jump = i.Sprint = i.Crouch = false;
         H.S.Ui.Root.style.display = UnityEngine.UIElements.DisplayStyle.None; foreach (var r in R.Actors.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true; if (each == 1) foreach (var c in UnityEngine.Object.FindObjectsByType<Deadlock.Characters.CharacterRig>()) foreach (var r in c.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true;
         Time.timeScale = 0.02f; Own(); for (int k = 0; k < 60; k++) await Awaitable.NextFrameAsync(); await Ready(); await Again(); for (int k = 0; k < 40; k++) await Awaitable.NextFrameAsync();
     }
@@ -18,21 +18,21 @@ public static class Luz
     static async Awaitable Ready() { for (int calm = 0, i = 0; calm < 8 && i < 9000; i++) { calm = UnityEditor.ShaderUtil.anythingCompiling ? 0 : calm + 1; await Awaitable.NextFrameAsync(); } }
     static void Close() { Time.timeScale = 1; GameHost.Climate = null; if (H == null) return; if (R != null) Set("rcas"); H.S.Ui.Root.style.display = UnityEngine.UIElements.DisplayStyle.Flex; H.S.Graphics.Apply(H.Settings); }
 
-    static Behaviour mirrors; static ReflectionProbe[] rooms; static Vector4 mood; static float[] reach; static readonly Dictionary<Renderer, ShadowCastingMode> cast = new Dictionary<Renderer, ShadowCastingMode>(); static Texture2D ring;
+    static Behaviour mirrors; static ReflectionProbe[] rooms; static Vector4 mood; static float[] reach, power; static int size; static double load; static readonly Dictionary<Renderer, ShadowCastingMode> cast = new Dictionary<Renderer, ShadowCastingMode>(); static Texture2D ring;
     /// <summary>As salas fotografadas enquanto o Editor compilava saem de ciano: refaz.</summary>
     static async Awaitable Again() { foreach (var p in rooms) if (p.enabled) { p.RenderProbe(); await Awaitable.NextFrameAsync(); await Awaitable.NextFrameAsync(); } }
     static void Own()
     {
-        mirrors = R.Stage.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(m => m.GetType().Name == "Mirrors"); rooms = mirrors != null ? mirrors.GetComponentsInChildren<ReflectionProbe>(true) : new ReflectionProbe[0]; mood = H.S.Graphics.Mood; reach = R.Stage.Lamps.Select(l => l.range).ToArray(); cast.Clear(); foreach (var r in R.Stage.GetComponentsInChildren<MeshRenderer>(true)) cast[r] = r.shadowCastingMode;
+        mirrors = R.Stage.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(m => m.GetType().Name == "Mirrors"); rooms = mirrors != null ? mirrors.GetComponentsInChildren<ReflectionProbe>(true) : new ReflectionProbe[0]; size = rooms.Length > 0 ? rooms[0].resolution : 0; mood = H.S.Graphics.Mood; reach = R.Stage.Lamps.Select(l => l.range).ToArray(); power = R.Stage.Lamps.Select(l => l.intensity).ToArray(); cast.Clear(); foreach (var r in R.Stage.GetComponentsInChildren<MeshRenderer>(true)) cast[r] = r.shadowCastingMode;
     }
     /// <summary>Alcance em que a lâmpada ainda soma `least` de luz de frente.</summary>
     static float Useful(int i, float least) => Mathf.Min(reach[i], Mathf.Sqrt(R.Stage.Lamps[i].intensity / least));
-    /// <summary>`mode`: r reflexo por sala, c cor da fase, a alcance de fábrica das lâmpadas, s sombra de fábrica; de ensaio: b e B lâmpada curta, k recorte de luz nos refletores, m e M sombra só do primeiro nível de objeto pequeno. "-" desliga o que entrou.</summary>
+    /// <summary>`mode`: r reflexo por sala (6 foto de 64 px, 8 de 128), c cor da fase, a alcance de fábrica das lâmpadas, s sombra de fábrica; de ensaio: b e B lâmpada curta, k recorte de luz nos refletores, m e M sombra só do primeiro nível de objeto pequeno. "-" desliga o que entrou.</summary>
     static void Set(string mode)
     {
-        if (mirrors != null) { mirrors.enabled = mode.Contains('r'); for (int i = 0; i < rooms.Length; i++) rooms[i].enabled = mode.Contains('r') && i < RenderQuality.Tier.Rooms; }
+        if (mirrors != null) { int side = mode.Contains('6') ? 64 : mode.Contains('8') ? 128 : size; if (rooms.Length > 0 && rooms[0].resolution != side) { mirrors.enabled = false; foreach (var p in rooms) p.resolution = side; } mirrors.enabled = mode.Contains('r'); for (int i = 0; i < rooms.Length; i++) rooms[i].enabled = mode.Contains('r') && i < RenderQuality.Tier.Rooms; }
         H.S.Graphics.Mood = mode.Contains('c') ? mood : Vector4.zero;
-        for (int i = 0; i < reach.Length; i++) { var l = R.Stage.Lamps[i]; l.range = mode.Contains('b') ? Useful(i, 0.04f) : mode.Contains('B') ? Useful(i, 0.08f) : reach[i]; l.cookie = mode.Contains('k') && l.type == LightType.Spot ? Ring() : null; }
+        for (int i = 0; i < reach.Length; i++) { var l = R.Stage.Lamps[i]; var d = R.Stage.Level.Lights[i]; bool old = mode.Contains('a'); l.intensity = old ? d.Intensity / Mathf.PI : power[i]; l.range = old ? d.Range : mode.Contains('b') ? Useful(i, 0.04f) : mode.Contains('B') ? Useful(i, 0.08f) : reach[i]; l.cookie = mode.Contains('k') && l.type == LightType.Spot ? Ring() : null; }
         foreach (var kv in cast) if (kv.Key != null) kv.Key.shadowCastingMode = kv.Value;
         if (mode.Contains('m') || mode.Contains('M')) foreach (var g in R.Stage.GetComponentsInChildren<LODGroup>(true)) { float size = g.size * g.transform.lossyScale.y; if (size > (mode.Contains('M') ? 2.6f : 1.3f)) continue; var lods = g.GetLODs(); for (int k = 1; k < lods.Length; k++) foreach (var r in lods[k].renderers) if (r != null) r.shadowCastingMode = ShadowCastingMode.Off; }
     }
@@ -99,7 +99,7 @@ public static class Luz
                 {
                     Tier(tier); for (int i = 0; i < 90; i++) await Awaitable.NextFrameAsync(); await Ready(); var use = rooms.Where(p => p.enabled).ToArray(); w.Restart(); for (int i = 0; i < use.Length; i++) await Awaitable.NextFrameAsync(); double calm = w.Elapsed.TotalMilliseconds;
                     w.Restart(); foreach (var p in use) { int n = p.RenderProbe(); do await Awaitable.NextFrameAsync(); while (!p.IsFinishedRendering(n)); } double shot = w.Elapsed.TotalMilliseconds; long mem = use.Sum(p => p.texture != null ? Profiler.GetRuntimeMemorySizeLong(p.texture) : 0); var atlas = Resources.FindObjectsOfTypeAll<RenderTexture>().Where(t => t.name == "URP Reflection Probe Atlas").ToArray();
-                    Say(done, $"{id} {tier}: procura {seek:0} ms, escolha {pick:0} ms, {use.Length} fotos em {shot:0} ms ({calm:0} ms sem foto), {mem / 1048576f:0.0} MB em sondas, atlas {string.Join(" e ", atlas.Select(t => t.width + "x" + t.height + " " + (t.IsCreated() ? Profiler.GetRuntimeMemorySizeLong(t) / 1048576f : 0).ToString("0.0", C) + " MB"))}");
+                    Say(done, $"{id} {tier}: fase aberta em {load:0.0} s, procura {seek:0} ms, escolha {pick:0} ms, {use.Length} fotos em {shot:0} ms ({calm:0} ms sem foto), {mem / 1048576f:0.0} MB em sondas, atlas {string.Join(" e ", atlas.Select(t => t.width + "x" + t.height + " " + (t.IsCreated() ? Profiler.GetRuntimeMemorySizeLong(t) / 1048576f : 0).ToString("0.0", C) + " MB"))}");
                 }
                 Close();
             }
@@ -176,11 +176,13 @@ public static class Luz
         }
         catch (Exception e) { Say(done, "ERRO " + e); Close(); }
     }
+    // Linha principal só no desenho (URP inteiro). O tempo do quadro no Editor carrega a espera do limitador e não serve.
+    static readonly System.Diagnostics.Stopwatch draw = new System.Diagnostics.Stopwatch(); static void Begin(ScriptableRenderContext c, List<Camera> l) => draw.Start(); static void End(ScriptableRenderContext c, List<Camera> l) => draw.Stop();
     static async void Snap(string[] lines, string folder, string[] tiers, string[] modes, string done, int rounds)
     {
         try
         {
-            var pass = Sampler.Get("DrawOpaqueObjects").GetRecorder(); pass.enabled = true; var dark = Sampler.Get("MainLightShadow").GetRecorder(); dark.enabled = true; var ft = new FrameTiming[1];
+            var pass = Sampler.Get("DrawOpaqueObjects").GetRecorder(); pass.enabled = true; RenderPipelineManager.beginContextRendering -= Begin; RenderPipelineManager.endContextRendering -= End; RenderPipelineManager.beginContextRendering += Begin; RenderPipelineManager.endContextRendering += End; var dark = Sampler.Get("MainLightShadow").GetRecorder(); dark.enabled = true; var ft = new FrameTiming[1];
             foreach (var g in lines.Where(l => l.Trim() != "" && l[0] != '#').Select(l => l.Split(' ')).GroupBy(p => p[0]))
             {
                 await Open(g.Key, tiers[0]);
@@ -192,13 +194,13 @@ public static class Luz
                         float V(int i) => float.Parse(p[i], C); R.Free = (new Vector3(V(4), V(5), V(6)), V(7), V(8), V(9)); for (int i = 0; i < 40; i++) await Awaitable.NextFrameAsync(); await Ready(); string name = $"{p[0]}_{p[1]}_{p[2]}_{p[3]}";
                         if (rounds == 0) { foreach (var m in modes) { Set(m); await Settle(); await Ready(); for (int i = 0; i < 25; i++) await Awaitable.NextFrameAsync(); await Save($"{folder}/{name}_{tier}_{(m == "-" ? "antes" : m)}.png", 9999); } continue; }
                         List<float>[] L() => modes.Select(_ => new List<float>()).ToArray(); var opaque = L(); var shade = L(); var whole = L(); var main = L(); var slow = new int[modes.Length];
-                        for (int r = 0; r < rounds; r++) for (int k = 0; k < modes.Length; k++) { int m = r % 2 == 0 ? k : modes.Length - 1 - k; Set(modes[m]); await Settle(); if (r == 0) await Ready(); for (int i = 0; i < 14; i++) await Awaitable.NextFrameAsync(); for (int i = 0; i < 60; i++) { await Awaitable.NextFrameAsync(); if (Time.unscaledDeltaTime > 0.033f) slow[m]++; if (pass.gpuElapsedNanoseconds > 0) opaque[m].Add(pass.gpuElapsedNanoseconds * 1e-6f); if (dark.gpuElapsedNanoseconds > 0) shade[m].Add(dark.gpuElapsedNanoseconds * 1e-6f); FrameTimingManager.CaptureFrameTimings(); if (FrameTimingManager.GetLatestTimings(1, ft) > 0 && ft[0].gpuFrameTime > 0) { whole[m].Add((float)ft[0].gpuFrameTime); main[m].Add((float)(ft[0].cpuMainThreadFrameTime - ft[0].cpuMainThreadPresentWaitTime)); } } }
-                        float Mid(List<float> l) { if (l.Count == 0) return -1; l.Sort(); return l[l.Count / 2]; } Say(done, $"{tier} {name} | " + string.Join(" | ", modes.Select((m, k) => $"{m}: opacos {F(Mid(opaque[k]))} sombra {F(Mid(shade[k]))} placa {F(Mid(whole[k]))} cpu {F(Mid(main[k]))} >33 {slow[k]}")));
+                        for (int r = 0; r < rounds; r++) for (int k = 0; k < modes.Length; k++) { int m = r % 2 == 0 ? k : modes.Length - 1 - k; Set(modes[m]); await Settle(); if (r == 0) await Ready(); for (int i = 0; i < 14; i++) await Awaitable.NextFrameAsync(); draw.Reset(); for (int i = 0; i < 60; i++) { await Awaitable.NextFrameAsync(); if (draw.Elapsed.TotalMilliseconds > 0) { main[m].Add((float)draw.Elapsed.TotalMilliseconds); draw.Reset(); } if (Time.unscaledDeltaTime > 0.033f) slow[m]++; if (pass.gpuElapsedNanoseconds > 0) opaque[m].Add(pass.gpuElapsedNanoseconds * 1e-6f); if (dark.gpuElapsedNanoseconds > 0) shade[m].Add(dark.gpuElapsedNanoseconds * 1e-6f); FrameTimingManager.CaptureFrameTimings(); if (FrameTimingManager.GetLatestTimings(1, ft) > 0 && ft[0].gpuFrameTime > 0) { whole[m].Add((float)ft[0].gpuFrameTime); } } }
+                        float Mid(List<float> l) { if (l.Count == 0) return -1; l.Sort(); return l[l.Count / 2]; } Say(done, $"{tier} {name} | " + string.Join(" | ", modes.Select((m, k) => $"{m}: opacos {F(Mid(opaque[k]))} sombra {F(Mid(shade[k]))} placa {F(Mid(whole[k]))} cpu {Mid(main[k]).ToString("0.00", C)} >33 {slow[k]}")));
                     }
                 }
                 R.Free = null; Close(); Say(done, "ok " + g.Key);
             }
-            Say(done, "FIM");
+            RenderPipelineManager.beginContextRendering -= Begin; RenderPipelineManager.endContextRendering -= End; Say(done, "FIM");
         }
         catch (Exception e) { Say(done, "ERRO " + e); Close(); }
     }
