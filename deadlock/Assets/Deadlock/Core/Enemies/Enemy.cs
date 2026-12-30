@@ -45,6 +45,13 @@ namespace Deadlock.Core
         private const float Rally = 30f;
         /// <summary>Quem dá a volta só para por adversário mais perto que isto.</summary>
         private const float Ambush = 14f;
+        /// <summary>Quantos do time vão ver o mesmo barulho ou aviso; os outros seguem o próprio caminho, a não ser que seja ali do lado.</summary>
+        private const int Responders = 2;
+        private const float AtHand = 9f;
+        /// <summary>A esta distância de onde o adversário sumiu, para de correr e chega andando.</summary>
+        private const float Creep = 12f;
+        /// <summary>Metros a mais por nó no caminho de um aliado: aceita uma volta de até umas duas vezes a distância.</summary>
+        private const float LaneToll = 0.6f;
         /// <summary>Quanto o corpo baixa agachado.</summary>
         private const float Duck = 0.45f;
         private static readonly Vec3 Down = new Vec3(0, -1, 0);
@@ -137,6 +144,8 @@ namespace Deadlock.Core
         private float _smash, _smashLands, _smashIn;
         /// <summary>Segundos que restam dando a volta no adversário, e até poder tentar de novo.</summary>
         private float _flanking, _flankIn;
+        /// <summary>Lado por onde chegar quando outro já vai de frente.</summary>
+        private Vec3? _side;
         /// <summary>Agachado aqui, some da vista do adversário: levanta só para atirar.</summary>
         private bool _dug;
         // Listas reaproveitadas a cada decisão.
@@ -295,10 +304,21 @@ namespace Deadlock.Core
             _wait = 0;
         }
 
+        /// <summary>Com estratégia e sem ordens do modo com bomba, decide sozinho por onde andar e a que atender.</summary>
+        private bool Roving => Doctrine != null && Orders == null;
+
         /// <summary>Som ou aviso de aliado.</summary>
-        public void Hear(Vec3 p, AIContext ctx, ITargetView from)
+        /// <param name="all">Pedido de quem joga: atendem todos.</param>
+        public void Hear(Vec3 p, AIContext ctx, ITargetView from, bool all = false)
         {
             if (!Alive || (Orders != null && Orders.Focus) || Engaged) return;
+            if (Roving && !all && (State == AIState.Patrol || State == AIState.Return))
+            {
+                int there = 0; Enemy first = null;
+                foreach (Enemy o in ctx.Others) if (o != this && o.Team == Team && o.Alive && o._focus.Who == from && o.State != AIState.Patrol && o.State != AIState.Return) { there++; first ??= o; }
+                if (there >= Responders && FlatSq(p, _pos) > AtHand * AtHand) return;
+                _side = first != null ? DoctrineRules.FlankSpot(ctx.Nav, ctx.Phys, ctx.Rng, _pos, new Foe(p, p.Y + 1.55f), first._pos, 10) : null;
+            }
             if (!_focus.Seen) _focus = ContactOf(from);
             else if (_focus.Who != from) return;
             LastSeen = p;
@@ -503,7 +523,9 @@ namespace Deadlock.Core
                     break;
                 case AIState.Chase:
                     if (Def.HoldsPosition && !_hunter) { if (_focus.LostFor > 5) Set(AIState.Search); break; }
-                    if (_repath <= 0) { Go(LastSeen, ctx); _repath = 0.8f; }
+                    if (_side != null && (SeesTarget || _hunter || _stateTime > 12 || Vec3.Flat(_side.Value, _pos) < 2)) { _side = null; _repath = 0; }
+                    if (_repath <= 0) { Go(_side ?? LastSeen, ctx); if (_side != null && _path.Count == 0) _side = null; _repath = 0.8f; }
+                    if (_side != null) break;
                     if (_stateTime > 0.4f && Arrived && !SeesTarget) { Set(AIState.Search); _searchLeft = Def.Roams ? 1 : 3; }
                     if (_path.Count == 0 && _stateTime > 3 && !_hunter) Set(AIState.Return);
                     break;
@@ -554,10 +576,31 @@ namespace Deadlock.Core
             if (_wait > 0) return;
             // Já no lugar pedido, espera um pouco e volta ao que fazia.
             if (_calledFor > 0 && Vec3.Flat(_called, _pos) < 1.5f) { _wait = 4; _calledFor = 0; return; }
+            bool own = Roving && _calledFor <= 0;
+            if (own) { if (ctx.LanedAt == ctx.Time) return; ctx.LanedAt = ctx.Time; }
             Vec3? p = _calledFor > 0 ? _called : ctx.Goal(this);
-            if (p != null) Go(p.Value, ctx);
+            if (p != null) { if (own) Go(p.Value, ctx, Lanes(ctx), LaneToll); else Go(p.Value, ctx); }
             _wait = Orders != null ? 0.3f : Def.Linger != null ? ctx.Rng.Range(Def.Linger[0], Def.Linger[1]) : ctx.Rng.Range(0.2f, 1);
             _roamLeft = 30;
+        }
+
+        /// <summary>Por onde os outros do time estão indo e onde acabaram de cair: quem pode, escolhe outro caminho.</summary>
+        private Func<int, bool> Lanes(AIContext ctx)
+        {
+            bool[] marks = ctx.ClearLanes();
+            foreach (Enemy o in ctx.Others)
+            {
+                if (o == this || o.Team != Team) continue;
+                if (!o.Alive) { ctx.Nav.Mark(o._pos, 6, 2, marks); continue; }
+                Vec3 a = o._pos;
+                for (int i = o._pathI; i < o._path.Count; i++)
+                {
+                    Vec3 b = o._path[i]; int n = Math.Max(1, (int)MathF.Ceiling(Vec3.Flat(a, b) / 3));
+                    for (int k = 1; k <= n; k++) ctx.Nav.Mark(a + (b - a) * (k / (float)n), 3, 1.5f, marks);
+                    a = b;
+                }
+            }
+            return ctx.InLane;
         }
 
         /// <summary>Escondido no posto agora; cada um espia no seu tempo.</summary>
@@ -923,10 +966,10 @@ namespace Deadlock.Core
             return null;
         }
 
-        private void Go(Vec3 p, AIContext ctx, Func<int, bool> avoid = null)
+        private void Go(Vec3 p, AIContext ctx, Func<int, bool> avoid = null, float toll = 6)
         {
             // No meio do pulo, a rota nova sai de onde ele vai pisar.
-            ctx.Nav.FindPath(Climbing ? _hopTo : _pos, p, _path, avoid);
+            ctx.Nav.FindPath(Climbing ? _hopTo : _pos, p, _path, avoid, toll);
             _pathI = 1; _hopSeen = -1;
         }
         private float PathLength()
@@ -962,7 +1005,8 @@ namespace Deadlock.Core
             if (Climb(dt, ctx)) return;
             bool going = _pathI < _path.Count, flee = Fleeing > 0;
             Vec3 wp = going ? _path[_pathI] : default;
-            bool run = _loot != null || State == AIState.Chase || (State == AIState.Attack && !Crouched) || (State == AIState.Patrol && (_calledFor > 0 || (Orders != null && Orders.Run)));
+            bool creep = Roving && !_hunter && !SeesTarget && FlatSq(_pos, LastSeen) < Creep * Creep;
+            bool run = _loot != null || (State == AIState.Chase && !creep) || (State == AIState.Attack && !Crouched) || (State == AIState.Patrol && (_calledFor > 0 || (Orders != null && Orders.Run)));
             float max = flee ? Def.RunSpeed * 1.1f : State == AIState.Attack ? Def.RunSpeed * 0.62f : run ? Def.RunSpeed : State == AIState.Search ? Def.WalkSpeed * 1.4f : Def.WalkSpeed;
             float dx = 0, dz = 0, want = 0;
             if (going)

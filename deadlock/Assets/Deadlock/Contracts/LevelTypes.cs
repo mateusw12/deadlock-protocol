@@ -87,7 +87,7 @@ namespace Deadlock.Core
     /// <summary>Combate com cobertura, granadas e fogo de supressão (src/enemies/doctrine.ts); nula nas dificuldades baixas.</summary>
     public sealed class Doctrine
     {
-        /// <summary>Tática de equipe: rádio, trios, volta combinada e ataque em alas. Falso: cada um luta por conta própria, no seu jeito.</summary>
+        /// <summary>Tática de equipe: rádio, duplas, volta combinada e ataque em alas. Falso: cada um luta por conta própria, no seu jeito.</summary>
         public bool Team;
         public float Radio, Suppress, Flank, Caution; public int NadeFrag, NadeSmoke, NadeFlash; public bool Regroup, Siege; public float PushMin, PushMax;
         public Doctrine Clone() => (Doctrine)MemberwiseClone();

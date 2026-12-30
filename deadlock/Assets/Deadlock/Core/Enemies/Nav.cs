@@ -227,6 +227,8 @@ namespace Deadlock.Core
         }
         public int Nearest(Vec3 p, float radius = 1.5f, float maxDy = 1.2f) => Nearest(p.X, p.Y, p.Z, radius, maxDy);
 
+        private const float Toll = 6;
+        private const double Pull = 1.6;
         /// <summary>Caminho simplificado. Vazio quando não há rota. <paramref name="avoid"/> soma custo perto de um caminho anterior.</summary>
         public List<Vec3> FindPath(Vec3 from, Vec3 to, Func<int, bool> avoid = null)
         {
@@ -235,11 +237,11 @@ namespace Deadlock.Core
             return path;
         }
         /// <summary>O mesmo, sem alocar: escreve em <paramref name="path"/>, que começa limpo. Falso quando não há rota.</summary>
-        public bool FindPath(Vec3 from, Vec3 to, List<Vec3> path, Func<int, bool> avoid = null)
+        public bool FindPath(Vec3 from, Vec3 to, List<Vec3> path, Func<int, bool> avoid = null, float toll = Toll)
         {
             path.Clear();
             int a = Nearest(from, 2f), b = Nearest(to, 2.5f);
-            if (a < 0 || b < 0 || !Search(a, b, _nodes, avoid)) return false;
+            if (a < 0 || b < 0 || !Search(a, b, _nodes, avoid, toll)) return false;
             Smooth(_nodes, from, path);
             return true;
         }
@@ -251,7 +253,8 @@ namespace Deadlock.Core
             Search(a, b, nodes, avoid);
             return nodes;
         }
-        public bool Search(int a, int b, List<int> nodes, Func<int, bool> avoid = null)
+        /// <param name="toll">Metros a mais por nó evitado: o padrão quase o proíbe; pouco só desempata entre caminhos parecidos.</param>
+        public bool Search(int a, int b, List<int> nodes, Func<int, bool> avoid = null, float toll = Toll)
         {
             nodes.Clear();
             float[] g = _g, f = _f;
@@ -261,7 +264,9 @@ namespace Deadlock.Core
             uint round = ++_round;
             _heapSize = 0;
             double tx = Px[b], ty = Py[b], tz = Pz[b];
-            g[a] = 0; f[a] = (float)Guess(a, tx, ty, tz); from[a] = -1; stamp[a] = round;
+            // Com pedágio leve qualquer caminho razoável serve: puxar mais para o destino evita abrir o mapa inteiro.
+            double pull = avoid != null && toll < Toll ? Pull : 1;
+            g[a] = 0; f[a] = (float)(Guess(a, tx, ty, tz) * pull); from[a] = -1; stamp[a] = round;
             Push(a);
             while (_heapSize > 0)
             {
@@ -278,10 +283,10 @@ namespace Deadlock.Core
                 {
                     int n = d < 8 ? links[cur * 8 + d] : _hops[cur * 4 + d - 8];
                     if (n < 0 || closed[n] == round) continue;
-                    double cost = g[cur] + (d < 4 ? Cell : d < 8 ? Cell * 1.414 : HopCost + Math.Abs((double)Px[n] - Px[cur]) + Math.Abs((double)Pz[n] - Pz[cur])) * (1 + (double)_penalty[n]) + (avoid != null && avoid(n) ? 6 : 0);
+                    double cost = g[cur] + (d < 4 ? Cell : d < 8 ? Cell * 1.414 : HopCost + Math.Abs((double)Px[n] - Px[cur]) + Math.Abs((double)Pz[n] - Pz[cur])) * (1 + (double)_penalty[n]) + (avoid != null && avoid(n) ? toll : 0);
                     if (stamp[n] != round || cost < g[n])
                     {
-                        stamp[n] = round; g[n] = (float)cost; f[n] = (float)(cost + Guess(n, tx, ty, tz)); from[n] = cur;
+                        stamp[n] = round; g[n] = (float)cost; f[n] = (float)(cost + Guess(n, tx, ty, tz) * pull); from[n] = cur;
                         Push(n);
                     }
                 }

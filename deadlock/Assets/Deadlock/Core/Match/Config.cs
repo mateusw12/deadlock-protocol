@@ -143,12 +143,12 @@ namespace Deadlock.Core
                 case BotSkill.Hard: return new Difficulty
                 {
                     Reaction = 0.6f, Accuracy = 1.45f, Health = 1,
-                    Doctrine = new Doctrine { Radio = 24, Suppress = 1.8f, Flank = 0.34f, Caution = 0.6f, NadeFrag = 1, NadeSmoke = 0, NadeFlash = 1, Regroup = true, Siege = false, PushMin = 14, PushMax = 24 },
+                    Doctrine = new Doctrine { Radio = 24, Suppress = 1.8f, Flank = 0.34f, Caution = 0.7f, NadeFrag = 1, NadeSmoke = 0, NadeFlash = 1, Regroup = true, Siege = false, PushMin = 14, PushMax = 24 },
                 };
                 case BotSkill.Extreme: return new Difficulty
                 {
                     Reaction = 0.35f, Accuracy = 2, Health = 1,
-                    Doctrine = new Doctrine { Radio = 34, Suppress = 2.6f, Flank = 0.5f, Caution = 0.75f, NadeFrag = 1, NadeSmoke = 1, NadeFlash = 2, Regroup = false, Siege = true, PushMin = 8, PushMax = 16 },
+                    Doctrine = new Doctrine { Radio = 34, Suppress = 2.6f, Flank = 0.5f, Caution = 0.85f, NadeFrag = 1, NadeSmoke = 1, NadeFlash = 2, Regroup = false, Siege = true, PushMin = 8, PushMax = 16 },
                 };
                 default: return new Difficulty();
             }

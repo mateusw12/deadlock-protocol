@@ -5,13 +5,20 @@ using System.Linq;
 namespace Deadlock.Core
 {
     /// <summary>
-    /// Para onde vai o bot sem alvo, no mata-mata e na Eliminação. Com tática de equipe (Doctrine.Team) andam em trios e atacam em alas;
-    /// sem ela, cada um segue o próprio jeito (Temper).
+    /// Para onde vai o bot sem alvo, no mata-mata e na Eliminação. Cada um segue o próprio jeito (Temper). Com tática de equipe
+    /// (Doctrine.Team), um em cada quatro acompanha outro de longe e, de tempos em tempos, parte do time ataca em alas. No Difícil e no Muito difícil procuram onde não há aliado.
     /// </summary>
     public sealed class SquadPlay
     {
-        /// <summary>Quantos andam juntos com tática de equipe.</summary>
-        private const int Fireteam = 3;
+        /// <summary>De quantos em quantos se forma uma dupla com tática de equipe; os outros andam sozinhos.</summary>
+        private const int Fireteam = 4;
+        /// <summary>Distância que a dupla mantém.</summary>
+        private const float Apart = 14;
+        /// <summary>Quantos, no máximo, entram num ataque combinado.</summary>
+        private const int Strike = 4;
+        /// <summary>Destinos sorteados para ficar com o mais longe dos aliados, e a distância a partir da qual tanto faz.</summary>
+        private const int Tries = 4;
+        private const float Room = 25;
 
         /// <summary>Wings: onde cada um se posiciona antes de entrar; Go: quando o ataque começa, prontos ou não.</summary>
         private sealed class Push { public Vec3 At; public float Until, Go; public Dictionary<int, Vec3> Wings; }
@@ -27,6 +34,8 @@ namespace Deadlock.Core
         private float _time;
         private readonly List<ITargetView> _pool = new List<ITargetView>();
         private readonly List<Enemy> _bots = new List<Enemy>();
+        /// <summary>Último destino de cada um.</summary>
+        private readonly Dictionary<int, Vec3> _going = new Dictionary<int, Vec3>();
 
         public SquadPlay(MatchWorld w) { _w = w; Reset(8, 16); }
 
@@ -69,7 +78,8 @@ namespace Deadlock.Core
             List<Enemy> bots = Bots(team);
             ITargetView foe = FoeOf(team);
             if (bots.Count < 2 || foe == null) return;
-            Pincer(team, bots.Where(e => !e.SeesTarget).ToList(), foe);
+            // Só os mais próximos, e nunca mais que metade: o resto continua espalhado.
+            Pincer(team, bots.Where(e => !e.SeesTarget).OrderBy(e => Vec3.Flat(e.Pos, foe.Pos)).Take(Math.Max(2, Math.Min(Strike, bots.Count / 2))).ToList(), foe);
         }
 
         /// <summary>Ataque combinado: duas alas se posicionam em lados diferentes, fora da vista, e entram juntas.</summary>
@@ -108,7 +118,7 @@ namespace Deadlock.Core
             return true;
         }
 
-        /// <summary>Com tática, ninguém anda sozinho: cada trio segue o primeiro dele. Nulo se este é quem guia ou se não há tática.</summary>
+        /// <summary>Com tática, o segundo de cada quatro acompanha o primeiro. Nulo para todos os outros.</summary>
         public Enemy Leader(Enemy e)
         {
             if (!Team) return null;
@@ -116,8 +126,7 @@ namespace Deadlock.Core
             bots.Sort((a, b) => a.Id - b.Id);
             int i = bots.IndexOf(e);
             if (i < 0) return null;
-            Enemy lead = bots[i - i % Fireteam];
-            return lead != e ? lead : null;
+            return i % Fireteam == 1 ? bots[i - 1] : null;
         }
 
         public Vec3? Goal(Enemy e)
@@ -129,8 +138,25 @@ namespace Deadlock.Core
                 if (Vec3.Flat(e.Pos, push.At) > 5) return Near(push.At, 4);
             }
             Enemy lead = Leader(e);
-            if (lead != null) return Vec3.Flat(e.Pos, lead.Pos) > 6 ? Near(lead.Pos, 5) : null;
-            return Wander(e, Habits[(int)(Team ? Temper.Drifter : e.Def.Temper)]);
+            if (lead != null) return Vec3.Flat(e.Pos, lead.Pos) > Apart ? Near(lead.Pos, Apart * 0.7f) : null;
+            Habit h = Habits[(int)e.Def.Temper];
+            return Plan != null ? Clear(e, h) : Wander(e, h);
+        }
+
+        /// <summary>O destino mais longe de onde os outros do time estão ou vão.</summary>
+        private Vec3? Clear(Enemy e, Habit h)
+        {
+            Vec3? best = null; float top = -1;
+            for (int i = 0; i < Tries && top < Room; i++)
+            {
+                Vec3? p = Wander(e, h);
+                if (p == null) continue;
+                float room = Room;
+                foreach (Enemy o in Bots(e.Team)) if (o != e) { room = MathF.Min(room, Vec3.Flat(p.Value, o.Pos)); if (_going.TryGetValue(o.Id, out Vec3 to)) room = MathF.Min(room, Vec3.Flat(p.Value, to)); }
+                if (room > top) { top = room; best = p; }
+            }
+            if (best != null) _going[e.Id] = best.Value;
+            return best;
         }
 
         private Vec3? Wander(Enemy e, Habit h)

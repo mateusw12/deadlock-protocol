@@ -352,7 +352,7 @@ namespace Deadlock.Core
             }
             var mates = Enemies.FindAll(e => e.Alive && e.Team == h.Me.Team && Vec3.Flat(e.Pos, p.Pos) < CallHeard);
             Vec3 at; int crew = 0;
-            if (foe != null) { at = foe.Pos; foreach (var e in mates) { e.Hear(at, _ctx, foe); crew++; } }
+            if (foe != null) { at = foe.Pos; foreach (var e in mates) { e.Hear(at, _ctx, foe, true); crew++; } }
             else
             {
                 if (!Phys.Raycast(eye, f, CallReach, G.Sight, out var hit)) return;

@@ -86,5 +86,17 @@ namespace Deadlock.Core
         public Func<Enemy, ITargetView, bool> Grab;
         /// <summary>Lado para onde sair de um objeto que vem voando; nulo é nenhum.</summary>
         public Func<Enemy, Vec3?> Incoming;
+
+        /// <summary>Quando alguém procurou caminho livre de aliados: é caro, então só um por passo.</summary>
+        public float LanedAt = -1;
+        private bool[] _lanes;
+        private Func<int, bool> _inLane;
+        /// <summary>Zera e devolve o piso marcado como caminho de aliado; InLane o consulta.</summary>
+        public bool[] ClearLanes()
+        {
+            if (_lanes == null || _lanes.Length != Nav.Size) _lanes = new bool[Nav.Size]; else Array.Clear(_lanes, 0, _lanes.Length);
+            return _lanes;
+        }
+        public Func<int, bool> InLane => _inLane ??= n => _lanes[n];
     }
 }

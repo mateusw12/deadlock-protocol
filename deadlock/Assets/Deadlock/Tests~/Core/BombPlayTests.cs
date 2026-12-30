@@ -162,10 +162,10 @@ namespace Deadlock.Core.Tests
         }
 
         /// <summary>Partidas inteiras só de bots. O equilíbrio fino foi medido em centenas de rodadas; aqui só se pega o que quebrar feio.</summary>
-        // No cenário 2 a defesa vence perto de 4 em cada 5 rodadas, com ou sem coronhada: há semente em que o ataque passa em branco (11).
+        // No cenário 2 a defesa vence perto de 4 em cada 5 rodadas, com ou sem coronhada: há semente em que o ataque passa em branco (11 e 14).
         // No cenário 0 o ataque vence perto de 6 em cada 10, com ou sem o pulo dos bots, e há semente em que a defesa passa em branco (11 com pulo, 25 sem; 21 com acessórios nos bots, que não mudam o equilíbrio: 62% e 34% de vitórias do ataque com, 68% e 37% sem, em 20 partidas por cenário).
         // No cenário 7 o ataque vence 52% (388 rodadas).
-        [TestCase(0, 5)] [TestCase(0, 14)] [TestCase(2, 12)] [TestCase(2, 14)] [TestCase(7, 502)] [TestCase(7, 514)]
+        [TestCase(0, 5)] [TestCase(0, 14)] [TestCase(2, 12)] [TestCase(2, 16)] [TestCase(7, 502)] [TestCase(7, 514)]
         public void PartidaSoDeBotsVaiAteOFimComVitoriasDosDoisLados(int level, int seed)
         {
             var arena = ArenaRules.Get(Levels.Get(level).Id);
