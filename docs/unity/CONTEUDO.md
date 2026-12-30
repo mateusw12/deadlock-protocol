@@ -149,18 +149,19 @@ Regra do dono (27/12/2026): arma que já vem com mira não leva luneta, e esping
 
 ## Ordem geral aprovada
 
-1. Terminar Vila, Cidade Destruída e Base na Neve.
-2. Acessórios, etapas 1 a 3: é o que mais muda a partida com menos trabalho.
-3. Armas sem regra nova, junto com Coral (**feito**).
-4. Furo e rasgo em tecido, e fogo que pega em objeto junto com a granada Candeeiro (pedido do dono em 27/12/2026). Pode andar em paralelo com os itens acima, assim que um agente ficar livre.
-5. Vila italiana e Acampamento (pedido do dono em 27/12/2026).
-6. Porto industrial e Presídio.
-7. Campo de treino.
-8. O restante, alternando um mapa e um grupo de armas.
+Atualizada pelo dono em 29/12/2026. Itens 1 a 3 da ordem anterior (mapas em andamento, acessórios, armas sem regra nova) já foram feitos; as sobras estão em [RETOMADA.md](RETOMADA.md).
+
+1. Terminar as técnicas de [TECNICAS_UNITY.md](TECNICAS_UNITY.md) e as plantas tropicais.
+2. Furo e rasgo em tecido, e fogo que pega em objeto junto com a granada Candeeiro; o extintor passa a apagar fogo. Em paralelo, objetos pequenos mais bonitos (etapa 5 de [PROXIMAS_ETAPAS.md](PROXIMAS_ETAPAS.md)).
+3. Acampamento, que aproveita a vegetação nova.
+4. Vila italiana.
+5. Porto industrial e Presídio.
+6. Campo de treino.
+7. O restante, alternando um mapa e um grupo de armas.
 
 ## Melhoria futura: objetos esculpidos
 
-Pedido do dono em 27/12/2026: modelar aqui mesmo, sem Meshy (o plano dele é o gratuito e não deu para gerar). Entram junto com o mapa de cada um, no item 5 da ordem. Procurar antes em CC0; o que não achar, modelar no Blender.
+Pedido do dono em 27/12/2026: modelar aqui mesmo, sem Meshy (o plano dele é o gratuito e não deu para gerar). Entram junto com o mapa de cada um, nos itens 3 e 4 da ordem. Procurar antes em CC0; o que não achar, modelar no Blender.
 
 | Mapa | Objetos |
 |---|---|
