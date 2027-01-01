@@ -278,20 +278,14 @@ namespace Deadlock.Core
             }
         }
 
-        /// <summary>Mesa com monitores acesos.</summary>
-        public static void Workstation(LevelBuilder b, double x, double z, double ryDeg)
+        /// <summary>Mesa com computador: duas telas acesas, teclado, mouse e gabinete, só de desenho. Quem usa fica do lado -z antes de girar, ou do lado +z com `front`.</summary>
+        public static void Workstation(LevelBuilder b, double x, double z, double ryDeg, bool front = false, string look = "")
         {
             b.Prop("metal_office_desk", x, 0d, z, ryDeg);
-            double a = (ryDeg * Math.PI) / 180d;
-            (double, double) at(double dx, double dz) => (x + dx * Math.Cos(a) + dz * Math.Sin(a), z - dx * Math.Sin(a) + dz * Math.Cos(a));
-            foreach (var dx in new[] { -0.35, 0.35 })
-            {
-                var (mx, mz) = at(dx, 0.1);
-                b.Deco(V(mx, 1.08, mz), V(0.62, 0.38, 0.05), "flat", new SolidOpts { Ry = a, Tint = 0x15191b, Unlit = true });
-                var (gx, gz) = at(dx, 0.07);
-                b.Deco(V(gx, 1.08, gz), V(0.56, 0.32, 0.012), "glowCyan", new SolidOpts { Ry = a, Unlit = true, CastShadow = false, Tint = 0x9fd2e0 });
-                b.Deco(V(mx, 0.84, mz), V(0.08, 0.14, 0.08), "flat", new SolidOpts { Ry = a, Tint = 0x15191b, Unlit = true });
-            }
+            double turn = (ryDeg + (front ? 0 : 180)) * Math.PI / 180, c = Math.Cos(turn), s = Math.Sin(turn);
+            Vec3 at(double dx, double y, double dz) => V(x + dx * c + dz * s, y, z - dx * s + dz * c);
+            b.Model("pc_set" + look, at(0, 0, 0), null, turn);
+            b.Model("pc_monitor" + look, at(-0.33, 0.788, -0.1), null, turn + 0.14); b.Model("pc_monitor_b" + look, at(0.33, 0.788, -0.1), null, turn - 0.14);
         }
 
         /// <summary>Carreta com baú (comprimento em Z quando alongZ; menos de 10 m usa o baú curto). `cab` engata o cavalo na frente (-eixo). A colisão são caixas simples: dá para rastejar e atirar por baixo.</summary>

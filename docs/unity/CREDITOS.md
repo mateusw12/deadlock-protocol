@@ -38,6 +38,7 @@ Só entra conteúdo CC0 ou próprio. Uma linha por item: item, autor, link, lice
 | Folhas fotografadas de banana, palm, palm_low, potted_palm e bamboo (tools/unity/art/tropical.py): 60 CC0 Vegetation textures, plantas 31, 39, 02 e 28; malha própria | rubberduck (fotos de burningwell) | https://opengameart.org/content/60-cc0-vegetation-textures | CC0 1.0 |
 | Folhas da hera, ivy_wall e ivy_hang (tools/unity/art/tropical.py): LeafSet017; malha própria | ambientCG | https://ambientcg.com/a/LeafSet017 | CC0 1.0 |
 | Casca da palmeira (tools/unity/art/tropical.py): palm_tree_bark | Dimitrios Savva e Rico Cilliers (Poly Haven) | https://polyhaven.com/a/palm_tree_bark | CC0 1.0 |
+| Objetos pequenos (tools/unity/art/furniture.py e forge.py): vending, waiting_seats, office_chair, pc_set, pc_monitor, pc_monitor_b, fridge e fridge_steel, com as versões usada e quebrada; marcas inventadas BRUMEL, GELIM e VERTEK; ferrugem de rusty_metal_02 e rust_coarse_01, trama do tecido de denim_fabric_04 | Próprio; texturas do Poly Haven | https://polyhaven.com/a/rusty_metal_02 · /a/rust_coarse_01 · /a/denim_fabric_04 | Próprio e CC0 1.0 |
 
 ## Personagens e animações
 

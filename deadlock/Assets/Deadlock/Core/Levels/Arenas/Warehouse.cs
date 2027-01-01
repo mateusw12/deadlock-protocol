@@ -344,7 +344,7 @@ namespace Deadlock.Core
             b.Rail(34, 6.7, 34, 9.6, U); b.Rail(34, 9.6, 35.8, 9.6, U);
             // Mobília do térreo.
             b.Block(42, 0, 5.4, 47, 1.1, 6.2, "wood"); foreach (double x in new[] { 40.0, 48.6 }) b.Box(V(x, (U - 0.25) / 2, 2), V(0.6, U - 0.25, 0.6), "stone");
-            Clutter.Seats(b, 37.2, 0, 4, "e", TEAL); Clutter.Vending(b, 53.3, 0, 8.6, "w", 0xb8432a); b.Prop("potted_plant_02", 36.9, 0, 11.1, 0).Prop("potted_pachira", 53.0, 0, 11.0, 60);
+            Clutter.Seats(b, 37.2, 0, 4, "e", "waiting_seats_used"); Clutter.Vending(b, 53.3, 0, 8.6, "w", "vending_used"); b.Prop("potted_plant_02", 36.9, 0, 11.1, 0).Prop("potted_pachira", 53.0, 0, 11.0, 60);
             Clutter.Lockers(b, 41, 0, -21.4, "s", 3); foreach (double z in new[] { -18.6, -15.8 }) b.Prop("metal_office_desk", 40.4, 0, z, 0); foreach (double z in new[] { -19.4, -16.4, -11.4 }) b.Prop("steel_frame_shelves_03", 48.8, 0, z, 0); b.Prop("drawer_cabinet", 53.4, 0, -14, -90);
             b.Prop("trash_can", 37, 0, -8.1, 0);
             // Mobília de cima.
@@ -417,7 +417,7 @@ namespace Deadlock.Core
             b.Wall(-54.6, 52.2, -54.6, 63.8, 0, h - 0.2, "tilesWhite", new SolidOpts { T = 0.18, Gaps = new[] { Hole(7.6, 10, 2.6) } });
             b.Deco(V(-53, 0.008, 58), V(17.7, 0.016, 11.7), "tilesFloor"); b.Block(-62.4, h, 51.6, -43.6, h + 0.22, 64.4, "concrete");
             Clutter.Lockers(b, -58.4, 0, 63.6, "n", 4); Clutter.Lockers(b, -59, 0, 58, "s", 3); b.Prop("bench", -58, 0, 60.6, 0).Prop("bench", -58.6, 0, 55.4, 0);
-            foreach (var (x, z) in new (double, double)[] { (-51.4, 55), (-51.4, 60.4), (-47.6, 61) }) b.Box(V(x, 0.39, z), V(2.2, 0.78, 0.9), "wood"); b.Block(-49.4, 0, 56.2, -45.8, 1.05, 57, "tilesWhite"); Clutter.Vending(b, -44.6, 0, 53, "w", TEAL);
+            foreach (var (x, z) in new (double, double)[] { (-51.4, 55), (-51.4, 60.4), (-47.6, 61) }) b.Box(V(x, 0.39, z), V(2.2, 0.78, 0.9), "wood"); b.Block(-49.4, 0, 56.2, -45.8, 1.05, 57, "tilesWhite"); Clutter.Vending(b, -44.6, 0, 53, "w");
             Tubes(b, -61, 53, -45, 63, h - 0.02, 6);
             Freight(b, -60, 38.4, 9, "box", RUST); Track(b, -60, 28.6, 45.8); Crates(b, -55, 43.6, true); Barriers(b, -56, 31.6, 2, true); b.Container(-37.6, 0, 57.4, TEAL, new ContainerOpts { AlongZ = true }); Crates(b, -34.6, 49.6, true, 0, false); Planter(b, -40, 49.2, 4, 1.6); b.Prop("covered_car", -36.4, 0, 65, 88);
             Crates(b, -64, 49.6, false); BareTree(b, -56.6, 48.8, 5); Clutter.Bins(b, -46, 0, 66.6, "n"); Barriers(b, -63.8, 60, 1, true); Mast(b, -41.4, 65.6, 8); Mast(b, -64.6, 30, 8);

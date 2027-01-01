@@ -121,37 +121,11 @@ namespace Deadlock.Core
             l.Box(0, foot + s.Y * 0.62, 0.014, 0.09, 0.12, 0.02, "metalFlat", 0x4a4e50); l.Prop(kind, 0, foot, d);
         }
 
-        /// <summary>Máquina de venda automática, com vitrine acesa.</summary>
-        public static void Vending(LevelBuilder b, double x, double y, double z, string face, int tint)
+        /// <summary>Máquina de refrigerante (tools/unity/art/furniture.py): "vending" ou "vending_used". O vidro é vidraça do jogo e estilhaça.</summary>
+        public static void Vending(LevelBuilder b, double x, double y, double z, string face, string id = "vending")
         {
-            var l = new LocalBuilder(b, x, y, z, face); l.Solid(0d, 0d, 1.0, 1.92, 0.78);
-            // Gabinete vazado: a vitrine tem fundo, e as latas ficam de pé nas prateleiras.
-            l.Box(0d, 0.05, -0.01, 0.94, 0.1, 0.7, "metalFlat", DARK); l.Box(0d, 1.0, -0.14, 1.0, 1.82, 0.48, "paintedSteel", tint);
-            l.Box(-0.475, 1.0, 0.24, 0.05, 1.82, 0.28, "paintedSteel", tint); l.Box(0.36, 1.0, 0.24, 0.28, 1.82, 0.28, "paintedSteel", tint); l.Box(-0.115, 0.355, 0.24, 0.67, 0.53, 0.28, "paintedSteel", tint); l.Box(-0.115, 1.81, 0.24, 0.67, 0.2, 0.28, "paintedSteel", tint);
-            l.Box(-0.115, 1.165, 0.106, 0.67, 1.09, 0.012, "flat", 0xbfd8d8, GLOW); l.Box(-0.115, 1.69, 0.33, 0.6, 0.02, 0.03, "glowWhite", 0xffffff, GLOW);
-            var C = new[] { 0xb8482c, 0x2f6b6b, 0xc79a22, 0x5c7a4a, 0x3a4f6a };
-            for (int r = 0; r < 4; r++)
-            {
-                double at = 0.64 + r * 0.262; bool tall = r < 2; l.Box(-0.115, at, 0.23, 0.66, 0.014, 0.22, "metalFlat", STEEL); l.Box(-0.115, at + 0.006, 0.344, 0.66, 0.035, 0.008, "flat", WHITE, SMALL);
-                for (int i = 0; i < 6; i++)
-                {
-                    // Uma ou outra fileira já vendida.
-                    if ((i * 2 + r * 3) % 11 == 7) continue; double w = -0.385 + i * 0.108, h = tall ? 0.15 : 0.12; int c = C[(i / 2 + r * 2) % 5];
-                    l.Cyl(w, at + 0.007 + h / 2, 0.29, 0.066, h, "h", tall ? "flat" : "metalFlat", c, GLOW); if (tall) l.Cyl(w, at + 0.007 + h + 0.025, 0.29, 0.028, 0.05, "h", "flat", WHITE, GLOW); else l.Cyl(w, at + 0.007 + h, 0.29, 0.058, 0.006, "h", "metalFlat", 0xc4caca, GLOW);
-                    l.Box(w, at + 0.006, 0.349, 0.04, 0.02, 0.004, "flat", i % 2 == 0 ? 0xb8321f : DARK, SMALL);
-                }
-            }
-            foreach (double w in new[] { -0.44, 0.21 }) l.Box(w, 1.165, 0.385, 0.03, 1.12, 0.016, "metalFlat", DARK); foreach (double h in new[] { 0.61, 1.72 }) l.Box(-0.115, h, 0.385, 0.68, 0.03, 0.016, "metalFlat", DARK);
+            var l = new LocalBuilder(b, x, y, z, face); l.Solid(0d, 0d, 1.0, 1.92, 0.78); l.Model(id, 0, 0, 0);
             l.Box(-0.115, 1.165, 0.375, 0.64, 1.09, 0.006, "glass", 0xffffff, GLOW);
-            // Painel: visor, teclado, nota, moeda e troco.
-            l.Box(0.36, 1.26, 0.385, 0.2, 0.62, 0.014, "metalFlat", DARK); l.Box(0.36, 1.5, 0.394, 0.14, 0.055, 0.006, "glowCyan", 0xffffff, GLOW);
-            for (int k = 0; k < 12; k++) l.Box(0.36 + (k % 3 - 1) * 0.042, 1.41 - k / 3 * 0.036, 0.395, 0.03, 0.025, 0.01, "flat", k == 9 ? 0xb8321f : k == 11 ? 0x4a7a4a : STEEL, SMALL);
-            l.Box(0.36, 1.2, 0.395, 0.1, 0.05, 0.012, "metalFlat", STEEL, SMALL); l.Box(0.36, 1.2, 0.402, 0.07, 0.008, 0.004, "flat", 0x080a0b, SMALL); l.Box(0.36, 1.11, 0.395, 0.05, 0.05, 0.012, "metalFlat", 0xb0a070, SMALL); l.Box(0.36, 1.11, 0.402, 0.006, 0.03, 0.004, "flat", 0x080a0b, SMALL);
-            l.Box(0.36, 0.78, 0.383, 0.12, 0.1, 0.008, "metalFlat", STEEL, SMALL); l.Box(0.36, 0.78, 0.389, 0.09, 0.07, 0.004, "flat", 0x080a0b, SMALL); l.Cyl(0.46, 1.02, 0.388, 0.03, 0.012, "d", "metalFlat", 0xb0a070, SMALL);
-            // Boca de retirada com tampa, faixa da marca, grade de ar e dobradiças.
-            l.Box(-0.115, 0.36, 0.383, 0.6, 0.24, 0.008, "metalFlat", DARK); l.Box(-0.115, 0.38, 0.39, 0.52, 0.16, 0.01, "rubber", 0x181c1e, new SolidOpts { CastShadow = false }); l.Box(-0.115, 0.465, 0.395, 0.52, 0.02, 0.014, "metalFlat", STEEL, SMALL);
-            l.Box(-0.115, 1.815, 0.385, 0.64, 0.13, 0.012, "flat", WHITE); l.Box(-0.115, 1.79, 0.392, 0.64, 0.03, 0.004, "flat", tint, SMALL); l.Box(-0.3, 1.835, 0.392, 0.18, 0.04, 0.004, "flat", DARK, SMALL);
-            for (int k = 0; k < 4; k++) l.Box(-0.115, 0.13 + k * 0.025, 0.383, 0.5, 0.01, 0.006, "flat", 0x080a0b, SMALL); foreach (double h in new[] { 0.3, 1.0, 1.7 }) l.Cyl(-0.505, h, 0.36, 0.022, 0.09, "h", "metalFlat", DARK, SMALL);
         }
 
         /// <summary>Copiadora: gavetas de papel, painel, tampa com alimentador e bandeja de saída.</summary>
@@ -200,14 +174,10 @@ namespace Deadlock.Core
             l.Box(0d, 0.05, 0d, 0.86, 0.1, 0.56, "metalFlat", DARK);
         }
 
-        /// <summary>Banco de espera com quatro assentos.</summary>
-        public static void Seats(LevelBuilder b, double x, double y, double z, string face, int tint = 0xc8641e)
+        /// <summary>Banco de espera com quatro assentos: "waiting_seats" ou "waiting_seats_used".</summary>
+        public static void Seats(LevelBuilder b, double x, double y, double z, string face, string id = "waiting_seats")
         {
-            var l = new LocalBuilder(b, x, y, z, face);
-            l.Box(0d, 0.36, 0d, 2.2, 0.06, 0.08, "metalFlat", STEEL);
-            foreach (var k in new[] { -0.8, 0.8 }) { l.Box(k, 0.18, 0d, 0.06, 0.36, 0.06, "metalFlat", STEEL); l.Box(k, 0.015, 0d, 0.08, 0.03, 0.5, "metalFlat", STEEL); }
-            for (double i = 0d; i < 4d; i++) { double w = -0.84 + i * 0.56; l.Box(w, 0.42, 0.04, 0.48, 0.04, 0.44, "flat", tint); l.Box(w, 0.68, -0.2, 0.48, 0.42, 0.04, "flat", tint); }
-            l.Solid(0d, 0d, 2.2, 0.5, 0.5);
+            var l = new LocalBuilder(b, x, y, z, face); l.Solid(0d, 0d, 2.2, 0.5, 0.5); l.Model(id, 0, 0, 0);
         }
 
         /// <summary>Dewar criogênico com manômetro.</summary>
@@ -317,27 +287,27 @@ namespace Deadlock.Core
             b.Prop("barrel_01", 79.6, y, 20.6, 10d).Prop("barrel_01", 82.6, y, 21d, 40d).Prop("barrel_03", 83.4, y, 20.8, 0d).Prop("barrel_01", 92.8, y, -21.2, 0d).Prop("barrel_03", 93.6, y, -21d, 30d).Prop("metal_tool_chest", 84.4, y, -8.2, 20d, 1.3).Prop("metal_tool_chest", 103.8, y, 8.4, 200d, 1.3).Prop("hand_truck", 86d, y, 21d, 180d).Prop("steel_frame_shelves_03", 88.4, y, 21.4, 180d).Prop("steel_frame_shelves_03", 106.6, y, 21.4, 180d).Prop("worn_metal_rack", 109.4, y, 21.4, 180d).Prop("old_tyre", 95.4, y, 20.8, 0d).Prop("old_tyre", 95.4, y + 0.17, 20.85, 40d).Prop("wetfloorsign_01", 88.6, y, 1.6, 30d).Prop("industrial_storage_cart", 91.6, y, -8.4, 10d).Prop("cardboard_box_01", 91.4, y + 1.0, -8.4, 20d, 1.1).Prop("cement_bag", 65.4, y, 16.8, 20d).Prop("cement_bag", 65.4, y + 0.17, 16.8, 10d).Prop("cement_bag", 65.5, y + 0.34, 16.8, 25d);
             b.Prop("wooden_crate_01", 107.8, y, -20.8, 10d).Prop("wooden_crate_02", 109d, y, -20.6, 80d).Prop("plastic_crate_02", 107.8, y + 0.35, -20.8, 25d).Prop("industrial_pastic_container", 100.4, y, -21d, 0d).Prop("industrial_pastic_container", 101d, y, -21.1, 20d).Prop("industrial_pastic_container", 100.7, y + 0.42, -21d, 8d).Prop("trash_can", 69.6, y, -21.2, 0d).Prop("television_02", 95.6, y + 0.91, -21.4, 0d);
             // Galeria e saguão.
-            Vending(b, -83d, c, -6.86, "s", 0x7a2a22);
-            Vending(b, -97.4, c, 6.86, "n", 0x1f3d50);
-            Vending(b, -53.4, c, 13.4, "n", 0x7a2a22);
-            Vending(b, -55d, c, 13.4, "n", 0x1f3d50);
+            Vending(b, -83d, c, -6.86, "s", "vending_used");
+            Vending(b, -97.4, c, 6.86, "n");
+            Vending(b, -53.4, c, 13.4, "n", "vending_used");
+            Vending(b, -55d, c, 13.4, "n");
             foreach (var z in new[] { -12.4, -11.2, -10d }) TicketMachine(b, -65.5, c, z, "e");
-            Seats(b, -94d, c, 6.5, "n");
-            Seats(b, -74.2, c, 6.5, "n");
-            Seats(b, -90.6, c, -6.5, "s");
-            Seats(b, -60.4, c, -13.3, "s", 0x2f6b6b);
-            Seats(b, -57.8, c, -13.3, "s", 0x2f6b6b);
+            Seats(b, -94d, c, 6.5, "n", "waiting_seats_used");
+            Seats(b, -74.2, c, 6.5, "n", "waiting_seats_used");
+            Seats(b, -90.6, c, -6.5, "s", "waiting_seats_used");
+            Seats(b, -60.4, c, -13.3, "s", "waiting_seats_used");
+            Seats(b, -57.8, c, -13.3, "s", "waiting_seats_used");
             Bins(b, -87.2, c, 6.8, "n");
             Bins(b, -70d, c, -6.8, "s");
             b.Prop("trashbag", -100d, c, 5.8, 20d).Prop("trashbag", -100.5, c, 6.3, 80d).Prop("cardboard_box_01", -85.4, c, -5.8, 30d, 1.2).Prop("cardboard_box_01", -85.9, c, -6.3, 70d, 1.1).Prop("plastic_crate_02", -78d, c, 6.6, 20d).Prop("plastic_crate_02", -78d, c + 0.25, 6.6, 28d).Prop("wetfloorsign_01", -60d, c, -4d, 40d).Prop("industrial_storage_cart", -104.6, c, 6d, 0d).Prop("trashbag", -62.8, c, 12.9, 0d);
             foreach (var (x, z) in new[] { (-99d, 2.8), (-99d, -2.8), (-58.8, 2.8) }) Cone(b, x, z, c);
             // Plataformas.
-            Vending(b, 15.8, 0d, -13.4, "s", 0x1f3d50);
-            Vending(b, -23.6, 0d, 13.4, "n", 0x7a2a22);
-            Seats(b, 21.4, 0d, -13.2, "s");
-            Seats(b, 6.4, 0d, 13.2, "n");
-            Seats(b, -36d, 0d, 13.2, "n", 0x2f6b6b);
-            Seats(b, -24.4, 0d, -13.2, "s", 0x2f6b6b);
+            Vending(b, 15.8, 0d, -13.4, "s");
+            Vending(b, -23.6, 0d, 13.4, "n", "vending_used");
+            Seats(b, 21.4, 0d, -13.2, "s", "waiting_seats_used");
+            Seats(b, 6.4, 0d, 13.2, "n", "waiting_seats_used");
+            Seats(b, -36d, 0d, 13.2, "n", "waiting_seats_used");
+            Seats(b, -24.4, 0d, -13.2, "s", "waiting_seats_used");
             Bins(b, -31.6, 0d, -13.5, "s");
             Bins(b, 11.4, 0d, 13.5, "n");
             TicketMachine(b, -40.8, 0d, 13.4, "n");
@@ -358,21 +328,21 @@ namespace Deadlock.Core
             Spool(b, 9.6, 30.4, 1.2, false, 0x7a3a20);
             WeldCart(b, -31.2, 0d, 46.4, "e");
             Lockers(b, 31.4, 0d, 45.6, "w", 6d);
-            Vending(b, 5.4, 0d, 28.9, "s", 0x1f3d50);
-            Seats(b, -6.4, 0d, 28.9, "s", 0x3f6f8a);
+            Vending(b, 5.4, 0d, 28.9, "s");
+            Seats(b, -6.4, 0d, 28.9, "s");
             Bins(b, -9.4, 0d, 28.8, "s");
             Workbench(b, 31.3, 0d, 41.6, "w");
             b.Prop("old_tyre", 30.6, 0d, 50d, 0d).Prop("old_tyre", 30.6, 0.17, 50d, 30d).Prop("old_tyre", 30.62, 0.34, 50d, 70d).Prop("old_tyre", 30d, 0d, 50.6, 10d).Prop("cardboard_box_01", -31d, 0d, 57.6, 10d, 1.3).Prop("cardboard_box_01", -31d, 0.42, 57.6, 40d, 1.1).Prop("cardboard_box_01", -30.6, 0d, 58.3, 70d, 1.2).Prop("trashbag", 30.8, 0d, 63.8, 0d).Prop("trashbag", 30.2, 0d, 64.2, 60d).Prop("industrial_storage_cart", -9.6, 0d, 30.6, 10d).Prop("hand_truck", 14.6, 0d, 40d, 60d).Prop("metal_tool_chest", 31.2, 0d, 39.8, -90d, 1.3).Prop("barrel_01", -31.2, 0d, 36.2, 0d).Prop("barrel_03", -30.6, 0d, 36.8, 0d).Prop("security_camera_01", -8d, 3.7, 29d, 180d).Prop("security_camera_01", 8d, 3.7, 29d, 180d).Prop("cement_bag", 12.4, 0d, 57.4, 0d).Prop("cement_bag", 12.5, 0.18, 57.4, 12d).Prop("cement_bag", 13.1, 0d, 57.3, 80d);
             // Recepção, segurança e corredor.
-            Seats(b, -5.6, 0d, 26.9, "n", 0x3f6f8a);
-            Seats(b, 5.4, 0d, 26.9, "n", 0x3f6f8a);
-            Vending(b, 6.4, 0d, 25d, "w", 0x2a4a5c);
+            Seats(b, -5.6, 0d, 26.9, "n");
+            Seats(b, 5.4, 0d, 26.9, "n");
+            Vending(b, 6.4, 0d, 25d, "w");
             Whiteboard(b, -31.7, 0d, 24.6, "e");
             Whiteboard(b, -10d, 0d, 17.16, "s");
             Lockers(b, 12.4, 0d, 17.4, "s", 7d, 0x6a8088);
             Lockers(b, 24.4, 0d, 17.4, "s", 5d, 0x6a8088);
-            Seats(b, -22.6, 0d, 16.6, "n", 0x3f6f8a);
-            Seats(b, 20.4, 0d, 16.6, "n", 0x3f6f8a);
+            Seats(b, -22.6, 0d, 16.6, "n");
+            Seats(b, 20.4, 0d, 16.6, "n");
             Bins(b, -9.8, 0d, 16.65, "n");
             Bins(b, 15.2, 0d, 16.65, "n");
             CryoTank(b, 30.8, 0d, 11.8, "s");
@@ -389,10 +359,10 @@ namespace Deadlock.Core
             CryoTank(b, -13.8, 0d, -8.2, "s");
             CryoTank(b, -14.6, 0d, -8.2, "s");
             CryoTank(b, -15.4, 0d, -8.2, "s");
-            Seats(b, 26d, 0d, -13.5, "s", 0x3f6f8a);
-            Seats(b, -14d, 0d, -13.5, "s", 0x3f6f8a);
+            Seats(b, 26d, 0d, -13.5, "s");
+            Seats(b, -14d, 0d, -13.5, "s");
             Bins(b, 5.4, 0d, -13.6, "s");
-            Vending(b, -6.4, 0d, -13.5, "s", 0x2a4a5c);
+            Vending(b, -6.4, 0d, -13.5, "s");
             Lockers(b, -30.4, 0d, -13.5, "s", 5d, 0x6a8088);
             Pallets(b, -12.8, -16d, 6d);
             Pallets(b, 12.8, -20.6, 5d);
@@ -407,7 +377,7 @@ namespace Deadlock.Core
             foreach (var (x, z) in new[] { (34d, -8d), (34.8, -8d), (66.8, -20.4), (66.8, -21.3), (66.8, -22.2) }) CryoTank(b, x, 0d, z, "s");
             Whiteboard(b, 40d, 0d, 6.88, "n");
             Whiteboard(b, 62d, 0d, -6.88, "s");
-            Seats(b, 36.4, 0d, 6.5, "n", 0x3f6f8a);
+            Seats(b, 36.4, 0d, 6.5, "n");
             Bins(b, 46d, 0d, 6.6, "n");
             Bins(b, 55.6, 0d, -6.6, "s");
             Lockers(b, 67.6, 0d, -4.4, "w", 5d, 0x6a8088);
@@ -638,9 +608,9 @@ namespace Deadlock.Core
             PalletJack(b, 11.6, 5.4, "s", 0x2f5a86);
             foreach (var z in new[] { -4.35, 0.35, 7.65, 12.35 }) for (double i = 0d; i < 2d; i++) b.Deco(V(21.5, 0.45 + i * 0.6, z), V(0.16, 0.5, 0.26), "rubber", new SolidOpts { Tint = DARK });
             // Leste: canto do descanso.
-            Vending(b, 21.2, 0d, 19d, "w", 0x1f3d50);
-            Vending(b, 21.2, 0d, 17.8, "w", 0x7a2a22);
-            Seats(b, 17.4, 0d, 20.4, "n", 0x2f6b6b);
+            Vending(b, 21.2, 0d, 19d, "w");
+            Vending(b, 21.2, 0d, 17.8, "w", "vending_used");
+            Seats(b, 17.4, 0d, 20.4, "n", "waiting_seats_used");
             Whiteboard(b, 14.6, 0d, 20.76, "n");
             TimeClock(b, 11.6, 20.8, "n");
             Bins(b, 19.6, 0d, 20.5, "n");
@@ -706,7 +676,7 @@ namespace Deadlock.Core
             PalletJack(b, 39.4, -26d, "e");
             StockLadder(b, 52.2, 4.6, "n");
             Scale(b, 41.4, -2.6, "s");
-            Vending(b, 24d, 0d, -29.2, "s", 0x1f3d50);
+            Vending(b, 24d, 0d, -29.2, "s");
             Lockers(b, 26d, 0d, -29.4, "s", 5d);
             Whiteboard(b, 30d, 0d, 13.76, "n");
             Litter(b, new[] { (33.2, 8d), (38.6, -12d), (48.6, -7d), (31d, -25d), (40d, 4.4), (51.4, 10d), (33.4, -16d), (42.6, -22d) });

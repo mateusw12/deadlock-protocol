@@ -67,7 +67,7 @@ namespace Deadlock.Game
         // ---------------------------------------------------------------- sombra de contato
 
         /// <summary>Objetos que não enchem a própria caixa junto ao chão (medido nas malhas): a faixa fina riscaria no piso um retângulo onde não há nada encostado. Fica só a sombra larga.</summary>
-        private static readonly HashSet<string> Airy = new HashSet<string>("barrel_wood barrel_wood_small bench bench_wood boulder_b boulder_c cafe_chair cafe_table cliff_a cliff_b cliff_c covered_car drawer_cabinet fallen_trunk fern flowers_gazania flowers_violet flowers_yellow industrial_storage_cart ladder_wood metal_office_desk modular_fire_escape potted_pachira potted_palm potted_plant_02 rock_a rock_b rock_c rock_d rock_e steel_frame_shelves_03 street_lamp_01 table_round trailer trailer_short tree_stump truck_cab worn_metal_rack".Split(' '));
+        private static readonly HashSet<string> Airy = new HashSet<string>("barrel_wood barrel_wood_small bench bench_wood boulder_b boulder_c cafe_chair cafe_table cliff_a cliff_b cliff_c covered_car drawer_cabinet fallen_trunk fern flowers_gazania flowers_violet flowers_yellow industrial_storage_cart ladder_wood metal_office_desk modular_fire_escape office_chair office_chair_broken office_chair_used potted_pachira potted_palm potted_plant_02 rock_a rock_b rock_c rock_d rock_e steel_frame_shelves_03 street_lamp_01 table_round trailer trailer_short tree_stump truck_cab worn_metal_rack".Split(' '));
 
         private void Shadows()
         {
@@ -84,6 +84,12 @@ namespace Deadlock.Game
                 if (free) { var at = (Mathf.FloorToInt(c.x / Region), Mathf.FloorToInt(c.z / Region)); if (!_free.TryGetValue(at, out _into)) _free[at] = _into = new Patch(); _spots[n] = (_into, _into.Count, 0); }
                 if (plant) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), x * 1.5f, 0.45f, true); else { Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), Mathf.Clamp(h * 0.55f, 0.14f, 0.7f), 0.6f, true); if (!Airy.Contains(p.Id)) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), 0.07f, 0.7f, false); }
                 if (free) { _spots[n] = (_into, _spots[n].From, _into.Count); _into = null; }
+            }
+            // Máquina, geladeira e banco são só desenho: a colisão é um sólido invisível, que não faz sombra lá em cima.
+            foreach (var p in _level.Models)
+            {
+                bool seat = p.Id.StartsWith("waiting_seats"); if (!seat && !p.Id.StartsWith("vending") && !p.Id.StartsWith("fridge")) continue;
+                var i = Core.Props.Get(p.Id).Size; var c = Map.P(p.P); float x = i.X * 0.46f, z = i.Z * 0.46f; Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), Mathf.Clamp(i.Y * 0.5f, 0.18f, 0.7f), seat ? 0.6f : 0.5f, seat); if (!seat) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), 0.09f, 0.65f, false);
             }
         }
 

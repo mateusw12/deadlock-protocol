@@ -24,6 +24,7 @@ namespace Deadlock.Core
             ["planter_pot_clay"] = new Breakable(10, SurfaceKind.Glass, 0x9a5a3c), ["potted_plant_02"] = new Breakable(40, SurfaceKind.Glass, 0x8a6a52), ["potted_pachira"] = new Breakable(40, SurfaceKind.Glass, 0x8a6a52), ["potted_palm"] = new Breakable(40, SurfaceKind.Glass, 0x8a6a52), ["television_02"] = new Breakable(35, SurfaceKind.Glass, 0x1c1e20), ["classic_laptop"] = new Breakable(30, SurfaceKind.Glass, 0x2a2c2e),
             ["wooden_crate_01"] = new Breakable(100, SurfaceKind.Wood, 0x8a6a46), ["wooden_crate_02"] = new Breakable(120, SurfaceKind.Wood, 0x8a6a46), ["wooden_military_crate"] = new Breakable(170, SurfaceKind.Wood, 0x5a5c3e),
             ["cafe_chair"] = new Breakable(80, SurfaceKind.Wood, 0x6a4a32), ["cafe_table"] = new Breakable(120, SurfaceKind.Wood, 0x6a4a32),
+            ["office_chair"] = new Breakable(80, SurfaceKind.Dirt, 0x26282a), ["office_chair_used"] = new Breakable(80, SurfaceKind.Dirt, 0x2c2b28), ["office_chair_broken"] = new Breakable(80, SurfaceKind.Dirt, 0x2c2b28),
             ["bucket_wood"] = new Breakable(60, SurfaceKind.Wood, 0x7a5a3c), ["ladder_wood"] = new Breakable(80, SurfaceKind.Wood, 0x7a5a3c), ["bench_wood"] = new Breakable(130, SurfaceKind.Wood, 0x7a5a3c), ["barrel_wood_small"] = new Breakable(160, SurfaceKind.Wood, 0x6e4e32),
         };
         /// <summary>Nulo: não quebra.</summary>

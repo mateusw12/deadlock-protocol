@@ -29,6 +29,8 @@ namespace Deadlock.Core
             Vec3 c = At(w, 0, d), l = Size(sw, 0, sd);
             _b.Clip(c.X - l.X / 2, _y, c.Z - l.Z / 2, c.X + l.X / 2, _y + sh, c.Z + l.Z / 2, kind);
         }
+        /// <summary>Modelo só de desenho: a colisão é dada à parte, com Solid.</summary>
+        public void Model(string id, double w, double h, double d, double r = 0) => _b.Model(id, At(w, h, d), null, (_deg + r) * Math.PI / 180);
         public void Prop(string id, double w, double h, double d, double r = 0, double s = 1) { var p = At(w, h, d); _b.Prop(id, p.X, p.Y, p.Z, _deg + r, s); }
     }
 }
