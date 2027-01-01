@@ -59,6 +59,10 @@ namespace Deadlock.Core
     public sealed class TyreBurst : SimEvent { public int Vehicle, Tyre; public Vec3 P, Out; }
     /// <summary>Luminária atingida, pela posição em Fixtures.Lamps: Broke apaga; sem ele, só balança.</summary>
     public sealed class LampHit : SimEvent { public int Lamp; public Vec3 P, Dir; public bool Broke; }
+    /// <summary>Móvel fixo, pela posição em Fixtures.Gadgets: começa a falhar, quebra, solta uma lata, fura ou seca.</summary>
+    public enum GadgetTurn { Worn, Broke, Can, Leak, Dry }
+    /// <summary>Can é o lugar da lata entre as soltas na fase: o mesmo lugar de novo troca a antiga.</summary>
+    public sealed class GadgetHit : SimEvent { public int Gadget, Can; public GadgetTurn Turn; public Vec3 P, Dir; }
     public sealed class PropLand : SimEvent { public Vec3 P; public float Speed; public bool Metal; }
     public sealed class PropGone : SimEvent { public int Prop; }
     /// <summary>Objeto solto desfeito: P é o meio dele e Dir, o sentido do golpe.</summary>

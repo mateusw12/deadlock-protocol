@@ -67,7 +67,7 @@ namespace Deadlock.Game
         public void Begin()
         {
             Started = true;
-            var p = Sim.Player; Gun.SetWeapon(p.Weapon.Def.Id); Gun.SetShield(p.Shield); Input.Yaw = p.Yaw; _eye0 = _eye1 = Map.P(p.Eye); var a = S.Audio; a.BreakOf = i => Breakable.Get(Sim.Level.Props[i].Id)?.Of ?? SurfaceKind.Dirt; a.EnemyWeapon = id => id >= 0 && id < Sim.Enemies.Count ? Sim.Enemies[id].Gun : WeaponId.Carbine; a.TeamMatch = Sim.IsTeams; a.OpenSky = Weather.Exposed; a.LocalPlayerId = Teams.PlayerId; a.LocalTeam = Teams.Player;
+            var p = Sim.Player; Gun.SetWeapon(p.Weapon.Def.Id); Gun.SetShield(p.Shield); Input.Yaw = p.Yaw; _eye0 = _eye1 = Map.P(p.Eye); var a = S.Audio; a.BreakOf = i => Breakable.Get(Sim.Level.Props[i].Id)?.Of ?? SurfaceKind.Dirt; a.ReactOf = i => { var r = Sim.Fixtures.Gadgets[i].Of; return (r.Of, r.Power, r.Water); }; a.EnemyWeapon = id => id >= 0 && id < Sim.Enemies.Count ? Sim.Enemies[id].Gun : WeaponId.Carbine; a.TeamMatch = Sim.IsTeams; a.OpenSky = Weather.Exposed; a.LocalPlayerId = Teams.PlayerId; a.LocalTeam = Teams.Player;
             Actors.Sync(); Stage.ShowPickups(Sim.PickupsTaken); foreach (var e in Sim.Drain()) { Map.Turn(e); On(e); } Feed.Begin();
         }
 
@@ -150,13 +150,14 @@ namespace Deadlock.Game
                 case PlayerShot e:
                 {
                     var def = p.Weapon.Def; Gun.Fire(def.Recoil); var from = Gun.Muzzle; fx.Muzzle(from, cam.forward, e.Weapon, def.Flash); for (int i = 0; i < e.Ends.Length && i < 3; i++) if (def.Pellets > 1 || UnityEngine.Random.value < 0.5f) fx.Tracer(from, Map.E(e.Ends[i]));
+                    for (int i = 0; i < e.Ends.Length; i++) { var end = Map.E(e.Ends[i]); _fixtures.Pierce(end, Map.E(e.Dirs[i]), (end - cam.position).magnitude, true); }
                     // Alavanca e bomba só soltam o cartucho quando abrem.
                     if (def.Id == WeaponId.Lever || def.Id == WeaponId.Pump) Later(0.16f, () => { if (Sim.Player.Weapon.Def == def) fx.Shell(Gun.Window, cam.right, def.Id); }); else fx.Shell(Gun.Window, cam.right, def.Id);
                     break;
                 }
                 case EnemyShot e:
                 {
-                    var from = Map.E(e.From); if (Actors.Muzzle(e.Id, out var at) && (at - from).sqrMagnitude < 4) from = at; var to = Map.E(e.To); var gun = e.Id < Sim.Enemies.Count ? Sim.Enemies[e.Id].Gun : WeaponId.Carbine; var dir = (to - from).normalized;
+                    var from = Map.E(e.From); var path = Map.E(e.To) - from; _fixtures.Pierce(from + path, path.normalized, path.magnitude, false); if (Actors.Muzzle(e.Id, out var at) && (at - from).sqrMagnitude < 4) from = at; var to = Map.E(e.To); var gun = e.Id < Sim.Enemies.Count ? Sim.Enemies[e.Id].Gun : WeaponId.Carbine; var dir = (to - from).normalized;
                     fx.Muzzle(from, dir, gun, e.Id < Sim.Enemies.Count ? Sim.Enemies[e.Id].Def.Flash : 1); fx.Tracer(from, to); fx.Shell(from - dir * 0.4f, Vector3.Cross(Vector3.up, dir), gun); break;
                 }
                 case Impact e: Hit(e, cam.position); break;

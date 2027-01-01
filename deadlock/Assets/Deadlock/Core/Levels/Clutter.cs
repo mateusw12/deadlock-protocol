@@ -141,15 +141,10 @@ namespace Deadlock.Core
             l.Box(0.05, 0.925, 0.3, 0.6, 0.02, 0.12, "flat", 0x31383c); l.Box(-0.06, 0.938, 0.3, 0.16, 0.006, 0.08, "glowCyan", 0xffffff, GLOW); for (int k = 0; k < 9; k++) l.Box(0.1 + k % 3 * 0.03, 0.94, 0.27 + k / 3 * 0.03, 0.02, 0.008, 0.02, "flat", WHITE, SMALL); l.Cyl(0.27, 0.94, 0.3, 0.035, 0.01, "h", "flat", 0x4a8a4a, SMALL);
         }
 
-        /// <summary>Bebedouro de garrafão, com copos e torneiras.</summary>
+        /// <summary>Bebedouro de garrafão (tools/unity/art/furniture.py): o galão fura e esvazia.</summary>
         public static void Cooler(LevelBuilder b, double x, double y, double z, string face)
         {
-            const int white = 0xd4d6d2; var l = new LocalBuilder(b, x, y, z, face); l.Solid(0, 0, 0.34, 1.4, 0.34);
-            l.Box(0, 0.02, 0, 0.3, 0.04, 0.3, "flat", DARK); l.Box(0, 0.34, 0, 0.32, 0.6, 0.32, "flat", white); l.Box(0, 0.77, -0.06, 0.32, 0.26, 0.2, "flat", white); foreach (int k in new[] { -1, 1 }) l.Box(k * 0.15, 0.77, 0.1, 0.02, 0.26, 0.12, "flat", white); l.Box(0, 0.94, 0, 0.32, 0.08, 0.32, "flat", white);
-            l.Box(0, 0.655, 0.1, 0.26, 0.02, 0.12, "metalFlat", DARK, SMALL); foreach (int k in new[] { -1, 1 }) { l.Cyl(k * 0.06, 0.84, 0.07, 0.03, 0.06, "h", "flat", white, SMALL); l.Box(k * 0.06, 0.875, 0.09, 0.03, 0.02, 0.05, "flat", k < 0 ? 0x2f5f9a : 0xb8321f, SMALL); }
-            l.Box(0, 0.36, 0.163, 0.26, 0.5, 0.008, "flat", 0xc0c4c0, SMALL); l.Box(0.1, 0.4, 0.17, 0.015, 0.1, 0.012, "flat", DARK, SMALL);
-            l.Cyl(0, 1.0, 0, 0.12, 0.06, "h", "flat", 0x3a6a8a); l.Cyl(0, 1.05, 0, 0.22, 0.05, "h", "windowDark", 0x7fb0c8); l.Cyl(0, 1.23, 0, 0.27, 0.32, "h", "windowDark", 0x7fb0c8); foreach (double h in new[] { 1.13, 1.23, 1.33 }) l.Cyl(0, h, 0, 0.278, 0.014, "h", "windowDark", 0x9cc8dc); l.Cyl(0, 1.4, 0, 0.25, 0.02, "h", "flat", 0x6a9ab4);
-            l.Cyl(0.19, 0.72, 0, 0.075, 0.34, "h", "flat", 0xe6e2d4); l.Cyl(0.19, 0.53, 0, 0.082, 0.04, "h", "metalFlat", STEEL);
+            var l = new LocalBuilder(b, x, y, z, face); l.Solid(0, 0, 0.34, 1.4, 0.34); l.Model("cooler", 0, 0, 0);
         }
 
         /// <summary>Capacho ou tapete de escritório: debrum, campo e faixa.</summary>

@@ -418,7 +418,7 @@ def pc_set(B, V):
                 b, hh = .0022, .0062; xs, ts = np.array((x, x+b, x+w-b, x+w)), np.array((t, t+b, t+.017-b, t+.017)); X, T = np.meshgrid(xs, ts); up = np.array((0, 1, 1, 0)); Y = o[1]+hh*np.outer(up, up); e = np.array((-1, 0, 0, 1)); N = unit(np.stack([np.broadcast_to(e, (4, 4))*1., np.full((4, 4), .9), -np.broadcast_to(e[:, None], (4, 4))*1.], -1)); B.patch(key, np.stack([o[0]+X, Y, o[2]-T], -1), N, xs, ts, W, H, K, skip=((0, 0), (0, 2), (2, 0), (2, 2)))
     def mouse(a, t): r = .03; return np.stack([a*.031*np.sqrt(np.clip(1-np.abs(2*t-1)**3.2, 0, 1)), np.full_like(a, .012), .056-t*.112], -1)
     with B.move(spin(ry=-8, at=(.265, top, .25)) if not bad else spin(ry=60, rz=180, at=(.34, top+.035, .30))): B.sheet('mouse', mouse, (8, 4, 2), (8, 4, 2), .062, .112, mouse_paint(V), lambda a, t: .024*np.clip(1-a**4, 0, 1)**.5*np.clip(1-np.abs(2*t-1)**4, 0, 1)**.5, lambda a, t: .011*np.clip(1-a**12, 0, 1)**.3*np.clip(1-np.abs(2*t-1)**12, 0, 1)**.3, den=1.3, back_den=.5, upto=1, dense=(.07, .07), edge=(0, 0, 0, 0))
-    B.box('mat', (.265, top+.0015, .245), (.21, .003, .18), plastic((.07, .072, .07), .9), 0, 'XxZzY', .6, upto=1); cable = plastic((.04, .04, .042), .6); B.tube('wire', curve([(.262, top+.008, .195), (.25, top+.005, .13), (.30, top+.005, .05), (.22, top+.005, -.08)], B.n(4)), .0022, cable, (5,), den=.4, upto=0); B.tube('wire2', curve([(-.06, top+.008, .18), (-.05, top+.005, .09), (.02, top+.005, .02), (.0, top+.005, -.09)], B.n(4)), .0025, cable, (5,), den=.4, upto=0)
+    B.box('mat', (.265, top+.0015, .245), (.21, .003, .18), plastic((.07, .072, .07), .9), 0, 'XxZzY', .6, upto=1); cable = plastic((.04, .04, .042), .6); B.tube('wire', curve([(.262, top+.008, .195), (.25, top+.005, .13), (.30, top+.005, .05), (.22, top+.005, -.08)], B.n(4)), .0022, cable, (5,), den=.4, upto=0); B.tube('wire2', curve([(-.06, top+.008, .18), (-.05, top+.005, .09), (.02, top+.005, .02), (.0, top+.005, -.09), (.03, top+.005, -.26), (.02, top+.005, -.455), (.02, top-.004, -.478), (.02, top-.09, -.480)], B.n(4)), .0025, cable, (5,), den=.4, upto=0)
     with B.move(spin(ry=0 if not bad else 12, at=(.30, 0, .10))):
         side = tower_paint(V); B.box('tower', (0, .22, 0), (.19, .41, .42), side, .006, 'XYyZz' if bad else 'XxYyZz', .9, round_to=1, dens={'y': .15, 'z': .4, 'Y': .5}); [B.box('leg', (x, .0075, z), (.03, .015, .05), rubber, 0, 'XxZz', .4, upto=0) for x in (-.07, .07) for z in (-.16, .16)]
         if bad: B.box('gut', (-.03, .22, 0), (.01, .39, .40), board, 0, 'x', .7); B.box('gutw', (-.06, .03, 0), (.068, .01, .41), plain((.35, .36, .36), .5, .6), 0, 'Y', .3); B.box('psu', (-.055, .36, -.12), (.07, .09, .15), plain((.42, .43, .43), .5, .6), .002, 'xyZ', .6); B.box('disk', (-.06, .25, .13), (.05, .03, .12), plain((.3, .31, .31), .5, .6), .002, 'xYyz', .6)
@@ -480,16 +480,41 @@ def fridge(B, V):
 
 
 def fridge_steel(B, V):
-    """Geladeira de cozinha industrial, rasa, com duas folhas em pé e a grelha do motor em cima."""
-    W, H, D = .9, 1.94, .5; zb, zf = -D/2, .19; s = lambda c: steel(np.array((.62, .63, .635)), .36, 1, .8, True, 1.5)(c); y0, y1 = .12, 1.70
+    """Geladeira de cozinha industrial, rasa, com duas folhas em pé e a grelha do motor em cima. Quebrada: folhas amassadas, uma entreaberta, grelha solta de um lado."""
+    W, H, D = .9, 1.94, .5; zb, zf = -D/2, .19; s = lambda c: steel(np.array((.62, .63, .635)), .36, 1, .8, True, 1.5)(c); y0, y1 = .12, 1.70; bad = V == 'broken'; g = B.n(9, 4, 1) if bad else 1
     B.box('body', (0, (H+.10)/2, (zb+zf)/2), (W, H-.10, zf-zb), s, .008, 'XxYyZz', .7, round_to=1, dens={'y': .15, 'z': .05, 'Z': .4}); [B.lathe_at('foot', (x, 0, z), [(.028, 0), (.028, .012), (.017, .02), (.017, .10)], steel(rough=.35), upto=2) for x in (-.39, .39) for z in (zb+.06, zf-.05)]; B.box('rear', (0, 1, zb-.001), (W-.02, 1.7, .002), coil, 0, 'z', .25)
-    B.box('hood', (0, (y1+H)/2+.004, zf+.024), (W, H-y1-.014, .048), vent(.02, (.50, .51, .51)), .006, 'XxYyZ', .9, round_to=1); B.box('dial', (.30, 1.82, zf+.05), (.15, .062, .008), dial, .002, 'XxYyZ', 1.6, upto=1); B.box('badge', (-.30, 1.82, zf+.05), (.16, .042, .004), badge, .001, 'XxYyZ', 1.5, upto=1)
+    if bad: B.box('inside', (W/4, (y0+y1)/2, zf+.001), (W/2-.03, y1-y0-.03, .002), dark, 0, 'Z', .2)
+    with B.move(spin(rz=-7, rx=4, at=(-.43, y1+.01, 0)) if bad else spin()), B.move(spin(at=(.43, -y1-.01, 0)) if bad else spin()): B.box('hood', (0, (y1+H)/2+.004, zf+.024), (W, H-y1-.014, .048), vent(.02, (.50, .51, .51)), .006, 'XxYyZ', .9, round_to=1); B.box('dial', (.30, 1.82, zf+.05), (.15, .062, .008), dial, .002, 'XxYyZ', 1.6, upto=1); B.box('badge', (-.30, 1.82, zf+.05), (.16, .042, .004), badge, .001, 'XxYyZ', 1.5, upto=1)
+    def dent(p):  # duas mossas por folha, para dentro
+        d = sum(k*np.exp(-(((p[:, 0]-x)/a)**2+((p[:, 1]-y)/b)**2)) for x, y, a, b, k in ((-.24, .62, .15, .20, .066), (-.16, 1.34, .11, .14, .046), (.25, 1.02, .16, .22, .072), (.20, .36, .12, .11, .042))); return p-np.stack([0*d, 0*d, d*smooth(zf-.01, zf+.05, p[:, 2])], 1)
     for k in (-1, 1):
-        B.box('leaf' if k > 0 else 'leaf2', (k*W/4, (y0+y1)/2, zf+.030), (W/2-.006, y1-y0-.006, .046), s, .006, 'XxYyZ', 1.1, round_to=1, grid=1); B.box('seal', (k*W/4, (y0+y1)/2, zf+.004), (W/2-.02, y1-y0-.02, .008), plastic((.05, .05, .05)), 0, 'XxYy', .3, upto=0); x = k*.038
-        B.tube('grip', [(x, .80, zf+.082), (x, 1.28, zf+.082)], .012, steel(rough=.3, axis=1), (10, 6, 4), den=1, caps=True); [B.tube('grips', [(x, y, zf+.05), (x, y, zf+.082)], .008, steel(rough=.3), (8, 4), upto=1) for y in (.84, 1.24)]; [B.box('hinge', (k*(W/2-.03), y, zf+.056), (.05, .03, .010), steel(rough=.35), .002, 'XxYyZ', .8, upto=0) for y in (.18, 1.64)]
+        open_ = bad and k > 0; hinge = (k*(W/2-.01), -.014 if open_ else 0, zf+.03)
+        with B.move(spin(ry=24 if open_ else 0, rz=-1.6 if open_ else 0, at=hinge)), B.move(spin(at=(-hinge[0], 0, -hinge[2]))):
+            if bad: B.stack.append(dent)
+            B.box('leaf' if k > 0 else 'leaf2', (k*W/4, (y0+y1)/2, zf+.030), (W/2-.006, y1-y0-.006, .046), s, .006, 'XxYyZz' if open_ else 'XxYyZ', 1.1, round_to=1, grid=g, dens={'z': .4}); B.box('seal', (k*W/4, (y0+y1)/2, zf+.004), (W/2-.02, y1-y0-.02, .008), plastic((.05, .05, .05)), 0, 'XxYy', .3, upto=0); x = k*.038
+            B.tube('grip', [(x, .80, zf+.082), (x, 1.28, zf+.082)], .012, steel(rough=.3, axis=1), (10, 6, 4), den=1, caps=True); [B.tube('grips', [(x, y, zf+.05), (x, y, zf+.082)], .008, steel(rough=.3), (8, 4), upto=1) for y in (.84, 1.24)]; [B.box('hinge', (k*(W/2-.03), y, zf+.056), (.05, .03, .010), steel(rough=.35), .002, 'XxYyZ', .8, upto=0) for y in (.18, 1.64)]
+            if bad: B.stack.pop()
 
 
 def dial(c): c.base((.06, .062, .065), .4); im = text('-2 °C', 140, (150, 230, 180, 255), 'consolab.ttf'); col, a = c.image(im, .014, .012, .09, c.tall-.012); c.blend(a, col); c.blend(c.disc(.118, c.tall/2, .009), (.5, .12, .12), .4, 0, .001)
+
+
+# ---------------------------------------------------------------- bebedouro
+def cooler_front(c):
+    enamel((.80, .81, .79), .38)(c); im = text('FONTE CLARA', 120, (48, 92, 128, 255), 'ariblk.ttf'); col, a = c.image(im, c.w/2-.085, c.tall-.10, c.w/2+.085, c.tall-.10+.17*im.height/im.width); c.blend(a, col, .5); seam(c, [(.02, .02, c.w-.02, .02), (.02, .02, .02, c.tall-.02), (c.w-.02, .02, c.w-.02, c.tall-.02), (.02, c.tall-.02, c.w-.02, c.tall-.02)]); screws(c, [(x, .045) for x in (.04, c.w-.04)], .003)
+
+
+def cooler(B, V):
+    """Bebedouro de galão. O galão e a água são do jogo (GadgetView), que os esvazia: aqui só o móvel e a boca."""
+    white = enamel((.80, .81, .79), .38); pale = plastic((.74, .75, .73), .4); W, D = .32, .32
+    B.box('kick', (0, .025, -.005), (W-.03, .05, D-.03), vent(.012), 0, 'XxZz', .6); B.box('case', (0, .345, 0), (W, .59, D), white, .012, 'XxYyz', .9, round_to=1, dens={'z': .3, 'y': .2}); B.box('front', (0, .345, D/2+.002), (W-.02, .565, .008), cooler_front, .003, 'XxYyZ', 1.3, upto=2)
+    # Nicho das torneiras: fundo, duas laterais e o topo.
+    B.box('back', (0, .77, -.07), (W, .27, D-.14), white, .008, 'XxZz', .9, round_to=1, dens={'z': .3}); [B.box(f'cheek{k}', (k*(W/2-.012), .77, .08), (.024, .27, .14), white, .005, 'XxZ', .9, round_to=1) for k in (-1, 1)]; B.box('head', (0, .945, 0), (W, .09, D), white, .014, 'XxYyZz', .9, round_to=1, dens={'z': .3})
+    B.box('tray', (0, .646, .095), (W-.06, .014, .115), plastic((.12, .125, .13), .5), .003, 'XxYZ', 1, upto=1)
+    for k, col in ((-1, (.16, .32, .56)), (1, (.62, .15, .11))):
+        B.tube(f'tap{k}', curve([(k*.06, .835, .035), (k*.06, .835, .085), (k*.06, .80, .092)], B.n(4, 2, 1)), .010, pale, (10, 6, 4), den=1, caps=True, upto=1); B.box(f'lever{k}', (k*.06, .856, .078), (.030, .014, .046), plastic(col, .4), .004, 'XxYyZz', 1.2, upto=1)
+    B.lathe('collar', [(.150, .988), (.150, .998), (.128, 1.012), (.112, 1.030), (.0, 1.030)], pale, (28, 16, 8), 40, .9)
+    with B.move(spin(at=(W/2+.042, 0, -.02))): B.lathe('cups', [(.036, .52), (.040, .53), (.040, .90), (.036, .91), (0, .91)], plastic((.78, .76, .70), .45), (16, 10, 6), 40, .8); B.box('clip', (-.03, .72, 0), (.03, .05, .05), pale, .003, 'YyZz', .6, upto=0)
 
 
 # ---------------------------------------------------------------- montagem
@@ -501,7 +526,7 @@ for v in ('', 'used', 'broken'):
     ITEMS[f'pc_set{s}'] = (pc_set, v, f'pc{s}', 1024, 1024, 0, False); ITEMS[f'pc_monitor{s}'] = (monitor(0), v, f'pc{s}', 1024, 1024, 1.6 if v != 'broken' else 0, False)
     if v != 'broken': ITEMS[f'pc_monitor_b{s}'] = (monitor(1), v, f'pc{s}', 1024, 1024, 1.6, False)
     ITEMS[f'fridge{s}'] = (fridge, v, f'fridge{s}', 2048, 1024, 0, True)
-ITEMS['fridge_steel'] = (fridge_steel, 'used', 'fridge_steel', 1024, 1024, 0, True)
+ITEMS['fridge_steel'] = (fridge_steel, 'used', 'fridge_steel', 1024, 1024, 0, True); ITEMS['fridge_steel_broken'] = (fridge_steel, 'broken', 'fridge_steel_broken', 1024, 1024, 0, True); ITEMS['cooler'] = (cooler, 'used', 'cooler', 1024, 1024, 0, True)
 
 
 def make(sheet, paint=True):
@@ -538,6 +563,7 @@ def material(name, maps, glow=0): e = dict(name=name, kind='opaque', color=[1, 1
 def build(sheet, shots=None, paint=True):
     from gltfio import Writer
     ids, built, A = make(sheet, paint); glow = max(ITEMS[i][5] for i in ids); maps = None if shots else A.save(sheet, ITEMS[ids[0]][4], glow > 0) if paint else {k: f'{sheet}_{k}.'+('png' if k == 'm' else 'jpg') for k in ('cnme' if glow else 'cnm')}; split = sheet.startswith('pc')
+    if sheet == 'vending' and not shots: cans(A)
     for i in ids:
         mats = {'body': f'{sheet}__body', 'screen': f'{sheet}__screen'}; levels = [parts_of(B, A, i, mats) for B in built[i]]; tris = [sum(len(p.idx) for p, _ in L.values()) for L in levels]; q = np.concatenate([p.pos for p, _ in levels[0].values()]); lo, hi = q.min(0), q.max(0); print(i, 'tris', tris, 'de', lo.round(3), 'a', hi.round(3), 'px/m', round(A.den), flush=True)
         if shots: yield i, levels, A; continue
@@ -545,6 +571,30 @@ def build(sheet, shots=None, paint=True):
         for n, L in enumerate(levels):
             for node in dict.fromkeys(k[0] for k in L): name = f'{i}_LOD{n}' if not node else f'{i}_{node}_LOD{n}'; group = [v for k, v in L.items() if k[0] == node]; w.node(name, w.mesh_t(name, group)); order += [p.mat for p, _ in group]
         w.save(MODELS/f'{i}.glb'); order = list(dict.fromkeys(order)); e = dict(id=i, size=[round(float(x), 3) for x in hi-lo], tris=tris, err=[0]*3, src='tools/unity/art/furniture.py', tris0=max(tris[0], 501), big=A.side > 1024, leaf=False, materials=[material(m, maps, ITEMS[i][5] if ('screen' in m or not split) else 0) for m in order], order=order); MAN.mkdir(parents=True, exist_ok=True); (MAN/f'{i}.json').write_text(json.dumps(e), 'utf8')
+
+
+CANS = {'can_cola': 0, 'can_limao': 1, 'can_guarana': 2, 'can_uva': 3}
+
+
+def soda(B, k):
+    """Lata solta, com a origem no meio: o rótulo da vitrine repete a cada meia volta, sem emenda; fundo e tampa usam a faixa de metal dele."""
+    W, T = 2*math.pi*.033, .1526; prof = [((0, .004, T), (.026, 0, .127)), ((.026, 0, 0), (.033, .007, .0099)), ((.033, .007, .0099), (.033, .109, .1119)), ((.033, .109, .1119), (.027, .119, .1236)), ((.027, .119, .1236), (.026, .122, .127)), ((.026, .122, .127), (0, .119, T))]
+    for half in (0, math.pi):
+        th = np.linspace(0, math.pi, B.n(8, 5, 3)+1)
+        for a, b in prof:
+            d = unit(np.array((b[1]-a[1], a[0]-b[0]))); P = np.stack([np.stack([r*np.sin(th+half), np.full(len(th), y-.061), r*np.cos(th+half)], 1) for r, y, _ in (a, b)]); N = np.stack([np.stack([d[0]*np.sin(th+half), np.full(len(th), d[1]), d[0]*np.cos(th+half)], 1)]*2)
+            B.patch(f'can{k}', P, N, W*(.25+.5*th/math.pi), np.array((a[2], b[2])), W, T, None)
+
+
+def cans(A):
+    """Latas que caem da máquina: malha pequena na folha dela, sem textura nova."""
+    from gltfio import Writer
+    body = next(m for m in json.loads((MAN/'vending.json').read_text('utf8'))['materials'] if m['name'] == 'vending__body')
+    for i, k in CANS.items():
+        w = Writer(); tris = []
+        for n in range(3):
+            B = Build(n, {}); soda(B, k); L = parts_of(B, A, i, {'body': 'vending__body'}); w.node(f'{i}_LOD{n}', w.mesh_t(f'{i}_LOD{n}', list(L.values()))); tris.append(sum(len(p.idx) for p, _ in L.values()))
+        w.save(MODELS/f'{i}.glb'); print(i, 'tris', tris, flush=True); e = dict(id=i, size=[.066, .122, .066], tris=tris, err=[0]*3, src='tools/unity/art/furniture.py', tris0=501, big=True, leaf=False, materials=[body], order=['vending__body']); (MAN/f'{i}.json').write_text(json.dumps(e), 'utf8')
 
 
 # Alvos das prévias de perto: ponto, giro, altura da câmera e quanto cabe no quadro (m).

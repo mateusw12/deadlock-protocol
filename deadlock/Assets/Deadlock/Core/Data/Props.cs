@@ -121,6 +121,8 @@ namespace Deadlock.Core
             I("fridge_used", 0.72f, 1.85f, 0.69f, SolidCollider.None),
             I("fridge_broken", 0.72f, 1.85f, 0.69f, SolidCollider.None),
             I("fridge_steel", 0.9f, 1.94f, 0.52f, SolidCollider.None),
+            I("fridge_steel_broken", 0.9f, 1.94f, 0.52f, SolidCollider.None),
+            I("cooler", 0.34f, 1.42f, 0.34f, SolidCollider.None),
             I("pc_set", 0.66f, 0.824f, 0.45f, SolidCollider.None),
             I("pc_set_used", 0.66f, 0.824f, 0.45f, SolidCollider.None),
             I("pc_set_broken", 0.66f, 0.824f, 0.45f, SolidCollider.None),

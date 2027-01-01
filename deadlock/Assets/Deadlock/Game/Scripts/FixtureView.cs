@@ -20,7 +20,7 @@ namespace Deadlock.Game
 
         private Stage _stage; private Fixtures _fix; private IPhysicsWorld _phys; private Fx _fx;
         private readonly List<Leaf> _leaves = new List<Leaf>(); private readonly List<Hanging> _lamps = new List<Hanging>(); private readonly List<Jet> _jets = new List<Jet>(); private readonly List<(Belt Belt, Transform[] Bars)> _belts = new List<(Belt, Transform[])>();
-        private readonly List<Fading> _fading = new List<Fading>(); private readonly Dictionary<string, Shreds> _shreds = new Dictionary<string, Shreds>(); private readonly HashSet<int> _worn = new HashSet<int>(); private Debris _debris;
+        private readonly List<Fading> _fading = new List<Fading>(); private readonly Dictionary<string, Shreds> _shreds = new Dictionary<string, Shreds>(); private readonly HashSet<int> _worn = new HashSet<int>(); private Debris _debris; private GadgetView _gadgets;
         private GameObject[] _panes; private readonly List<Mesh> _meshes = new List<Mesh>(); private readonly Dictionary<string, List<(Mesh, Material)>> _kits = new Dictionary<string, List<(Mesh, Material)>>();
 
         private static readonly Dictionary<DoorStyle, int[]> Skin = new Dictionary<DoorStyle, int[]>
@@ -41,6 +41,7 @@ namespace Deadlock.Game
         {
             foreach (var door in _fix.Doors) foreach (var leaf in door.Leaves)
             {
+                if (door.Gadget >= 0) continue; // porta de móvel: GadgetView
                 var go = new GameObject("Porta"); go.transform.SetParent(transform, false); var l = new Leaf { Door = door, Def = leaf.Def, T = go.transform }; var d = leaf.Def; go.transform.position = Map.P(d.P) + Vector3.up * 0.012f;
                 if (door.Kind == DoorKind.Lift) Curtain(l); else foreach (var (mesh, mat) in Swing(d)) MeshKit.Show("folha", go.transform, mesh, mat);
                 var c = go.AddComponent<BoxCollider>(); c.size = new Vector3(d.W, d.H, 0.08f); c.center = door.Kind == DoorKind.Lift ? new Vector3(0, d.H / 2, 0) : new Vector3(-d.W / 2, d.H / 2, 0); _leaves.Add(l);
@@ -59,7 +60,7 @@ namespace Deadlock.Game
             }
 
             // Cortado antes da partida: no primeiro tiro daria um engasgo.
-            _debris = Debris.Create(transform); foreach (var o in _fix.Loose) { string id = _stage.Level.Props[o.Prop].Id; var of = Breakable.Get(id); if (of != null && !_shreds.ContainsKey(id) && _stage.Props[o.Prop] != null) _shreds[id] = Shreds.Of(_stage.Props[o.Prop], of); }
+            _gadgets = GadgetView.Create(transform, _stage, _fix, _fx); _debris = Debris.Create(transform); foreach (var o in _fix.Loose) { string id = _stage.Level.Props[o.Prop].Id; var of = Breakable.Get(id); if (of != null && !_shreds.ContainsKey(id) && _stage.Props[o.Prop] != null) _shreds[id] = Shreds.Of(_stage.Props[o.Prop], of); }
 
             foreach (var b in _fix.Belts)
             {
@@ -138,9 +139,10 @@ namespace Deadlock.Game
                     if (e.Broke) Snuff(_fix.Lamps[e.Lamp], Map.E(e.Dir));
                     break;
                 case CanisterHiss e: if (!e.Cold && _fix.CanisterOf(e.Prop) is Canister can) _fx.Settle(Map.E(e.P), Map.P(can.Way), e.Left); break;
-                case CanisterBurst e: _fx.Burst(Map.E(e.P), e.Cold); _debris.Blast(Map.E(e.P)); break;
+                case CanisterBurst e: _fx.Burst(Map.E(e.P), e.Cold); Shove(Map.E(e.P)); break;
                 case PropCrack e: Crack(e.Prop, Map.E(e.Dir)); break;
-                case GrenadeBurst e: if (e.Id != GrenadeId.Smoke && e.Id != GrenadeId.Flash) _debris.Blast(Map.E(e.P)); break;
+                case GrenadeBurst e: if (e.Id != GrenadeId.Smoke && e.Id != GrenadeId.Flash) Shove(Map.E(e.P)); break;
+                case GadgetHit e: _gadgets.On(e); break;
                 case PropBreak e:
                 {
                     _stage.Unstick(e.Prop); var t = _stage.Props[e.Prop]; bool cut = t != null && Shatter(e.Prop, t, Map.E(e.Dir)); if (t != null) t.gameObject.SetActive(false); var def = _stage.Level.Props[e.Prop]; var of = Breakable.Get(def.Id); var s = Core.Props.Get(def.Id).Size * def.Scale;
@@ -149,6 +151,8 @@ namespace Deadlock.Game
                 case PropGone e: _stage.Unstick(e.Prop); if (_stage.Props[e.Prop] != null) _stage.Props[e.Prop].gameObject.SetActive(false); break;
             }
         }
+
+        private void Shove(Vector3 at) { _debris.Blast(at); _gadgets.Blast(at); }
 
         // ---------------------------------------------------------------- pedaços, marcas e luz
 
@@ -180,8 +184,11 @@ namespace Deadlock.Game
                 foreach (var s in l.Slats) { float k = Mathf.Abs(s.position.y - at.y); if (s.gameObject.activeSelf && k < d) { d = k; best = s; } }
                 return best;
             }
-            return null;
+            return _gadgets.Host(door);
         }
+
+        /// <summary>Furo no móvel que a bala atravessou ou em que parou.</summary>
+        public void Pierce(Vector3 end, Vector3 dir, float far, bool player) => _gadgets.Pierce(end, dir, far, player);
 
         private void Snuff(Lamp l, Vector3 dir)
         {
@@ -250,7 +257,7 @@ namespace Deadlock.Game
             }
 
             foreach (var (belt, bars) in _belts) if (belt.On) Roll(belt, bars);
-            Fade(dt);
+            Fade(dt); _gadgets.Tick(dt);
         }
 
         /// <summary>Objeto nas mãos de quem joga: quem o desenha é CarryView. -1 é nenhum.</summary>

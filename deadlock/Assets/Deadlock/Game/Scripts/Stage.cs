@@ -21,6 +21,8 @@ namespace Deadlock.Game
         public LevelDef Level { get; private set; }
         /// <summary>Objeto de cena de cada item de Level.Props; nulo se não existe.</summary>
         public Transform[] Props { get; private set; }
+        /// <summary>Desenho de um item de Level.Models; nulo se não há modelo.</summary>
+        public Transform Model(int i) => _models[i];
         public Bounds Bounds { get; private set; }
         /// <summary>Luzes de cada item de Level.Lights.</summary>
         public Light[] Lamps { get; private set; }
@@ -128,7 +130,7 @@ namespace Deadlock.Game
         // ---------------------------------------------------------------- objetos
 
         /// <summary>Instancia um objeto; sem arte, uma caixa neutra do tamanho dele (`box`) ou nada.</summary>
-        private Transform Place(PropInstance p, string kind, bool box = false)
+        internal Transform Place(PropInstance p, string kind, bool box = false)
         {
             var prefab = ArtLibrary.Prop(p.Id); GameObject go;
             if (prefab != null) go = Instantiate(prefab, transform);

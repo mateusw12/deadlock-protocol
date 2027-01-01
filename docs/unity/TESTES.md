@@ -195,4 +195,4 @@ Duas granadas de verdade num objeto: pedaços no chão, 0 erros no Console. Não
 
 ## Não testado
 
-Relevo e neve das pedras em build. Build nos níveis Baixo, Médio e Ultra; build de lançamento; Radeon integrada; memória depois de dez trocas; outros mapas, outros tamanhos de time e dificuldades; Conquista. Os roteiros estão em `tools/unity/game/Perf.cs` e `Battery.cs`.
+Relevo e neve das pedras em build. Build nos níveis Baixo, Médio e Ultra; build de lançamento; Radeon integrada; memória depois de dez trocas; outros mapas, outros tamanhos de time e dificuldades; Conquista. Furo de tiro de outro jogador no banco, no monitor e no gabinete em partida em rede (conferido só o tiro local e o dos bots). Os roteiros estão em `tools/unity/game/Perf.cs` e `Battery.cs`.

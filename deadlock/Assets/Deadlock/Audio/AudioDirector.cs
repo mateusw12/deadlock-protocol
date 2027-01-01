@@ -31,6 +31,8 @@ namespace Deadlock.Audio
         public Func<int, WeaponId> EnemyWeapon;
         /// <summary>De que é feito o objeto da fase, pelo índice; sem isto, soa macio.</summary>
         public Func<int, SurfaceKind> BreakOf;
+        /// <summary>De que é feito um móvel que reage, se tem luz e se tem água, pela posição dele na lista da fase.</summary>
+        public Func<int, (SurfaceKind Of, bool Power, bool Water)> ReactOf;
 
         private AudioLibrary _lib;
         private VoicePool _pool;

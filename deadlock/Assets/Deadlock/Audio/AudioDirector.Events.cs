@@ -157,6 +157,26 @@ namespace Deadlock.Audio
         /// <summary>Mira levantada ou baixada (não há evento).</summary>
         public void Aim() => Emit(_aim, Cat.Mech, Play.Flat(0.7f, Vary(0.04f)));
 
+        /// <summary>Móvel que reage: falha, quebra, solta lata ou vaza.</summary>
+        private void Gadget(GadgetHit h)
+        {
+            if (ReactOf == null) return; var of = ReactOf(h.Gadget);
+            var at = V(h.P);
+            switch (h.Turn)
+            {
+                case GadgetTurn.Worn: if (of.Power) Emit(_lampHit, Cat.World, Play.World(at, 0.5f, Vary(0.1f), 3f, 35f)); break;
+                case GadgetTurn.Broke:
+                    if (of.Of == SurfaceKind.Glass) Emit(_glassBreak, Cat.World, Play.World(at, 0.65f, Vary(0.1f) * 1.25f, 3f, 45f));
+                    else Emit(_impact[(int)of.Of], Cat.World, Play.World(at, 1f, Vary(0.08f) * 0.6f, 5f, 60f));
+                    if (of.Power) Later(0.06f, _lampBreak, Cat.World, Play.World(at, 0.7f, Vary(0.08f), 3f, 45f));
+                    if (of.Water) Emit(_splashRun, Cat.World, Play.World(at, 1f, Vary(0.06f) * 0.8f, 3f, 30f));
+                    break;
+                // A lata bate no chão pouco depois de sair.
+                case GadgetTurn.Can: Later(UnityEngine.Random.Range(0.25f, 0.6f), _dropMetal, Cat.World, Play.World(at, 0.35f, Vary(0.15f) * 1.5f, 2f, 22f)); break;
+                case GadgetTurn.Leak: Emit(_splashWalk, Cat.World, Play.World(at, 0.6f, Vary(0.08f) * 1.1f, 2f, 18f)); break;
+            }
+        }
+
         /// <summary>Troca do modo de tiro, caso a integração tenha.</summary>
         public void Selector() => Emit(_selector, Cat.Mech, Play.Flat(1f));
 
@@ -259,6 +279,7 @@ namespace Deadlock.Audio
                     else Emit(_impact[(int)kind], Cat.World, Play.World(spot, 1f, Vary(0.1f) * 0.75f, 4f, 50f));
                     if (kind == SurfaceKind.Wood) Later(0.12f, _dropWood, Cat.World, Play.World(spot, 0.8f, Vary(0.12f), 3f, 35f));
                     break;
+                case GadgetHit h: Gadget(h); break;
                 case PropCrack c:
                     Emit(_impact[(int)(BreakOf?.Invoke(c.Prop) ?? SurfaceKind.Dirt)], Cat.World, Play.World(V(c.P), 0.8f, Vary(0.1f) * 0.85f, 3f, 40f));
                     break;

@@ -26,6 +26,10 @@ namespace Deadlock.Core
         public float Held;
         /// <summary>Folha já aberta: o jogador passa por ela em vez de ficar preso; bala continua batendo.</summary>
         public bool Soft;
+        /// <summary>Porta de um móvel, pela posição em Fixtures.Gadgets; -1 é porta de parede. Não barra corpo nenhum: quem passa a empurra.</summary>
+        public int Gadget = -1;
+        /// <summary>Onde a porta de móvel descansa quando aberta.</summary>
+        internal float Rest = 1;
     }
     public sealed class Pane { public PaneDef Def; public BodyId Body; public bool Broken; }
     public sealed class Tyre { public float X, Z, R, W; public bool Flat; /// <summary>0 cheio, 1 vazio.</summary>
@@ -153,7 +157,7 @@ namespace Deadlock.Core
                 var tag = ColliderTag.Default; tag.Surface = SurfaceKind.Glass; tag.Pane = Panes.Count;
                 Panes.Add(new Pane { Def = def, Body = phys.CreateBox(def.P, def.S, 0, MathF.Sin(def.Ry / 2), 0, MathF.Cos(def.Ry / 2), G.Glass, tag) });
             }
-            FindLamps();
+            FindLamps(); FindGadgets();
             var made = new List<Vehicle>();
             foreach (var v in f.Vehicles)
             {
@@ -355,6 +359,7 @@ namespace Deadlock.Core
                 // No fio ou no suporte, só balança.
                 else if (l.Wire > 0 && Apart(o, d, end, l.P, new Vec3(l.P.X, l.P.Y + l.Wire, l.P.Z), out _) <= WireR) HitLamp(i, d, false);
             }
+            ShootGadgets(o, d, end, power);
             if (!got) return false;
             Vec3 at = o + d * hit.Dist;
             if (hit.Tag.Prop >= 0) Strike(hit.Tag.Prop, at, d, power, by);
@@ -379,6 +384,7 @@ namespace Deadlock.Core
                 case PropCrack e: { var o = LooseOf(e.Prop); if (o != null && !o.Worn) { o.Worn = true; _emit(e); } break; }
                 case PropBreak e: { var o = LooseOf(e.Prop); if (o != null) { Drop(o); Sweep(); _emit(e); } break; }
                 case PropGone e: { var o = LooseOf(e.Prop); if (o != null) { Drop(o); Sweep(); _emit(e); } break; }
+                case GadgetHit e: Apply(e); break;
                 case BeltToggle e: { foreach (var b in Belts) if (Vec3.Flat(b.Def.Panel, e.P) < 0.1f) { b.On = e.On; break; } _emit(e); break; }
             }
         }
@@ -394,6 +400,7 @@ namespace Deadlock.Core
         /// <summary>Golpe de faca na parede: vidro e pneu também cedem.</summary>
         public void Stab(Vec3 at, Vec3 d, ColliderTag tag, Author by)
         {
+            KnockGadget(at, d);
             if (tag.Pane >= 0) Shatter(tag.Pane, at, d);
             else if (tag.Prop >= 0) Strike(tag.Prop, at, d, 12, by, Breakable.Blade);
             else Puncture(at, 0.09f);
@@ -489,7 +496,8 @@ namespace Deadlock.Core
                 Vec3 v = Panes[i].Def.P - at; float d = v.Length;
                 if (!Panes[i].Broken && d < reach) Shatter(i, Panes[i].Def.P, v * (1 / (d > 0 ? d : 1)));
             }
-            foreach (var d in Doors) if (d.Kind == DoorKind.Swing && !d.Open && Vec3.Distance(new Vec3(d.P.X, d.P.Y + 1, d.P.Z), at) < 5 * s) { Toggle(d, at); d.Speed = 9; }
+            foreach (var d in Doors) if (d.Gadget < 0 && d.Kind == DoorKind.Swing && !d.Open && Vec3.Distance(new Vec3(d.P.X, d.P.Y + 1, d.P.Z), at) < 5 * s) { Toggle(d, at); d.Speed = 9; }
+            BlastGadgets(at, s);
             Puncture(at, 2.4f * s);
             for (int i = 0; i < Lamps.Count; i++)
             {
@@ -530,6 +538,7 @@ namespace Deadlock.Core
                 // Portão largo: a botoeira fica ao lado, mas vale chegar perto de qualquer ponto dele.
                 if (depth > UseReach || side > d.Width / 2 + 0.7f || l > bd) continue;
                 if (depth > 0.5f && (dx * d.Nx + dz * d.Nz) * (fx * d.Nx + fz * d.Nz) < 0.25f * depth) continue;
+                if (d.Gadget >= 0 && Gadgets[d.Gadget].Broken) continue;
                 door = d; bd = l;
             }
             if (door != null) return;
@@ -561,8 +570,9 @@ namespace Deadlock.Core
         private void Toggle(Door d, Vec3 from)
         {
             d.Open = !d.Open; d.Held = 0;
+            if (d.Gadget >= 0) { d.Rest = 1; Opened(d); }
             // Abre para longe de quem mexe.
-            if (d.Open && d.At < 0.05f) d.Side = (from.X - d.P.X) * d.Nx + (from.Z - d.P.Z) * d.Nz > 0 ? 1 : -1;
+            else if (d.Open && d.At < 0.05f) d.Side = (from.X - d.P.X) * d.Nx + (from.Z - d.P.Z) * d.Nz > 0 ? 1 : -1;
             var style = d.Leaves[0].Def.Style;
             _emit(new DoorMove { Kind = d.Kind, Open = d.Open, Wood = style == DoorStyle.Wood || style == DoorStyle.Office, P = new Vec3(d.P.X, d.P.Y + 1.1f, d.P.Z) });
         }
@@ -572,7 +582,7 @@ namespace Deadlock.Core
         {
             foreach (var d in Doors)
             {
-                if (d.At > (d.Kind == DoorKind.Lift ? 0.72f : 0.45f) || MathF.Abs(d.P.Y - p.Y) > 1.2f) continue;
+                if (d.Gadget >= 0 || d.At > (d.Kind == DoorKind.Lift ? 0.72f : 0.45f) || MathF.Abs(d.P.Y - p.Y) > 1.2f) continue;
                 float x = d.P.X - p.X, z = d.P.Z - p.Z, depth = x * d.Nx + z * d.Nz, go = dx * d.Nx + dz * d.Nz;
                 if (MathF.Abs(depth) > 0.95f || go * MathF.Sign(depth) < 0.3f || MathF.Abs(x * d.Nz - z * d.Nx) > d.Width / 2 + 0.1f) continue;
                 if (!d.Open) Toggle(d, p);
@@ -598,7 +608,7 @@ namespace Deadlock.Core
                 for (int i = 0; i < Panes.Count; i++) if (!Panes[i].Broken && Crosses(Panes[i].Def, g.Pos)) Shatter(i, g.Pos, g.Vel);
             }
             foreach (var c in Canisters) { c.Venting = c.Hosed || c.Venting && c.Pierced; c.Hosed = false; }
-            Leaks(dt);
+            Leaks(dt); Drain(dt);
             bool spent = false;
             for (int i = 0; i < _charges.Count; i++)
             {
@@ -624,6 +634,7 @@ namespace Deadlock.Core
 
         private void Swing(Door d, float dt, IReadOnlyList<Player> players, IReadOnlyList<Enemy> bots)
         {
+            if (d.Gadget >= 0) { Hatch(d, dt, players, bots); return; }
             bool lift = d.Kind == DoorKind.Lift;
             if (!Mirror && (!d.Open || (d.At < 0.3f && d.Speed <= 0))) for (int i = 0; i < bots.Count; i++)
             {
@@ -710,7 +721,7 @@ namespace Deadlock.Core
                 float a = lift ? def.Ry : Angle(def, d), k = lift ? 0 : def.W / 2, s = MathF.Sin(a / 2), c = MathF.Cos(a / 2);
                 var at = new Vec3(def.P.X + MathF.Cos(a) * k, def.P.Y + def.H / 2 + Gap + (lift ? d.At * (def.H - 0.1f) : 0), def.P.Z - MathF.Sin(a) * k);
                 _phys.SetBox(l.Body, at, 0, s, 0, c);
-                _phys.SetBox(l.Block, at, 0, s, 0, c);
+                if (l.Block.Valid) _phys.SetBox(l.Block, at, 0, s, 0, c);
             }
         }
 

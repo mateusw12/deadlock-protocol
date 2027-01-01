@@ -88,7 +88,7 @@ namespace Deadlock.Game
             // Máquina, geladeira e banco são só desenho: a colisão é um sólido invisível, que não faz sombra lá em cima. O rodapé é recuado: a sombra vai também debaixo.
             foreach (var p in _level.Models)
             {
-                bool seat = p.Id.StartsWith("waiting_seats"); if (!seat && !p.Id.StartsWith("vending") && !p.Id.StartsWith("fridge")) continue;
+                bool seat = p.Id.StartsWith("waiting_seats"); if (!seat && !p.Id.StartsWith("vending") && !p.Id.StartsWith("fridge") && p.Id != "cooler") continue;
                 var i = Core.Props.Get(p.Id).Size; var c = Map.P(p.P); float x = i.X * 0.46f, z = i.Z * 0.46f; Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), Mathf.Clamp(i.Y * 0.5f, 0.18f, 0.7f), seat ? 0.6f : 0.5f, true); if (!seat) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), 0.09f, 0.65f, false);
             }
         }

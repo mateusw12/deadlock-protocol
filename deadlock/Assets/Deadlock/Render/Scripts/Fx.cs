@@ -281,8 +281,14 @@ namespace Deadlock.Render
                 float graze = -Vector3.Dot(incoming, n); if (graze > 0 && (graze < 0.38f || Random.value < 0.07f)) Ricochet(o, (Vector3.Reflect(incoming, n) + Ball(0.18f)).normalized);
             }
             if (!mark) return;
-            float roll = R(0, 360);
-            if (blade) { Mark(p, n, R(0.2f, 0.3f), Cell(7, 2), surface == SurfaceKind.Wood ? new Color(0.8f, 0.62f, 0.42f) : Color.white, 0.9f, (swing != 0 ? swing : Random.value < 0.5f ? -1 : 1) * R(15, 50), depth: 0.08f, host: host); return; }
+            if (!blade) { Dent(p, n, surface, host); return; }
+            Mark(p, n, R(0.2f, 0.3f), Cell(7, 2), surface == SurfaceKind.Wood ? new Color(0.8f, 0.62f, 0.42f) : Color.white, 0.9f, (swing != 0 ? swing : Random.value < 0.5f ? -1 : 1) * R(15, 50), depth: 0.08f, host: host);
+        }
+
+        /// <summary>Só a marca do tiro, sem faísca nem poeira.</summary>
+        public void Dent(Vector3 p, Vector3 n, SurfaceKind surface, Transform host = null)
+        {
+            bool soft = RenderQuality.Reduce; float roll = R(0, 360);
             switch (surface)
             {
                 case SurfaceKind.Metal: Mark(p, n, R(0.075f, 0.1f), Cell(Random.Range(0, 6), 1), Color.white, 1, roll, heat: soft ? 0 : 1, cool: 1.1f, host: host); break;
@@ -315,6 +321,14 @@ namespace Deadlock.Render
 
         /// <summary>Ar com pressão: pneu, cano. Uma baforada por chamada.</summary>
         public void Blow(Vector3 p, Vector3 dir, float power) => Puff(puff, p, dir * (2.6f * power) + Ball(0.35f * power), R(0.4f, 0.8f), 0.5f + 0.7f * power, new Color(0.7f, 0.68f, 0.64f), 0.4f);
+
+        private static readonly Color Drop = new Color(0.3f, 0.33f, 0.35f);
+        /// <summary>Água que escorre de um furo ou espirra: `n` gotas, que somem no piso.</summary>
+        public void Water(Vector3 p, Vector3 v, float spread, float n)
+        {
+            int many = N(n); if (many == 0) return; float floor = FloorUnder(p);
+            for (int i = many; i > 0; i--) { float z = R(0.006f, 0.013f); shards.Emit(p + Ball(0.008f), v + Ball(spread), new Vector3(z * 0.7f, z * 0.7f, z * 1.9f), Drop, R(0.45f, 0.8f), floor); }
+        }
 
         private static readonly Color Frost = new Color(0.88f, 0.94f, 0.99f), Dust = new Color(0.97f, 0.96f, 0.94f);
         /// <summary>Jato de extintor: pó branco e pesado, ou gás frio, que se abre rente ao chão. `power` de 0 a 1.</summary>
