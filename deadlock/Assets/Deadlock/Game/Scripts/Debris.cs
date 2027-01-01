@@ -16,12 +16,17 @@ namespace Deadlock.Game
         private sealed class Bit { public GameObject Go; public MeshFilter Shape; public MeshRenderer Draw; public Rigidbody Body; public BoxCollider Box; }
         private Bit[] _bits; private int _next;
 
-        public static Debris Create(Transform parent) { var go = new GameObject("Pedaços"); go.transform.SetParent(parent, false); Physics.IgnoreLayerCollision(Layer, Layer, true); var d = go.AddComponent<Debris>(); d._bits = new Bit[TierDef.All[TierDef.All.Length - 1].Debris]; return d; }
+        public static Debris Create(Transform parent) { var go = new GameObject("Pedaços"); go.transform.SetParent(parent, false); Physics.IgnoreLayerCollision(Layer, Layer, true); var d = go.AddComponent<Debris>(); d._bits = new Bit[TierDef.All[TierDef.All.Length - 1].Debris]; for (int i = 0; i < RenderQuality.Tier.Debris; i++) d.Make(i); return d; }
 
         private Bit Next()
         {
-            int limit = Mathf.Max(1, RenderQuality.Tier.Debris); _next = (_next + 1) % limit; var b = _bits[_next]; if (b != null) return b;
-            var go = new GameObject("pedaço") { layer = Layer }; go.transform.SetParent(transform, false); b = _bits[_next] = new Bit { Go = go, Shape = go.AddComponent<MeshFilter>(), Draw = go.AddComponent<MeshRenderer>(), Box = go.AddComponent<BoxCollider>(), Body = go.AddComponent<Rigidbody>() };
+            int limit = Mathf.Max(1, RenderQuality.Tier.Debris); _next = (_next + 1) % limit; return _bits[_next] ?? Make(_next);
+        }
+
+        /// <summary>Feitos ao montar a fase: uma granada pedia dezenas no mesmo quadro. Em partida só se o nível gráfico subir.</summary>
+        private Bit Make(int i)
+        {
+            var go = new GameObject("pedaço") { layer = Layer }; go.SetActive(false); go.transform.SetParent(transform, false); var b = _bits[i] = new Bit { Go = go, Shape = go.AddComponent<MeshFilter>(), Draw = go.AddComponent<MeshRenderer>(), Box = go.AddComponent<BoxCollider>(), Body = go.AddComponent<Rigidbody>() };
             b.Body.interpolation = RigidbodyInterpolation.Interpolate; b.Body.maxDepenetrationVelocity = 2; b.Body.angularDamping = 0.6f; b.Body.linearDamping = 0.05f; return b;
         }
 

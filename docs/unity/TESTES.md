@@ -180,6 +180,19 @@ No Editor, 1920x1080, RTX 4050. Milissegundos de placa a mais no passe opaco (`D
 - GPU Resident Drawer ativo durante as medidas: 244 plantas nas Ruínas, Console sem erro.
 - O Editor pinta de ciano o que ainda compila. `Relief.cs` espera a compilação antes de cada foto e medida.
 
+## Pedaços de destruição (01/01/2027)
+
+Editor, Galpão 12, Muito alto, tempo da linha principal para desfazer 13 objetos no mesmo quadro (129 pedaços), quatro voltas alternadas na mesma partida:
+
+| Volta | Reserva vazia, como era | Reserva pronta | Montar a reserva de 200, uma vez por fase |
+|---|---|---|---|
+| 1 | 12,80 ms | 2,43 ms | 6,26 ms |
+| 2 | 8,42 ms | 2,45 ms | 6,83 ms |
+| 3 | 8,45 ms | 2,31 ms | 6,02 ms |
+| 4 | 8,97 ms | 2,43 ms | 6,12 ms |
+
+Duas granadas de verdade num objeto: pedaços no chão, 0 erros no Console. Não medido em build nem nos outros níveis.
+
 ## Não testado
 
 Relevo e neve das pedras em build. Build nos níveis Baixo, Médio e Ultra; build de lançamento; Radeon integrada; memória depois de dez trocas; outros mapas, outros tamanhos de time e dificuldades; Conquista. Os roteiros estão em `tools/unity/game/Perf.cs` e `Battery.cs`.
