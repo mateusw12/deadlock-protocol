@@ -2,7 +2,9 @@
 # Um de cada vez: lock.sh <nome> <comando...>. Nomes: build (dotnet), heavy (Blender e Editor: importar, recompilar, capturar, jogar).
 # A m√°quina tem 16 GB; dois trabalhos pesados juntos derrubam o Editor.
 # Quem espera usa s√≥ comandos internos do bash: neste computador cada processo encerrado fica preso na mem√≥ria do Windows at√© reiniciar.
-D="${TMPDIR:-/tmp}/deadlock-lock-$1"; shift
+D="${TMPDIR:-/tmp}/deadlock-lock-$1"; V="DEADLOCK_LOCK_$1"; shift
+# Quem chama j· segura esta trava (o pid herdado ainda È o dono): roda direto, sen„o esperaria por si mesmo.
+if [ -n "${!V}" ]; then O=; { read -r O < "$D/pid"; } 2>/dev/null; [ "$O" = "${!V}" ] && exec "$@"; fi
 alive() { local a c=; while IFS= read -r -d '' a; do c+="$a "; done < "/proc/$1/cmdline"; [[ "$c" == *lock.sh* ]]; }
 for ((i=0;;i++)); do
   if [ ! -d "$D" ] && mkdir "$D" 2>/dev/null; then echo $$ > "$D/pid"; break; fi
@@ -15,4 +17,5 @@ for ((i=0;;i++)); do
   sleep 1
 done; [ -n "$NAP_PID" ] && { eval "exec ${NAP[1]}>&- ${NAP[0]}<&-"; } 2>/dev/null
 trap 'rm -f "$D/pid"; rmdir "$D" 2>/dev/null' EXIT INT TERM
+export "$V=$$"
 "$@"
