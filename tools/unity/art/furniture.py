@@ -197,6 +197,10 @@ def vending(B, V):
     if bad: B.stack.append(lambda p: p+np.stack([.0*p[:, 0], .0*p[:, 1], -.05*np.exp(-(((p[:, 0]-.36)/.13)**2+((p[:, 1]-.60)/.12)**2))*smooth(.1, .36, p[:, 2])], 1))
     B.box('door', (0, 1.005, .3665), (1.0, 1.81, .043), front, .007, 'XxYyZ', 1.25, round_to=1, hole=(hx0, hy0, hx1, hy1), cut='Z', dens={'y': .3, 'Y': .6}, grid=g)
     if bad: B.stack.pop()
+    B.box('joint', (0, 1.005, .3405), (.984, 1.79, .013), rubber, 0, 'XxYy', .2)
+    # A caixa não tem frente: sem esta moldura de borracha, pela fresta da porta se vê a parede clara de dentro.
+    for x0, x1, y0, y1 in ((-.5, -.46, .1, 1.91), (.23, .5, .1, 1.91), (-.46, .23, .1, .60), (-.46, .23, 1.735, 1.91)):
+        P = np.array([[[x0, y0, .3337], [x1, y0, .3337]], [[x0, y1, .3337], [x1, y1, .3337]]]); B.patch('joint/x', P, np.broadcast_to((0, 0, 1.), P.shape), np.array((.004, .009)), np.array((.1, 1.69)), .013, 1.79, rubber)
     # Vitrine: fundo, lados, prateleiras e produtos. O vidro é do jogo, que o quebra.
     z0, z1 = .02, .346; cx, w = (hx0+hx1)/2, hx1-hx0+.03; B.box('back', (cx, 1.166, z0-.005), (w, 1.12, .01), inner, 0, 'Z', .6)
     for s in (-1, 1): B.box('wall', (cx+s*(w/2+.005), 1.166, (z0+z1)/2), (.01, 1.12, z1-z0), inner, 0, 'x' if s > 0 else 'X', .5)
@@ -500,7 +504,7 @@ for v in ('', 'used', 'broken'):
 ITEMS['fridge_steel'] = (fridge_steel, 'used', 'fridge_steel', 1024, 1024, 0, True)
 
 
-def make(sheet):
+def make(sheet, paint=True):
     """Modela e pinta tudo que divide a folha. Devolve {id: [níveis]}, a folha e os dados."""
     ids = [i for i, t in ITEMS.items() if t[2] == sheet]; t = ITEMS[ids[0]]; charts, built = {}, {}
     for i in ids:
@@ -512,7 +516,9 @@ def make(sheet):
         for B in levels:
             for L in B.sub.values(): L[:] = [(pre+q[0], *q[1:]) for q in L]
         built[i] = levels
-    A = Atlas(charts, t[3]); A.raster(); tris = []
+    A = Atlas(charts, t[3]); tris = []
+    if not paint: return ids, built, A
+    A.raster()
     for i in ids:
         if i.startswith('pc_monitor') and len(tris) > 1: continue
         tris += [[p[idx] for L in built[i][0].sub.values() for _, p, _, _, idx in L]]
@@ -529,9 +535,9 @@ def make(sheet):
 def material(name, maps, glow=0): e = dict(name=name, kind='opaque', color=[1, 1, 1, 1], metal=0, rough=1, cutoff=0, twoSided=False, leaf=False, bump=1, c=maps['c'], n=maps['n'], m=maps['m']); return {**e, 'e': maps['e'], 'glow': glow} if glow else e
 
 
-def build(sheet, shots=None):
+def build(sheet, shots=None, paint=True):
     from gltfio import Writer
-    ids, built, A = make(sheet); glow = max(ITEMS[i][5] for i in ids); maps = None if shots else A.save(sheet, ITEMS[ids[0]][4], glow > 0); split = sheet.startswith('pc')
+    ids, built, A = make(sheet, paint); glow = max(ITEMS[i][5] for i in ids); maps = None if shots else A.save(sheet, ITEMS[ids[0]][4], glow > 0) if paint else {k: f'{sheet}_{k}.'+('png' if k == 'm' else 'jpg') for k in ('cnme' if glow else 'cnm')}; split = sheet.startswith('pc')
     for i in ids:
         mats = {'body': f'{sheet}__body', 'screen': f'{sheet}__screen'}; levels = [parts_of(B, A, i, mats) for B in built[i]]; tris = [sum(len(p.idx) for p, _ in L.values()) for L in levels]; q = np.concatenate([p.pos for p, _ in levels[0].values()]); lo, hi = q.min(0), q.max(0); print(i, 'tris', tris, 'de', lo.round(3), 'a', hi.round(3), 'px/m', round(A.den), flush=True)
         if shots: yield i, levels, A; continue
@@ -548,7 +554,7 @@ CLOSE = {'vending': (((.2, 1.25, .38), 22, 6, .95), ((-.1, .45, .38), -25, 12, .
 if __name__ == '__main__':
     cmd, args = sys.argv[1], sys.argv[2:]; out = args.pop(0) if cmd == 'preview' else None; want = args or list(ITEMS); sheets = list(dict.fromkeys(ITEMS[i][2] for i in want))
     for s in sheets:
-        for got in build(s, out):
+        for got in build(s, out, cmd != 'mesh'):  # mesh: só a malha, quando as folhas não mudam
             i, levels, A = got
             if i not in want: continue
             views = [('frente', 28, 10, 1.15, 0), ('costas', 205, 18, 1.15, 0)] if not i.startswith('pc_set') else [('frente', 24, 38, 1.15, 0)]
