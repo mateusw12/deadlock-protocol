@@ -85,11 +85,11 @@ namespace Deadlock.Game
                 if (plant) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), x * 1.5f, 0.45f, true); else { Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), Mathf.Clamp(h * 0.55f, 0.14f, 0.7f), 0.6f, true); if (!Airy.Contains(p.Id)) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), 0.07f, 0.7f, false); }
                 if (free) { _spots[n] = (_into, _spots[n].From, _into.Count); _into = null; }
             }
-            // Máquina, geladeira e banco são só desenho: a colisão é um sólido invisível, que não faz sombra lá em cima.
+            // Máquina, geladeira e banco são só desenho: a colisão é um sólido invisível, que não faz sombra lá em cima. O rodapé é recuado: a sombra vai também debaixo.
             foreach (var p in _level.Models)
             {
                 bool seat = p.Id.StartsWith("waiting_seats"); if (!seat && !p.Id.StartsWith("vending") && !p.Id.StartsWith("fridge")) continue;
-                var i = Core.Props.Get(p.Id).Size; var c = Map.P(p.P); float x = i.X * 0.46f, z = i.Z * 0.46f; Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), Mathf.Clamp(i.Y * 0.5f, 0.18f, 0.7f), seat ? 0.6f : 0.5f, seat); if (!seat) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), 0.09f, 0.65f, false);
+                var i = Core.Props.Get(p.Id).Size; var c = Map.P(p.P); float x = i.X * 0.46f, z = i.Z * 0.46f; Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), Mathf.Clamp(i.Y * 0.5f, 0.18f, 0.7f), seat ? 0.6f : 0.5f, true); if (!seat) Skirt(c, p.P.Y, x, z, Map.Turn(p.Ry), 0.09f, 0.65f, false);
             }
         }
 
