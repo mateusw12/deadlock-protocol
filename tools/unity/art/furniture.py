@@ -15,7 +15,12 @@ from scipy.ndimage import gaussian_filter
 
 RUST, RUST2, WEAVE = 'ph/tex/rusty_metal_02_c_1k.jpg', 'ph/tex/rust_coarse_01_c_1k.jpg', 'chars/tex/denim_fabric_04_diff.jpg'
 DARK, STEEL, ZINC = rgb(0x24282a), np.array((.60, .61, .61)), np.array((.52, .53, .52))
-LOOKS = {'': dict(wear=.06, rust=0, dirt=.10), 'used': dict(wear=.55, rust=.35, dirt=.55), 'broken': dict(wear=1, rust=.9, dirt=1)}
+# O que quebra novo mantém a tinta de novo, e amassa com menos ferrugem e sujeira.
+FRESH = False
+def hue(V): return '' if FRESH else V
+
+
+LOOKS = {'fresh': dict(wear=.6, rust=.2, dirt=.45), '': dict(wear=.06, rust=0, dirt=.10), 'used': dict(wear=.55, rust=.35, dirt=.55), 'broken': dict(wear=1, rust=.9, dirt=1)}
 
 
 # ---------------------------------------------------------------- desgaste
@@ -111,7 +116,7 @@ SHOP = {'': (rgb(0x1f4a3c), rgb(0xe4dcc4), rgb(0x9a2f34)), 'used': (rgb(0x6f2228
 
 def front_art(V):
     """Arte da porta, 1,0 x 1,81 m: onda clara, bolhas, marca em cima e de lado."""
-    body, cream, accent = SHOP[V]; W, H = 1100, 1991; im = Image.new('RGBA', (W, H), hexa(body)); d = ImageDraw.Draw(im); x = np.linspace(0, W, 90); r = np.random.default_rng(4)
+    body, cream, accent = SHOP[hue(V)]; W, H = 1100, 1991; im = Image.new('RGBA', (W, H), hexa(body)); d = ImageDraw.Draw(im); x = np.linspace(0, W, 90); r = np.random.default_rng(4)
     for off, c in ((0, hexa(accent)), (34, hexa(cream)), (150, hexa(body*.72))): y = 1430+off+70*np.sin(x/W*5.2+.6)+x*.10; d.polygon([*zip(x, y), (W, H), (0, H)], fill=c)
     for _ in range(70): a, b, q = r.uniform(0, W), r.uniform(1640, H-40), r.uniform(4, 26); d.ellipse((a-q, b-q, a+q, b+q), outline=hexa(cream*.8, 150), width=3)
     d.rectangle((0, 0, W, 232), fill=hexa(cream)); d.rectangle((0, 232, W, 246), fill=hexa(accent)); put(im, text('BRUMEL', 300, hexa(body), 'ariblk.ttf'), 430, 88, h=112); put(im, text('refrigerantes bem gelados', 80, hexa(accent), 'ariali.ttf'), 430, 170, h=32); d.ellipse((860, 24, 1040, 204), fill=hexa(body)); put(im, text('B', 300, hexa(cream), 'ariblk.ttf'), 950, 114, h=128)
@@ -121,7 +126,7 @@ def front_art(V):
 
 def door_paint(V):
     def f(c):
-        enamel(SHOP[V][0], .34, 0, dirt=0)(c)
+        enamel(SHOP[hue(V)][0], .34, 0, dirt=0)(c)
         if not c.key.endswith('/Z'): chips(c); grime(c); return
         col, a = c.image(front_art(V), 0, 0, c.w, c.tall); fade = 1-.35*c.look['wear']*noise(c.P, 6, 3, 3); c.blend(a, col*fade[..., None]+(1-fade[..., None])*.35, .32)
         if V == 'broken': c.blend(smooth(.60, .62, noise(c.P, 7, 40, 5)), (.55, .53, .48), .8, 0, -.0001)
@@ -189,7 +194,7 @@ def vent(pitch=.022, tone=(.14, .145, .15)):
 
 
 def vending(B, V):
-    body, cream, accent = SHOP[V]; case = case_paint(body); front = door_paint(V); hx0, hx1, hy0, hy1 = -.435, .205, .62, 1.712; bad = V == 'broken'
+    body, cream, accent = SHOP[hue(V)]; case = case_paint(body); front = door_paint(V); hx0, hx1, hy0, hy1 = -.435, .205, .62, 1.712; bad = V == 'broken'
     g = B.n(11, 4, 1) if bad else 1
     B.box('kick', (0, .055, -.02), (.92, .09, .68), vent(), 0, 'XxZ', .7); [B.box('foot', (x, .012, z), (.06, .024, .06), rubber, 0, 'XxZz', .5, upto=0) for x in (-.42, .42) for z in (-.32, .28)]
     B.box('case', (0, 1.005, -.022), (1.0, 1.81, .716), case, .008, 'XxYyz', .8, round_to=1, dens={'z': .18, 'y': .15, 'Y': .35}, hole=None)
@@ -243,7 +248,7 @@ def lamp(c): c.base((.97, .98, .95), .4); glow(c, 1)
 # ---------------------------------------------------------------- banco de espera
 def perforated(col, V):
     def f(c):
-        enamel(col, .42, 1.5, False)(c) if V else steel(np.array((.56, .57, .58)), .38, 1, .7, False)(c)
+        enamel(col, .42, 1.5, False)(c) if hue(V) else steel(np.array((.56, .57, .58)), .38, 1, .7, False)(c)
         if c.key.split('/')[-1][0] == 'r': return
         p = .021; row = np.floor(c.T/p*1.1547); x = (c.S+row*p/2) % p-p/2; y = (c.T/p*1.1547 % 1-.5)*p/1.1547; zone = np.maximum(smooth(.055, .05, np.abs(c.T-.20)-.095), smooth(.055, .05, np.abs(c.T-.66)-.07))*smooth(.045, .05, np.minimum(c.S, c.w-c.S)); zone = (np.maximum((np.abs(c.T-.20) < .135), (np.abs(c.T-.665) < .115)) & (np.minimum(c.S, c.w-c.S) > .05)).astype(np.float32)
         d = np.hypot(x, y); hole = (1-smooth(.0056, .0066, d))*zone; c.blend((1-smooth(.0066, .0085, d))*zone*.35, c.col*.7); c.blend(hole, (.012, .012, .012), .95, 0, -.0011)
@@ -260,7 +265,7 @@ def shell(a, t):
 
 
 def waiting_seats(B, V):
-    bad = V == 'broken'; col = {'': None, 'used': rgb(0x42584c), 'broken': rgb(0x42584c)}[V]; frame = enamel(rgb(0x33383a) if not V else rgb(0x3b3f3e), .45); paint = perforated(col, V)
+    bad = V == 'broken'; col = {'': None, 'used': rgb(0x42584c), 'broken': rgb(0x42584c)}[hue(V)]; frame = enamel(rgb(0x33383a) if not hue(V) else rgb(0x3b3f3e), .45); paint = perforated(col, V)
     B.box('beam', (0, .345, .01), (2.16, .05, .075), frame, .006, den=.7, round_to=1, dens={'y': .25, 'z': .5}); [B.box('cap', (s*1.083, .345, .01), (.008, .054, .079), plastic((.05, .05, .05)), .002, den=.5, upto=0) for s in (-1, 1)]
     for s in (-1, 1):
         B.box('post', (s*.78, .175, .01), (.055, .30, .075), frame, .006, 'XxZz', .7); B.tube('leg', curve([(s*.78, .018, -.245), (s*.78, .034, -.15), (s*.78, .045, .0), (s*.78, .034, .16), (s*.78, .018, .255)], B.n(3, 1, 1)), .02, frame, flat=(.055, .024), den=.7); [B.lathe_at('pad', (s*.78, 0, z), [(.024, 0), (.024, .012), (.014, .016)], rubber) for z in (-.235, .245)]
@@ -361,7 +366,7 @@ def screen(k, V):
 
 def monitor(k):
     def f(B, V):
-        old = V != ''; col, rough = SHELL[V]; case = plastic(col, rough); tilt = -5 if V != 'broken' else 9; w, h, y = .56, .345, .302
+        old = hue(V) != ''; col, rough = SHELL[hue(V)]; case = plastic(col, rough); tilt = -5 if V != 'broken' else 9; w, h, y = .56, .345, .302
         with B.move(spin(rx=tilt, rz=0 if V != 'broken' else -5, at=(0, y, .0))):
             m = .018 if not old else .026; B.box('bezel', (0, 0, .012), (w, h, .03), case, .005 if not old else .008, den=1, round_to=1, hole=(-w/2+m, -h/2+m+.008, w/2-m, h/2-m), cut='Z', dens={'z': .5}); B.box(f'screen{k}', (0, .004, .018), (w-2*m, h-2*m-.008, .004), screen(k, V), 0, 'Z', 1.35, sub='screen')
             B.box('hump', (0, -.01, -.022), (w*.62, h*.62, .045), vent(.012, col), .012, 'XxYyz', .55, upto=1); B.box('led', (w/2-.05, -h/2+.011, .0275), (.008, .003, .002), plain((.2, .9, .45) if V != 'broken' else (.05, .07, .06)), 0, 'Z', .5, upto=0); [B.box('btn', (w/2-.075-i*.017, -h/2+.0115, .0275), (.011, .005, .003), plastic(np.array(col)*.75), .001, 'XxYyZ', .6, upto=0) for i in range(4)]
@@ -381,19 +386,19 @@ def keys():
 
 
 def keys_paint(V):
-    col = np.array(SHELL[V][0]); cap = np.array((.06, .062, .066)) if not V else col*1.08
+    col = np.array(SHELL[hue(V)][0]); cap = np.array((.06, .062, .066)) if not hue(V) else col*1.08
     def f(c):
-        c.base(col*.35, .7); ink = (225, 225, 220, 255) if not V else (40, 38, 34, 255); W = 2200; k = W/c.w; im = Image.new('RGBA', (W, round(c.tall*k)))
+        c.base(col*.35, .7); ink = (225, 225, 220, 255) if not hue(V) else (40, 38, 34, 255); W = 2200; k = W/c.w; im = Image.new('RGBA', (W, round(c.tall*k)))
         for i, (x, t, w, s) in enumerate(keys()):
             if V == 'broken' and i % 9 == 4: continue
-            special = len(s) > 1 or w > .03; m = c.round(x, t, x+w, t+.017, .002); c.blend(m, cap*(.72 if special else 1)*(1 if V else 1), .5 if not V else .6); c.h += m*.0012
+            special = len(s) > 1 or w > .03; m = c.round(x, t, x+w, t+.017, .002); c.blend(m, cap*(.72 if special else 1)*(1 if V else 1), .5 if not hue(V) else .6); c.h += m*.0012
             if s != '_': g = text(s, 80, ink, 'arial.ttf'); put(im, g, (x+.0068 if len(s) == 1 else x+w/2)*k, im.height-(t+.0105)*k, h=min(.0062, .0135*g.height/g.width if len(s) > 1 else 1)*k)
         col2, a = c.image(im, 0, 0, c.w, c.tall); c.blend(a, col2); grime(c, 1.1, False)
     return f
 
 
 def tower_paint(V):
-    col = np.array(SHELL[V][0])*(1 if V else 1.35)
+    col = np.array(SHELL[hue(V)][0])*(1 if hue(V) else 1.35)
     def f(c):
         plastic(col, .5, True)(c)
         if c.key.endswith('/Z'):
@@ -407,7 +412,7 @@ def tower_paint(V):
 
 def pc_set(B, V):
     """Teclado, mouse e gabinete, na medida da metal_office_desk: origem no chão, no meio da mesa; quem usa fica em +Z."""
-    col, rough = SHELL[V]; case = plastic(col, rough); bad = V == 'broken'; top = .788
+    col, rough = SHELL[hue(V)]; case = plastic(col, rough); bad = V == 'broken'; top = .788
     with B.move(spin(ry=3 if not bad else 21, at=(-.04, top, .25))), B.move(spin(rx=4.5)):
         B.box('kb', (0, .011, 0), (.444, .018, .140), case, .004, 'XxYyZz', .9, round_to=0, dens={'y': .15}); W, H = .424, .121; K = keys_paint(V); key = 'keys'; o = np.array((-W/2, .0206, H/2-.002))
         if B.lod: P = np.array([[[o[0], .0235, o[2]], [o[0]+W, .0235, o[2]]], [[o[0], .0235, o[2]-H], [o[0]+W, .0235, o[2]-H]]]); B.patch(key, P, np.broadcast_to((0, 1., 0), P.shape), np.array((0, W)), np.array((0, H)), W, H, K, 1.9)
@@ -427,7 +432,7 @@ def pc_set(B, V):
 def board(c): c.base((.05, .16, .10), .5); n = noise(c.P, (1, 60, 60), 4, 2); c.blend(smooth(.6, .62, n), (.02, .02, .022), .6, 0, .001); c.blend(smooth(.0006, .0002, np.abs((c.T % .008)-.004))*.5, (.30, .36, .16), .4, .4); grime(c, 1, False)
 def mouse_paint(V):
     def f(c):
-        plastic(SHELL[V][0], .45)(c)
+        plastic(SHELL[hue(V)][0], .45)(c)
         if c.key.endswith('/f'): c.blend(smooth(.0009, .0003, np.abs(c.S-c.w/2))*(c.T < .05), (.01, .01, .01), .8, 0, -.0006); c.blend(smooth(.0009, .0003, np.abs(c.T-.05)), (.01, .01, .01), .8, 0, -.0006); c.blend(c.round(c.w/2-.004, .018, c.w/2+.004, .038, .003), (.12, .12, .12), .8, 0, .001)
     return f
 
@@ -496,7 +501,10 @@ def fridge_steel(B, V):
             if bad: B.stack.pop()
 
 
-def dial(c): c.base((.06, .062, .065), .4); im = text('-2 °C', 140, (150, 230, 180, 255), 'consolab.ttf'); col, a = c.image(im, .014, .012, .09, c.tall-.012); c.blend(a, col); c.blend(c.disc(.118, c.tall/2, .009), (.5, .12, .12), .4, 0, .001)
+def dial(c):
+    c.base((.06, .062, .065), .4)
+    if not c.look['lit']: return
+    im = text('-2 °C', 140, (150, 230, 180, 255), 'consolab.ttf'); col, a = c.image(im, .014, .012, .09, c.tall-.012); c.blend(a, col); c.blend(c.disc(.118, c.tall/2, .009), (.5, .12, .12), .4, 0, .001)
 
 
 # ---------------------------------------------------------------- bebedouro
@@ -526,11 +534,13 @@ for v in ('', 'used', 'broken'):
     ITEMS[f'pc_set{s}'] = (pc_set, v, f'pc{s}', 1024, 1024, 0, False); ITEMS[f'pc_monitor{s}'] = (monitor(0), v, f'pc{s}', 1024, 1024, 1.6 if v != 'broken' else 0, False)
     if v != 'broken': ITEMS[f'pc_monitor_b{s}'] = (monitor(1), v, f'pc{s}', 1024, 1024, 1.6, False)
     ITEMS[f'fridge{s}'] = (fridge, v, f'fridge{s}', 2048, 1024, 0, True)
+for i, (m, sheet, side) in {'vending': (vending, 'vending', 2048), 'waiting_seats': (waiting_seats, 'waiting_seats', 1024), 'pc_set': (pc_set, 'pc', 1024), 'pc_monitor': (monitor(0), 'pc', 1024)}.items(): ITEMS[f'{i}_clean_broken'] = (m, 'broken', f'{sheet}_clean_broken', side, 1024, 0, not i.startswith('pc'))
 ITEMS['fridge_steel'] = (fridge_steel, 'used', 'fridge_steel', 1024, 1024, 0, True); ITEMS['fridge_steel_broken'] = (fridge_steel, 'broken', 'fridge_steel_broken', 1024, 1024, 0, True); ITEMS['cooler'] = (cooler, 'used', 'cooler', 1024, 1024, 0, True)
 
 
 def make(sheet, paint=True):
     """Modela e pinta tudo que divide a folha. Devolve {id: [níveis]}, a folha e os dados."""
+    global FRESH; FRESH = '_clean_' in sheet
     ids = [i for i, t in ITEMS.items() if t[2] == sheet]; t = ITEMS[ids[0]]; charts, built = {}, {}
     for i in ids:
         model, V, *_ = ITEMS[i]; pre = '' if len(ids) == 1 else 'set:' if 'set' in i else 'mon:'; levels = []; own = {}
@@ -548,7 +558,8 @@ def make(sheet, paint=True):
         if i.startswith('pc_monitor') and len(tris) > 1: continue
         tris += [[p[idx] for L in built[i][0].sub.values() for _, p, _, _, idx in L]]
     # Cada modelo faz sombra só em si mesmo.
-    A.occlude_by = tris; look = {**LOOKS[t[1]], 'lit': 0 if t[1] == 'broken' else 1}
+    A.occlude_by = tris; look = {**LOOKS['fresh' if FRESH else t[1]], 'lit': 0 if t[1] == 'broken' else 1}
+    if sheet == 'fridge_steel_broken': look['rust'] = LOOKS['used']['rust']
     if len(tris) == 1: A.occlude([x for x in tris[0]], t[6])
     else:
         everything = A.charts; ao = None

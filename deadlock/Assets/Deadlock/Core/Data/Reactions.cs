@@ -37,16 +37,19 @@ namespace Deadlock.Core
         /// <summary>Segundos para um galão cheio secar.</summary>
         public const float DrainTime = 14;
 
-        private static Reaction Vending() => new Reaction { Health = 260, Broken = "vending_broken", Cans = 12, Spill = 6, Mouth = new Vec3(-0.115f, 0.37f, 0.46f), Power = true };
-        private static Reaction Seats() => new Reaction { Health = 120, Broken = "waiting_seats_broken", Bends = true };
-        private static Reaction Screen() => new Reaction { Health = 20, Of = SurfaceKind.Glass, Broken = "pc_monitor_broken", Power = true };
-        private static Reaction Tower() => new Reaction { Health = 60, Broken = "pc_set_broken", Power = true };
+        /// <summary>O novo quebra na própria cor; "_broken" sozinho é o do usado.</summary>
+        private const string New = "_clean";
+
+        private static Reaction Vending(string look = "") => new Reaction { Health = 260, Broken = "vending" + look + "_broken", Cans = 12, Spill = 6, Mouth = new Vec3(-0.115f, 0.37f, 0.46f), Power = true };
+        private static Reaction Seats(string look = "") => new Reaction { Health = 120, Broken = "waiting_seats" + look + "_broken", Bends = true };
+        private static Reaction Screen(string look = "") => new Reaction { Health = 20, Of = SurfaceKind.Glass, Broken = "pc_monitor" + look + "_broken", Power = true };
+        private static Reaction Tower(string look = "") => new Reaction { Health = 60, Broken = "pc_set" + look + "_broken", Power = true };
         private static Reaction Fridge() => new Reaction { Health = 220, Broken = "fridge_broken", Cans = 3, Spill = 3, Mouth = new Vec3(0, 0.72f, 0.42f), Hinge = new Vec3(-0.345f, 0.063f, 0.289f), DoorW = 0.705f, DoorH = 1.239f, Ajar = 62 * Mathx.Deg / Fixtures.Wide };
 
         private static readonly Dictionary<string, Reaction> All = new Dictionary<string, Reaction>
         {
-            ["vending"] = Vending(), ["vending_used"] = Vending(), ["waiting_seats"] = Seats(), ["waiting_seats_used"] = Seats(),
-            ["pc_monitor"] = Screen(), ["pc_monitor_used"] = Screen(), ["pc_monitor_b"] = Screen(), ["pc_monitor_b_used"] = Screen(), ["pc_set"] = Tower(), ["pc_set_used"] = Tower(),
+            ["vending"] = Vending(New), ["vending_used"] = Vending(), ["waiting_seats"] = Seats(New), ["waiting_seats_used"] = Seats(),
+            ["pc_monitor"] = Screen(New), ["pc_monitor_used"] = Screen(), ["pc_monitor_b"] = Screen(New), ["pc_monitor_b_used"] = Screen(), ["pc_set"] = Tower(New), ["pc_set_used"] = Tower(),
             ["fridge"] = Fridge(), ["fridge_used"] = Fridge(), ["fridge_steel"] = new Reaction { Health = 260, Broken = "fridge_steel_broken", Cans = 3, Spill = 3, Mouth = new Vec3(0.1f, 0.5f, 0.42f) },
             ["cooler"] = new Reaction { Health = 90, Of = SurfaceKind.Dirt, WaterLow = 1.06f, WaterHigh = 1.38f },
         };

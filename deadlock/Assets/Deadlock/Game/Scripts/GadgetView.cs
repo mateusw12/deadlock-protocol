@@ -21,7 +21,7 @@ namespace Deadlock.Game
         {
             public Gadget Of; public Transform Whole, Broken, Leaf; public float At = -1;
             public readonly List<(Renderer Draw, Material[] On, Material[] Off)> Lit = new List<(Renderer, Material[], Material[])>(); public bool Dark; public float Next, Arc;
-            public GameObject Jug; public Transform Water, Pool; public Vector3 Hole, Out; public float Spilt;
+            public GameObject Jug; public Transform Water, Pool, Jet; public Vector3 Hole, Out; public float Spilt;
         }
 
         private sealed class Shell { public Transform Host; public Vector3 Half; public SurfaceKind Of; }
@@ -117,7 +117,20 @@ namespace Deadlock.Game
                 float t = i * Mathf.PI * 2 / n, r = 0.84f + 0.09f * Mathf.Sin(t * 2 + 0.7f) + 0.05f * Mathf.Sin(t * 3 + 2) + 0.03f * Mathf.Sin(t * 5 + 1); pos[i + 1] = uv[i + 1] = default; pos[i + 1] = new Vector3(Mathf.Sin(t) * r, 0, Mathf.Cos(t) * r);
                 uv[i + 1] = new Vector2(pos[i + 1].x, pos[i + 1].z); nor[i + 1] = Vector3.up; idx[i * 3] = 0; idx[i * 3 + 1] = i + 1; idx[i * 3 + 2] = (i + 1) % n + 1;
             }
-            kit.vertices = pos; kit.normals = nor; kit.uv = uv; kit.triangles = idx; kit.RecalculateTangents(); it.Pool = MeshKit.Show("poça", transform, kit, Clear(0x6f7f88, 0.42f), false).transform; it.Pool.gameObject.SetActive(false);
+            kit.vertices = pos; kit.normals = nor; kit.uv = uv; kit.triangles = idx; kit.RecalculateTangents(); it.Pool = MeshKit.Show("poça", transform, kit, Clear(0x2c3438, 0.4f), false).transform; it.Pool.gameObject.SetActive(false);
+            it.Jet = MeshKit.Show("jato", transform, Stream(), Clear(0xbfd6e2, 0.55f), false).transform; it.Jet.gameObject.SetActive(false);
+        }
+
+        /// <summary>Fio de água em parábola, de (0, 0, 0) a (0, -1, 1): a escala dá o alcance e a queda.</summary>
+        private Mesh Stream()
+        {
+            const int rows = 12, sides = 6; var pos = new List<Vector3>(); var nor = new List<Vector3>(); var idx = new List<int>();
+            for (int i = 0; i <= rows; i++) for (int k = 0; k < sides; k++)
+            {
+                float u = i / (float)rows, a = k * Mathf.PI * 2 / sides, r = 0.006f + 0.005f * u; var along = new Vector3(0, -2 * u, 1).normalized; var o = Vector3.right * Mathf.Cos(a) + Vector3.Cross(along, Vector3.right) * Mathf.Sin(a);
+                pos.Add(new Vector3(0, -u * u, u) + o * r); nor.Add(o); if (i == rows) continue; int p = i * sides + k, q = i * sides + (k + 1) % sides; idx.AddRange(new[] { p, q, p + sides, q, q + sides, p + sides });
+            }
+            var m = new Mesh { name = "jato" }; _own.Add(m); m.SetVertices(pos); m.SetNormals(nor); m.SetTriangles(idx, 0); return m;
         }
 
         /// <summary>Latas de reserva, uma por lugar que o Core numera.</summary>
@@ -150,7 +163,7 @@ namespace Deadlock.Game
                 case GadgetTurn.Leak:
                 {
                     // A caixa do móvel é mais larga que o galão: o furo volta para a parede dele, do lado de onde veio o tiro.
-                    var o = new Vector3(-dir.x, 0, -dir.z); it.Out = o.sqrMagnitude > 0.01f ? o.normalized : it.Whole.forward; var foot = it.Whole.position; it.Hole = new Vector3(foot.x, at.y, foot.z) + it.Out * JugR; if (!it.Pool.gameObject.activeSelf) Wet(it, it.Out * 0.3f); _fx.Water(it.Hole, it.Out * 1.6f, 0.7f, 12); break;
+                    var o = new Vector3(-dir.x, 0, -dir.z); it.Out = o.sqrMagnitude > 0.01f ? o.normalized : it.Whole.forward; var foot = it.Whole.position; it.Hole = new Vector3(foot.x, at.y, foot.z) + it.Out * JugR; if (!it.Pool.gameObject.activeSelf) Wet(it, it.Out * 0.4f); _fx.Water(it.Hole, it.Out * 1.6f, 0.7f, 12); break;
                 }
             }
         }
@@ -212,7 +225,13 @@ namespace Deadlock.Game
                     if (dark != it.Dark) { it.Dark = dark; foreach (var (draw, on, off) in it.Lit) draw.sharedMaterials = dark ? off : on; }
                 }
                 if (it.Pool == null || !it.Pool.gameObject.activeSelf) continue;
-                if (g.Leaking) { float push = Mathf.Sqrt(g.Level - g.Hole); _fx.Water(it.Hole, it.Out * (0.5f + 1.6f * push), 0.08f, dt * (35 + 60 * push)); }
+                if (it.Jet.gameObject.activeSelf != g.Leaking) it.Jet.gameObject.SetActive(g.Leaking);
+                if (g.Leaking)
+                {
+                    float push = Mathf.Sqrt(g.Level - g.Hole), speed = 0.4f + 0.65f * push, fall = Mathf.Max(0.1f, it.Hole.y - it.Pool.position.y); var run = it.Out * (speed * Mathf.Sqrt(2 * fall / 9.81f));
+                    it.Jet.SetPositionAndRotation(it.Hole, Quaternion.LookRotation(it.Out)); it.Jet.localScale = new Vector3(R(0.8f, 1.2f), fall, run.magnitude);
+                    _fx.Water(it.Hole, it.Out * speed, 0.08f, dt * (20 + 30 * push)); _fx.Water(it.Hole + run + Vector3.down * (fall - 0.03f), Vector3.up * 0.9f, 0.5f, dt * 40);
+                }
                 float y = Mathf.Max(0.001f, g.Level); if (!g.Broken) it.Water.localScale = new Vector3(1, (g.Of.WaterHigh - g.Of.WaterLow) * y, 1);
                 it.Spilt = Mathf.Lerp(it.Spilt, Mathf.Sqrt(Mathf.Clamp01(1 - g.Level)), 1 - Mathf.Exp(-1.4f * dt)); it.Pool.localScale = Vector3.one * Mathf.Max(0.05f, PoolR * it.Spilt);
             }
