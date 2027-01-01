@@ -124,9 +124,12 @@ namespace Deadlock.Game
             S.Ui.ShowLoading(new LoadingVm { Level = level, Match = s, SwapAfter = s.WinRounds - 1, DefuseTime = (int)BombRules.DefuseTime, KitTime = (int)BombRules.KitTime, AutoStart = Player != null }); _loading = StartCoroutine(Load(s));
         }
 
+        /// <summary>Quanto a tela de carregamento espera, no máximo, pelo preparo de shaders depois de a fase estar pronta.</summary>
+        private const float WarmWait = 4;
+
         private IEnumerator Load(MatchSetup s)
         {
-            while (!S.Common.Done) yield return null; yield return Resources.UnloadUnusedAssets();
+            S.Graphics.StartCoroutine(S.Graphics.States.Run(S.Graphics.Tier.Id)); while (!S.Common.Done) yield return null; yield return Resources.UnloadUnusedAssets();
             int seed = Seed ?? Environment.TickCount & 0x7fffffff; var level = Setups.Level(s.Level); var kits = new Dictionary<WeaponId, AttachmentId[]>(Profile.Kits); var rules = Task.Run(() => Setups.Begin(s, level, seed, kits)); _stage = Stage.Create(transform, level); var steps = _stage.Build();
             while (true) { bool more; try { more = steps.MoveNext(); } catch (Exception e) { Fail(e, s); yield break; } if (!more) break; S.Ui.LoadProgress(steps.Current * 0.7f); yield return null; }
             while (!rules.IsCompleted) yield return null; if (rules.IsFaulted) { Fail(rules.Exception, s); yield break; }
@@ -137,6 +140,7 @@ namespace Deadlock.Game
             catch (Exception e) { Fail(e, s); yield break; }
             S.Ui.LoadProgress(0.85f); yield return null; S.Fx.WarmUp(); S.Graphics.Restart(); yield return null; foreach (var _ in _stage.Reflect()) yield return null;
             foreach (float k in Run.Prepare()) { S.Ui.LoadProgress(0.85f + 0.14f * k); yield return null; }
+            for (float end = Time.realtimeSinceStartup + WarmWait; S.Graphics.States.Busy && Time.realtimeSinceStartup < end;) yield return null; S.Graphics.States.Hold();
             S.Ui.LoadProgress(1); yield return null; Ready = true; _loading = null; S.Ui.LoadReady();
         }
 

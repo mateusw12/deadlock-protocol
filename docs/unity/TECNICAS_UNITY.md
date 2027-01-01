@@ -245,16 +245,23 @@ Corta metade dos triângulos, mas não ganha tempo em mapa nenhum. **Fica deslig
 
 ## 8. Engasgos
 
-- **Variantes:** cortadas (item 0). O pré-aquecimento abaixo ainda não foi feito.
+- **Variantes:** cortadas (item 0).
 - **Shaders:** a primeira vez que um efeito aparece, a placa compila e o jogo trava um instante. `Fx.WarmUp` já cobre os efeitos. `GraphicsStateCollection` grava numa partida o que foi usado e prepara tudo no carregamento. A Unity marca essa API como experimental.
+- **Preparo no carregamento: escrito em 01/01/2027, sem medida e sem arquivo gravado, portanto ainda sem efeito no jogo.**
+  - `StateWarmer.cs` lê `Assets/StreamingAssets/States/<nível>.graphicsstate` e aquece em lotes, fora da linha principal, enquanto a fase é montada. Depois da fase pronta, espera no máximo 4 s (`GameHost.WarmWait`); o que faltar fica para o próximo carregamento.
+  - Sem arquivo, com arquivo de outra API gráfica, sem compilação em paralelo ou com erro, o jogo abre sem o preparo. No Editor ele não roda.
+  - Gravar só funciona em build de desenvolvimento, um arquivo por nível: `-benchtrace <pasta> -benchtour <mapas> -benchwarm no`. Comparar: `-benchwarm no` contra `-benchwarm <pasta>`, com `-benchrounds 2`. Shader de computação fica de fora da gravação (limite da Unity). Mudou shader ou nível gráfico, grave de novo.
 - **Medido em 28/12/2026, Galpão 12, 8 contra 8, Alto, 4 rodadas de 40 s** (tabela em [TESTES.md](TESTES.md)):
   - Primeira medida: 59 a 79 quadros acima de 33 ms por rodada, pior de 0,6 a 1,4 s, linha principal com 1% pior de 240 a 420 ms.
   - Repetição depois de o computador reiniciar, sem mudar o código do combate: 0 a 7 por rodada, pior de 21 a 137 ms.
   - **Causa dos engasgos grandes: não provada.** A suspeita é memória cheia (16 GB; o Editor tinha 9,4 GB reservados e sobravam menos de 1 GB numa conferência), mas a primeira medida não registrou memória. A rodada curta de 15 s, antes do reinício, teve 2 a 16 quadros acima de 33 ms e pior de 280 ms.
   - Na repetição, 7 dos 11 quadros lentos caíram numa rodada só (`com 2`), quase todos entre 1,5 e 2 s do começo, esperando a placa (`DXGI.WaitOnSwapChain`); o pior (137 ms) veio no quadro de uma granada. Nenhum teve coleta de lixo; os três piores tiveram 0 a 2 falhas de página.
 - **Limitador do driver:** o perfil global da NVIDIA tem *Frame Rate Limiter* = 54 (item 0). Enquanto existir, comparar CPU, placa e quadros acima de 33 ms, não a média.
-- **Em aberto:** repetir a medida com memória cheia de propósito e com a memória livre; partida longa; primeira execução com o cache de shader do driver vazio (`-benchtrace` e `-benchwarm` estão no `Bench.cs`, nunca rodados); `-benchprofile`, nunca rodado.
-- **Memória:** evitar criar objeto em combate; reaproveitar pedaços de destruição e sons.
+- **Em aberto:** repetir a medida com memória cheia de propósito e com a memória livre; partida longa; primeira execução com o cache de shader do driver vazio (`-benchtrace` e `-benchwarm` refeitos em 01/01/2027, nunca rodados); `-benchprofile`, nunca rodado.
+- **Objetos criados em combate** (lido no código; na build, 2 a 4 KB de lixo por quadro e nenhuma coleta nos quadros lentos):
+  - Já reaproveitam: sons, granadas, marcas, faíscas, cápsulas, corpos e armas no chão sem acessório.
+  - **Corrigido** (medido só no Editor, [TESTES.md](TESTES.md)): cada pedaço de objeto quebrado nascia com cinco componentes no meio da explosão. `Debris.cs` agora cria a reserva do nível (24, 60, 120 ou 200) ao montar a fase: 13 objetos desfeitos no mesmo quadro caíram de 8,4 a 12,8 ms para 2,3 a 2,5 ms. Falta conferir na build. Indício de que pesava: depois de uma granada com 13 objetos quebrados, um quadro de 45 ms tinha criação de objeto entre os marcadores.
+  - Ficaram, por serem poucos: a malha escura de cada lâmpada tubular quebrada, o desenho "estragado" de cada objeto, a primeira granada e a primeira arma no chão de cada tipo, e arma no chão com acessório, que é destruída e não volta para a reserva.
 
 ## Modelos novos: regras
 

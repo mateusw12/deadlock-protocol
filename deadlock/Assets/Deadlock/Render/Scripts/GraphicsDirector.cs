@@ -19,6 +19,7 @@ namespace Deadlock.Render
         /// <summary>Fração da resolução da tela em uso agora.</summary>
         public float RenderScale { get; private set; } = 1;
         public TierDef Tier => RenderQuality.Tier;
+        public StateWarmer States { get; } = new StateWarmer();
 
         private GraphicsLibrary lib;
         private GameSettings settings;
@@ -63,7 +64,7 @@ namespace Deadlock.Render
 
         private void OnDestroy()
         {
-            SetAo(true); saved.Restore();
+            States.Close(); SetAo(true); saved.Restore();
             foreach (var k in new[] { "DL_MED", "DL_HIGH" }) Shader.DisableKeyword(k);
             if (live != null) Destroy(live);
             if (profile != null) { foreach (var c in profile.components) Destroy(c); Destroy(profile); }

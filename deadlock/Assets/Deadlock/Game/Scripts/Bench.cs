@@ -20,7 +20,8 @@ namespace Deadlock.Game
     /// <summary>
     /// Medição dentro da build, só com o argumento: -bench &lt;pasta&gt; [-benchmaps warehouse,city] [-benchtier High] [-benchlive warehouse] [-benchseconds 40].
     /// Também: -benchprofile (grava prof.raw das partidas), -benchpace (de onde vem o teto de quadros), -benchvariants (combinações de sombra e SSAO),
-    /// -benchtrace &lt;arquivo&gt; e -benchwarm &lt;arquivo&gt; (GraphicsStateCollection). Todo quadro acima de 33 ms da partida vai para lentos.txt.
+    /// -benchtrace &lt;pasta&gt; (grava os estados de desenho usados, um arquivo por nível; rodar de novo soma), -benchwarm &lt;pasta|no&gt; (outra pasta, ou nenhum preparo; sem o argumento vale o do jogo),
+    /// -benchtour warehouse,city (passeio que mostra de tudo, para a gravação), -benchrounds 2 (partidas só com o drawer, sem aquecimento: a primeira vale). Todo quadro acima de 33 ms da partida vai para lentos.txt.
     /// Compara o GPU Resident Drawer desligado, ligado e com oclusão nas mesmas vistas, e roda partidas com robôs. Não grava nas opções do jogador.
     /// </summary>
     public static class Bench
@@ -48,19 +49,19 @@ namespace Deadlock.Game
                 while (H == null || H.S == null || !H.S.Common.Done) await Awaitable.NextFrameAsync();
                 typeof(GameHost).GetField("_store", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(H, new Memory());
                 Application.runInBackground = true; AudioListener.volume = 0;
+                string warm = Arg(args, "-benchwarm", null), trace = Arg(args, "-benchtrace", null); GraphicsStateCollection record = null; if (warm == "no") Deadlock.Render.StateWarmer.Off = true; else if (warm != null) Deadlock.Render.StateWarmer.Folder = warm;
                 H.ApplySettings(new GameSettings { Quality = (QualityTier)Enum.Parse(typeof(QualityTier), tier), Mode = PerfMode.Performance, FpsLimit = 0, VSync = false, AutoResolution = false, Resolution = 1, Width = 1920, Height = 1080, Fullscreen = true, DynamicWeather = false });
                 for (int i = 0; i < 60; i++) await Awaitable.NextFrameAsync();
                 Say($"{SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), {SystemInfo.processorType}, {Screen.width}x{Screen.height}, nível {tier}, build {(Application.isEditor ? "não (Editor)" : "de desenvolvimento")}, teto {Application.targetFrameRate}, sincronia {QualitySettings.vSyncCount}");
-                string warm = Arg(args, "-benchwarm", null), trace = Arg(args, "-benchtrace", null); GraphicsStateCollection record = null;
-                if (warm != null) { var c = new GraphicsStateCollection(); var clock = System.Diagnostics.Stopwatch.StartNew(); bool ok = c.LoadFromFile(warm); if (ok) c.WarmUp().Complete(); Say($"pré-aquecimento: leu={ok}, variantes {c.variantCount}, estados {c.totalGraphicsStateCount}, {clock.ElapsedMilliseconds} ms"); }
-                if (trace != null) { record = new GraphicsStateCollection(); if (File.Exists(trace)) record.LoadFromFile(trace); record.BeginTrace(); }
+                if (trace != null) { Directory.CreateDirectory(trace); trace = Deadlock.Render.StateWarmer.PathOf(trace, H.Settings.Quality); record = new GraphicsStateCollection(); if (File.Exists(trace)) record.LoadFromFile(trace); Say($"gravação: começou={record.BeginTrace()}, já tinha {record.variantCount} variantes e {record.totalGraphicsStateCount} estados"); }
                 _profile = Array.IndexOf(args, "-benchprofile") >= 0;
                 if (Array.IndexOf(args, "-benchpace") >= 0) await Pacing(Say);
                 if (Array.IndexOf(args, "-benchvariants") >= 0) await Variants(folder, Say, seen);
+                string tour = Arg(args, "-benchtour", null); if (tour != null) await Tour(tour.Split(','), Say);
                 var frames = new StreamWriter(folder + "/vistas.csv", false); frames.WriteLine("mapa,vista,modo,passada,quadro,pior1,principal,render,placa,main_thread,render_thread,desenhos,setpass,mil_tri,memoria_mb,placa_mb");
                 foreach (var map in Arg(args, "-benchmaps", "warehouse,city,village,ruins").Split(',').Where(m => m.Length > 0)) await Compare(folder, map, Say, frames);
                 frames.Dispose();
-                if (live.Length > 0 && live != "none") await Live(folder, live, float.Parse(Arg(args, "-benchseconds", "40"), C), Say);
+                if (live.Length > 0 && live != "none") await Live(folder, live, float.Parse(Arg(args, "-benchseconds", "40"), C), int.Parse(Arg(args, "-benchrounds", "0"), C), Say);
                 if (record != null) { record.EndTrace(); Say($"coleção: variantes {record.variantCount}, estados {record.totalGraphicsStateCount}, gravou={record.SaveToFile(trace)}"); }
             }
             catch (Exception e) { Say("ERRO " + e); }
@@ -138,12 +139,13 @@ namespace Deadlock.Game
         private static double Worst(List<double> l) => l.Count == 0 ? -1 : l.OrderByDescending(x => x).Take(Mathf.Max(1, l.Count / 100)).Average();
         private static double Mb(ProfilerRecorder r) => r.Valid ? r.LastValue / 1048576.0 : -1;
 
-        private static async Awaitable Open(string map, int each)
+        private static string _opened;
+        private static async Awaitable Open(string map, int each, Deadlock.UI.MatchWeather weather = Deadlock.UI.MatchWeather.Clear)
         {
-            var s = H.LastOf(PlayMode.Teams).Clone(); s.Mode = PlayMode.Teams; s.Level = Array.FindIndex(Levels.All().ToArray(), l => l.Id == map); if (s.Level < 0) throw new ArgumentException("mapa " + map);
-            s.PerTeam = s.Rivals = each; s.Weather = Deadlock.UI.MatchWeather.Clear; GameHost.Seed = 7; GameHost.Speed = 1; GameHost.Player = () => new Robot(); H.StartMatch(s);
+            var clock = System.Diagnostics.Stopwatch.StartNew(); var s = H.LastOf(PlayMode.Teams).Clone(); s.Mode = PlayMode.Teams; s.Level = Array.FindIndex(Levels.All().ToArray(), l => l.Id == map); if (s.Level < 0) throw new ArgumentException("mapa " + map);
+            s.PerTeam = s.Rivals = each; s.Weather = weather; GameHost.Seed = 7; GameHost.Speed = 1; GameHost.Player = () => new Robot(); H.StartMatch(s);
             await Awaitable.NextFrameAsync(); float end = Time.realtimeSinceStartup + 180; while (!H.Ready) { if (Time.realtimeSinceStartup > end) throw new TimeoutException("não carregou " + map); await Awaitable.NextFrameAsync(); }
-            H.S.Ui.ShowGame(); H.Resume();
+            _opened = $"{map} abriu em {clock.ElapsedMilliseconds} ms, {FreeMb()} MB livres | preparo {H.S.Graphics.States.Note}"; H.S.Ui.ShowGame(); H.Resume();
         }
 
         /// <summary>Vistas: pontos de chão sorteados com semente fixa, cada um virado para o lado mais aberto, e uma vista alta do mapa.</summary>
@@ -216,6 +218,35 @@ namespace Deadlock.Game
         /// <summary>Falhas de página do processo desde que abriu e o conjunto de trabalho em MB.</summary>
         private static (uint Faults, ulong Set) Memory2() => GetProcessMemoryInfo(GetCurrentProcess(), out var c, (uint)Marshal.SizeOf<Counters>()) ? (c.Faults, c.Set.ToUInt64() >> 20) : (0u, 0ul);
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Ram { public uint Size, Load; public ulong Total, Free, TotalPage, FreePage, TotalVirtual, FreeVirtual, Extended; }
+        [DllImport("kernel32.dll")] private static extern bool GlobalMemoryStatusEx(ref Ram r);
+        private static ulong FreeMb() { var r = new Ram { Size = (uint)Marshal.SizeOf<Ram>() }; return GlobalMemoryStatusEx(ref r) ? r.Free >> 20 : 0; }
+
+        // ---------------------------------------------------------------- passeio
+
+        /// <summary>Em cada mapa e clima: as vistas fixas, granadas de todo tipo nos objetos e todas as armas na mão. Com -benchtrace, grava o que uma partida pode pedir.</summary>
+        private static async Awaitable Tour(string[] maps, Action<string> say)
+        {
+            var skies = (Deadlock.UI.MatchWeather[])Enum.GetValues(typeof(Deadlock.UI.MatchWeather)); var rng = new System.Random(5);
+            for (int m = 0; m < maps.Length; m++)
+            {
+                await Open(maps[m], 8, skies[m % skies.Length]); say($"passeio: {skies[m % skies.Length]}, {_opened}"); await Frame(30);
+                foreach (var v in Views(9)) { R.Free = (v.At, v.Yaw, v.Pitch, 75); await Frame(20); } R.Free = null;
+                var bombs = (GrenadeId[])Enum.GetValues(typeof(GrenadeId)); var guns = Weapons.All.ToArray(); float end = Time.unscaledTime + 30, next = 0; int n = 0;
+                while (Time.unscaledTime < end && !R.Over)
+                {
+                    if (Time.unscaledTime >= next)
+                    {
+                        next = Time.unscaledTime + 1; R.Gun.SetWeapon(guns[n % guns.Length].Id); var props = R.Sim.Fixtures.Loose.Where(o => !o.Held).ToList(); var id = bombs[n++ % bombs.Length]; var me = R.Sim.Player.Pos;
+                        // Uma no objeto sorteado e outra perto de quem joga, para aparecer na tela.
+                        if (Grenades.All.Any(g => g.Id == id)) { if (props.Count > 0) { var p = R.Sim.Level.Props[props[rng.Next(props.Count)].Prop].P; var at = new Vec3(p.X, p.Y + 1.2f, p.Z); R.Sim.Grenades.Throw(id, at, at, new Vec3(0, 1, 0)); } var by = new Vec3(me.X + 4, me.Y + 1.5f, me.Z); R.Sim.Grenades.Throw(id, by, by, new Vec3(0, 1, 0)); }
+                    }
+                    await Awaitable.NextFrameAsync();
+                }
+            }
+        }
+
         // ---------------------------------------------------------------- teto de quadros
 
         /// <summary>No menu, mexe em tudo que o jogo pode usar para segurar o quadro. Se a mediana não muda, o teto é de fora.</summary>
@@ -262,14 +293,15 @@ namespace Deadlock.Game
         // ---------------------------------------------------------------- partida
 
         /// <summary>Partida de robôs com granadas nos objetos, para achar engasgo e erro. A primeira, de aquecimento, não conta.</summary>
-        private static async Awaitable Live(string folder, string map, float seconds, Action<string> say)
+        private static async Awaitable Live(string folder, string map, float seconds, int plain, Action<string> say)
         {
             say($"\n== partida em {map}, 8 contra 8, {seconds:0} s por rodada, uma granada a cada 1,5 s");
             File.WriteAllText(folder + "/lentos.txt", ""); List<(string, ProfilerRecorder)> watch = null;
             if (_profile) { Profiler.maxUsedMemory = 256 * 1024 * 1024; Profiler.logFile = folder + "/prof.raw"; Profiler.enableBinaryLog = true; Profiler.enabled = true; }
-            foreach (var (on, span, label) in new[] { (true, 15f, "aquecimento"), (false, seconds, "sem 1"), (true, seconds, "com 1"), (true, seconds, "com 2"), (false, seconds, "sem 2") })
+            var rounds = plain > 0 ? Enumerable.Range(1, plain).Select(i => (true, seconds, "partida " + i)).ToArray() : new[] { (true, 15f, "aquecimento"), (false, seconds, "sem 1"), (true, seconds, "com 1"), (true, seconds, "com 2"), (false, seconds, "sem 2") };
+            foreach (var (on, span, label) in rounds)
             {
-                await Open(map, 8); Set(on, false); await Frame(60); var t = new Tally(); var events = new Dictionary<string, int>(); var fresh = new Dictionary<string, int>();
+                await Open(map, 8); say($"{label}: {_opened}"); if (plain == 0) { Set(on, false); await Frame(60); } var t = new Tally(); var events = new Dictionary<string, int>(); var fresh = new Dictionary<string, int>();
                 R.Happened += e => { string n = e.GetType().Name; events[n] = events.TryGetValue(n, out int c) ? c + 1 : 1; fresh[n] = fresh.TryGetValue(n, out c) ? c + 1 : 1; Profiler.BeginSample("ev:" + n); Profiler.EndSample(); };
                 if (label != "aquecimento" && watch == null) watch = Watch(); // depois do aquecimento os marcadores já existem
                 var rng = new System.Random(3); float end = Time.unscaledTime + span, next = 0; int thrown = 0; var gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame"); double alloc = 0;
